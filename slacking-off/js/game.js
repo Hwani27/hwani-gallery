@@ -43,12 +43,12 @@
       id: 'wed', day: '수요일', name: '잼대리 유혹 공작', tag: '보통', pips: 2,
       secs: 50, warn: 1.3, gap: [5.4, 8.0], turnback: 0.45, double: 0,
       temptation: true, suspicion: false, bosses: ['jambujang'],
-      slack: 'chart', file: '수요일_주간보고_진짜마지막_v7_최종.xlsx', url: 'coinchart.io/BTC',
+      slack: 'chart', file: '수요일_주간보고_진짜마지막_v7_최종.xlsx', url: 'resell.jam.co.kr/figure',
       desc: '잼대리가 옆에서 차트를 켜 준다. 그리고 부장님이 지나간 척하다 돌아본다.',
-      story: [{ who: 'jamdaeri', line: '코인 지금 급등 중인데? 한 번만 단타 쳐 봐 👀' },
-              { who: 'jambujang', line: '흠… 누가 주식을 하나…' }],
-      rules: ['차트 아래 <b>[📈 매수]</b> → 가격이 오르면 <b>[📉 매도]</b> 버튼.',
-        '빨간 <b>익절 존</b>에서 매도하면 게이지·콤보 대폭 상승. 위장 중엔 차트가 <b>정지</b>.']
+      story: [{ who: 'jamdaeri', line: '한정판 피규어 리셀가 급등 중! 한 번만 사고 팔아 봐 👀' },
+              { who: 'jambujang', line: '흠… 누가 리셀 장사를 하나…' }],
+      rules: ['차트 아래 <b>[🛒 구매]</b> → 시세가 오르면 <b>[💸 되팔기]</b> 버튼.',
+        '빨간 <b>대박 존</b>에서 되팔면 게이지·콤보 대폭 상승. 위장 중엔 차트가 <b>정지</b>.']
     },
     {
       id: 'thu', day: '목요일', name: '잼사장 뒤에서 접근', tag: '어려움', pips: 3,
@@ -108,7 +108,11 @@
     /* 아케이드 입력·과열·실시간 컷신 */
     tapLog: [], noiseAt: -9, noiseT: 0, noiseOff: 0, airHintAt: -9, emptyHintAt: -9, actAt: -9,
     smashPh: 0, smashCool: 0, perfectN: 0, goodN: 0, missN: 0, answers: 0, swipes: 0, chartHintAt: -9,
-    cineWho: '', cineAnchorT: 0
+    cineWho: '', cineAnchorT: 0,
+    /* 일주일 이야기: 한 주(월~금) 동안의 발각·야근·변명 기록 → 엔딩 분기 */
+    week: null,
+    /* 그날의 딴짓(요일마다 두 가지 중 하나) · 몰래 낮잠 박자 */
+    daySlack: 'jump', napT: 0, napHitBeat: -1
   };
   var E = {};
   var lastTs = 0, rafId = 0;
@@ -201,6 +205,8 @@
     E.timing = $('timing');
     E.tMark = $('tMark');
     E.tLbl = $('tLbl');
+    E.napRing = $('napRing');
+    E.napOuter = $('napOuter');
     E.cine3d = $('cine3d');
     E.cineHost = $('cine3dHost');
     E.cineBub = $('cineBub');
@@ -409,6 +415,7 @@
     if (E.mission) E.mission.hidden = true;
     if (E.tradeRow) E.tradeRow.hidden = true;
     if (E.timing) E.timing.hidden = true;
+    if (E.napRing) E.napRing.hidden = true;
     if (E.monitor) E.monitor.classList.remove('noisy');
     S.quitOpen = false;
     S.paused = false;
@@ -466,6 +473,7 @@
     if (E.mission) E.mission.hidden = true;
     if (E.tradeRow) E.tradeRow.hidden = true;
     if (E.timing) E.timing.hidden = true;
+    if (E.napRing) E.napRing.hidden = true;
     resetBossVisual();
     S.challenge = null; S.dailyRec = null;
     updateVsStrip();
@@ -482,7 +490,8 @@
             '<b>칭호 도감</b><small>' + VIRAL.TITLES.count() + ' / ' + VIRAL.TITLES.list.length + ' 해금</small></span></button>' +
           '<button class="vchip" id="dareBtn" type="button"><span class="vic">🥊</span><span class="vtx">' +
             '<b>친구 도발</b><small>링크 만들기</small></span></button>' +
-        '</div>'
+        '</div>' +
+        '<p class="ending-tally">엔딩 도감 <b>' + endingsSeen().length + ' / ' + ENDING_ORDER.length + '</b> · 한 주를 어떻게 보냈느냐에 따라 엔딩이 달라져요</p>'
       : '';
     overlay(
       '<div class="ov-inner title-inner">' +
@@ -518,6 +527,7 @@
           var si = parseInt(btn.getAttribute('data-stage'), 10) || 0;
           S.challenge = null; S.dailyRec = null; S.vsHit = false; S.score = 0;
           runLog = [];
+          newWeek();
           enterStage(si, 0);
         });
       })(rowBtns[ri]);
@@ -572,6 +582,7 @@
     S.challenge = null; S.dailyRec = null; S.vsHit = false;
     S.score = 0;
     runLog = [];
+    newWeek();
     enterStage(0, 0);
   }
 
@@ -608,6 +619,7 @@
     if (!window.VIRAL) return;
     var info = VIRAL.DAILY.info(date);
     S.challenge = { date: info.date, stage: info.stage, target: info.target };
+    S.week = null;
     S.dailyRec = null; S.vsHit = false;
     S.score = 0;
     runLog = [];
@@ -616,8 +628,10 @@
 
   function enterStage(i, baseScore) {
     bgmStop();
+    if (S.week) S.week.tries[i] = (S.week.tries[i] || 0) + 1;
     S.stage = i;
     S.cfg = STAGES[i];
+    S.daySlack = chooseDaySlack(i);
     S.baseScore = baseScore;
     S.score = baseScore;
     S.mode = 'intro';
@@ -634,10 +648,11 @@
   function showStageRules() {
     var cfg = S.cfg;
     S.mode = 'intro';
-    var ruleRows = cfg.rules.map(function (r) {
+    var alt = S.daySlack !== cfg.slack;
+    var ruleRows = (alt ? MODE_RULES[S.daySlack] : cfg.rules).map(function (r) {
       return '<div class="ov-stage"><span class="n" style="white-space:normal;line-height:1.45">' + r + '</span></div>';
     }).join('');
-    var tip = cfg.slack === 'chart' ? '아래 [📈 매수] / [📉 매도] 버튼 · 「일하는 척!」 꾹 = 위장'
+    var tip = alt ? MODE_TIP[S.daySlack] : cfg.slack === 'chart' ? '아래 [🛒 구매] / [💸 되팔기] 버튼 · 「일하는 척!」 꾹 = 위장'
       : cfg.slack === 'video' ? '⬆/➡/⬅ 방향 스와이프 (W/A/D) · 「일하는 척!」 꾹 = 위장'
         : cfg.slack === 'sat' ? '탭 = 딴짓(10초마다 교체) · 「일하는 척!」 꾹 = 위장'
           : cfg.slack === 'jump' ? '화면 탭 = 타이밍 점프 · 「일하는 척!」 꾹 = 위장'
@@ -647,7 +662,9 @@
       '<div class="ov-inner">' +
         '<span class="ov-tag">' + cfg.day + ' · 17:05</span>' +
         '<h2 class="ov-title sm">' + cfg.name + '</h2>' +
+        '<span class="mode-chip">오늘의 딴짓 · ' + (cfg.slack === 'sat' ? '주말 올스타' : (MINI_LABEL[S.daySlack] || '')) + '</span>' +
         '<p class="ov-sub">' + cfg.desc + '</p>' +
+        aftermathRow() +
         '<div class="goal-row">' +
           '<span class="goal-chip">🎯 딴짓 100%</span>' +
           '<span class="goal-chip">⏱ ' + cfg.secs + '초</span>' +
@@ -734,7 +751,7 @@
     void E.cine3d.offsetWidth;
     var mounted = false;
     try {
-      if (kind === 'intro') Slack3D.setStage(cfg.slack === 'sat' ? S.curMini : cfg.slack);
+      if (kind === 'intro') Slack3D.setStage(S.curMini);
       mounted = Slack3D.cineMount(E.cineHost);
       Slack3D.cine(kind, dur);
     } catch (e) { mounted = false; }
@@ -754,6 +771,8 @@
   function showIntroCut(done) {
     var cfg = S.cfg;
     var lines = (cfg.story && cfg.story.length) ? cfg.story : [{ who: cfg.bosses[0], line: cfg.desc }];
+    var after = aftermathLine();
+    if (after) lines = [after, lines[1] || lines[0]];
     S.mode = 'cut';
     S.cutSeen[S.stage] = true;
     bgmStop();
@@ -786,6 +805,7 @@
   }
 
   function beginPlay() {
+    if (S.week) { S.week.shown = S.week.last; S.week.last = null; }
     clearCutTimer();
     hideOverlay();
     E.overlay.classList.remove('cine-ov');
@@ -800,7 +820,7 @@
     updateVsStrip();
     bgmPlay('calm');
     Slack3D.begin(S.cfg.bosses);
-    Slack3D.setStage(S.cfg.slack === 'sat' ? S.curMini : S.cfg.slack);
+    Slack3D.setStage(S.curMini);
     Slack3D.setFrozen(false);
     Slack3D.setMiniActive(true);
     Slack3D.setActive(true);
@@ -831,8 +851,10 @@
     S.chatIn = 9; S.typeAcc = 0; S.tickAt = 0;
     S.grace = 0; S.stageBest = 0;
     S.excuse = null; S.excuseUsed = false; S.rewarded = null;
+    if (S.week) S.week.dayExcuse = false;
     S.events = [];
-    S.curMini = cfg.slack === 'sat' ? SAT_GAMES[0] : cfg.slack;
+    S.curMini = cfg.slack === 'sat' ? SAT_GAMES[0] : S.daySlack;
+    S.napT = 0; S.napHitBeat = -1;
     S.satGameIn = 9.5;
     S.tapLog = []; S.noiseT = 0; S.noiseAt = -9;
     S.perfectN = 0; S.goodN = 0; S.missN = 0; S.answers = 0; S.swipes = 0;
@@ -858,16 +880,42 @@
   }
 
   var SAT_GAMES = ['jump', 'shop', 'chat'];
-  var MINI_LABEL = { jump: '🏃 서류 점프', chart: '🪙 코인 단타', chat: '💬 골라치는 메신저', video: '📱 3방향 숏폼', shop: '🎁 황금 존 스매시' };
+  var MINI_LABEL = { jump: '🏃 서류 점프', chart: '🧸 굿즈 리셀', chat: '💬 골라치는 메신저', video: '📱 3방향 숏폼', shop: '🎁 황금 존 스매시', nap: '😴 몰래 낮잠', snack: '🍙 몰래 간식' };
+  /* 요일마다 딴짓 두 가지 중 하나가 나옵니다(오늘의 챌린지·토요일은 고정). */
+  var DAY_ALT = { mon: 'snack', tue: 'nap', wed: 'snack', thu: 'nap' };
+  var MODE_RULES = {
+    nap: ['😴 숨결 고리가 <b>안쪽 원에 겹칠 때</b> 탭 → 깊은 잠, 게이지 상승.',
+      '박자를 놓치고 아무 때나 누르면 <b>코골이!</b> 의심도가 확 오른다.'],
+    snack: ['🍙 컨베이어의 간식이 <b>노란 집기 존</b>에 오면 탭해서 냠.',
+      '📄 <b>결재서류·부장님 컵</b>을 집으면 의심도 급증! 가운데서 집으면 보너스.']
+  };
+  var MODE_TIP = {
+    nap: '숨결 고리가 원에 겹칠 때 탭 · 「일하는 척!」 꾹 = 위장',
+    snack: '집기 존에 간식이 오면 탭 · 「일하는 척!」 꾹 = 위장'
+  };
+  function chooseDaySlack(i) {
+    var cfg = STAGES[i];
+    var alt = DAY_ALT[cfg.id];
+    if (S.forceSlack && cfg.slack !== 'sat') return S.forceSlack;
+    if (!alt || S.challenge) return cfg.slack;
+    if (S.week) {
+      if (!S.week.modes) S.week.modes = {};
+      if (!S.week.modes[i]) S.week.modes[i] = Math.random() < 0.5 ? alt : cfg.slack;
+      return S.week.modes[i];
+    }
+    return Math.random() < 0.5 ? alt : cfg.slack;
+  }
 
   function prepareStageVisual() {
-    var kind = S.cfg.slack === 'sat' ? S.curMini : S.cfg.slack;
+    var kind = S.curMini;
     if (kind === 'jump') buildJump();
     else if (kind === 'chart') buildChart();
     else if (kind === 'chat') buildChat();
     else if (kind === 'video') buildVideo();
+    else if (kind === 'nap' || kind === 'snack') { E.miniScore = $('miniScore'); if (E.miniScore) E.miniScore.textContent = '0'; }
     else buildShop();
     if (E.miniLabel) E.miniLabel.textContent = MINI_LABEL[kind] || kind;
+    if (E.napRing) E.napRing.hidden = kind !== 'nap';
     E.slackView.hidden = false;
     E.eatView.hidden = true;
     E.excelView.hidden = true;
@@ -880,6 +928,7 @@
     if (E.mission) E.mission.hidden = true;
     if (E.tradeRow) E.tradeRow.hidden = true;
     if (E.timing) E.timing.hidden = true;
+    if (E.napRing) E.napRing.hidden = true;
     updateMiniScore();
   }
 
@@ -959,6 +1008,8 @@
       S.smashPh += dt * spd * Math.PI * 2;
     }
     if (S.smashCool > 0) S.smashCool = Math.max(0, S.smashCool - dt);
+    // 몰래 낮잠: 숨결 박자 시계(위장 중엔 멈춤)
+    if (S.curMini === 'nap' && !S.work) S.napT += dt;
 
     // 보스 상태 머신
     updateBoss(dt);
@@ -1204,7 +1255,7 @@
     var line = (boss.lines.excuse ? pick(boss.lines.excuse) : boss.lines.caught);
     ExcuseChance.open({
       boss: S.checker,
-      kind: S.cfg.slack,
+      kind: S.curMini,
       line: line,
       overlay: E.overlay,
       shot: function () { try { return Slack3D.snapshot(); } catch (e) { return ''; } },
@@ -1217,6 +1268,7 @@
   function onExcusePass(res) {
     S.score += 50;
     S.excuse = { reason: 'pass', choice: res.choice, said: res.said };
+    if (S.week) { S.week.excuse++; S.week.dayExcuse = true; }
     if (window.VIRAL) VIRAL.TITLES.note('excuse');
     setAlert('safe', '변명 성공! +50점 · 잠깐 무적');
     bgmMode('calm');
@@ -1291,6 +1343,7 @@
     if (S.cfg.id === 'sat') toast('💰 주말 특근 클리어 · 루팡 코인 2배!', 2400);
     S.score += 300 + Math.round(S.left * 8) + S.bestCombo * 10;
     runLog.push({ id: S.cfg.id, day: S.cfg.day, score: S.score - S.baseScore, gauge: Math.round(S.gauge), combo: S.bestCombo });
+    noteWeek(S.week && S.week.dayExcuse ? 'excuse' : 'clean');
     setTimeout(showClearScreen, 620);
   }
 
@@ -1457,6 +1510,31 @@
       toast('📌 부장님 업무 지시에 답장?! 의심도 +18', 1700);
       updateMiniScore();
       checkSuspicion();
+    } else if (e.k === 'snackGood' || e.k === 'snackPerfect') {
+      var sp = e.k === 'snackPerfect';
+      S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
+      if (sp) S.perfectN++;
+      g = (sp ? 5.4 : 3.6) * mul;
+      addGauge(g);
+      if (S.mode !== 'playing') return;
+      S.score += sp ? 140 : 90;
+      try { sp ? SFX.coinWin() : SFX.earn(); } catch (err) {}
+      floatText((sp ? '딱 맞게 냠 +' : '냠 +') + g.toFixed(1), 0.5, sp ? 0.3 : 0.36);
+      updateMiniScore();
+    } else if (e.k === 'snackBad') {
+      S.combo = 0;
+      addGauge(-1.8);
+      S.suspicion = Math.min(100, S.suspicion + 16);
+      try { SFX.caught(); } catch (err) {}
+      flash('rgba(255,60,70,.28)', 240);
+      E.monitor.classList.add('shake');
+      setTimeout(function () { E.monitor.classList.remove('shake'); }, 300);
+      toast(e.what === 'paper' ? '📄 결재서류를 집었다! 의심도 +16' : '☕ 부장님 컵을 집었다! 의심도 +16', 1600);
+      updateMiniScore();
+      checkSuspicion();
+    } else if (e.k === 'snackMiss') {
+      S.combo = 0;
+      if (S.t - S.emptyHintAt > 2.2) { S.emptyHintAt = S.t; toast('집기 존이 비었다! 간식이 노란 칸에 올 때 탭', 1200); }
     } else if (e.k === 'chatMiss') {
       addGauge(0.5);
     } else if (e.k === 'chatDodge') {
@@ -1472,6 +1550,8 @@
     else if (kind === 'chat') t = S.answers + '답장';
     else if (kind === 'shop') t = S.perfectN + ' PERFECT';
     else if (kind === 'video') t = S.taps + '편';
+    else if (kind === 'nap') t = S.perfectN + ' 깊은 잠';
+    else if (kind === 'snack') t = S.taps + '개 냠';
     else if (kind === 'chart') t = '';
     else t = S.taps + '개';
     if (t) setText(E.miniScore, t);
@@ -1501,6 +1581,8 @@
     if (kind === 'jump') { jumpTapAction(); return; }
     if (kind === 'chat') { chatTapAction(pageX, pageY); return; }
     if (kind === 'shop') { smashTapAction(); return; }
+    if (kind === 'nap') { napTapAction(); return; }
+    if (kind === 'snack') { snackTapAction(); return; }
     if (kind === 'video') return;
     noteInput();
     basicTap();
@@ -1579,7 +1661,7 @@
   function chartHint() {
     if (S.t - (S.chartHintAt || -9) < 2.4) return;
     S.chartHintAt = S.t;
-    toast('아래 [📈 매수] · [📉 매도] 버튼으로 거래!', 1500);
+    toast('아래 [🛒 구매] · [💸 되팔기] 버튼으로 거래!', 1500);
   }
 
   function coinTapAction(force) {
@@ -1596,8 +1678,8 @@
     if (r.act === 'buy') {
       S.taps++;
       try { SFX.coinBuy(); } catch (e) {}
-      floatText('매수 ' + coinWon(r.entry), 0.5, 0.34);
-      toast('🟢 매수 진입 · 익절 존(빨간 구간)에서 [📉 매도]', 1500);
+      floatText('구매 ' + coinWon(r.entry), 0.5, 0.34);
+      toast('🟢 구매 완료 · 대박 존(빨간 구간)에서 [💸 되팔기]', 1500);
       syncHUD();
       return;
     }
@@ -1624,17 +1706,17 @@
     if (q === 'tp') {
       try { SFX.coinWin(); } catch (e) {}
       flash('rgba(255,90,110,.28)', 240);
-      floatText('익절 ' + pct + ' 🎯', 0.5, 0.34);
-      toast('🎯 익절 존 매도! ' + pct + ' · 콤보 ' + S.combo + ' · 게이지 +' + gain.toFixed(1), 1600);
+      floatText('대박 ' + pct + ' 🎯', 0.5, 0.34);
+      toast('🎯 대박 존에서 되팔기! ' + pct + ' · 콤보 ' + S.combo + ' · 게이지 +' + gain.toFixed(1), 1600);
     } else if (q === 'up') {
       try { SFX.earn(); } catch (e) {}
-      floatText('매도 ' + pct, 0.5, 0.34);
+      floatText('되팔기 ' + pct, 0.5, 0.34);
     } else if (q === 'flat') {
       try { SFX.click(); } catch (e) {}
-      floatText('매도 ' + pct, 0.5, 0.34);
+      floatText('되팔기 ' + pct, 0.5, 0.34);
     } else if (q === 'fast') {
       try { SFX.tick(); } catch (e) {}
-      toast('너무 성급한 매도! 조끔 더 버텨 봐', 1300);
+      toast('너무 성급하게 팔았다! 조금 더 버텨 봐', 1300);
     } else {
       try { SFX.coinLoss(); } catch (e) {}
       floatText('손절 ' + pct, 0.5, 0.34);
@@ -1763,7 +1845,7 @@
   }
   function buildChart() {
     E.miniScore = $('miniScore');
-    if (E.miniLabel) E.miniLabel.textContent = '🪙 코인 차트';
+    if (E.miniLabel) E.miniLabel.textContent = '🧸 굿즈 리셀';
     if (E.miniScore) E.miniScore.textContent = '+0.0%';
   }
   function buildShop() {
@@ -1963,6 +2045,68 @@
     if (video) updateMissionBanner(false);
     else if (E.mission) E.mission.hidden = true;
     if (shop) updateTiming();
+    updateNapRing();
+  }
+
+  /* 몰래 낮잠: 박자 길이(초) — 게이지가 찰수록 숨이 빨라집니다. */
+  function napPeriod() { return 1.1 - (S.gauge / 100) * 0.3; }
+  function updateNapRing() {
+    if (!E.napRing) return;
+    var on = S.mode === 'playing' && S.curMini === 'nap';
+    E.napRing.hidden = !on;
+    if (!on) return;
+    var P = napPeriod();
+    var k = (S.napT % P) / P;
+    // 바깥 고리가 1.9배에서 1배(안쪽 원)로 줄어들고, 겹치는 순간이 박자입니다.
+    var sc = 1 + (1 - k) * 0.9;
+    E.napOuter.style.transform = 'translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
+    var err = Math.min(k, 1 - k) * P;
+    E.napRing.dataset.q = err < 0.09 ? 'perfect' : err < 0.2 ? 'good' : 'out';
+  }
+
+  function napTapAction() {
+    noteInput();
+    var P = napPeriod();
+    var beat = Math.round(S.napT / P);
+    if (beat === S.napHitBeat) return;
+    var err = Math.abs(S.napT - beat * P);
+    var q = err < 0.09 ? 'perfect' : err < 0.2 ? 'good' : 'snore';
+    var mul = gainMul(), g;
+    try { Slack3D.napHit(q); } catch (e) {}
+    if (q === 'snore') {
+      S.combo = 0; S.missN++;
+      S.suspicion = Math.min(100, S.suspicion + 9);
+      addGauge(-0.8);
+      try { SFX.coinLoss(); } catch (e) {}
+      flash('rgba(255,90,100,.18)', 180);
+      if (S.t - S.emptyHintAt > 1.6) { S.emptyHintAt = S.t; toast('드르렁! 코골이에 의심도 +9 · 숨결에 맞춰 탭', 1300); }
+      updateMiniScore();
+      checkSuspicion();
+      return;
+    }
+    S.napHitBeat = beat;
+    S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
+    if (q === 'perfect') {
+      S.perfectN++;
+      g = (4.6 + Math.min(S.combo, 12) * 0.08) * mul; addGauge(g);
+      if (S.mode !== 'playing') return;
+      S.score += 140;
+      try { SFX.coinWin(); } catch (e) {}
+      floatText('깊은 잠 +' + g.toFixed(1), 0.5, 0.34);
+    } else {
+      S.goodN++;
+      g = 2.6 * mul; addGauge(g);
+      if (S.mode !== 'playing') return;
+      S.score += 70;
+      try { SFX.earn(); } catch (e) {}
+      floatText('+' + g.toFixed(1), 0.5, 0.38);
+    }
+    updateMiniScore();
+  }
+
+  function snackTapAction() {
+    noteInput();
+    try { Slack3D.tapSnack(); } catch (e) {}
   }
 
   function updateTiming() {
@@ -2001,8 +2145,8 @@
     }
     if (E.chTip) {
       E.chTip.textContent = hide ? '⏸ 위장 중 · 차트/포지션 정지'
-        : st.pos ? (pct >= 1.0 ? '🎯 익절 존! 지금 [📉 매도]' : '수익 중 · 익절 존에서 [📉 매도]')
-          : '아래 [📈 매수]로 진입 · 빨간 불기둥을 노려';
+        : st.pos ? (pct >= 1.0 ? '🎯 대박 존! 지금 [💸 되팔기]' : '시세 상승 중 · 대박 존에서 [💸 되팔기]')
+          : '아래 [🛒 구매]로 진입 · 빨간 불기둥을 노려';
     }
     if (E.miniScore) E.miniScore.textContent = st.pos ? '보유' : '관망';
   }
@@ -2015,11 +2159,13 @@
       else if (S.acting < 55) { h = '척도가 부족해! 조금만 더 버텨…'; cls = 'hot'; }
       else { h = '좋아, 그대로 버텨… 타자 소리만 들리게'; cls = 'good'; }
     } else if (S.work) { h = '타자 소리로 위장 중 · 손 떼면 바로 딴짓 복귀'; cls = 'good'; }
-    else if (S.curMini === 'chart') { h = '아래 [📈 매수] → 익절 존에서 [📉 매도]'; cls = 'hot'; }
+    else if (S.curMini === 'chart') { h = '아래 [🛒 구매] → 대박 존에서 [💸 되팔기]'; cls = 'hot'; }
     else if (S.curMini === 'video') { h = '카드 안내대로 ⬆ / ➡ / ⬅ 스와이프 (W/A/D)'; cls = 'hot'; }
     else if (S.curMini === 'jump') { h = '서류·커피가 오면 타이밍 점프! 공중 코인을 노려'; cls = 'hot'; }
     else if (S.curMini === 'chat') { h = '초록·파랑 카드만 눌러 답장! 빨강(지시)은 무시'; cls = 'hot'; }
     else if (S.curMini === 'shop') { h = '황금 존에 타이밍 바가 오면 탭! 정중앙 = 크리티컬'; cls = 'hot'; }
+    else if (S.curMini === 'nap') { h = '숨결 고리가 안쪽 원에 겹칠 때 탭! 아무 때나 누르면 코골이'; cls = 'hot'; }
+    else if (S.curMini === 'snack') { h = '노란 집기 존에 간식이 오면 탭! 결재서류·부장님 컵은 금지'; cls = 'hot'; }
     else if (cfgSat()) { h = '주말 올스타전 · 탭으로 딴짓 (10초마다 교체)'; }
     else if (S.left <= 10) { h = '칼퇴까지 ' + Math.ceil(S.left) + '초! 게이지를 채워!'; cls = 'hot'; }
     else { h = '모니터를 연타하면 딴짓 게이지가 올라가요'; }
@@ -2147,6 +2293,7 @@
   function showCaughtScreen() {
     S.mode = 'caught';
     var st = S.stats;
+    noteWeek('caught');
     bgmStop();
     award(st, false);
     var cutShot = '';
@@ -2188,6 +2335,7 @@
 
   function showTimeoutScreen() {
     var st = S.stats;
+    noteWeek('overtime');
     award(st, false);
     if (window.Slack3D) Slack3D.setActive(false);
     var weekend = !!(S.cfg && S.cfg.id === 'sat');
@@ -2303,9 +2451,130 @@
     S.rewarded = null;
   }
 
+  /* ---------------- 일주일 이야기 · 엔딩 분기 ---------------- */
+  var ENDINGS = {
+    legend: {
+      emoji: '🏆', tone: 'yellow', stamp: '칼퇴의 전설',
+      title: '한 번도 안 들켰다.<br>회사에 전설이 생겼다.',
+      line: '잼부장: “자네… 일은 대체 언제 한 건가?”<br>잼사장: “그런데 실적은 왜 이렇게 좋지…?”',
+      cine: [{ who: 'jambujang', line: '“…일주일 내내 6시 정각. 단 한 번도 못 잡았어.”' },
+             { who: 'jamintern', line: '선배님, 저 이제 사내에서 전설이래요!' }],
+      hint: '한 주 동안 발각·야근·변명 없이 칼퇴'
+    },
+    truce: {
+      emoji: '🎣', tone: 'green', stamp: '부장님과 화해',
+      title: '알고 보니 부장님도<br>몰래 낚시 영상을 보고 있었다.',
+      line: '잼부장: “…이건 우리 둘만 아는 거다.”<br>잼인턴: “네! 내일도 6시에 같이 나가요.”',
+      cine: [{ who: 'jambujang', line: '“그 변명들… 사실 다 알고 있었어. 나도 그랬거든.”' },
+             { who: 'jamintern', line: '부장님 모니터에… 낚시 영상이요?!' }],
+      hint: '한 주에 변명 찬스를 두 번 넘게 성공'
+    },
+    report: {
+      emoji: '📚', tone: 'red', stamp: '시말서 콜렉터',
+      title: '칼퇴는 했다.<br>시말서도 한 뭉치 쌓였다.',
+      line: '잼부장: “승진 심사 자료에 이거 다 붙여 둘게.”<br>잼인턴: “그래도… 금요일엔 6시에 나왔잖아요?”',
+      cine: [{ who: 'jambujang', line: '“시말서만 몇 장째인지 아나? 두께가 보고서보다 두껍네.”' },
+             { who: 'jamintern', line: '그래도 금요일엔… 칼퇴 성공이에요!' }],
+      hint: '한 주에 발각·야근을 네 번 넘게 겪고도 금요일 칼퇴'
+    },
+    normal: {
+      emoji: '🌇', tone: 'yellow', stamp: '5일 연속 칼퇴',
+      title: '주말이 왔다.<br>이번 주도 살아남았다.',
+      line: '잼부장: “…칼퇴? 나 때는 말이야…”<br>잼인턴: “선배님 진짜 칼퇴했어요?!”',
+      cine: [{ who: 'jambujang', line: '“…진짜 6시에 가는 사람이 있네.”' },
+             { who: 'jamintern', line: '선배님, 저 진짜 6시에 퇴근해요!' }],
+      hint: '월~금을 모두 칼퇴'
+    },
+    weekend: {
+      emoji: '🌞', tone: 'yellow', stamp: '6일 특근 생존',
+      title: '토요일 특근까지 끝냈다.<br>이제 진짜 주말이다.',
+      line: '잼부장: “주말에도 회사는 돌아가야지…”<br>잼인턴: “선배님, 주말엔 진짜 쉬어요!”',
+      cine: [{ who: 'jambujang', line: '“…토요일까지 버텼다고?”' },
+             { who: 'jamintern', line: '주말 특근까지 살아남았어요! 이제 진짜 퇴근!' }],
+      hint: '토요일 주말근무까지 클리어'
+    }
+  };
+  var ENDING_ORDER = ['normal', 'legend', 'truce', 'report', 'weekend'];
+  var ENDING_KEY = 'slackOff.endings.v1';
+
+  function newWeek() {
+    S.week = { caught: 0, overtime: 0, excuse: 0, clean: 0, tries: {}, last: null, shown: null, dayExcuse: false };
+  }
+  function noteWeek(kind) {
+    var w = S.week;
+    if (!w || S.challenge) return;
+    if (kind === 'caught') w.caught++;
+    else if (kind === 'overtime') w.overtime++;
+    else if (kind === 'clean' && (w.tries[S.stage] || 0) <= 1) w.clean++;
+    w.last = kind;
+  }
+  /* 전날(또는 방금 전 판)의 일이 다음 출근 첫 대사로 이어집니다. */
+  var AFTERMATH = {
+    clean: { who: 'jambujang', line: '어제 6시 정각에 사라졌다며? 오늘은 내가 지켜본다.' },
+    excuse: { who: 'jambujang', line: '어제 그 변명… 아직도 곱씹는 중이야. 오늘은 안 속는다.' },
+    caught: { who: 'jambujang', line: '시말서는 잘 받았다. 오늘은 정신 차리고 일하겠지?' },
+    overtime: { who: 'jamdaeri', line: '어제 야근했지? 오늘은 꼭 6시에 나가자. 내가 망봐 줄게.' }
+  };
+  function aftermathLine() {
+    var w = S.week;
+    if (!w || S.challenge || !w.last) return null;
+    return AFTERMATH[w.last] || null;
+  }
+  function aftermathRow() {
+    var a = aftermathLine();
+    if (!a) return '';
+    var who = a.who === 'jamdaeri' ? '잼대리' : '잼부장';
+    return '<div class="aftermath"><b>어제의 여파</b><span>' + who + ': “' + esc(a.line) + '”</span></div>';
+  }
+  function weekEnding() {
+    var w = S.week;
+    if (!w) return 'normal';
+    var bad = w.caught + w.overtime;
+    if (bad === 0 && w.excuse === 0 && w.clean >= 5) return 'legend';
+    if (bad >= 4) return 'report';
+    if (w.excuse >= 2) return 'truce';
+    return 'normal';
+  }
+  function endingsSeen() {
+    try {
+      var v = JSON.parse(localStorage.getItem(ENDING_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (k) { return !!ENDINGS[k]; }) : [];
+    } catch (e) { return []; }
+  }
+  function unlockEnding(kind) {
+    var seen = endingsSeen();
+    S.endNew = seen.indexOf(kind) < 0;
+    if (!S.endNew) return;
+    seen.push(kind);
+    try { localStorage.setItem(ENDING_KEY, JSON.stringify(seen)); } catch (e) {}
+  }
+  function weekSummaryRow() {
+    var w = S.week;
+    if (!w || S.endKind === 'weekend') return '';
+    return '<div class="week-sum">' +
+      '<div><b>' + w.clean + '일</b><small>한 번에 칼퇴</small></div>' +
+      '<div><b>' + w.excuse + '번</b><small>변명 성공</small></div>' +
+      '<div><b>' + (w.caught + w.overtime) + '번</b><small>발각·야근</small></div>' +
+    '</div>';
+  }
+  function endingBookRow() {
+    var seen = endingsSeen();
+    var cells = ENDING_ORDER.map(function (k) {
+      var on = seen.indexOf(k) >= 0;
+      return '<div class="eb-cell' + (on ? ' on' : '') + (k === S.endKind ? ' now' : '') + '">' +
+        '<b>' + (on ? ENDINGS[k].stamp : '???') + '</b>' +
+        '<small>' + (on ? '' : ENDINGS[k].hint) + '</small></div>';
+    }).join('');
+    return '<div class="ending-book"><div class="eb-head">' + (S.endNew ? '<em>새 엔딩!</em> ' : '') +
+      '엔딩 도감 ' + seen.length + ' / ' + ENDING_ORDER.length + '</div><div class="eb-grid">' + cells + '</div></div>';
+  }
+
   /* ---------------- 진짜 엔딩 컷신 (실시간 3D 회전·줌아웃 + 잼인턴 퇴근) ---------------- */
   function showEnding(kind) {
     kind = kind || ((S.cfg && S.cfg.id === 'sat') ? 'weekend' : 'week');
+    S.endKind = kind === 'weekend' ? 'weekend' : weekEnding();
+    unlockEnding(S.endKind);
+    var EN = ENDINGS[S.endKind];
     S.mode = 'cut';
     bgmStop();
     if (window.VIRAL) VIRAL.TITLES.note(kind === 'weekend' ? 'weekend' : 'ending');
@@ -2315,10 +2584,7 @@
       Slack3D.setMiniActive(false);
     } catch (e) {}
     if (!cineStart('end', S.cfg, 5.2)) { showEndingScreen(kind); return; }
-    var lines = [
-      { who: 'jambujang', line: kind === 'weekend' ? '“…토요일까지 버텼다고?”' : '“…진짜 6시에 가는 사람이 있네.”' },
-      { who: 'jamintern', line: kind === 'weekend' ? '주말 특근까지 살아남았어요! 이제 진짜 퇴근!' : '선배님, 저 진짜 6시에 퇴근해요!' }
-    ];
+    var lines = EN.cine;
     var finished = false;
     function finish() {
       if (finished) return;
@@ -2361,6 +2627,7 @@
   function showEndingScreen(kind) {
     S.mode = 'ending';
     var weekend = kind === 'weekend';
+    var EN = ENDINGS[S.endKind || (weekend ? 'weekend' : 'normal')];
     var rowsData = endingRows();
     var days = rowsData.length || (weekend ? 6 : 5);
     var total = S.score;
@@ -2369,12 +2636,11 @@
     var coins = window.SHOP ? SHOP.status().totalCoins : 0;
     overlay(
       '<div class="ov-inner ending">' +
-        '<div class="cut-emoji">' + (weekend ? '🌞🏆' : '🌇') + '</div>' +
-        '<span class="cut-stamp yellow">' + (weekend ? '6일 특근 생존' : '5일 연속 칼퇴') + '</span>' +
-        '<h2 class="cut-title">' + (weekend ? '토요일 특근까지 끝냈다.<br>이제 진짜 주말이다.' : '주말이 왔다.<br>이번 주도 살아남았다.') + '</h2>' +
-        '<p class="cut-line">' + (weekend
-          ? '잼부장: “주말에도 회사는 돌아가야지…”<br>잼인턴: “선배님, 주말엔 진짜 쉬어요!”'
-          : '잼부장: “…칼퇴? 나 때는 말이야…”<br>잼인턴: “선배님 진짜 칼퇴했어요?!”') + '</p>' +
+        '<div class="cut-emoji">' + EN.emoji + '</div>' +
+        '<span class="cut-stamp ' + EN.tone + '">' + EN.stamp + '</span>' +
+        '<h2 class="cut-title">' + EN.title + '</h2>' +
+        '<p class="cut-line">' + EN.line + '</p>' +
+        weekSummaryRow() +
         '<div class="ov-stage-list">' + endingRowHTML() + '</div>' +
         '<div class="cut-stats">' +
           '<div><b>' + rank + '</b><small>등급</small></div>' +
@@ -2386,6 +2652,7 @@
           '<div><b>₩ ' + coins.toLocaleString('ko-KR') + '</b><small>총 루팡 코인</small></div>' +
           '<div><b>' + days + '일</b><small>생존 기록</small></div>' +
         '</div>' +
+        endingBookRow() +
         '<div class="ov-actions">' +
           '<button class="cta ghost report-btn" id="cardBtn" type="button">📸 성적표 공유</button>' +
           '<button class="cta ghost" id="homeBtn" type="button">🏠 메뉴로 돌아가기</button>' +
@@ -2431,6 +2698,13 @@
     grace: function (v) { S.grace = Math.max(0, Number(v) || 0); return S.grace; },
     win: function () { if (S.mode === 'playing') winStage(); },
     stage: function (i) { enterStage(i, 0); },
+    /* 검증용: 그날 딴짓을 고정(nap/snack/…, null 이면 무작위) · 한 주 기록 · 엔딩 */
+    forceMode: function (k) { S.forceSlack = k || null; },
+    week: function () { return S.week ? JSON.parse(JSON.stringify(S.week)) : null; },
+    newWeek: function () { newWeek(); runLog = []; S.score = 0; },
+    ending: function (kind) { showEnding(kind || 'week'); return S.endKind; },
+    napErr: function () { var P = napPeriod(); return { P: P, k: (S.napT % P) / P }; },
+    snacks: function () { var m = Slack3D.mini(); return m && m.snacks ? m.snacks.map(function (x) { return [+x.position.x.toFixed(2), x.userData.k]; }) : []; },
     stageById: function (id) {
       for (var i = 0; i < STAGES.length; i++) if (STAGES[i].id === id) return i;
       return -1;

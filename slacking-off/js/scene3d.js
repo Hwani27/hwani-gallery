@@ -1,6 +1,6 @@
 /* ===== 부장님 몰래 딴짓하기 — 3D 복셀 씬 =====
    OfficeScene : 상단 사무실 복도(잼부장·잼사장·잼대리 걷기/감시/발각 연출)
-   MiniScene   : 중앙 모니터 안 3D 딴짓 창(점프 / 코인 차트 사격 / 핫딜 박스 격파)
+   MiniScene   : 중앙 모니터 안 3D 딴짓 창(점프 / 굿즈 리셀 시세 / 핫딜 박스 격파 / 낮잠 / 간식)
    Slack3D     : 두 씬을 하나의 rAF 루프로 돌리는 컨트롤러 */
 var Slack3D = (function () {
   'use strict';
@@ -989,6 +989,8 @@ var Slack3D = (function () {
     else if (this.kind === 'chart') this.updateChart(dt);
     else if (this.kind === 'chat') this.updateChat(dt);
     else if (this.kind === 'video') this.updateVideo(dt);
+    else if (this.kind === 'nap') this.updateNap(dt);
+    else if (this.kind === 'snack') this.updateSnack(dt);
     else this.updateShop(dt);
     this.burst.update(dt);
     var bx = this.camera.position.x, by = this.camera.position.y;
@@ -1014,8 +1016,277 @@ var Slack3D = (function () {
     else if (kind === 'chart') this.buildChart();
     else if (kind === 'chat') this.buildChat();
     else if (kind === 'video') this.buildVideo();
+    else if (kind === 'nap') this.buildNap();
+    else if (kind === 'snack') this.buildSnack();
     else this.buildShop();
   };
+
+  /* ---------- 몰래 낮잠: 숨결 리듬에 맞춰 탭(박자 판정은 게임 로직이 하고 여기선 연출만) ---------- */
+  MiniScene.prototype.buildNap = function () {
+    this.scene.background = new THREE.Color(0x101830);
+    this.scene.fog = new THREE.Fog(0x101830, 9, 22);
+    this.camera.fov = 42;
+    this.camera.position.set(3.1, 2.05, 1.9);
+    this.camera.lookAt(-0.1, 0.95, -0.15);
+    this.camera.updateProjectionMatrix();
+    this.camX = 3.1; this.camY = 2.05; this.camZ = 1.9;
+    this.dir.position.set(-2, 5, 3);
+
+    var R = this.root;
+    // 바닥·벽·창밖 밤하늘
+    VX.box(R, 10, 0.2, 8, 0x2a2f45, 0, -0.1, -1, { cast: false, tex: 'wood', tr: [5, 4] });
+    VX.box(R, 10, 6, 0.2, 0x1b2236, 0, 2.9, -3.2, { cast: false, tex: 'plaster', tr: [4, 2.4] });
+    VX.box(R, 2.6, 1.6, 0.06, 0x0b1430, -1.6, 2.4, -3.06, { emissive: 0x1a2c5a, emissiveIntensity: 0.5, cast: false });
+    for (var i = 0; i < 9; i++) {
+      VX.box(R, 0.05, 0.05, 0.02, 0xfff4c8, -2.7 + Math.random() * 2.2, 1.8 + Math.random() * 1.2, -3.0, { emissive: 0xfff0b0, emissiveIntensity: 1.3, cast: false });
+    }
+    // 책상·모니터·의자
+    VX.box(R, 2.2, 0.1, 1.2, 0x7a5a3e, 0, 0.82, -0.5, { tex: 'wood', tr: [2, 1] });
+    VX.box(R, 0.1, 0.8, 0.1, 0x4a3a2a, -1.0, 0.4, -0.05);
+    VX.box(R, 0.1, 0.8, 0.1, 0x4a3a2a, 1.0, 0.4, -0.05);
+    VX.box(R, 0.1, 0.8, 0.1, 0x4a3a2a, -1.0, 0.4, -0.95);
+    VX.box(R, 0.1, 0.8, 0.1, 0x4a3a2a, 1.0, 0.4, -0.95);
+    VX.box(R, 0.9, 0.6, 0.06, 0x111620, 0.45, 1.25, -0.95);
+    var screen = VX.box(R, 0.82, 0.52, 0.02, 0x2a5aa0, 0.45, 1.25, -0.91, { emissive: 0x3a78d0, emissiveIntensity: 0.55, cast: false });
+    screen.material = screen.material.clone();
+    this.napScreen = screen;
+    VX.box(R, 0.12, 0.2, 0.12, 0x111620, 0.45, 0.95, -0.95);
+    VX.box(R, 0.7, 0.08, 0.7, 0x2b3448, 0, 0.62, 0.48);
+    VX.box(R, 0.08, 0.6, 0.08, 0x1b2232, 0, 0.3, 0.48);
+    // 베개(책상 위)
+    VX.box(R, 0.62, 0.14, 0.42, 0xe8ecf6, -0.05, 0.94, -0.28, { rough: 0.9 });
+    // 엎드려 자는 잼인턴
+    var p = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, tie: false, hair: 0x2a231d, scale: 0.78, badge: 0x8fd0ff });
+    p.position.set(-0.05, 0.2, 0.4);
+    p.rotation.y = Math.PI;
+    R.add(p);
+    var ud = p.userData;
+    ud.legL.rotation.x = -1.45;
+    ud.legR.rotation.x = -1.45;
+    ud.torso.rotation.x = 1.05;
+    ud.head.rotation.x = 0.3;
+    ud.armL.rotation.x = -1.0; ud.armL.rotation.z = -0.25;
+    ud.armR.rotation.x = -1.0; ud.armR.rotation.z = 0.25;
+    this.sleeper = p;
+    // 머리 위 숨결 고리(박자에 맞춰 커졌다 작아짐)
+    this.zs = [];
+    this.napPulse = 0;
+    this.napSnore = 0;
+    var lamp = new THREE.PointLight(0xffc98a, 0.6, 4, 2);
+    lamp.position.set(-0.8, 1.6, 0.2);
+    R.add(lamp);
+    this.napLamp = lamp;
+    this.state = { perfect: 0, good: 0, snore: 0 };
+  };
+
+  MiniScene.prototype.updateNap = function (dt) {
+    if (!this.sleeper) return;
+    var ud = this.sleeper.userData;
+    // 느린 숨결: 등이 오르내립니다.
+    var br = Math.sin(this.t * 2.4) * 0.04;
+    ud.torso.rotation.x = 1.05 + br;
+    ud.head.rotation.z = Math.sin(this.t * 1.2) * 0.04;
+    if (this.napPulse > 0) this.napPulse = Math.max(0, this.napPulse - dt * 2.5);
+    if (this.napSnore > 0) {
+      this.napSnore = Math.max(0, this.napSnore - dt * 1.6);
+      ud.head.rotation.x = 0.3 + Math.sin(this.t * 40) * 0.08 * this.napSnore;
+    } else ud.head.rotation.x = 0.3;
+    if (this.napLamp) this.napLamp.intensity = 0.6 + this.napPulse * 0.5;
+    if (this.napScreen && this.napScreen.material) this.napScreen.material.emissiveIntensity = 0.55 + this.napSnore * 0.8;
+    for (var i = this.zs.length - 1; i >= 0; i--) {
+      var z = this.zs[i];
+      z.userData.life -= dt;
+      z.position.y += dt * 0.55;
+      z.position.x += Math.sin(this.t * 3 + i) * dt * 0.15;
+      z.material.opacity = Math.max(0, Math.min(1, z.userData.life / 0.6));
+      if (z.userData.life <= 0) { this.root.remove(z); this.zs.splice(i, 1); }
+    }
+  };
+
+  /* 판정(perfect/good/snore)을 받아 Z 가 피어오르거나 코골이로 들썩입니다. */
+  MiniScene.prototype.napHit = function (q) {
+    if (!this.sleeper) return;
+    var hx = -0.15, hy = 1.35, hz = -0.15;
+    if (q === 'snore') {
+      var s = VX.label('드르렁!', '#ff7a7a', { w: 1.0 });
+      s.position.set(hx + 0.3, hy + 0.3, hz);
+      s.userData.life = 1.1;
+      this.root.add(s);
+      this.zs.push(s);
+      this.napSnore = 1;
+      this.shake = 0.3;
+      this.burst.spawn(hx, hy, hz, 0xff7a7a, 8, { size: 0.06, speed: 1.8, life: 0.45 });
+      this.state.snore++;
+      return;
+    }
+    var big = q === 'perfect';
+    var z = VX.label(big ? 'Z z z' : 'z', big ? '#bfe3ff' : '#8fb8e8', { w: big ? 0.9 : 0.5, bg: 'rgba(8,12,20,0)' });
+    z.position.set(hx + Math.random() * 0.2, hy, hz);
+    z.userData.life = big ? 1.5 : 1.1;
+    this.root.add(z);
+    this.zs.push(z);
+    this.napPulse = big ? 1 : 0.6;
+    this.burst.spawn(hx, hy + 0.1, hz, big ? 0xbfe3ff : 0x8fb8e8, big ? 14 : 7, { size: 0.06, speed: big ? 1.8 : 1.2, life: 0.6 });
+    this.state[big ? 'perfect' : 'good']++;
+  };
+
+  /* ---------- 몰래 간식: 컨베이어로 지나가는 간식을 집기 존에서 탭(결재서류·부장님 컵은 집으면 안 됨) ---------- */
+  var SNACK_ZONE = 0.42;
+  MiniScene.prototype.buildSnack = function () {
+    this.scene.background = new THREE.Color(0x2a1d16);
+    this.scene.fog = new THREE.Fog(0x2a1d16, 10, 24);
+    this.camera.fov = 44;
+    this.camera.position.set(0, 2.5, 4.4);
+    this.camera.lookAt(0, 0.7, -0.3);
+    this.camera.updateProjectionMatrix();
+    this.camX = 0; this.camY = 2.5; this.camZ = 4.4;
+    this.dir.position.set(1.5, 6, 4);
+
+    var R = this.root;
+    VX.box(R, 12, 6, 0.2, 0x3a2a20, 0, 2.6, -2.6, { cast: false, tex: 'plaster', tr: [5, 2.4] });
+    VX.box(R, 7.2, 0.5, 1.6, 0x5a4230, 0, 0.0, -0.3, { tex: 'wood', tr: [4, 1] });
+    // 벨트
+    VX.box(R, 7.0, 0.08, 0.9, 0x2b2b30, 0, 0.29, -0.3, { cast: false });
+    this.belt = [];
+    for (var i = 0; i < 18; i++) {
+      this.belt.push(VX.box(R, 0.06, 0.012, 0.86, 0x4a4a52, -3.4 + i * 0.4, 0.336, -0.3, { cast: false }));
+    }
+    // 집기 존(바닥 빛 + 표지)
+    this.zone = VX.box(R, SNACK_ZONE * 2, 0.012, 0.92, 0xffd24a, 0, 0.345, -0.3, { emissive: 0xffb200, emissiveIntensity: 0.55, cast: false });
+    this.zone.material = this.zone.material.clone();
+    this.zone.material.transparent = true;
+    this.zone.material.opacity = 0.55;
+    var tag = VX.label('여기서 집기!', '#ffd24a', { w: 1.2 });
+    tag.position.set(0, 2.05, -0.6);
+    R.add(tag);
+    // 집게(젓가락)
+    var chop = new THREE.Group();
+    chop.position.set(0.05, 1.6, -0.1);
+    VX.box(chop, 0.05, 1.0, 0.05, 0xd8b07a, -0.06, 0, 0);
+    VX.box(chop, 0.05, 1.0, 0.05, 0xd8b07a, 0.06, 0, 0);
+    chop.rotation.z = 0.12;
+    R.add(chop);
+    this.chop = chop;
+    this.chopT = 0;
+    this.snacks = [];
+    this.snackSpawn = 0.4;
+    this.snackSpeed = 1.35 + (this.intensity || 0.4) * 0.6;
+    this.state = { eaten: 0, bad: 0, miss: 0 };
+  };
+
+  var SNACK_KINDS = [
+    { k: 'kimbap', good: true }, { k: 'cookie', good: true }, { k: 'jelly', good: true },
+    { k: 'onigiri', good: true }, { k: 'paper', good: false }, { k: 'mug', good: false }
+  ];
+  MiniScene.prototype.addSnack = function () {
+    var R = this.root;
+    var pickK = Math.random() < 0.28 ? SNACK_KINDS[4 + (Math.random() < 0.55 ? 0 : 1)] : SNACK_KINDS[Math.floor(Math.random() * 4)];
+    var g = new THREE.Group();
+    g.position.set(-3.6, 0.36, -0.3);
+    if (pickK.k === 'kimbap') {
+      VX.box(g, 0.34, 0.3, 0.3, 0x1c2a1c, 0, 0.15, 0);
+      VX.box(g, 0.36, 0.2, 0.2, 0xf4f1e8, 0, 0.15, 0, { cast: false });
+      VX.box(g, 0.37, 0.08, 0.08, 0xf2a03a, 0, 0.15, 0, { cast: false });
+    } else if (pickK.k === 'cookie') {
+      VX.box(g, 0.4, 0.08, 0.4, 0xb9773a, 0, 0.04, 0);
+      VX.box(g, 0.07, 0.03, 0.07, 0x4a2a14, -0.08, 0.1, 0.05, { cast: false });
+      VX.box(g, 0.07, 0.03, 0.07, 0x4a2a14, 0.1, 0.1, -0.06, { cast: false });
+    } else if (pickK.k === 'jelly') {
+      VX.box(g, 0.16, 0.16, 0.16, 0xff5c7a, -0.1, 0.08, 0, { emissive: 0x6a1020, emissiveIntensity: 0.3 });
+      VX.box(g, 0.16, 0.16, 0.16, 0x5ad07a, 0.1, 0.08, 0.04, { emissive: 0x104a20, emissiveIntensity: 0.3 });
+      VX.box(g, 0.16, 0.16, 0.16, 0xffd24a, 0, 0.22, 0, { emissive: 0x6a4a00, emissiveIntensity: 0.3 });
+    } else if (pickK.k === 'onigiri') {
+      VX.box(g, 0.34, 0.26, 0.2, 0xf6f4ee, 0, 0.13, 0);
+      VX.box(g, 0.22, 0.1, 0.21, 0xf6f4ee, 0, 0.3, 0);
+      VX.box(g, 0.16, 0.18, 0.22, 0x1c2a1c, 0, 0.09, 0, { cast: false });
+    } else if (pickK.k === 'paper') {
+      VX.box(g, 0.42, 0.14, 0.32, 0xf2f2f2, 0, 0.07, 0, { rough: 0.9 });
+      VX.box(g, 0.12, 0.02, 0.12, 0xd92340, 0.1, 0.15, 0.05, { cast: false, emissive: 0x6a0010, emissiveIntensity: 0.4 });
+      var pl = VX.label('결재', '#ff7a7a', { w: 0.42 });
+      pl.position.set(0, 0.42, 0);
+      g.add(pl);
+    } else {
+      VX.box(g, 0.24, 0.3, 0.24, 0x2f4a7a, 0, 0.15, 0);
+      VX.box(g, 0.06, 0.16, 0.1, 0x2f4a7a, 0.16, 0.16, 0);
+      var ml = VX.label('부장님 컵', '#ff7a7a', { w: 0.62 });
+      ml.position.set(0, 0.52, 0);
+      g.add(ml);
+    }
+    g.userData.good = pickK.good;
+    g.userData.k = pickK.k;
+    R.add(g);
+    this.snacks.push(g);
+  };
+
+  MiniScene.prototype.updateSnack = function (dt) {
+    if (!this.belt) return;
+    var v = this.snackSpeed;
+    for (var i = 0; i < this.belt.length; i++) {
+      var b = this.belt[i];
+      b.position.x += v * dt;
+      if (b.position.x > 3.6) b.position.x -= 7.2;
+    }
+    this.snackSpawn -= dt;
+    if (this.snackSpawn <= 0) {
+      this.addSnack();
+      this.snackSpawn = 0.7 + Math.random() * 0.55;
+    }
+    for (var j = this.snacks.length - 1; j >= 0; j--) {
+      var s = this.snacks[j];
+      if (s.userData.picked) {
+        s.userData.picked -= dt;
+        s.position.y += dt * 2.6;
+        s.scale.multiplyScalar(1 - dt * 2.2);
+        if (s.userData.picked <= 0) { this.root.remove(s); this.snacks.splice(j, 1); }
+        continue;
+      }
+      s.position.x += v * dt;
+      s.rotation.y = Math.sin(this.t * 2 + j) * 0.12;
+      if (s.position.x > 3.7) { this.root.remove(s); this.snacks.splice(j, 1); }
+    }
+    // 집게: 탭하면 내려왔다 올라갑니다.
+    if (this.chopT > 0) {
+      this.chopT = Math.max(0, this.chopT - dt);
+      var k = 1 - this.chopT / 0.28;
+      this.chop.position.y = 1.6 - Math.sin(k * Math.PI) * 0.95;
+    } else this.chop.position.y = 1.6 + Math.sin(this.t * 2) * 0.03;
+    if (this.zone) this.zone.material.opacity = 0.45 + Math.sin(this.t * 5) * 0.1;
+  };
+
+  /* 탭: 집기 존 안에서 가운데에 가장 가까운 것을 집습니다. */
+  MiniScene.prototype.tapSnack = function () {
+    if (!this.snacks) return { act: 'none' };
+    if (this.chopT > 0.12) return { act: 'busy' };
+    this.chopT = 0.28;
+    var best = null, bd = 9;
+    for (var i = 0; i < this.snacks.length; i++) {
+      var s = this.snacks[i];
+      if (s.userData.picked) continue;
+      var d = Math.abs(s.position.x);
+      if (d < SNACK_ZONE + 0.08 && d < bd) { bd = d; best = s; }
+    }
+    if (!best) {
+      this.emit({ k: 'snackMiss' });
+      return { act: 'miss' };
+    }
+    var p = best.position;
+    if (best.userData.good) {
+      best.userData.picked = 0.4;
+      var perfect = bd < 0.14;
+      this.burst.spawn(p.x, p.y + 0.2, p.z, perfect ? 0xffd24a : 0xffe7b0, perfect ? 16 : 9, { size: 0.07, speed: perfect ? 2.6 : 1.8, life: 0.55 });
+      if (perfect) this.shake = 0.18;
+      this.state.eaten++;
+      this.emit({ k: perfect ? 'snackPerfect' : 'snackGood', what: best.userData.k });
+      return { act: perfect ? 'perfect' : 'good' };
+    }
+    best.userData.picked = 0.4;
+    this.burst.spawn(p.x, p.y + 0.2, p.z, 0xff5c66, 10, { size: 0.07, speed: 2.2, life: 0.5 });
+    this.shake = 0.32;
+    this.state.bad++;
+    this.emit({ k: 'snackBad', what: best.userData.k });
+    return { act: 'bad' };
+  };
+
 
   /* ---------- 월요일: 서류·커피 장애물 타이밍 점프 (러너) ---------- */
   var JUMP_X = -0.62, JUMP_Z = 0.55;
@@ -1227,7 +1498,7 @@ var Slack3D = (function () {
     };
   };
 
-  /* ---------- 수요일: 3D 코인 단타 (실시간 캔들 차트 · 매수 → 고점 매도) ---------- */
+  /* ---------- 수요일: 3D 한정판 굿즈 리셀 (실시간 시세 차트 · 구매 → 고점 되팔기) ---------- */
   var P_LO = 0.955, P_HI = 1.045, Y_LO = 0.3, Y_HI = 2.8;
   /* 가격 → 화면 y. 표시 창(this.win)은 매 프레임 데이터에 맞춰 부드럽게 줌한다. */
   MiniScene.prototype.pY = function (p) {
@@ -1258,7 +1529,7 @@ var Slack3D = (function () {
     }
     VX.box(R, 7.4, 0.12, 1.5, 0x0a2130, 0, -0.02, -1.6, { cast: false, tex: 'concrete', tr: [3, 1] });
     VX.box(R, 7.2, 0.03, 0.06, 0xffd24a, 0, 0.09, -2.86, { cast: false, emissive: 0xd9a000, emissiveIntensity: 0.7 });
-    var tick = VX.flatText('BTC/KRW · 1분봉', {
+    var tick = VX.flatText('한정판 피규어 · 리셀 시세', {
       w: 512, h: 96, wu: 1.5, hu: 0.28, color: '#ffe08a',
       bg: 'rgba(8,14,22,.82)', stroke: 'rgba(255,210,74,.45)', lw: 6
     });
@@ -1282,7 +1553,7 @@ var Slack3D = (function () {
     this.tpZone = VX.box(R, 4.6, 1, 0.1, 0xff5c66, 0, 1.6, -2.9, { cast: false, opacity: 0.14, emissive: 0xff2a3a, emissiveIntensity: 0.5 });
     this.tpZone.receiveShadow = false;
     this.tpEdge = VX.box(R, 4.6, 0.04, 0.12, 0xff7a86, 0, 2.3, -2.88, { cast: false, emissive: 0xff5c66, emissiveIntensity: 0.9 });
-    this.tpLabel = VX.label('🎯 익절 존', '#ff9aa2', { w: 1.05 });
+    this.tpLabel = VX.label('🎯 대박 존', '#ff9aa2', { w: 1.05 });
     this.tpLabel.position.set(-1.55, 2.3, -2.7);
     R.add(this.tpLabel);
 
@@ -2206,6 +2477,8 @@ var Slack3D = (function () {
     else if (mini.kind === 'chart') mini.tapChart();
     else if (mini.kind === 'chat') mini.tapChatAt(nx == null ? 0.5 : nx, ny == null ? 0.5 : ny);
     else if (mini.kind === 'video') return;
+    else if (mini.kind === 'snack') mini.tapSnack();
+    else if (mini.kind === 'nap') return;
     else mini.smash('good');
   }
   function swipe(dir) {
@@ -2267,6 +2540,8 @@ var Slack3D = (function () {
   function tapJump() { return (mini && mini.ok && mini.kind === 'jump') ? mini.tapJump() : { act: 'none' }; }
   function tapChat(nx, ny) { return (mini && mini.ok && mini.kind === 'chat') ? mini.tapChatAt(nx, ny) : { act: 'none' }; }
   function smash(q) { return (mini && mini.ok && mini.kind === 'shop') ? mini.smash(q) : null; }
+  function napHit(q) { if (mini && mini.ok && mini.kind === 'nap') mini.napHit(q); }
+  function tapSnack() { return (mini && mini.ok && mini.kind === 'snack') ? mini.tapSnack() : { act: 'none' }; }
   function swipeDir(dir) { return (mini && mini.ok && mini.kind === 'video') ? mini.swipeDir(dir) : { ok: false, busy: true }; }
   function mission() { return (mini && mini.ok && mini.kind === 'video') ? mini.mission() : null; }
   function jumpState() { return (mini && mini.ok) ? mini.jumpState() : null; }
@@ -2289,6 +2564,7 @@ var Slack3D = (function () {
     cineMount: cineMount, cineUnmount: cineUnmount, anchor: anchor, cineResize: cineResize, cineProgress: cineProgress, cineFreeze: cineFreeze,
     pollEvents: pollEvents, setIntensity: setIntensity,
     tapJump: tapJump, tapChat: tapChat, smash: smash, swipeDir: swipeDir, mission: mission,
+    napHit: napHit, tapSnack: tapSnack,
     jumpState: jumpState, chatState: chatState, videoState: videoState,
     office: function () { return office; }, mini: function () { return mini; }
   };
