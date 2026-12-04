@@ -4,6 +4,15 @@
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
+## v72 변경 요약 (2026-12-04, WebView 보강: 뒤로가기·화면 유지·로딩·스토어 신뢰)
+
+- 새 파일 `platform.js` (index/en 모두 three.js보다 먼저 로드), 캐시 버스터 `?v=72`, 안내 문서 `ANDROID_HOOKS.md`.
+- **뒤로가기**: `window.MGBack()` — 작전 중 → 일시정지, 열린 창/스토리/모달 → 한 단계 닫기, 결과 카드 → 메뉴, 일시정지 → 계속, 메인 메뉴 → 종료 확인(`MGNative.exitApp()`/`Android.exitApp`). 웹은 history sentinel + popstate로 브라우저 뒤로가기도 같게(`?nobacktrap`로 끔).
+- **화면 유지·백그라운드**: 작전 중 Screen Wake Lock(+`keepScreenOn`), 숨김/pagehide/blur → 일시정지 + 모든 AudioContext suspend·미디어 pause, 복귀 시 일시정지 유지·소리 복원.
+- **로딩**: 인라인 CSS 스플래시 + 진행률, 준비되면 사라짐.
+- **용량**: `_tmp/`(미사용 중복 GLTFLoader·캐릭터) 삭제, 캐릭터 스킨 27장 PNG→무손실 WebP(픽셀 동일, 645KB→417KB).
+- **스토어 신뢰**: 타이틀 아이콘 줄에 ⚙ 설정 → 개인정보처리방침(en은 `#en`)·오픈소스 라이선스·데이터 초기화(확인 후 `myeolgong_*`/`mg*` 키 삭제 후 새로고침). 2장 작전 첫 클리어 결과 카드에서 `requestReview()` 1회.
+
 ## v70 변경 요약 (2026-11-27, RPG · 후반 7개 스테이지 개편)
 
 - **저격총(`sniper`) 제거 → RPG(`rpg`)**: 보급소 `RPG 출격`(200P, 로켓 4발), 길 위 로켓 상자(스테이지당 1개 보장), 콤보 보상(`smg`↔`rpg` 교대). 1인칭 발사관(`weaponRig.rpg`), 로켓이 조준점으로 비행(연기 꼬리) 후 **반경 7.2m 스플래시** — 보병 처치, 드럼통·상자 연쇄, 공중 포탄 요격, 장갑차 18·헬기 10 피해. 발사음 `GunSFX.rpg`, 폭발음 `boom`. 스코프 오버레이·`aimFov` 저격 줌·관통(`sniperPierce`) 삭제.
