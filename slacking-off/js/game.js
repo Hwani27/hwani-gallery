@@ -880,24 +880,29 @@
   }
 
   var SAT_GAMES = ['jump', 'shop', 'chat'];
-  var MINI_LABEL = { jump: '🏃 서류 점프', chart: '🧸 굿즈 리셀', chat: '💬 골라치는 메신저', video: '📱 3방향 숏폼', shop: '🎁 황금 존 스매시', nap: '😴 몰래 낮잠', snack: '🍙 몰래 간식' };
+  var MINI_LABEL = { jump: '🏃 서류 점프', chart: '🧸 굿즈 리셀', chat: '💬 골라치는 메신저', video: '📱 3방향 숏폼', shop: '🎁 황금 존 스매시', nap: '😴 몰래 낮잠', snack: '🍙 몰래 간식', fish: '🎣 몰래 낚시' };
   /* 요일마다 딴짓 두 가지 중 하나가 나옵니다(오늘의 챌린지·토요일은 고정). */
-  var DAY_ALT = { mon: 'snack', tue: 'nap', wed: 'snack', thu: 'nap' };
+  /* 값이 배열이면 그중 하나가 무작위로 나와요. */
+  var DAY_ALT = { mon: ['snack', 'fish'], tue: 'nap', wed: ['snack', 'fish'], thu: ['nap', 'fish'] };
   var MODE_RULES = {
     nap: ['😴 숨결 고리가 <b>안쪽 원에 겹칠 때</b> 탭 → 깊은 잠, 게이지 상승.',
       '박자를 놓치고 아무 때나 누르면 <b>코골이!</b> 의심도가 확 오른다.'],
     snack: ['🍙 컨베이어의 간식이 <b>노란 집기 존</b>에 오면 탭해서 냠.',
-      '📄 <b>결재서류·부장님 컵</b>을 집으면 의심도 급증! 가운데서 집으면 보너스.']
+      '📄 <b>결재서류·부장님 컵</b>을 집으면 의심도 급증! 가운데서 집으면 보너스.'],
+    fish: ['🎣 찌가 <b>쑥 들어가는 순간</b> 탭해서 낚아채기. 빨리 챌수록 황금 대어!',
+      '살짝 까딱하는 건 가짜 입질. 헛챔질하면 첨벙! 빨간 <b>결재 봉투</b>가 걸리면 참아야 한다.']
   };
   var MODE_TIP = {
     nap: '숨결 고리가 원에 겹칠 때 탭 · 「일하는 척!」 꾹 = 위장',
-    snack: '집기 존에 간식이 오면 탭 · 「일하는 척!」 꾹 = 위장'
+    snack: '집기 존에 간식이 오면 탭 · 「일하는 척!」 꾹 = 위장',
+    fish: '찌가 쑥 들어가면 탭 · 「일하는 척!」 꾹 = 위장'
   };
   function chooseDaySlack(i) {
     var cfg = STAGES[i];
     var alt = DAY_ALT[cfg.id];
     if (S.forceSlack && cfg.slack !== 'sat') return S.forceSlack;
     if (!alt || S.challenge) return cfg.slack;
+    if (Array.isArray(alt)) alt = alt[Math.floor(Math.random() * alt.length)];
     if (S.week) {
       if (!S.week.modes) S.week.modes = {};
       if (!S.week.modes[i]) S.week.modes[i] = Math.random() < 0.5 ? alt : cfg.slack;
@@ -912,7 +917,7 @@
     else if (kind === 'chart') buildChart();
     else if (kind === 'chat') buildChat();
     else if (kind === 'video') buildVideo();
-    else if (kind === 'nap' || kind === 'snack') { E.miniScore = $('miniScore'); if (E.miniScore) E.miniScore.textContent = '0'; }
+    else if (kind === 'nap' || kind === 'snack' || kind === 'fish') { E.miniScore = $('miniScore'); if (E.miniScore) E.miniScore.textContent = '0'; }
     else buildShop();
     if (E.miniLabel) E.miniLabel.textContent = MINI_LABEL[kind] || kind;
     if (E.napRing) E.napRing.hidden = kind !== 'nap';
@@ -1532,6 +1537,43 @@
       toast(e.what === 'paper' ? '📄 결재서류를 집었다! 의심도 +16' : '☕ 부장님 컵을 집었다! 의심도 +16', 1600);
       updateMiniScore();
       checkSuspicion();
+    } else if (e.k === 'fishGood' || e.k === 'fishPerfect') {
+      var fp = e.k === 'fishPerfect';
+      S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
+      if (fp) S.perfectN++;
+      g = (fp ? 7.2 : 4.8) * mul;
+      addGauge(g);
+      if (S.mode !== 'playing') return;
+      S.score += fp ? 180 : 110;
+      try { fp ? SFX.coinWin() : SFX.earn(); } catch (err) {}
+      floatText((fp ? '황금 대어! +' : '낚았다 +') + g.toFixed(1), 0.5, fp ? 0.3 : 0.36);
+      updateMiniScore();
+    } else if (e.k === 'fishBad') {
+      S.combo = 0;
+      addGauge(-2);
+      S.suspicion = Math.min(100, S.suspicion + 15);
+      try { SFX.caught(); } catch (err) {}
+      flash('rgba(255,60,70,.28)', 240);
+      E.monitor.classList.add('shake');
+      setTimeout(function () { E.monitor.classList.remove('shake'); }, 300);
+      toast('📄 결재 봉투를 낚았다! 의심도 +15', 1600);
+      updateMiniScore();
+      checkSuspicion();
+    } else if (e.k === 'fishEarly') {
+      S.combo = 0;
+      addGauge(-0.8);
+      S.suspicion = Math.min(100, S.suspicion + 5);
+      if (S.t - S.emptyHintAt > 1.6) { S.emptyHintAt = S.t; toast('첨벙! 헛챔질 · 찌가 쑥 들어갈 때까지 기다려', 1300); }
+      checkSuspicion();
+    } else if (e.k === 'fishLost') {
+      S.combo = 0;
+      if (S.t - S.emptyHintAt > 2.2) { S.emptyHintAt = S.t; toast('놓쳤다! 찌가 들어가면 바로 탭', 1100); }
+    } else if (e.k === 'fishDodge') {
+      addGauge(0.8);
+      S.score += 20;
+      floatText('결재 봉투 패스 +0.8', 0.5, 0.4);
+    } else if (e.k === 'fishBite') {
+      try { SFX.tap(1); } catch (err) {}
     } else if (e.k === 'snackMiss') {
       S.combo = 0;
       if (S.t - S.emptyHintAt > 2.2) { S.emptyHintAt = S.t; toast('집기 존이 비었다! 간식이 노란 칸에 올 때 탭', 1200); }
@@ -1552,6 +1594,7 @@
     else if (kind === 'video') t = S.taps + '편';
     else if (kind === 'nap') t = S.perfectN + ' 깊은 잠';
     else if (kind === 'snack') t = S.taps + '개 냠';
+    else if (kind === 'fish') t = S.taps + '마리';
     else if (kind === 'chart') t = '';
     else t = S.taps + '개';
     if (t) setText(E.miniScore, t);
@@ -1583,6 +1626,7 @@
     if (kind === 'shop') { smashTapAction(); return; }
     if (kind === 'nap') { napTapAction(); return; }
     if (kind === 'snack') { snackTapAction(); return; }
+    if (kind === 'fish') { noteInput(); try { Slack3D.tapFish(); } catch (e) {} return; }
     if (kind === 'video') return;
     noteInput();
     basicTap();
@@ -2166,6 +2210,7 @@
     else if (S.curMini === 'shop') { h = '황금 존에 타이밍 바가 오면 탭! 정중앙 = 크리티컬'; cls = 'hot'; }
     else if (S.curMini === 'nap') { h = '숨결 고리가 안쪽 원에 겹칠 때 탭! 아무 때나 누르면 코골이'; cls = 'hot'; }
     else if (S.curMini === 'snack') { h = '노란 집기 존에 간식이 오면 탭! 결재서류·부장님 컵은 금지'; cls = 'hot'; }
+    else if (S.curMini === 'fish') { h = '찌가 쑥 들어가는 순간 탭! 까딱은 가짜, 결재 봉투는 참기'; cls = 'hot'; }
     else if (cfgSat()) { h = '주말 올스타전 · 탭으로 딴짓 (10초마다 교체)'; }
     else if (S.left <= 10) { h = '칼퇴까지 ' + Math.ceil(S.left) + '초! 게이지를 채워!'; cls = 'hot'; }
     else { h = '모니터를 연타하면 딴짓 게이지가 올라가요'; }
@@ -2704,6 +2749,7 @@
     newWeek: function () { newWeek(); runLog = []; S.score = 0; },
     ending: function (kind) { showEnding(kind || 'week'); return S.endKind; },
     napErr: function () { var P = napPeriod(); return { P: P, k: (S.napT % P) / P }; },
+    fish: function () { try { return Slack3D.fishState(); } catch (e) { return null; } },
     snacks: function () { var m = Slack3D.mini(); return m && m.snacks ? m.snacks.map(function (x) { return [+x.position.x.toFixed(2), x.userData.k]; }) : []; },
     stageById: function (id) {
       for (var i = 0; i < STAGES.length; i++) if (STAGES[i].id === id) return i;

@@ -991,6 +991,7 @@ var Slack3D = (function () {
     else if (this.kind === 'video') this.updateVideo(dt);
     else if (this.kind === 'nap') this.updateNap(dt);
     else if (this.kind === 'snack') this.updateSnack(dt);
+    else if (this.kind === 'fish') this.updateFish(dt);
     else this.updateShop(dt);
     this.burst.update(dt);
     var bx = this.camera.position.x, by = this.camera.position.y;
@@ -1010,7 +1011,7 @@ var Slack3D = (function () {
     this.ev = [];
     this.shake = 0;
     this.anim = null;
-    this.hemi.intensity = (kind === 'shop' || kind === 'chat') ? 0.3 : kind === 'chart' ? 0.22 : kind === 'video' ? 0.26 : 0.3;
+    this.hemi.intensity = (kind === 'shop' || kind === 'chat') ? 0.3 : kind === 'chart' ? 0.22 : kind === 'video' ? 0.26 : kind === 'fish' ? 0.5 : 0.3;
     this.dir.intensity = (kind === 'shop' || kind === 'chat') ? 1.0 : kind === 'chart' ? 0.9 : kind === 'video' ? 0.85 : 0.95;
     if (kind === 'jump') this.buildJump();
     else if (kind === 'chart') this.buildChart();
@@ -1018,6 +1019,7 @@ var Slack3D = (function () {
     else if (kind === 'video') this.buildVideo();
     else if (kind === 'nap') this.buildNap();
     else if (kind === 'snack') this.buildSnack();
+    else if (kind === 'fish') this.buildFish();
     else this.buildShop();
   };
 
@@ -1287,6 +1289,191 @@ var Slack3D = (function () {
     return { act: 'bad' };
   };
 
+
+
+  /* ---------- 몰래 낚시: 찌가 쑥 들어가는 순간(입질) 탭해서 낚아채기 ---------- */
+  /* 기다림 → (가짜 입질: 찌가 살짝 까딱) → 진짜 입질: 찌가 쑥! 이때 탭. 빨간 '결재' 봉투가 걸리면 탭하지 말 것. */
+  MiniScene.prototype.buildFish = function () {
+    this.scene.background = new THREE.Color(0x8ec8e8);
+    this.scene.fog = new THREE.Fog(0x8ec8e8, 9, 22);
+    this.camera.fov = 44;
+    this.camera.position.set(0, 2.3, 4.6);
+    this.camera.lookAt(0, 0.5, -0.8);
+    this.camera.updateProjectionMatrix();
+    this.camX = 0; this.camY = 2.3; this.camZ = 4.6;
+    this.dir.position.set(-2, 6, 3);
+    var R = this.root;
+    // 먼 산·나무, 호수, 선착장
+    VX.box(R, 14, 2.2, 0.3, 0x5c8f5a, 0, 1.0, -6, { cast: false });
+    VX.box(R, 9, 3.2, 0.3, 0x4c7a4c, -3, 1.4, -6.4, { cast: false });
+    for (var t = 0; t < 7; t++) {
+      var tx = -5 + t * 1.7, tz = -4.6 - (t % 2) * 0.5;
+      VX.box(R, 0.18, 0.7, 0.18, 0x6a4a2a, tx, 0.35, tz, { cast: false });
+      VX.box(R, 0.7, 0.8, 0.7, 0x3e7a3a, tx, 1.0, tz, { cast: false });
+    }
+    this.water = VX.box(R, 14, 0.1, 9, 0x2f7fb0, 0, 0, -1.6, { cast: false, emissive: 0x0c3050, emissiveIntensity: 0.35 });
+    this.water.material = this.water.material.clone();
+    VX.box(R, 2.2, 0.16, 1.4, 0x8a6a46, 1.6, 0.18, 2.4, { tex: 'wood', tr: [2, 1] });
+    for (var w = 0; w < 4; w++) VX.box(R, 0.14, 0.6, 0.14, 0x5a4430, 0.7 + (w % 2) * 1.8, -0.1, 1.85 + Math.floor(w / 2) * 1.1, { cast: false });
+    // 물결 반짝이
+    this.glints = [];
+    for (var g = 0; g < 14; g++) {
+      var gl = VX.box(R, 0.3, 0.012, 0.04, 0xe8f6ff, -5 + Math.random() * 10, 0.06, -5 + Math.random() * 5.5, { cast: false, emissive: 0xffffff, emissiveIntensity: 0.6 });
+      gl.material = gl.material.clone();
+      gl.material.transparent = true;
+      this.glints.push(gl);
+    }
+    // 낚싯대(오른쪽 아래에서 앞으로)와 줄
+    var rod = new THREE.Group();
+    rod.position.set(1.7, 0.55, 2.3);
+    VX.box(rod, 0.07, 0.07, 2.4, 0x2a2a30, 0, 0, -1.2);
+    VX.box(rod, 0.14, 0.14, 0.3, 0xd8b07a, 0, 0, 0.05);
+    rod.rotation.x = 0.42;
+    rod.rotation.y = 0.3;
+    R.add(rod);
+    this.rod = rod;
+    this.rodTip = new THREE.Object3D();
+    this.rodTip.position.set(0, 0, -2.4);
+    rod.add(this.rodTip);
+    // 찌(빨강/흰)
+    var bob = new THREE.Group();
+    VX.box(bob, 0.16, 0.12, 0.16, 0xf4f4f4, 0, 0.0, 0);
+    VX.box(bob, 0.16, 0.14, 0.16, 0xe8343c, 0, 0.13, 0, { emissive: 0x5a0008, emissiveIntensity: 0.3 });
+    VX.box(bob, 0.04, 0.16, 0.04, 0xf4f4f4, 0, 0.28, 0);
+    bob.position.set(0.1, 0.06, -0.9);
+    R.add(bob);
+    this.bob = bob;
+    var lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    this.line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xf4f4f4 }));
+    R.add(this.line);
+    // 물속 그림자(다가오는 물고기 / 결재 봉투)
+    this.shadow = VX.box(R, 0.5, 0.012, 0.22, 0x0e2a40, 0, 0.065, -0.9, { cast: false });
+    this.shadow.material = this.shadow.material.clone();
+    this.shadow.material.transparent = true;
+    this.shadow.material.opacity = 0;
+    var tag = VX.label('찌가 쑥! → 탭', '#ffffff', { w: 1.4 });
+    tag.position.set(-0.6, 1.5, -3.2);
+    R.add(tag);
+    this.paperTag = VX.label('결재 봉투! 참아!', '#ff7a7a', { w: 1.6 });
+    this.paperTag.position.set(0.1, 0.9, -0.9);
+    this.paperTag.visible = false;
+    R.add(this.paperTag);
+    this.catchG = null;
+    this.fish = { st: 'wait', t: 1.2 + Math.random() * 1.2, what: 'fish', twitch: 0 };
+    this.state = { caught: 0, bad: 0, lost: 0 };
+  };
+
+  MiniScene.prototype.fishWindow = function () { return 0.62 - (this.intensity || 0.4) * 0.22; };
+
+  MiniScene.prototype.updateFish = function (dt) {
+    if (!this.bob) return;
+    var f = this.fish;
+    f.t -= dt;
+    var base = 0.06 + Math.sin(this.t * 2.1) * 0.025;
+    var dunk = 0;
+    if (f.st === 'wait') {
+      // 그림자가 찌 쪽으로 슬금슬금
+      this.shadow.material.opacity = Math.max(0, 0.55 - f.t * 0.25);
+      this.shadow.position.x = 0.1 - Math.max(0, f.t) * 0.6;
+      this.shadow.material.color.setHex(f.what === 'paper' ? 0x7a1a20 : 0x0e2a40);
+      // 가짜 입질: 살짝 까딱
+      if (f.twitch > 0) { f.twitch -= dt; dunk = Math.sin((0.25 - f.twitch) / 0.25 * Math.PI) * 0.05; }
+      else if (Math.random() < dt * 0.5 && f.t > 0.6) f.twitch = 0.25;
+      if (f.t <= 0) {
+        f.st = 'bite';
+        f.t = this.fishWindow();
+        f.age = 0;
+        this.burst.spawn(this.bob.position.x, 0.1, this.bob.position.z, 0xe8f6ff, 10, { size: 0.05, speed: 1.6, life: 0.4 });
+        this.emit({ k: 'fishBite', what: f.what });
+      }
+    } else if (f.st === 'bite') {
+      f.age += dt;
+      dunk = 0.2 + Math.sin(f.age * 30) * 0.03;
+      this.paperTag.visible = f.what === 'paper';
+      if (f.t <= 0) {
+        // 놓쳤어요(물고기는 달아나고, 봉투는 참았으니 그냥 가라앉아요)
+        this.emit({ k: f.what === 'paper' ? 'fishDodge' : 'fishLost' });
+        if (f.what !== 'paper') this.state.lost++;
+        this.nextFish();
+      }
+    } else if (f.st === 'reel') {
+      if (this.catchG) {
+        var k = 1 - f.t / 0.7;
+        this.catchG.position.set(0.1 + k * 1.4, 0.2 + Math.sin(k * Math.PI) * 1.6, -0.9 + k * 2.6);
+        this.catchG.rotation.z += dt * 9;
+      }
+      if (f.t <= 0) {
+        if (this.catchG) { this.root.remove(this.catchG); this.catchG = null; }
+        this.nextFish();
+      }
+    }
+    if (f.st !== 'bite') this.paperTag.visible = false;
+    this.bob.position.y = base - dunk;
+    this.bob.visible = f.st !== 'reel';
+    // 줄
+    var tip = new THREE.Vector3();
+    this.rodTip.getWorldPosition(tip);
+    this.root.worldToLocal(tip);
+    var pts = this.line.geometry.attributes.position;
+    pts.setXYZ(0, tip.x, tip.y, tip.z);
+    pts.setXYZ(1, this.bob.position.x, this.bob.position.y + 0.3, this.bob.position.z);
+    pts.needsUpdate = true;
+    this.rod.rotation.x = 0.42 + (f.st === 'reel' ? 0.35 : 0) + Math.sin(this.t * 1.3) * 0.01;
+    for (var i = 0; i < this.glints.length; i++) this.glints[i].material.opacity = 0.35 + Math.sin(this.t * 2.2 + i * 1.7) * 0.3;
+  };
+
+  MiniScene.prototype.nextFish = function () {
+    var f = this.fish;
+    f.st = 'wait';
+    f.t = 1.1 + Math.random() * 1.8 - (this.intensity || 0.4) * 0.4;
+    f.what = Math.random() < 0.22 ? 'paper' : 'fish';
+    f.twitch = 0;
+    this.shadow.material.opacity = 0;
+  };
+
+  /* 탭: 입질 중이면 낚아채고, 아니면 헛챔질(첨벙) */
+  MiniScene.prototype.tapFish = function () {
+    if (!this.fish) return { act: 'none' };
+    var f = this.fish;
+    if (f.st === 'reel') return { act: 'busy' };
+    if (f.st !== 'bite') {
+      this.burst.spawn(this.bob.position.x, 0.1, this.bob.position.z, 0xe8f6ff, 8, { size: 0.06, speed: 1.8, life: 0.4 });
+      this.emit({ k: 'fishEarly' });
+      f.t = Math.max(f.t, 0.9);
+      return { act: 'early' };
+    }
+    var p = this.bob.position;
+    f.st = 'reel';
+    f.t = 0.7;
+    var g = new THREE.Group();
+    if (f.what === 'paper') {
+      VX.box(g, 0.42, 0.3, 0.06, 0xf2f2f2, 0, 0, 0);
+      VX.box(g, 0.12, 0.12, 0.07, 0xd92340, 0.1, 0.05, 0, { emissive: 0x6a0010, emissiveIntensity: 0.4 });
+    } else {
+      var big = f.age < 0.2;
+      var c = big ? 0xffc23a : (Math.random() < 0.5 ? 0x7ab8d8 : 0xb8c4cc);
+      var s = big ? 1.5 : 1;
+      VX.box(g, 0.5 * s, 0.2 * s, 0.1 * s, c, 0, 0, 0, { emissive: big ? 0x6a4a00 : 0x000000, emissiveIntensity: 0.3 });
+      VX.box(g, 0.16 * s, 0.24 * s, 0.06 * s, c, -0.3 * s, 0, 0);
+      VX.box(g, 0.05 * s, 0.05 * s, 0.11 * s, 0x111111, 0.17 * s, 0.04 * s, 0);
+    }
+    g.position.set(p.x, 0.2, p.z);
+    this.root.add(g);
+    this.catchG = g;
+    if (f.what === 'paper') {
+      this.burst.spawn(p.x, 0.3, p.z, 0xff5c66, 10, { size: 0.07, speed: 2.2, life: 0.5 });
+      this.shake = 0.32;
+      this.state.bad++;
+      this.emit({ k: 'fishBad' });
+      return { act: 'bad' };
+    }
+    var perfect = f.age < 0.2;
+    this.burst.spawn(p.x, 0.3, p.z, perfect ? 0xffd24a : 0xe8f6ff, perfect ? 18 : 10, { size: 0.07, speed: perfect ? 2.8 : 2, life: 0.6 });
+    if (perfect) this.shake = 0.2;
+    this.state.caught++;
+    this.emit({ k: perfect ? 'fishPerfect' : 'fishGood' });
+    return { act: perfect ? 'perfect' : 'good' };
+  };
 
   /* ---------- 월요일: 서류·커피 장애물 타이밍 점프 (러너) ---------- */
   var JUMP_X = -0.62, JUMP_Z = 0.55;
@@ -2478,6 +2665,7 @@ var Slack3D = (function () {
     else if (mini.kind === 'chat') mini.tapChatAt(nx == null ? 0.5 : nx, ny == null ? 0.5 : ny);
     else if (mini.kind === 'video') return;
     else if (mini.kind === 'snack') mini.tapSnack();
+    else if (mini.kind === 'fish') mini.tapFish();
     else if (mini.kind === 'nap') return;
     else mini.smash('good');
   }
@@ -2542,6 +2730,8 @@ var Slack3D = (function () {
   function smash(q) { return (mini && mini.ok && mini.kind === 'shop') ? mini.smash(q) : null; }
   function napHit(q) { if (mini && mini.ok && mini.kind === 'nap') mini.napHit(q); }
   function tapSnack() { return (mini && mini.ok && mini.kind === 'snack') ? mini.tapSnack() : { act: 'none' }; }
+  function tapFish() { return (mini && mini.ok && mini.kind === 'fish') ? mini.tapFish() : { act: 'none' }; }
+  function fishState() { return (mini && mini.ok && mini.kind === 'fish' && mini.fish) ? { st: mini.fish.st, t: mini.fish.t, what: mini.fish.what, age: mini.fish.age || 0 } : null; }
   function swipeDir(dir) { return (mini && mini.ok && mini.kind === 'video') ? mini.swipeDir(dir) : { ok: false, busy: true }; }
   function mission() { return (mini && mini.ok && mini.kind === 'video') ? mini.mission() : null; }
   function jumpState() { return (mini && mini.ok) ? mini.jumpState() : null; }
@@ -2564,7 +2754,7 @@ var Slack3D = (function () {
     cineMount: cineMount, cineUnmount: cineUnmount, anchor: anchor, cineResize: cineResize, cineProgress: cineProgress, cineFreeze: cineFreeze,
     pollEvents: pollEvents, setIntensity: setIntensity,
     tapJump: tapJump, tapChat: tapChat, smash: smash, swipeDir: swipeDir, mission: mission,
-    napHit: napHit, tapSnack: tapSnack,
+    napHit: napHit, tapSnack: tapSnack, tapFish: tapFish, fishState: fishState,
     jumpState: jumpState, chatState: chatState, videoState: videoState,
     office: function () { return office; }, mini: function () { return mini; }
   };
