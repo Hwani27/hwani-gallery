@@ -4,6 +4,14 @@
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
+## v73 변경 요약 (2026-12-04, v72 뒤로가기 보완)
+- **앱인토스**: `platform.js`가 `window.Toss.inToss` / `window.AppsInToss` / `?ads=toss`로 토스를 감지(ads.js와 같은 신호). 토스 안에서는 `MGBack()`이 항상 `false`, history sentinel도 넣지 않음.
+- **웹 뒤로가기**: 메인 메뉴(열린 창 없음)에서는 sentinel을 빼서 브라우저 뒤로가기로 이전 페이지에 나갈 수 있음. 작전·창이 떠 있을 때만 sentinel을 넣음. 종료 확인 창의 "종료"는 네이티브 `exitApp`이 없으면 이전 페이지로 이동.
+- **타이틀 하단**: `mgTut`(훈련 다시 보기) 옆에 개인정보처리방침 · 오픈소스 라이선스 · 데이터 초기화 링크 추가(가로 폰에서는 `.mFoot`이 숨겨지므로 ⚙ 설정도 유지).
+- **리뷰 훅**: 2장 한정 → 작전 1-3 이후(전쟁 순서 index ≥ 2) 첫 클리어 결과 카드에서 1회.
+- **백그라운드 소리**: 백그라운드 중 새로 만들어지는 AudioContext도 바로 suspend.
+- 캐시 버스터 `?v=73`. `ANDROID_HOOKS.md`에 `preview/` 제외 안내 추가.
+
 ## v72 변경 요약 (2026-12-04, WebView 보강: 뒤로가기·화면 유지·로딩·스토어 신뢰)
 
 - 새 파일 `platform.js` (index/en 모두 three.js보다 먼저 로드), 캐시 버스터 `?v=72`, 안내 문서 `ANDROID_HOOKS.md`.

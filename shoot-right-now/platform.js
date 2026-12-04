@@ -1,10 +1,13 @@
-/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v72)
+/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v73)
    Web-side glue for the Android WebView wrapper plus browser comforts:
      2. Back button  : window.MGBack() -> true when the game handled "back"
                        (combat -> pause menu, overlay -> close one level,
                         title -> exit-confirm dialog -> MGNative.exitApp()).
                        On the web the browser back button does the same via a
-                       history sentinel + popstate, so it never leaves the page.
+                       history sentinel + popstate. On the bare title screen the
+                       sentinel is dropped, so one more back leaves the page.
+                       Inside Apps in Toss all of this is off (Toss has its own
+                       navigation and forbids custom back handling).
      3. Screen awake : Screen Wake Lock while a mission runs (re-acquired when
                        the page is visible again, released on pause/title),
                        plus MGNative.keepScreenOn(bool) when present.
@@ -22,7 +25,7 @@
   "use strict";
   if (window.MGPlatform) return;
   var KO = (document.documentElement.lang || "ko").toLowerCase().indexOf("ko") === 0;
-  var VERSION = "v72";
+  var VERSION = "v73";
 
   /* ---------------- native bridge ---------------- */
   function nativeFn(name) {
@@ -38,6 +41,17 @@
     try { if (arguments.length > 1) n.fn.call(n.obj, arg); else n.fn.call(n.obj); return true; } catch (e) { return false; }
   }
 
+  /* ---------------- Apps in Toss? (same signals ads.js uses) ---------------- */
+  function isToss() {
+    try { if (/[?&]ads=toss\b/.test(location.search)) return true; } catch (e) {}
+    try { var T = window.Toss; if (T && T.inToss) return true; } catch (e) {}
+    try {
+      var A = window.AppsInToss;
+      if (A && (typeof A.showFullScreenAd === "function" || typeof A.loadFullScreenAd === "function")) return true;
+    } catch (e) {}
+    return false;
+  }
+
   /* ---------------- audio tracking (before gun-sfx.js runs) ---------------- */
   var ACTXS = [];
   ["AudioContext", "webkitAudioContext"].forEach(function (k) {
@@ -46,6 +60,7 @@
     var W = function () {
       var c = Reflect.construct(Orig, Array.prototype.slice.call(arguments), Orig);
       if (ACTXS.indexOf(c) < 0) ACTXS.push(c);
+      if (bgAudio) { suspendedByUs.push(c); try { c.suspend().catch(function () {}); } catch (e) {} }
       return c;
     };
     try { Object.setPrototypeOf(W, Orig); } catch (e) {}
@@ -69,6 +84,20 @@
       });
     } catch (e) {}
   }
+  /* gun-sfx.js ac() calls ctx.resume() whenever a sound is requested, so a
+     stray sound in the background would undo the suspend: hold it down. */
+  (function () {
+    try {
+      var P = window.AudioContext && window.AudioContext.prototype;
+      if (!P || P.__mgBgGuard || typeof P.resume !== "function") return;
+      var origResume = P.resume;
+      P.resume = function () {
+        if (bgAudio) { try { if (suspendedByUs.indexOf(this) < 0) suspendedByUs.push(this); } catch (e) {} return Promise.resolve(); }
+        return origResume.apply(this, arguments);
+      };
+      P.__mgBgGuard = true;
+    } catch (e) {}
+  })();
   function restoreAudio() {
     var list = suspendedByUs; suspendedByUs = [];
     list.forEach(function (c) { try { if (c.state === "suspended") c.resume().catch(function () {}); } catch (e) {} });
@@ -160,7 +189,7 @@
           e.preventDefault(); e.stopPropagation();
           if (b.getAttribute("data-a") === "exit") {
             close();
-            callNative("exitApp");
+            if (!callNative("exitApp")) leavePage();
           } else close();
         });
       });
@@ -243,7 +272,9 @@
       });
   }
 
-  /* settings gear in the title menu's icon row (next to sound & graphics) */
+  /* title footer links next to mgTut (replay training): privacy · licenses · reset.
+     .mFoot is hidden on landscape phones (max-height 600), so the same three items
+     are also reachable from the small gear in the title icon row. */
   var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.8-1.3-1.8-3.1-2.1.8a7.4 7.4 0 0 0-2.6-1.5L14.3 3h-4.6l-.4 2.4a7.4 7.4 0 0 0-2.6 1.5l-2.1-.8-1.8 3.1 1.8 1.3a7.6 7.6 0 0 0 0 3l-1.8 1.3 1.8 3.1 2.1-.8a7.4 7.4 0 0 0 2.6 1.5l.4 2.4h4.6l.4-2.4a7.4 7.4 0 0 0 2.6-1.5l2.1.8 1.8-3.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   function ensureGear() {
     var icons = document.querySelector("#mgTitle .mIcons");
@@ -258,6 +289,34 @@
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); showSettings(); });
     icons.appendChild(b);
   }
+  var LINK_CSS = "background:none;border:0;color:#c9b871;font-family:inherit;font-weight:700;font-size:12px;line-height:1;text-decoration:underline;cursor:pointer;padding:6px";
+  function ensureFootLinks() {
+    var tut = $("mgTut");
+    if (!tut || $("mgPrivLink") || !tut.parentNode) return;
+    var foot = tut.parentNode;
+    var a = document.createElement("a");
+    a.id = "mgPrivLink";
+    a.href = PRIVACY;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.style.cssText = LINK_CSS;
+    a.textContent = KO ? "개인정보처리방침" : "Privacy policy";
+    var lic = document.createElement("button");
+    lic.id = "mgLicLink";
+    lic.type = "button";
+    lic.style.cssText = LINK_CSS;
+    lic.textContent = KO ? "오픈소스 라이선스" : "Licenses";
+    lic.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); showLicenses(); });
+    var rst = document.createElement("button");
+    rst.id = "mgResetLink";
+    rst.type = "button";
+    rst.style.cssText = LINK_CSS;
+    rst.textContent = KO ? "데이터 초기화" : "Reset data";
+    rst.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); showReset(); });
+    /* order: tut · privacy · licenses · reset */
+    var anchor = tut;
+    [a, lic, rst].forEach(function (el) { foot.insertBefore(el, anchor.nextSibling); anchor = el; });
+  }
 
   /* ---------------- back button ---------------- */
   function clickIn(root, sel) {
@@ -267,6 +326,7 @@
     return true;
   }
   function MGBack() {
+    if (isToss()) return false;          /* Toss: its own navigation handles back */
     try {
       /* our own dialogs, topmost first */
       if ($("mgReset")) { $("mgReset").remove(); return true; }
@@ -311,18 +371,51 @@
   window.MGBack = MGBack;
 
   /* browser back button: keep one sentinel entry so "back" comes to us */
-  var trapOn = !/[?&]nobacktrap\b/.test(location.search);
+  var trapOff = /[?&]nobacktrap\b/.test(location.search);
+  function trapEnabled() { return !trapOff && !isToss(); }
+  function onSentinel() { try { return !!(history.state && history.state.mgTrap); } catch (e) { return false; } }
   function armTrap() {
-    if (!trapOn) return;
+    if (!trapEnabled()) return;
+    if (bareTitle()) return;             /* nothing to handle: let back leave */
+    try { if (!onSentinel()) history.pushState({ mgTrap: 1 }, ""); } catch (e) {}
+  }
+  var dropping = false, dropTimer = 0;
+  function dropTrap() {
+    /* step back off our own sentinel without the page reacting */
+    if (!onSentinel() || dropping) return;
+    dropping = true;
+    skipPop = true;
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(function () { dropping = false; skipPop = false; }, 1500);
+    try { history.back(); } catch (e) { dropping = false; skipPop = false; }
+  }
+  /* plain web "quit": step back past our sentinel (if any) to the previous page */
+  function leavePage() {
+    if (isToss()) return;
+    trapOff = true;
     try {
-      if (!(history.state && history.state.mgTrap)) history.pushState({ mgTrap: 1 }, "");
+      var n = onSentinel() ? 2 : 1;
+      if (history.length > n) history.go(-n);
     } catch (e) {}
   }
+  function bareTitle() {
+    return isTitle() && !$("mgExit") && !$("mgSettings") && !$("mgLicenses") && !$("mgReset") && !$("mgModal") && !$("mgStory") && !$("mgAd");
+  }
+  var skipPop = false;
   window.addEventListener("popstate", function () {
-    if (!trapOn) return;
-    MGBack();
-    armTrap();
+    if (skipPop) { skipPop = false; dropping = false; clearTimeout(dropTimer); syncTrap(); return; }
+    if (!trapEnabled()) return;
+    if (MGBack()) { armTrap(); return; }
+    /* not handled (bare title): leave the page */
+    if (history.length > 1) { try { history.back(); } catch (e) {} }
   });
+  /* keep the sentinel in sync with the screen: armed while a mission/overlay is
+     up, dropped (silently) once we are back on the bare title */
+  function syncTrap() {
+    if (!trapEnabled()) return;
+    if (bareTitle()) dropTrap(); else armTrap();
+  }
+  setInterval(function () { if (!skipPop && !dropping) syncTrap(); }, 500);
 
   /* ---------------- screen wake lock ---------------- */
   var wl = null, wlWanted = false, nativeAwake = null;
@@ -386,9 +479,9 @@
   window.addEventListener("focus", function () { if (!document.hidden) goForeground(); });
 
   /* ---------------- in-app review ---------------- */
-  /* war order of the 23 operations (same as rail.js ORD); "mid" = chapter 2 */
+  /* war order of the 23 operations (same as rail.js ORD) */
   var ORD = [6, 7, 8, 9, 10, 21, 17, 11, 12, 14, 1, 18, 16, 22, 2, 3, 13, 20, 4, 15, 19, 23, 5];
-  var MID_FROM = 8, MID_TO = 13;   /* 2-1 .. 2-6 */
+  var REVIEW_FROM = 2;             /* operation 1-3 (war-order index 2) or later */
   function reviewDone() { try { return localStorage.getItem("myeolgong_review") === "1"; } catch (e) { return false; } }
   function hookRecord() {
     var P = window.MGProfile;
@@ -399,7 +492,7 @@
       try {
         if (r && r.cleared && !r.practice && !reviewDone()) {
           var i = ORD.indexOf(+r.stage);
-          if (i >= MID_FROM && i <= MID_TO) scheduleReview(0);
+          if (i >= REVIEW_FROM) scheduleReview(0);
         }
       } catch (e) {}
       return out;
@@ -466,11 +559,12 @@
     splashInit();
     armTrap();
     ensureGear();
+    ensureFootLinks();
     hookRecord();
     try {
-      new MutationObserver(function () { ensureGear(); hookRecord(); syncWake(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+      new MutationObserver(function () { ensureGear(); ensureFootLinks(); hookRecord(); syncWake(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
     } catch (e) {}
-    setInterval(function () { hookRecord(); syncWake(); }, 1000);
+    setInterval(function () { ensureFootLinks(); hookRecord(); syncWake(); }, 1000);
   }
 
   window.MGPlatform = {
