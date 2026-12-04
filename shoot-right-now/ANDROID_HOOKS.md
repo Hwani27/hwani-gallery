@@ -1,4 +1,4 @@
-# 지금 바로 쏴! — Android WebView 연결 안내 (v72)
+# 지금 바로 쏴! — Android WebView 연결 안내 (v73)
 
 웹 쪽(`platform.js`)은 이미 준비돼 있습니다. 안드로이드 래퍼(`assets/www`, `MainActivity`)에서 아래만 연결하면 됩니다.
 
@@ -12,7 +12,7 @@ override fun onBackPressed() {
     }
 }
 ```
-`MGBack()`이 하는 일 (항상 `true`를 돌려줌):
+`MGBack()`이 하는 일 (`true` = 게임이 처리함, `false` = 앱이 종료 처리):
 | 화면 | 동작 |
 |---|---|
 | 설정·라이선스·초기화·종료 확인 창 | 그 창 닫기 |
@@ -23,7 +23,9 @@ override fun onBackPressed() {
 | 작전 중 | 일시정지 메뉴 열기 (도입 카메라 구간에서는 게임이 일시정지를 막아 두어 아무 일도 안 함) |
 | 메인 메뉴 | 종료 확인 창 → "종료"를 누르면 `exitApp()` |
 
-웹 브라우저에서는 브라우저 뒤로가기도 같게 동작합니다(history sentinel + popstate). `?nobacktrap`을 붙이면 이 기능을 끕니다.
+웹 브라우저에서는 브라우저 뒤로가기도 같게 동작합니다(history sentinel + popstate). 메인 메뉴에서는 sentinel을 빼 두므로 뒤로가기를 누르면 이전 페이지로 나갑니다. 종료 확인 창의 "종료"는 웹에서는 이전 페이지로 돌아갑니다. `?nobacktrap`을 붙이면 이 기능을 끕니다.
+
+**앱인토스(Apps in Toss) 안에서는 뒤로가기·종료·history 처리가 모두 꺼집니다.** `window.Toss.inToss`, `window.AppsInToss`, `?ads=toss` 중 하나가 있으면 토스로 보고, `MGBack()`은 `false`만 돌려주며 history sentinel도 넣지 않습니다. 토스는 자체 내비게이션을 쓰고 별도의 뒤로가기 UI를 허용하지 않기 때문입니다. 화면 안에 뒤로가기 버튼은 어디에도 그리지 않습니다.
 
 ## 2. JS 인터페이스
 `addJavascriptInterface`로 **`MGNative`** 라는 이름을 권장합니다(`Android` 이름도 인식).
@@ -50,7 +52,7 @@ webView.addJavascriptInterface(MGNativeBridge(this), "MGNative")
 |---|---|
 | `exitApp()` | 메인 메뉴 종료 확인 창에서 "종료" |
 | `keepScreenOn(true/false)` | 작전 진행 중 true, 일시정지·결과·메인 메뉴·백그라운드에서 false (웹은 Screen Wake Lock도 같이 씀) |
-| `requestReview()` | 2장(2-1~2-6) 작전을 처음 클리어해 결과 카드가 떠 있을 때 1회. 전투 중에는 부르지 않음. `myeolgong_review` 키로 한 번만 기록 |
+| `requestReview()` | 작전 1-3 이후(1-3 포함) 작전을 처음 클리어해 결과 카드가 떠 있을 때 1회. 전투 중에는 부르지 않음. `myeolgong_review` 키로 한 번만 기록 |
 
 리뷰는 Play In-App Review 라이브러리(`com.google.android.play:review`)가 필요합니다. 표시 여부는 구글이 정하므로 매번 뜨지 않을 수 있습니다.
 
@@ -59,3 +61,6 @@ webView.addJavascriptInterface(MGNativeBridge(this), "MGNative")
 
 ## 4. 광고
 기존 `ads.js` 브리지(`MGAds`, 보상형·전면·배너)는 그대로입니다. AdMob 앱 ID `ca-app-pub-6817381579747852~8081569254`.
+
+## 5. 앱에 넣지 않을 폴더
+`shoot-right-now/preview/`(약 6.7MB, 미리보기 스크린샷)는 게임 실행에 쓰이지 않으므로 `assets/www`에 복사하지 마세요. `HANDOFF.md`, `ANDROID_HOOKS.md` 같은 문서도 빼도 됩니다.
