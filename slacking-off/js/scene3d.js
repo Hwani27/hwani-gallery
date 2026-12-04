@@ -992,6 +992,7 @@ var Slack3D = (function () {
     else if (this.kind === 'nap') this.updateNap(dt);
     else if (this.kind === 'snack') this.updateSnack(dt);
     else if (this.kind === 'fish') this.updateFish(dt);
+    else if (this.kind === 'toon') this.updateToon(dt);
     else this.updateShop(dt);
     this.burst.update(dt);
     var bx = this.camera.position.x, by = this.camera.position.y;
@@ -1011,7 +1012,7 @@ var Slack3D = (function () {
     this.ev = [];
     this.shake = 0;
     this.anim = null;
-    this.hemi.intensity = (kind === 'shop' || kind === 'chat') ? 0.3 : kind === 'chart' ? 0.22 : kind === 'video' ? 0.26 : kind === 'fish' ? 0.5 : 0.3;
+    this.hemi.intensity = (kind === 'shop' || kind === 'chat') ? 0.3 : kind === 'chart' ? 0.22 : kind === 'video' ? 0.26 : kind === 'fish' ? 0.5 : kind === 'toon' ? 0.55 : 0.3;
     this.dir.intensity = (kind === 'shop' || kind === 'chat') ? 1.0 : kind === 'chart' ? 0.9 : kind === 'video' ? 0.85 : 0.95;
     if (kind === 'jump') this.buildJump();
     else if (kind === 'chart') this.buildChart();
@@ -1020,6 +1021,7 @@ var Slack3D = (function () {
     else if (kind === 'nap') this.buildNap();
     else if (kind === 'snack') this.buildSnack();
     else if (kind === 'fish') this.buildFish();
+    else if (kind === 'toon') this.buildToon();
     else this.buildShop();
   };
 
@@ -1473,6 +1475,127 @@ var Slack3D = (function () {
     this.state.caught++;
     this.emit({ k: perfect ? 'fishPerfect' : 'fishGood' });
     return { act: perfect ? 'perfect' : 'good' };
+  };
+
+
+  /* ---------- 몰래 웹툰: 위로 흘러가는 컷이 '읽기 창'에 오면 탭(명장면은 크게, 광고·업무 메일은 금지) ---------- */
+  var TOON_ZONE = 0.42;
+  var TOON_SCENES = [
+    { t: '두근…', c: 0xf6c9d6 }, { t: '!!', c: 0xcfe3f6 }, { t: '설마…?', c: 0xe2d6f6 },
+    { t: '하하하', c: 0xf6ecc9 }, { t: '쿵!', c: 0xd6f0dc }, { t: '……', c: 0xdfe4ea }
+  ];
+  MiniScene.prototype.buildToon = function () {
+    this.scene.background = new THREE.Color(0x1d1f2a);
+    this.scene.fog = new THREE.Fog(0x1d1f2a, 10, 24);
+    this.camera.fov = 44;
+    this.camera.position.set(0, 0.3, 5.2);
+    this.camera.lookAt(0, 0.3, 0);
+    this.camera.updateProjectionMatrix();
+    this.camX = 0; this.camY = 0.3; this.camZ = 5.2;
+    this.dir.position.set(1, 3, 6);
+    var R = this.root;
+    // 휴대폰(책상 아래 몰래)
+    VX.box(R, 2.5, 5.6, 0.18, 0x15161c, 0, 0.3, -0.25, { cast: false });
+    VX.box(R, 2.3, 5.3, 0.02, 0xf4f4f6, 0, 0.3, -0.14, { cast: false });
+    // 읽기 창(노란 테두리)
+    var fr = new THREE.Group();
+    VX.box(fr, 2.34, 0.06, 0.04, 0xffd24a, 0, TOON_ZONE + 0.03, 0, { emissive: 0xffb200, emissiveIntensity: 0.6, cast: false });
+    VX.box(fr, 2.34, 0.06, 0.04, 0xffd24a, 0, -TOON_ZONE - 0.03, 0, { emissive: 0xffb200, emissiveIntensity: 0.6, cast: false });
+    fr.position.set(0, 0.3, 0.06);
+    R.add(fr);
+    this.toonFrame = fr;
+    var tag = VX.label('읽기 창에서 탭', '#ffd24a', { w: 1.3 });
+    tag.position.set(0, 3.35, 0.2);
+    R.add(tag);
+    this.panels = [];
+    this.toonSpawn = 0;
+    this.toonSpeed = 0.95 + (this.intensity || 0.4) * 0.55;
+    this.toonN = 0;
+    this.state = { read: 0, bad: 0, miss: 0 };
+  };
+
+  MiniScene.prototype.addPanel = function () {
+    var r = Math.random();
+    var k = r < 0.16 ? 'best' : r < 0.27 ? 'ad' : r < 0.39 ? 'mail' : 'cut';
+    this.toonN++;
+    var g = new THREE.Group();
+    var col = k === 'best' ? 0xffe9a8 : k === 'ad' ? 0xffc2e0 : k === 'mail' ? 0xffd2d2 : TOON_SCENES[this.toonN % TOON_SCENES.length].c;
+    var bg = VX.box(g, 2.1, 0.82, 0.03, col, 0, 0, 0, { cast: false, emissive: k === 'best' ? 0x6a4a00 : 0x000000, emissiveIntensity: k === 'best' ? 0.35 : 0 });
+    bg.material = bg.material.clone();
+    // 컷 속 인물(아주 단순한 복셀 얼굴 둘)
+    if (k === 'cut' || k === 'best') {
+      VX.box(g, 0.34, 0.34, 0.04, 0xf2c9a0, -0.55, -0.05, 0.03, { cast: false });
+      VX.box(g, 0.34, 0.12, 0.05, 0x2a2018, -0.55, 0.14, 0.04, { cast: false });
+      VX.box(g, 0.34, 0.34, 0.04, 0xf2c9a0, 0.55, -0.05, 0.03, { cast: false });
+      VX.box(g, 0.34, 0.12, 0.05, 0x7a3a2a, 0.55, 0.14, 0.04, { cast: false });
+    }
+    var text = k === 'best' ? '★ 명장면 ★' : k === 'ad' ? '광고 · 건너뛰기' : k === 'mail' ? '📧 결재 요청' : TOON_SCENES[this.toonN % TOON_SCENES.length].t;
+    var lb = VX.label(text, k === 'best' ? '#b07a00' : k === 'ad' ? '#c2307a' : k === 'mail' ? '#d92340' : '#2a2f3a', { w: k === 'cut' ? 0.8 : 1.3, bg: 'rgba(255,255,255,.92)' });
+    lb.position.set(0, 0.22, 0.06);
+    lb.renderOrder = 10;
+    g.add(lb);
+    g.position.set(0, -2.6, -0.1);
+    g.userData.k = k;
+    this.root.add(g);
+    this.panels.push(g);
+  };
+
+  MiniScene.prototype.updateToon = function (dt) {
+    if (!this.panels) return;
+    var v = this.toonSpeed;
+    this.toonSpawn -= dt;
+    if (this.toonSpawn <= 0) {
+      this.addPanel();
+      this.toonSpawn = 1.02 / v;
+    }
+    for (var j = this.panels.length - 1; j >= 0; j--) {
+      var p = this.panels[j];
+      if (p.userData.read) {
+        p.userData.read -= dt;
+        p.scale.setScalar(1 + (0.35 - Math.max(0, p.userData.read)) * 0.15);
+      }
+      p.position.y += v * dt;
+      var y = p.position.y - 0.3;
+      if (p.userData.k === 'best' && !p.userData.done && y > TOON_ZONE + 0.3) {
+        p.userData.done = true;
+        this.state.miss++;
+        this.emit({ k: 'toonMiss' });
+      }
+      if (p.position.y > 3.1) { this.root.remove(p); this.panels.splice(j, 1); }
+    }
+    if (this.toonFrame) this.toonFrame.children.forEach(function (c, i) { c.material.emissiveIntensity = 0.45 + Math.sin(this.t * 5 + i) * 0.15; }, this);
+  };
+
+  MiniScene.prototype.tapToon = function () {
+    if (!this.panels) return { act: 'none' };
+    var best = null, bd = 9;
+    for (var i = 0; i < this.panels.length; i++) {
+      var p = this.panels[i];
+      if (p.userData.done) continue;
+      var d = Math.abs(p.position.y - 0.3);
+      if (d < TOON_ZONE + 0.1 && d < bd) { bd = d; best = p; }
+    }
+    if (!best) {
+      this.emit({ k: 'toonEmpty' });
+      return { act: 'miss' };
+    }
+    best.userData.done = true;
+    best.userData.read = 0.35;
+    var k = best.userData.k;
+    var bp = best.position;
+    if (k === 'ad' || k === 'mail') {
+      this.burst.spawn(bp.x, bp.y, 0.3, 0xff5c66, 10, { size: 0.07, speed: 2.2, life: 0.5 });
+      this.shake = k === 'mail' ? 0.32 : 0.18;
+      this.state.bad++;
+      this.emit({ k: 'toonBad', what: k });
+      return { act: 'bad' };
+    }
+    var center = bd < 0.16;
+    this.burst.spawn(bp.x, bp.y, 0.3, k === 'best' ? 0xffd24a : 0xbfe0ff, k === 'best' ? 18 : 8, { size: 0.07, speed: k === 'best' ? 2.6 : 1.6, life: 0.55 });
+    if (k === 'best') this.shake = 0.2;
+    this.state.read++;
+    this.emit({ k: k === 'best' ? 'toonBest' : 'toonRead', center: center });
+    return { act: k === 'best' ? 'perfect' : 'good' };
   };
 
   /* ---------- 월요일: 서류·커피 장애물 타이밍 점프 (러너) ---------- */
@@ -2666,6 +2789,7 @@ var Slack3D = (function () {
     else if (mini.kind === 'video') return;
     else if (mini.kind === 'snack') mini.tapSnack();
     else if (mini.kind === 'fish') mini.tapFish();
+    else if (mini.kind === 'toon') mini.tapToon();
     else if (mini.kind === 'nap') return;
     else mini.smash('good');
   }
@@ -2731,6 +2855,8 @@ var Slack3D = (function () {
   function napHit(q) { if (mini && mini.ok && mini.kind === 'nap') mini.napHit(q); }
   function tapSnack() { return (mini && mini.ok && mini.kind === 'snack') ? mini.tapSnack() : { act: 'none' }; }
   function tapFish() { return (mini && mini.ok && mini.kind === 'fish') ? mini.tapFish() : { act: 'none' }; }
+  function tapToon() { return (mini && mini.ok && mini.kind === 'toon') ? mini.tapToon() : { act: 'none' }; }
+  function toonState() { return (mini && mini.ok && mini.kind === 'toon' && mini.panels) ? mini.panels.map(function (p) { return [+(p.position.y - 0.3).toFixed(2), p.userData.k, !!p.userData.done]; }) : null; }
   function fishState() { return (mini && mini.ok && mini.kind === 'fish' && mini.fish) ? { st: mini.fish.st, t: mini.fish.t, what: mini.fish.what, age: mini.fish.age || 0 } : null; }
   function swipeDir(dir) { return (mini && mini.ok && mini.kind === 'video') ? mini.swipeDir(dir) : { ok: false, busy: true }; }
   function mission() { return (mini && mini.ok && mini.kind === 'video') ? mini.mission() : null; }
@@ -2754,7 +2880,7 @@ var Slack3D = (function () {
     cineMount: cineMount, cineUnmount: cineUnmount, anchor: anchor, cineResize: cineResize, cineProgress: cineProgress, cineFreeze: cineFreeze,
     pollEvents: pollEvents, setIntensity: setIntensity,
     tapJump: tapJump, tapChat: tapChat, smash: smash, swipeDir: swipeDir, mission: mission,
-    napHit: napHit, tapSnack: tapSnack, tapFish: tapFish, fishState: fishState,
+    napHit: napHit, tapSnack: tapSnack, tapFish: tapFish, fishState: fishState, tapToon: tapToon, toonState: toonState,
     jumpState: jumpState, chatState: chatState, videoState: videoState,
     office: function () { return office; }, mini: function () { return mini; }
   };
