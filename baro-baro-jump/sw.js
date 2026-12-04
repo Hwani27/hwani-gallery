@@ -1,9 +1,10 @@
 /* 지금 바로 점프 오프라인 서비스 워커. BUILD는 index.html 해시. */
-const BUILD = 'v6.5.0-8ce97db35a';
+const BUILD = 'v6.5.1-admob';
 const CACHE = 'baro-jump-' + BUILD;
 const CORE = ['./',
   './index.html',
   './en.html',
+  './play-admob-ads.js',
   './fonts/Pretendard-Bold.subset.woff2',
   './fonts/Pretendard-Medium.subset.woff2',
   './icons/apple-touch-icon.png',
