@@ -13,7 +13,7 @@ const Story = (function () {
     pro: { place: '보드게임 주식회사 로비 · 오전 8시 59분', bg: 'lobby', lines: [
       ['방송', '오늘도 전 직원 야근입니다. 파이팅!'], ['나', '(출근 첫날부터 야근이라고?)'],
       ['잼부장', '신입? 우리 회사는 승진을 보드게임으로 정해.'], ['잼부장', '칼퇴하고 싶으면… 올라와 봐.']] },
-    1: { place: '인턴 자리', bg: 'desk', lines: [['잼민이', '니가 신입임? 나도 인턴임 ㅋ'], ['나', '(초등학생이 왜 회사에…?)'], ['잼민이', '우리 아빠가 사장인데 ㅇㅇ. 나 이기면 인정해 줌']], win: ['잼민이', 'ㅠㅠ 아빠한테 이를 거임!!'] },
+    1: { place: '인턴 자리', bg: 'desk', lines: [['잼민이', '니가 신입임? 나도 인턴임 ㅋ'], ['나', '(초등학생이 왜 회사에…?)'], ['잼민이', '우리 아빠가 사장인데 ㅇㅇ. 나 이기면 인정해 줌']], win: ['잼민이', '아빠한테 다 이를 거야! 메롱~'] },
     2: { place: '탕비실', bg: 'pantry', lines: [['잼인턴', '동기님도 정규직 전환 노리세요?'], ['잼인턴', '자리는 하나래요… 죄송하지만 제가 가져갈게요!']], win: ['잼인턴', '정규직은 동기님 거예요. 대신 커피는 제가 탈게요 ㅠ'] },
     3: { place: '오후 5시 59분 사무실', bg: 'desk', lines: [['잼사원', '여기서 칼퇴하면 찍혀요. 저도 1년째 못 해봤어요'], ['잼사원', '바꾸고 싶으면 위로 가야 돼요. 사장실까지요'], ['잼사원', '일단 저부터 이겨 보세요. 힘들 걸요?']], win: ['잼사원', '당신이라면… 진짜 칼퇴시켜 줄 수도 있겠다'] },
     4: { place: '모니터 두 대 켜진 자리', bg: 'desk', lines: [['잼대리', '요즘 신입이 실적을 올린다며?'], ['잼대리', '이 회사 일은 내가 다 해. 자리 뺏기면 곤란하지'], ['잼대리', '정리해 드릴게요. 최종_최종으로']], win: ['잼대리', '…이제 내 일 좀 나눠 해주세요. 진심입니다'] },
@@ -59,7 +59,8 @@ const Story = (function () {
       el.innerHTML = stage + head + (nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`) +
         `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>`;
       const view = el.querySelector('.sc-stage');
-      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: true, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+      var tattle = w === '잼민이' && /이를|메롱/.test(t);
+      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: true, pose: tattle ? 'tattle' : '', room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
       el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
     };
     const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
