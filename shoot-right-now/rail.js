@@ -146,6 +146,7 @@
   let ended = false;
   let waveClean = true;
   let SCENE = null;
+  let CTX = null;
   let hitStop = 0;
   let flashEl = null;
   let lookSmooth = new T.Vector3();
@@ -524,6 +525,35 @@
       g.fillRect(bx + 2 * sc, y, sc, sc);
     }
   }
+  /* (v77) P2 — the HUD redraw gate.
+     The HUD is a 2D canvas the size of the screen with the device pixel ratio
+     on top, and drawHud() used to wipe all of it and repaint every glyph block
+     on every frame: ~1,810 fillRect calls and a 1.3 M pixel clearRect at
+     60 Hz, for numbers that change once a second. The whole panel is a pure
+     function of the state below, so it is repainted only when that state (or
+     the canvas size) actually changes. `?hud=0` keeps the old every-frame
+     behaviour for an A/B check. */
+  let hudSig = "", hudGateOff = null;
+  function hudGateDisabled() {
+    if (hudGateOff === null) { try { hudGateOff = new URLSearchParams(location.search).get("hud") === "0"; } catch (e) { hudGateOff = false; } }
+    return hudGateOff;
+  }
+  function hudSignature() {
+    const w = Math.max(280, innerWidth), h = Math.max(160, innerHeight);
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const st = (STAGE && STAGE.label) || "";
+    const zone = (wave && wave.def && wave.def.zone) || "";
+    const boss = (phase === "boss" && bossPost && bossPost.hpMax)
+      ? Math.round(((bossPost.e.hp || 0) / bossPost.hpMax) * 100) : -1;
+    /* the civilian warning pulses: while it is up the panel follows it at
+       10 Hz instead of freezing on one phase */
+    const blink = civWarn > 0 ? (1 + (((performance.now() / 100) | 0) & 1)) : 0;
+    return [hud._score | 0, Math.ceil(clock), hp, armor, lives, weapon,
+            weapon === "pistol" ? bullets : wAmmo, grenades, combo, phase,
+            st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
+            DIFF.en || "", w, h, dpr, KO ? 1 : 0].join("|");
+  }
+
   function drawHud() {
     /* (v20) the round buttons carry their own state: grenades left, a
        spinning arrow while reloading, a red ring when the clip runs low */
@@ -534,6 +564,11 @@
       if (rbE) { rbE.classList.toggle("busy", !!reloading); rbE.classList.toggle("low", weapon === "pistol" && !reloading && bullets <= 5); }
     } catch (e) {}
     if (!hud) return;
+    if (!hudGateDisabled()) {
+      const sig = hudSignature();
+      if (sig === hudSig) return;
+      hudSig = sig;
+    }
     const c = hud.querySelector("canvas");
     const dpr = Math.min(2, devicePixelRatio || 1);
     const w = Math.max(280, innerWidth);
@@ -615,6 +650,13 @@
       x.id = "railX";
       x.innerHTML = "<i></i><i></i><i></i><i></i><b></b>";
       document.body.appendChild(x);
+      /* (v77) the fever tint for a phone: one composited div instead of a CSS
+         filter chain over the whole WebGL canvas */
+      if (!document.getElementById("railFeverTint")) {
+        const ft = document.createElement("div");
+        ft.id = "railFeverTint";
+        document.body.appendChild(ft);
+      }
     }
     hud._score = score | 0;
     drawHud();
@@ -653,8 +695,30 @@
   const TXCV = {};
 
   /* Highest anisotropic filtering the GPU allows, capped at 8: floors and
-     walls keep their grain at grazing angles instead of smearing to mush. */
+     walls keep their grain at grazing angles instead of smearing to mush.
+     (v77) a phone gets 4: the street fills half the screen and 16x aniso is
+     paid on every one of those texels. */
   let MAXANISO = 4;
+  const MOBILE = (function () {
+    try { return (navigator.maxTouchPoints || 0) > 1 || (window.innerWidth || 9999) <= 900; } catch (e) { return false; }
+  })();
+  /* (v77) P5 — how much per-pixel relief a frame can afford. On a phone, or
+     with the graphics switch on low, the normal and roughness maps are left
+     off: the street goes from 4-5 texture fetches a pixel to 1-2. The colour,
+     the windows and the lettering are untouched — only the shading detail
+     flattens. `?relief=0` forces the flat path, `?relief=1` the full one. */
+  const RELIEF_Q = (function () {
+    try {
+      const q = new URLSearchParams(location.search).get("relief");
+      if (q === "0") return 0; if (q === "1") return 1;
+    } catch (e) {}
+    return -1;
+  })();
+  function lowRelief() {
+    if (RELIEF_Q >= 0) return RELIEF_Q === 0;
+    if (MOBILE) return true;
+    try { return !!(window.MGPost && window.MGPost.quality === "low"); } catch (e) { return false; }
+  }
 
   /* ---- voxel texture pack ----
      Every surface texture is painted at full size as before, then folded down
@@ -803,7 +867,7 @@
     return (RMAP[key] = { t: t, facade: facade });
   }
   function applyRelief(root) {
-    if (window.__noRelief) return 0;
+    if (window.__noRelief || lowRelief()) return 0;
     let n = 0;
     const done = new Set();
     root.traverse((o) => {
@@ -989,8 +1053,9 @@
         const S = PH_SETS[cfg.set];
         const rx = (map.repeat && map.repeat.x) || 1, ry = (map.repeat && map.repeat.y) || 1;
         const dt = cfg.map ? phTex(cfg.set, "d", rx, ry) : null;
-        const nt = phTex(cfg.set, "n", rx, ry);
-        const rt = phTex(cfg.set, "r", rx, ry);
+        const flat = lowRelief();
+        const nt = flat ? null : phTex(cfg.set, "n", rx, ry);
+        const rt = flat ? null : phTex(cfg.set, "r", rx, ry);
         if (!nt && !dt) return;
         if (dt) {
           /* keep the canvas's own light: the photo is tinted to the mean
@@ -4590,6 +4655,7 @@
       if (Math.abs(px - doorX) < pw * 0.5 + 0.7) continue; /* the door has its own glass */
       const pane = new T.Mesh(new T.PlaneGeometry(pw - 0.06, 2.95), repMat(SOL.shopGlass, pw / 4, 1));
       pane.position.set(px, 1.5, 0.03);
+      pane.userData.keep = 1;   /* shootable: it stays its own mesh (mergeStatic) */
       g.add(pane);
       breakables.push({ mesh: pane, kind: "glass", pts: 50, broken: false });
       const mull = new T.Mesh(new T.BoxGeometry(0.07, 3.0, 0.06), SOL.metalDark);
@@ -4605,6 +4671,7 @@
       const w = Math.min(3.4, (len - 1.4) / n - 0.4);
       const sm = new T.Mesh(new T.PlaneGeometry(w, w * 0.275), signMat(k + i));
       sm.position.set((i - (n - 1) / 2) * (w + 0.5), 3.5, 0.24);
+      sm.userData.keep = 1;     /* shootable sign */
       g.add(sm);
       breakables.push({ mesh: sm, kind: "sign", pts: 100, broken: false });
     }
@@ -4640,11 +4707,16 @@
     g.add(ac);
     const vsign = new T.Mesh(new T.PlaneGeometry(0.62, 1.9), signMat(k + 2));
     vsign.position.set(len * 0.42, 5.2, 0.24);
+    vsign.userData.keep = 1;    /* shootable sign */
     g.add(vsign);
     breakables.push({ mesh: vsign, kind: "sign", pts: 100, broken: false });
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     S.add(g);
+    /* (v77) the fixed pieces of the front (fascia, awning, mullions, door seam,
+       step, AC) are folded together with every other shop front in the stage
+       once the street is dressed (mergeShopFronts); the glass, the signs and
+       the door light stay shootable */
     return g;
   }
 
@@ -5941,6 +6013,9 @@
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
     S.add(g);
+    /* (v77) 82 draws -> one per material. The body (userData.wall) is left
+       alone so the parked car still stops a round exactly where it did. */
+    mergeStatic(g);
     return g;
   }
 
@@ -6143,6 +6218,10 @@
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
     S.add(g);
+    /* (v77) 156 draws -> one per material. The lower body carries
+       userData.wall and is never merged: wallList/wallBoxes keep that exact
+       box, so a round still stops on the bus instead of passing through it. */
+    mergeStatic(g);
     return g;
   }
 
@@ -7893,6 +7972,168 @@
     bakeStats = { groups: gN, inst: instN, saved: Math.max(0, instN - gN) };
     window.__bake = bakeStats;
   }
+  /* ================= (v77) PART MERGES — P1 =================
+     A parked bus was 156 draws and a police car 82: every window pillar, mirror
+     arm, hub nut and door seam was a mesh of its own. v67's bake pass had to
+     leave vehicles alone because a car can move; these never do (the bus waits
+     at the kerb, the police cars are parked), so the static parts are welded
+     into one geometry per material, once, while the stage loads.
+     Anything the game animates is marked userData.anim and stays on its own.
+     A mesh carrying userData.wall — the body of a vehicle that stops a round —
+     is NEVER merged: wallList and wallBoxes are built from those exact meshes,
+     so the boxes that stop walking and bullets stay exactly as they were and a
+     round still cannot pass through a bus. `?merge=0` brings the old list back. */
+  const NO_MERGE = V67Q.get("merge") === "0";
+
+  /* one BufferGeometry out of several: position, normal and uv only, which is
+     all the box/cylinder/extrude parts of a prop carry. three r128 has no
+     BufferGeometryUtils vendored, so this is the thirty lines it would have. */
+  function mergeGeos(list) {
+    let total = 0, anyN = false, anyU = false;
+    for (let i = 0; i < list.length; i++) {
+      const at = list[i].attributes;
+      if (!at || !at.position) continue;
+      total += at.position.count;
+      if (at.normal) anyN = true;
+      if (at.uv) anyU = true;
+    }
+    if (!total || !anyN) return null;
+    const pos = new Float32Array(total * 3);
+    const nrm = new Float32Array(total * 3);
+    const uv = anyU ? new Float32Array(total * 2) : null;
+    let o = 0;
+    for (let i = 0; i < list.length; i++) {
+      const at = list[i].attributes;
+      if (!at || !at.position) continue;
+      const n = at.position.count, P = at.position, N = at.normal, U = at.uv;
+      for (let k = 0; k < n; k++) {
+        const q = o + k;
+        pos[q * 3] = P.getX(k); pos[q * 3 + 1] = P.getY(k); pos[q * 3 + 2] = P.getZ(k);
+        if (N) { nrm[q * 3] = N.getX(k); nrm[q * 3 + 1] = N.getY(k); nrm[q * 3 + 2] = N.getZ(k); }
+        if (uv) { if (U) { uv[q * 2] = U.getX(k); uv[q * 2 + 1] = U.getY(k); } else { uv[q * 2] = 0; uv[q * 2 + 1] = 0; } }
+      }
+      o += n;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new T.BufferAttribute(nrm, 3));
+    if (uv) g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    try { g.computeBoundingSphere(); g.computeBoundingBox(); } catch (e) {}
+    return g;
+  }
+
+  /* the faces of one material inside a box that carries six of them (a bus
+     side is green on one face and glass-black on another), so each face can
+     join the bucket of its own material instead of forcing six draws */
+  function geoByGroup(geo, gr) {
+    const src = geo.attributes;
+    if (!src || !src.position || !src.normal) return null;
+    const idx = geo.index;
+    const n = gr.count;
+    const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+    const uv = src.uv ? new Float32Array(n * 2) : null;
+    for (let i = 0; i < n; i++) {
+      const v = idx ? idx.getX(gr.start + i) : gr.start + i;
+      pos[i * 3] = src.position.getX(v); pos[i * 3 + 1] = src.position.getY(v); pos[i * 3 + 2] = src.position.getZ(v);
+      nrm[i * 3] = src.normal.getX(v); nrm[i * 3 + 1] = src.normal.getY(v); nrm[i * 3 + 2] = src.normal.getZ(v);
+      if (uv) { uv[i * 2] = src.uv.getX(v); uv[i * 2 + 1] = src.uv.getY(v); }
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute("position", new T.BufferAttribute(pos, 3));
+    out.setAttribute("normal", new T.BufferAttribute(nrm, 3));
+    if (uv) out.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    return out;
+  }
+
+  function mergeStaticList(groups, out) {
+    if (!groups || !groups.length || !out || NO_MERGE) return [0, 0];
+    let welded = 0, made = 0;
+    try {
+      out.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(out.matrixWorld).invert();
+      const buckets = new Map();
+      const doomed = [];
+      const visit = (o, group) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.geometry || o.visible === false) return;
+        const ud = o.userData || {};
+        if (ud.wall || ud.anim || ud.keep || ud.noMerge) return;
+        for (let a = o; a && a !== group; a = a.parent) {
+          const u = a.userData || {};
+          if (u.anim || u.keep) return;
+        }
+        const at = o.geometry.attributes;
+        if (!at || !at.position || !at.normal) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        if (!mats.length || !mats[0]) return;
+        const m4 = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+        const push = (g, mat) => {
+          if (!g || !mat) return;
+          const ng = g.index ? g.toNonIndexed() : g;
+          if (!ng.attributes || !ng.attributes.normal) return;
+          ng.applyMatrix4(m4);
+          let b = buckets.get(mat);
+          if (!b) buckets.set(mat, (b = { geos: [], cast: false, recv: false, wall: false }));
+          b.geos.push(ng);
+          b.cast = b.cast || !!o.castShadow;
+          b.recv = b.recv || !!o.receiveShadow;
+        };
+        if (mats.length === 1) push(o.geometry.clone(), mats[0]);
+        else if (o.geometry.groups && o.geometry.groups.length) {
+          o.geometry.groups.forEach((gr) => {
+            const mat = mats[gr.materialIndex || 0] || mats[0];
+            push(geoByGroup(o.geometry, gr), mat);
+          });
+        } else return;
+        doomed.push(o);
+      };
+      groups.forEach((g) => { if (g && !g.userData.merged) g.traverse((o) => visit(o, g)); });
+      if (!doomed.length) return [0, 0];
+      doomed.forEach((o) => { if (o.parent) o.parent.remove(o); });
+      buckets.forEach((b, mat) => {
+        const g = mergeGeos(b.geos);
+        if (!g) return;
+        const m = new T.Mesh(g, mat);
+        m.castShadow = b.cast;
+        m.receiveShadow = b.recv;
+        m.userData.noBlock = 1;
+        m.userData.mergedPart = 1;
+        /* belt and braces: a wall part never gets here, but if one ever did,
+           its bucket carries the flag so the merged mesh still stops a round */
+        if (b.wall) m.userData.wall = 1;
+        m.name = "merged-part";
+        out.add(m);
+        made++;
+      });
+      welded = doomed.length;
+      groups.forEach((g) => { if (g) g.userData.merged = 1; });
+      window.__merge = window.__merge || {};
+      const key = groups.length > 1 ? (groups[0].name || "group") + "*" + groups.length : (groups[0].name || "group");
+      const cur = window.__merge[key] || [0, 0];
+      window.__merge[key] = [cur[0] + welded, cur[1] + made];
+    } catch (e) { window.__mergeErr = String(e && e.message || e); }
+    return [welded, made];
+  }
+
+  /* every shop front in the stage folded together: a shop front is only ten
+     pieces, so merging each one on its own would leave a couple of dozen draws
+     in the street — merging them across the stage gives one draw per material
+     for all of them, and it happens once, while the stage loads. */
+  function mergeShopFronts(root) {
+    if (!root || NO_MERGE) return 0;
+    const list = [];
+    root.traverse((o) => { if (o.isGroup && o.name === "shopFront" && !o.userData.merged) list.push(o); });
+    if (!list.length) return 0;
+    const res = mergeStaticList(list, root);
+    window.__mergeShop = res;
+    return res[1];
+  }
+
+  function mergeStatic(group) {
+    if (!group) return group;
+    mergeStaticList([group], group);
+    return group;
+  }
+
   function buildRailBlockers(ctx) {
     railBlockers = [];
     if (!curve) return;
@@ -8293,6 +8534,7 @@
       enemyRim(holder);
       try { phMetal(holder); } catch (e) { window.__phMetalErr = String(e); }
       glbPlay(root, gltf, g, /Forward/i);
+      warmCompile(0);   /* (v77) its shaders are built now, not on the boss's first frame */
     }, () => { /* the box tank simply stays */ });
   }
   /* the helicopter is a single static mesh: the rotor is its own material, so
@@ -8342,6 +8584,7 @@
       if (gunGroup) gunGroup.position.set(0.72, 0.06, 0.18);
       enemyRim(holder);
       try { phMetal(holder); } catch (e) { window.__phMetalErr = String(e); }
+      warmCompile(0);
     }, () => { /* the box helicopter simply stays */ });
   }
   /* the pistol: repainted to blued steel and polymer, turned to point down
@@ -8966,7 +9209,7 @@
     if (ctx.renderer) ctx.renderer.toneMappingExposure = 1.12;
     try {
       const caps = ctx.renderer && ctx.renderer.capabilities;
-      if (caps && caps.getMaxAnisotropy) MAXANISO = Math.min(16, caps.getMaxAnisotropy() || 4);
+      if (caps && caps.getMaxAnisotropy) MAXANISO = MOBILE ? 4 : Math.min(8, caps.getMaxAnisotropy() || 4);
       applyAniso();
     } catch (e) {}
 
@@ -9864,6 +10107,30 @@
      that compile is the stall people saw when a gunship came down. The kit
      is compiled in a throwaway scene with the same fog, so the cache key
      matches the real one. */
+  /* (v77) P5 — build the stage's shader programs while the opening radio is
+     still playing. A new zone, the tank or a gunship drops fresh materials
+     into the scene, and without this the first frame that sees one compiles
+     its program in front of the player. renderer.compile walks the scene and
+     builds every program it will need; the deferred call keeps that cost off
+     the frame the thing appears on. */
+  function warmCompile(delay) {
+    const c = CTX;
+    if (!c || !c.renderer || !c.renderer.compile || !c.scene || !c.camera) return 0;
+    /* ?warm=0 turns the pre-compile off (a software-GL shader build is slow; on
+       a phone it is a handful of milliseconds) */
+    if (/[?&]warm=0/.test(String(location.search || ""))) return 0;
+    const id = stageId;
+    const go = () => {
+      if (!active || ended || stageId !== id) return;
+      try {
+        c.renderer.compile(c.scene, c.camera);
+        window.__warmCompile = (window.__warmCompile || 0) + 1;
+      } catch (e) { window.__compileErr = String(e && e.message || e); }
+    };
+    setTimeout(go, delay > 0 ? delay : 0);
+    return 1;
+  }
+
   function prewarmFx(ctx) {
     try {
       if (!ctx.renderer || !ctx.renderer.compile) return;
@@ -9892,11 +10159,12 @@
     // pick the GPU's anisotropic limit before any texture is painted
     try {
       const caps = ctx.renderer && ctx.renderer.capabilities;
-      if (caps && caps.getMaxAnisotropy) MAXANISO = Math.min(16, caps.getMaxAnisotropy() || 4);
+      if (caps && caps.getMaxAnisotropy) MAXANISO = MOBILE ? 4 : Math.min(8, caps.getMaxAnisotropy() || 4);
       applyAniso();
     } catch (e) {}
     if (!booted) boot(ctx);
     SCENE = ctx.scene;
+    CTX = ctx;
     clearStage(ctx);
     setStage(stageIdIn || 1);
     combatTone = 0;
@@ -9912,6 +10180,9 @@
     const td0 = performance.now();
     try { dressBattlefield(ctx); } catch (err) { window.__dressErr = String(err && err.stack || err); }
     window.__dressMs = +(performance.now() - td0).toFixed(0);
+    /* (v77) every shop front in the street becomes one draw per material,
+       once, here (see mergeShopFronts) */
+    try { mergeShopFronts(dress && dress.root); } catch (err) { window.__mergeErr = String(err && err.stack || err); }
     /* walls, for stopping bullets */
     wallList = [];
     try {
@@ -10007,6 +10278,8 @@
     try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
     try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
     window.__railPhase = phase;
+    /* (v77) the intro is still under way: compile the stage's programs now */
+    try { warmCompile(3600); } catch (e) {}
     return true;
   }
 
@@ -10755,15 +11028,70 @@
     return false;
   }
 
+  /* (v77) P4 — a box test instead of a raycast storm.
+     A missed round used to re-derive a Raycaster and hand blockedFromCamera the
+     whole cover subtree (304 meshes, invisible zones included) once per
+     candidate: 5-23 ms in which the frame died. A line of sight only has to
+     ask whether the segment leaves the camera and hits one of the wall boxes
+     the stage already keeps for walking collision, which is 99-odd AABBs and a
+     slab test apiece (about 2 us for the lot).
+     `?los=ray` keeps the old raycast for an A/B check; an AABB sees a rotated
+     thin wall a little thicker than it is, which is the only difference. */
+  const LOS_RAY = /[?&]los=ray/.test(String(location.search || ""));
+  const LOS_CAND = 8;
+
+  /* does the segment o -> o+d cross this box? (3-axis slab, t in 0..1) */
+  function segBox(b, ox, oy, oz, dx, dy, dz) {
+    let t0 = 0, t1 = 1, a, c, s;
+    if (dx > -1e-9 && dx < 1e-9) { if (ox < b.min.x || ox > b.max.x) return false; }
+    else {
+      a = (b.min.x - ox) / dx; c = (b.max.x - ox) / dx;
+      if (a > c) { s = a; a = c; c = s; }
+      if (a > t0) t0 = a;
+      if (c < t1) t1 = c;
+      if (t0 > t1) return false;
+    }
+    if (dy > -1e-9 && dy < 1e-9) { if (oy < b.min.y || oy > b.max.y) return false; }
+    else {
+      a = (b.min.y - oy) / dy; c = (b.max.y - oy) / dy;
+      if (a > c) { s = a; a = c; c = s; }
+      if (a > t0) t0 = a;
+      if (c < t1) t1 = c;
+      if (t0 > t1) return false;
+    }
+    if (dz > -1e-9 && dz < 1e-9) { if (oz < b.min.z || oz > b.max.z) return false; }
+    else {
+      a = (b.min.z - oz) / dz; c = (b.max.z - oz) / dz;
+      if (a > c) { s = a; a = c; c = s; }
+      if (a > t0) t0 = a;
+      if (c < t1) t1 = c;
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+
   /* was this point hidden behind cover or wall from the camera? */
   function blockedFromCamera(pt, cam) {
-    const dir = new T.Vector3().subVectors(pt, cam);
-    const d = dir.length();
-    if (d < 0.05) return false;
-    dir.normalize();
-    const rc = new T.Raycaster(cam.clone(), dir, 0.05, d - 0.03);
-    try { return rc.intersectObjects(occluders(), true).length > 0; } catch (e) { return false; }
+    const dx = pt.x - cam.x, dy = pt.y - cam.y, dz = pt.z - cam.z;
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 0.05) return false;
+    if (LOS_RAY) {
+      const dir = _losDir.set(dx, dy, dz).multiplyScalar(1 / len);
+      const rc = _losRay;
+      rc.set(cam, dir);
+      rc.near = 0.05; rc.far = len - 0.03;
+      try { return rc.intersectObjects(occluders(), true).length > 0; } catch (e) { return false; }
+    }
+    /* pull the far end in by 3 cm so a man leaning on his own cover is not
+       counted as standing behind it */
+    const k = 1 - 0.03 / len;
+    const ex = dx * k, ey = dy * k, ez = dz * k;
+    for (let i = 0; i < wallBoxes.length; i++) {
+      if (segBox(wallBoxes[i], cam.x, cam.y, cam.z, ex, ey, ez)) return true;
+    }
+    return false;
   }
+  const _losRay = new T.Raycaster(), _losDir = new T.Vector3();
 
   function endWave(ctx) {
     if (ended || finishing) return;
@@ -12351,18 +12679,20 @@
     if (!ctx || !to) return;
     const from = muzzlePoint(_trA);
     if (!from) return;
-    const m = new T.Mesh(new T.SphereGeometry(0.05, 6, 5), new T.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    const m = fxSharedMesh(fxSphereGeo(), fxMat(0xfff6d8, { transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    m.scale.setScalar(0.05);
     m.position.copy(to);
     m.userData.noBlock = 1;
     ctx.scene.add(m);
-    tracers.push({ mesh: m, life: 0.08, grow: 1 });
+    tracers.push({ mesh: m, life: 0.08, grow: 1, shared: 1, base: 0.05 });
   }
 
   function burst(scene, x, y, z, big) {
     const n = big ? 12 : 8;
     if (fxRoom(sparks, FX_CAP.sparks)) {
     for (let i = 0; i < n; i++) {
-      const m = new T.Mesh(new T.BoxGeometry(0.07, 0.07, 0.07), new T.MeshBasicMaterial({ color: i % 3 ? 0xfff2a8 : 0xffa424 }));
+      const m = fxSharedMesh(fxUnitBox(), fxMat(i % 3 ? 0xfff2a8 : 0xffa424));
+      m.scale.setScalar(0.07);
       m.position.set(x, y, z);
       m.userData.v = new T.Vector3((Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4);
       m.userData.life = 0.26 + Math.random() * 0.14;
@@ -12372,7 +12702,10 @@
     }
     if (fxRoom(smokes, FX_CAP.smokes)) {
     for (let i = 0; i < (big ? 4 : 2); i++) {
-      const p = new T.Mesh(new T.SphereGeometry(0.05 + Math.random() * 0.045, 6, 5), new T.MeshBasicMaterial({ color: 0xd8cfbc, transparent: true, opacity: 0.26, depthWrite: false }));
+      const r = 0.05 + Math.random() * 0.045;
+      const p = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: 0xd8cfbc, transparent: true, opacity: 0.26, depthWrite: false }));
+      p.userData.fxGeoShared = 1;
+      p.scale.setScalar(r);
       p.position.set(x + (Math.random() - 0.5) * 0.18, y + (Math.random() - 0.5) * 0.18, z + 0.08);
       p.userData.v = new T.Vector3((Math.random() - 0.5) * 0.7, 0.35 + Math.random() * 0.45, 0.25);
       p.userData.life = 0.36 + Math.random() * 0.24;
@@ -12406,6 +12739,47 @@
     return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, z: v.z };
   }
 
+  /* ---- (v77) P3: the shooting effects share their resources ----
+     Every hit used to mint a fresh BoxGeometry/SphereGeometry for each chip,
+     puff and streak (measured: +14 geometries per kill) and a fresh material
+     for each of them, with the debris still casting shadows. A new geometry is
+     a gl.bufferData on the busiest frame of the fight. Now every shooting FX
+     draws the one unit box or the one unit sphere, positioned and scaled, and
+     its colour comes from a small material cache. Particles carry
+     `fxGeoShared` / `fxMatShared` so a removal disposes only what it owns; the
+     pooled streaks still carry `shared: 1` for the tracer loop. */
+  const FXM = new Map(), FXSM = new Map();
+  let FX_SPH = null;
+  function fxSphereGeo() {
+    if (!FX_SPH) FX_SPH = new T.SphereGeometry(1, 6, 5);
+    return FX_SPH;
+  }
+  function fxMat(color, opt) {
+    const o = opt || {};
+    const key = color + "|" + (o.opacity != null ? o.opacity : 1) + "|" + (o.blending ? 1 : 0) + "|" + (o.depthWrite === false ? 0 : 1) + "|" + (o.toneMapped === false ? 0 : 1);
+    let m = FXM.get(key);
+    if (!m) {
+      m = new T.MeshBasicMaterial(Object.assign({ color: color }, o));
+      FXM.set(key, m);
+    }
+    return m;
+  }
+  /* lit debris keeps its shading; one material per colour, shared */
+  function fxStdMat(color, rough) {
+    const key = color + "|" + (rough || 0.85);
+    let m = FXSM.get(key);
+    if (!m) { m = new T.MeshStandardMaterial({ color: color, roughness: rough || 0.85 }); FXSM.set(key, m); }
+    return m;
+  }
+  /* a particle that shares both: no dispose on removal */
+  function fxSharedMesh(geo, mat) {
+    const m = new T.Mesh(geo, mat);
+    m.userData.fxGeoShared = 1;
+    m.userData.fxMatShared = 1;
+    m.userData.fxShared = 1;
+    return m;
+  }
+
   /* chips and dust: concrete throws pale grit and a grey puff, flesh throws
      red, so "stopped by the wall" and "hit the man" never read the same */
   /* ---- block-break debris and bullet holes ----
@@ -12414,25 +12788,40 @@
      breaks in a voxel game. Rounds that stop in a wall leave a dark pocked
      square on the surface that stays for the rest of the stage. */
   const chunks = [];
+  const chunkFree = [];
   const holes = [];
-  let chunkGeo = null, holeGeo = null, holeMat = null;
+  let holeGeo = null, holeMat = null;
+  function chunkMesh(color) {
+    let m = chunkFree.pop();
+    if (!m) {
+      m = new T.Mesh(fxUnitBox(), fxStdMat(color));
+      m.userData.fxGeoShared = 1;
+      m.userData.fxMatShared = 1;
+      m.userData.fxShared = 1;
+      m.userData.v = new T.Vector3();
+      m.userData.w = new T.Vector3();
+    }
+    m.material = fxStdMat(color);
+    return m;
+  }
   function voxBreak(scene, x, y, z, cols, n, power) {
-    if (!chunkGeo) chunkGeo = new T.BoxGeometry(1, 1, 1);
     const k = power || 1;
     for (let i = 0; i < (n || 12); i++) {
-      const m = new T.Mesh(chunkGeo, new T.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.85 }));
+      const m = chunkMesh(cols[i % cols.length]);
       const sz = 0.07 + Math.random() * 0.09;
       m.scale.setScalar(sz);
       m.position.set(x + (Math.random() - 0.5) * 0.4, y + Math.random() * 0.9, z + (Math.random() - 0.5) * 0.4);
-      m.userData.v = new T.Vector3((Math.random() - 0.5) * 3.4 * k, (1.6 + Math.random() * 2.6) * k, (Math.random() - 0.5) * 3.4 * k);
-      m.userData.w = new T.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9);
+      m.rotation.set(0, 0, 0);
+      m.userData.v.set((Math.random() - 0.5) * 3.4 * k, (1.6 + Math.random() * 2.6) * k, (Math.random() - 0.5) * 3.4 * k);
+      m.userData.w.set(Math.random() * 9, Math.random() * 9, Math.random() * 9);
       m.userData.life = 1.1 + Math.random() * 0.5;
       m.userData.sz = sz;
-      m.castShadow = true;
+      /* (v77) debris shadows were never read and cost a caster each */
+      m.castShadow = false;
       scene.add(m);
       chunks.push(m);
     }
-    while (chunks.length > 160) { const o = chunks.shift(); o.parent && o.parent.remove(o); o.material.dispose(); }
+    while (chunks.length > 160) { const o = chunks.shift(); o.parent && o.parent.remove(o); if (chunkFree.length < 80) chunkFree.push(o); }
   }
   function stepChunks(dt) {
     for (let i = chunks.length - 1; i >= 0; i--) {
@@ -12444,7 +12833,12 @@
       if (m.position.y < floor) { m.position.y = floor; u.v.y *= -0.32; u.v.x *= 0.6; u.v.z *= 0.6; u.w.multiplyScalar(0.6); }
       m.rotation.x += u.w.x * dt; m.rotation.y += u.w.y * dt; m.rotation.z += u.w.z * dt;
       if (u.life < 0.3) m.scale.setScalar(Math.max(0.001, u.sz * (u.life / 0.3)));
-      if (u.life <= 0) { m.parent && m.parent.remove(m); m.material.dispose(); chunks.splice(i, 1); }
+      if (u.life <= 0) {
+        if (m.parent) m.parent.remove(m);
+        if (!u.fxMatShared && m.material) m.material.dispose();
+        chunks.splice(i, 1);
+        if (chunkFree.length < 80) chunkFree.push(m);
+      }
     }
   }
   const _hn = new T.Vector3(), _nm = new T.Matrix3();
@@ -12472,7 +12866,7 @@
     while (holes.length > 90) { const o = holes.shift(); o.parent && o.parent.remove(o); }
   }
   function clearFx2() {
-    chunks.forEach((m) => { m.parent && m.parent.remove(m); m.material.dispose(); });
+    chunks.forEach((m) => { m.parent && m.parent.remove(m); if (!m.userData.fxMatShared && m.material) m.material.dispose(); if (chunkFree.length < 80) chunkFree.push(m); });
     chunks.length = 0;
     holes.forEach((m) => m.parent && m.parent.remove(m));
     holes.length = 0;
@@ -12491,7 +12885,8 @@
     const nChips = conc ? 8 : skull ? 11 : metal ? 10 : wood ? 7 : 5;
     for (let i = 0; i < nChips; i++) {
       const sz = 0.045 + Math.random() * 0.055;
-      const m = new T.Mesh(new T.BoxGeometry(sz, sz, sz), new T.MeshBasicMaterial({ color: chips[i % chips.length] }));
+      const m = fxSharedMesh(fxUnitBox(), fxMat(chips[i % chips.length]));
+      m.scale.setScalar(sz);
       m.position.copy(at);
       m.userData.v = new T.Vector3((Math.random() - 0.5) * 4.0, Math.random() * 2.8 + 0.6, (Math.random() - 0.5) * 4.0);
       m.userData.life = 0.3 + Math.random() * 0.22;
@@ -12499,8 +12894,12 @@
       sparks.push(m);
     }
     for (let i = 0; i < (conc || wood ? 3 : 1); i++) {
-      const p = new T.Mesh(new T.SphereGeometry(0.09 + Math.random() * 0.08, 6, 5),
-        new T.MeshBasicMaterial({ color: conc ? 0xd9d5c9 : wood ? 0xb9a07c : metal ? 0xa8a8a2 : 0x6e1a13, transparent: true, opacity: 0.55, depthWrite: false }));
+      const r = 0.09 + Math.random() * 0.08;
+      /* a puff fades its own opacity every frame, so it owns its material;
+         only the geometry is shared */
+      const p = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: conc ? 0xd9d5c9 : wood ? 0xb9a07c : metal ? 0xa8a8a2 : 0x6e1a13, transparent: true, opacity: 0.55, depthWrite: false }));
+      p.userData.fxGeoShared = 1;
+      p.scale.setScalar(r);
       p.position.copy(at);
       p.userData.v = new T.Vector3((Math.random() - 0.5) * 0.5, 0.45 + Math.random() * 0.4, (Math.random() - 0.5) * 0.5 + 0.5);
       p.userData.life = 0.42 + Math.random() * 0.3;
@@ -12508,11 +12907,12 @@
       scene.add(p);
       smokes.push(p);
     }
-    const fl = new T.Mesh(new T.SphereGeometry(conc ? 0.1 : skull ? 0.12 : 0.07, 6, 5),
-      new T.MeshBasicMaterial({ color: conc ? 0xfff8e6 : skull ? 0xffe08a : metal ? 0xfff2c4 : wood ? 0xffd9a0 : 0xffb6a8, transparent: true, opacity: 0.95, depthWrite: false }));
+    const fr = conc ? 0.1 : skull ? 0.12 : 0.07;
+    const fl = fxSharedMesh(fxSphereGeo(), fxMat(conc ? 0xfff8e6 : skull ? 0xffe08a : metal ? 0xfff2c4 : wood ? 0xffd9a0 : 0xffb6a8, { transparent: true, opacity: 0.95, depthWrite: false }));
+    fl.scale.setScalar(fr);
     fl.position.copy(at);
     scene.add(fl);
-    tracers.push({ mesh: fl, life: skull ? 0.12 : 0.07, grow: 1 });
+    tracers.push({ mesh: fl, life: skull ? 0.12 : 0.07, grow: 1, shared: 1, base: fr });
   }
 
   /* the crosshair itself flashes gold for a beat on a skull hit */
@@ -12573,7 +12973,9 @@
 
   function spawnSmoke(camera) {
     if (smokes.length > 8 || !pistol) return;
-    const m = new T.Mesh(new T.SphereGeometry(0.05, 6, 5), new T.MeshBasicMaterial({ color: 0xd8d2c4, transparent: true, opacity: 0.35, depthWrite: false }));
+    const m = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: 0xd8d2c4, transparent: true, opacity: 0.35, depthWrite: false }));
+    m.userData.fxGeoShared = 1;   /* the puff fades its own material, so it owns that */
+    m.scale.setScalar(0.05);
     m.position.set(0, 0.07, -0.5);
     m.userData.life = 0.4;
     m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.05, 0.08, -0.03);
@@ -13015,15 +13417,20 @@
     window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades };
   }
 
+  const _shotRay = new T.Raycaster(), _shotNdc = new T.Vector2(), _shotBox = new T.Box3();
+  const _wpos = new T.Vector3(), _pproj = new T.Vector3();
   function shootRay(ctx, quiet) {
     const now = performance.now();
+    /* (v77) the renderer walks the whole scene tree once a frame anyway, so the
+       shot takes the camera as it stands instead of rebuilding every matrix
+       here a second time */
     ctx.camera.updateMatrixWorld(true);
-    ctx.scene.updateMatrixWorld(true);
-    const ray = new T.Raycaster();
-    ray.setFromCamera(new T.Vector2(aimN.x, aimN.y), ctx.camera);
+    const ray = _shotRay;
+    _shotNdc.set(aimN.x, aimN.y);
+    ray.setFromCamera(_shotNdc, ctx.camera);
     ray.far = (chase && chase.para) ? 90 : 34;
-    const owned = [];
-    const addOwned = (mesh, extra, sort) => { if (mesh) owned.push({ mesh, extra, sort }); };
+    const owned = [], ownedMeshes = [];
+    const addOwned = (mesh, extra, sort) => { if (mesh) { owned.push({ mesh, extra, sort }); ownedMeshes.push(mesh); } };
     /* every man who could be on screen, whether he is peeking or ducked; his
        own body and the cover in front of it decide the rest */
     posts.forEach((p) => {
@@ -13035,7 +13442,7 @@
     /* and the things that stop a round before it gets there */
     breakables.forEach((b) => { if (!b.broken && b.mesh.visible) addOwned(b.mesh, b, "break"); });
     occluders().forEach((m) => addOwned(m, null, "block"));
-    const found = ray.intersectObjects(owned.map((o) => o.mesh), true);
+    const found = ray.intersectObjects(ownedMeshes, true);
     /* (v47) the civilians running across the street are people too. They used
        to be pure scenery: a round went straight through one, which read as a
        ghost standing in the middle of the fight. A hit now counts as an
@@ -13102,10 +13509,12 @@
       killBossShot(ctx, shotHit.s);
       return;
     }
+    const ownerMap = new Map();
+    owned.forEach((o) => ownerMap.set(o.mesh, o));
     const ownerOf = (obj) => {
       let node = obj;
       while (node) {
-        const o = owned.find((x) => x.mesh === node);
+        const o = ownerMap.get(node);
         if (o) return o;
         node = node.parent;
       }
@@ -13117,7 +13526,7 @@
       const owner = ownerOf(found[i].object);
       if (!owner) continue;
       if (owner.sort === "block") { blocked = found[i]; break; }
-      const bb = new T.Box3().setFromObject(owner.mesh);
+      const bb = _shotBox.setFromObject(owner.mesh);
       hit = { at: found[i].point, box: bb, extra: owner.extra, sort: owner.sort };
       break;
     }
@@ -13145,19 +13554,31 @@
       pickups.forEach((p) => { if (!p.taken && p.mesh) near.push({ mesh: p.mesh, extra: p, sort: p.kind, lift: 0.3 }); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "barrel", lift: 0.55 }); });
       const camP = ctx.camera.position;
+      /* (v77) project first, sort by how close each candidate is to the
+         crosshair, and only ask about the line of sight for the nearest few:
+         a miss used to pay a cover raycast for every man on the screen */
+      const cand = [];
       near.forEach((n) => {
-        const v = new T.Vector3();
-        n.mesh.getWorldPosition(v);
-        const at = v.clone();
+        n.mesh.getWorldPosition(_wpos);
+        const at = _wpos.clone();
         at.y += n.lift;
-        if (blockedFromCamera(at, camP)) return;
-        const pjt = at.clone().project(ctx.camera);
-        if (pjt.z > 1) return;
-        const x = (pjt.x * 0.5 + 0.5) * innerWidth;
-        const y = (-pjt.y * 0.5 + 0.5) * innerHeight;
+        _pproj.copy(at).project(ctx.camera);
+        if (_pproj.z > 1) return;
+        const x = (_pproj.x * 0.5 + 0.5) * innerWidth;
+        const y = (-_pproj.y * 0.5 + 0.5) * innerHeight;
         const d = Math.hypot(x - cx, y - cy);
-        if (d < bestPx) bestPx = d, hit = { at, box: new T.Box3(new T.Vector3(at.x, at.y - 0.4, at.z), new T.Vector3(at.x, at.y + 0.4, at.z)), extra: n.extra, sort: n.sort };
+        if (d > 105) return;    /* the same 105 px fudge the old scan stopped at */
+        cand.push({ at: at, d: d, n: n });
       });
+      cand.sort((a, b) => a.d - b.d);
+      const lim = Math.min(cand.length, LOS_CAND);
+      for (let i = 0; i < lim; i++) {
+        const c = cand[i];
+        if (blockedFromCamera(c.at, camP)) continue;
+        bestPx = c.d;
+        hit = { at: c.at, box: new T.Box3(new T.Vector3(c.at.x, c.at.y - 0.4, c.at.z), new T.Vector3(c.at.x, c.at.y + 0.4, c.at.z)), extra: c.n.extra, sort: c.n.sort };
+        break;
+      }
       window.__miss = bestPx;
       if (bestPx > 105) hit = null;
     }
@@ -13928,13 +14349,15 @@
   }
 
   function muzzleFlash(ctx, at) {
-    const m = new T.Mesh(new T.SphereGeometry(0.11, 6, 5), new T.MeshBasicMaterial({ color: 0xffd06a, transparent: true, opacity: 0.95, depthWrite: false }));
+    const m = fxSharedMesh(fxSphereGeo(), fxMat(0xffd06a, { transparent: true, opacity: 0.95, depthWrite: false }));
+    m.scale.setScalar(0.11);
     m.position.copy(at);
     ctx.scene.add(m);
-    tracers.push({ mesh: m, life: 0.07 });
+    tracers.push({ mesh: m, life: 0.07, shared: 1 });
     if (!fxRoom(sparks, FX_CAP.sparks)) return;
     for (let i = 0; i < 4; i++) {
-      const s = new T.Mesh(new T.BoxGeometry(0.05, 0.05, 0.05), new T.MeshBasicMaterial({ color: 0xfff2b0 }));
+      const s = fxSharedMesh(fxUnitBox(), fxMat(0xfff2b0));
+      s.scale.setScalar(0.05);
       s.position.copy(at);
       s.userData.v = new T.Vector3((Math.random() - 0.5) * 2.4, Math.random() * 1.6, (Math.random() - 0.5) * 2.4);
       s.userData.life = 0.16 + Math.random() * 0.1;
@@ -13946,11 +14369,13 @@
   function tracerTo(ctx, from, to, color, thick) {
     const dir = to.clone().sub(from);
     const len = Math.max(0.4, dir.length());
-    const m = new T.Mesh(new T.BoxGeometry(thick || 0.04, thick || 0.04, len), new T.MeshBasicMaterial({ color: color || 0xffe08a }));
+    const t = thick || 0.04;
+    const m = fxSharedMesh(fxUnitBox(), fxMat(color || 0xffe08a));
+    m.scale.set(t, t, len);
     m.position.copy(from).addScaledVector(dir, 0.5);
     m.lookAt(to);
     ctx.scene.add(m);
-    tracers.push({ mesh: m, life: 0.1 });
+    tracers.push({ mesh: m, life: 0.1, shared: 1 });
   }
 
   function stepAlly(ctx, dt) {
@@ -14467,7 +14892,7 @@
     for (let i = tracers.length - 1; i >= 0; i--) {
       const tr = tracers[i];
       tr.life -= dt;
-      if (tr.grow && tr.mesh.scale) tr.mesh.scale.setScalar(1 + (0.06 - tr.life) * 12);
+      if (tr.grow && tr.mesh.scale) tr.mesh.scale.setScalar((tr.base || 1) * (1 + (0.06 - tr.life) * 12));
       if (tr.fade === "tracer" && tr.mesh.material) tr.mesh.material.opacity = Math.max(0, Math.min(0.95, tr.life * 12));
       if (tr.life <= 0) {
         if (tr.mesh.parent) tr.mesh.parent.remove(tr.mesh);
@@ -14640,8 +15065,8 @@
       s.material.opacity = Math.max(0, Math.min(0.6, s.userData.life * 0.7));
       if (s.userData.life <= 0) {
         if (s.parent) s.parent.remove(s);
-        if (s.geometry) s.geometry.dispose();
-        if (s.material) s.material.dispose();
+        if (!s.userData.fxGeoShared && s.geometry) s.geometry.dispose();
+        if (!s.userData.fxMatShared && s.material) s.material.dispose();
         smokes.splice(i, 1);
       }
     }
@@ -21400,7 +21825,14 @@
       #railFever b{display:block;font:900 13px/1 ui-monospace,monospace;letter-spacing:.32em;color:#ffd979;text-shadow:0 0 12px rgba(255,180,60,.9),0 2px 0 rgba(0,0,0,.6)}
       #railFever em{display:block;height:5px;margin-top:5px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(255,210,110,.5)}
       #railFever i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb347,#ffe9a8);transition:width .12s linear}
-      body.railFever #mgCanvas{filter:saturate(1.22) contrast(1.06) brightness(1.04)}
+      /* (v77) the fever grade is a full-screen CSS filter on the WebGL canvas:
+         a composite pass over every pixel, paid exactly when the trigger is
+         held. It stays on a desktop window; a phone gets the tint from the
+         overlay below, which composites one cheap div instead of running a
+         filter chain over the frame. */
+      @media (min-width:901px){ body.railFever #mgCanvas{filter:saturate(1.22) contrast(1.06) brightness(1.04)} }
+      #railFeverTint{position:fixed;inset:0;z-index:9;pointer-events:none;display:none;background:radial-gradient(circle at 50% 45%,rgba(255,196,90,.10),rgba(255,150,40,.05) 55%,rgba(120,40,0,.12) 100%)}
+      @media (max-width:900px){ body.railFever #railFeverTint{display:block} }
       body.railFever #railX{filter:drop-shadow(0 0 6px rgba(255,200,90,.95))}
       #railBossTag{position:fixed;left:0;top:0;z-index:46;display:none;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;font-family:Pretendard,system-ui,sans-serif;white-space:nowrap}
       #railBossTag.on{display:block}
