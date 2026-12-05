@@ -1,1 +1,0 @@
-import{j as s,S as a,au as c}from"./App-B4_6xlam.js";function l({children:r,banner:e,lumi:n}){return s.jsxs("div",{className:"screen",children:[n?s.jsx(a,{topic:n}):null,s.jsx("div",{className:"screen-body",children:r}),e?s.jsx(c,{placement:e}):null]})}export{l as S};
