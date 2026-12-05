@@ -254,7 +254,7 @@ var Slack3D = (function () {
     var defs = {
       jambujang: {
         name: '잼부장', color: '#ffd24a',
-        look: { suit: 0x2b3650, tie: 0xc23b45, hair: 0x241f1a, glasses: true, belly: true, badge: 0xffd24a, scale: 1.0 },
+        look: { suit: 0x243656, shirt: 0xf7f4ee, shoe: 0x141820, tie: 0xb4332a, hair: 0x1a1614, badge: 0xf0cf7a, scale: 1.0, pat: 2, boss: true },
         start: { x: -0.25, z: -6.15 }
       },
       jamsajang: {
@@ -270,7 +270,7 @@ var Slack3D = (function () {
       /* 엔딩 컷신용 주인공(잼인턴) — 평소엔 숨겨 두고 칼퇴 연출에서만 걷는다 */
       jamintern: {
         name: '잼인턴', color: '#ffb3c8',
-        look: { suit: 0x3f6fd8, shirt: 0xdfe9ff, tie: false, hair: 0x2a231d, badge: 0x8fd0ff, scale: 0.98 },
+        look: { suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: false, hair: 0x2a231d, badge: 0x8fd0ff, scale: 0.98, pat: 1 },
         start: { x: 2.35, z: 1.5 }
       }
     };
@@ -1060,7 +1060,7 @@ var Slack3D = (function () {
     // 베개(책상 위)
     VX.box(R, 0.62, 0.14, 0.42, 0xe8ecf6, -0.05, 0.94, -0.28, { rough: 0.9 });
     // 엎드려 자는 잼인턴
-    var p = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, tie: false, hair: 0x2a231d, scale: 0.78, badge: 0x8fd0ff });
+    var p = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: false, hair: 0x2a231d, scale: 0.78, badge: 0x8fd0ff, pat: 1 });
     p.position.set(-0.05, 0.2, 0.4);
     p.rotation.y = Math.PI;
     R.add(p);
@@ -1634,7 +1634,7 @@ var Slack3D = (function () {
     });
 
     // 플레이어 (잼인턴)
-    this.player = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, tie: false, cap: 0x2b3a6a, hair: 0x2a231d, scale: 0.66, badge: 0x8fd0ff });
+    this.player = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: false, cap: 0x2b3a6a, hair: 0x2a231d, scale: 0.66, badge: 0x8fd0ff, pat: 1 });
     this.baseY = 0.35;
     this.player.position.set(JUMP_X, this.baseY, JUMP_Z);
     this.player.rotation.y = Math.PI;
