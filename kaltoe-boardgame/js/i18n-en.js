@@ -736,6 +736,7 @@ dict: {
 "(초등학생이 왜 회사에…?)": "(Why is a grade-schooler at the office…?)",
 "우리 아빠가 사장인데 ㅇㅇ. 나 이기면 인정해 줌": "my dad's the CEO btw. beat me and ill respect u",
 "ㅠㅠ 아빠한테 이를 거임!!": "ㅠㅠ im telling my dad!!",
+"아빠한테 다 이를 거야! 메롱~": "I'm telling my dad everything! Blehhh~",
 "탕비실": "Break room", "동기님도 정규직 전환 노리세요?": "Are you going for the full-time offer too?",
 "자리는 하나래요… 죄송하지만 제가 가져갈게요!": "There's only one spot… sorry, but it's mine!",
 "정규직은 동기님 거예요. 대신 커피는 제가 탈게요 ㅠ": "The full-time spot is yours. I'll make the coffee, at least ㅠ",

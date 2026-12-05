@@ -8,7 +8,7 @@
 
   var SKIN = 0xf0c49b, HAIR = 0x2a231d, EYE = 0x24201c, MOUTH = 0x8d5b4a;
   var LOOKS = [
-    { suit: 0x3aa0a8, shirt: 0xe7f6f4, shoe: 0x243036, tie: 0, hair: 0x3a2a22, pat: 1, kid: 1 },
+    { suit: 0xffc53a, shirt: 0xfff4ea, shoe: 0xf7f7f4, tie: 0, hair: 0x3a2a22, pat: 1, kid: 1, shorts: 0x2a6fe0 },
     { suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: 0, hair: HAIR, pat: 1, badge: 1 },
     { suit: 0x5b7ea6, shirt: 0xf4f7fb, shoe: 0x2a3038, tie: 0x2f6f4e, hair: HAIR, pat: 1 },
     { suit: 0x4e5968, shirt: 0xe6ebf2, shoe: 0x1c1e24, tie: 0x245c86, hair: 0x241c18, pat: 1, glasses: 1 },
@@ -40,6 +40,24 @@
     function box(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(x, y, bw, bh); }
     var hex = function (n) { return '#' + n.toString(16).padStart(6, '0'); };
     var s = hex(L.suit), sh = hex(L.shirt), sk = '#f0c49b', hr = hex(L.hair);
+    if (L.kid) {
+      var u0 = Math.min(w, h) / 28;
+      var x0 = (w - 16 * u0) / 2, y0 = h - 22 * u0;
+      box(x0 + 5 * u0, y0 + 14 * u0, 2.4 * u0, 5 * u0, '#2a6fe0');
+      box(x0 + 8.6 * u0, y0 + 14 * u0, 2.4 * u0, 5 * u0, '#2a6fe0');
+      box(x0 + 4.6 * u0, y0 + 18.4 * u0, 3.2 * u0, 1.4 * u0, '#f7f7f4');
+      box(x0 + 8.2 * u0, y0 + 18.4 * u0, 3.2 * u0, 1.4 * u0, '#f7f7f4');
+      box(x0 + 4.2 * u0, y0 + 8.2 * u0, 7.6 * u0, 6.2 * u0, s);
+      box(x0 + 11.2 * u0, y0 + 9.2 * u0, 2.2 * u0, 3.4 * u0, '#3aa0a8');
+      box(x0 + 3.4 * u0, y0 + 1.2 * u0, 9.2 * u0, 7.4 * u0, sk);
+      box(x0 + 5 * u0, y0 + 3.2 * u0, 1.6 * u0, 1.8 * u0, '#24201c');
+      box(x0 + 9.2 * u0, y0 + 3.2 * u0, 1.6 * u0, 1.8 * u0, '#24201c');
+      box(x0 + 4.2 * u0, y0 + 5.2 * u0, 1.4 * u0, 0.8 * u0, '#ff8fa3');
+      box(x0 + 10.2 * u0, y0 + 5.2 * u0, 1.4 * u0, 0.8 * u0, '#ff8fa3');
+      box(x0 + 3.2 * u0, y0 + 0.2 * u0, 9.6 * u0, 2.2 * u0, '#ffd24a');
+      box(x0 + 6.6 * u0, y0 + 6.6 * u0, 2.4 * u0, 0.4 * u0, '#8d5b4a');
+      return;
+    }
     var u = Math.min(w, h) / 28;
     var ox = (w - 16 * u) / 2, oy = h - 26 * u;
     box(ox + 4 * u, oy + 16 * u, 3.2 * u, 8 * u, s);
@@ -87,45 +105,99 @@
       view.className = 'cast-view';
       canvas.appendChild(view);
     }
-    var w = view.clientWidth || 280, h = view.clientHeight || 320;
     var renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
-    renderer.setSize(w, h, false);
     var scene = new T.Scene();
     scene.background = new T.Color(opts.office === false ? 0x000000 : roomColor(opts.rank, opts.room));
     scene.add(new T.AmbientLight(0xffffff, 0.55));
     var dir = new T.DirectionalLight(0xfff4e0, 0.9);
     dir.position.set(2, 4, 3);
     scene.add(dir);
-    var camera = new T.PerspectiveCamera(32, w / h, 0.05, 20);
+    var camera = new T.PerspectiveCamera(32, 1, 0.05, 20);
+    var box = canvas.tagName === 'CANVAS' ? view : canvas;
+    function fit() {
+      var w = Math.max(2, box.clientWidth || 280);
+      var h = Math.max(2, box.clientHeight || 320);
+      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+      renderer.setSize(w, h, true);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    fit();
+    var ro = null;
+    if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
     var shop = workshop(T);
     if (opts.office !== false) buildOffice(shop, T, scene, opts.rank);
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
     var rig = buildBody(shop, L, plain);
     scene.add(rig.root);
+    if (opts.withAdult) {
+      var adult = buildBody(shop, look(2), false);
+      adult.root.position.x = 0.85;
+      rig.root.position.x = -0.55;
+      scene.add(adult.root);
+    }
     var t0 = Date.now(), raf = 0, alive = true;
     function frame() {
       if (!alive || jobs.get(canvas) !== token) return;
       var clock = (Date.now() - t0) / 1000;
       var walk = opts.walk ? Math.min(1, clock / 1.5) : 1;
       rig.root.position.z = opts.walk ? 1.6 * (1 - walk) : 0;
-      var swing = opts.walk && walk < 1 ? Math.sin(clock * 8) * 0.45 : Math.sin(clock * 1.6) * 0.08;
-      rig.armL.rotation.x = swing;
-      rig.armR.rotation.x = -swing * 0.8;
-      rig.legL.rotation.x = -swing * 0.7;
-      rig.legR.rotation.x = swing * 0.7;
-      rig.torso.position.y = 0.76 + Math.sin(clock * 2) * 0.015;
-      if (rig.face && rig.face.mouth) rig.face.mouth.scale.y = 1 + Math.sin(clock * 6) * (opts.talk ? 0.8 : 0.15);
-      camera.position.set(0.06, opts.close ? 1.28 : 1.18, opts.close ? 2.7 : 3.2);
-      camera.lookAt(0, opts.close ? 1.22 : 1.05, 0);
+      var hip = rig.hipY == null ? 0.76 : rig.hipY;
+      var kid = !!L.kid;
+      if (opts.pose === 'tattle') {
+        var hop = Math.pow(Math.abs(Math.sin(clock * 6.5)), 1.35);
+        rig.root.position.y = hop * (kid ? 0.1 : 0.06);
+        rig.legL.rotation.x = -0.1 - hop * 0.9;
+        rig.legR.rotation.x = 0.18;
+        rig.armR.rotation.x = -1.5;
+        rig.armR.rotation.z = -0.2;
+        rig.armL.rotation.x = -0.2;
+        rig.armL.rotation.z = 1.2;
+        rig.torso.position.y = hip + Math.sin(clock * 6.5) * 0.015;
+        rig.torso.rotation.z = Math.sin(clock * 6.5) * 0.05;
+        if (rig.face && rig.face.mouth) {
+          rig.face.mouth.rotation.z = 0.45;
+          rig.face.mouth.scale.set(1.4, 0.35 + Math.abs(Math.sin(clock * 8)) * 0.3, 1);
+          rig.face.eyeL.scale.y = 0.62;
+          rig.face.eyeR.scale.y = 0.62;
+        }
+      } else {
+        var swing = opts.walk && walk < 1 ? Math.sin(clock * 8) * 0.45 : Math.sin(clock * 1.6) * 0.08;
+        rig.armL.rotation.x = swing;
+        rig.armR.rotation.x = -swing * 0.8;
+        rig.armL.rotation.z = 0;
+        rig.armR.rotation.z = 0;
+        rig.legL.rotation.x = -swing * 0.7;
+        rig.legR.rotation.x = swing * 0.7;
+        rig.torso.position.y = hip + Math.sin(clock * 2) * (kid ? 0.01 : 0.015);
+        rig.torso.rotation.z = 0;
+        if (rig.face && rig.face.mouth) {
+          rig.face.mouth.rotation.z = 0;
+          rig.face.mouth.scale.set(1, 1 + Math.sin(clock * 6) * (opts.talk ? 0.8 : 0.15), 1);
+          rig.face.eyeL.scale.y = 1;
+          rig.face.eyeR.scale.y = 1;
+        }
+      }
+      var lookX = 0, lookY, camY, camZ, camX;
+      if (opts.withAdult) {
+        lookX = 0.15; lookY = 0.9; camX = 0.2; camY = 1.0; camZ = 8.2;
+      } else if (kid) {
+        lookY = 0.58; camX = 0.28; camY = 0.66; camZ = opts.pose === 'tattle' ? 2.15 : 2.25;
+      } else {
+        lookY = opts.close ? 1.22 : 1.05;
+        camX = 0.1; camY = opts.close ? 1.28 : 1.18; camZ = opts.close ? 2.7 : 3.2;
+      }
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(lookX, lookY, 0);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(frame);
     }
     frame();
     function stop() {
       alive = false; cancelAnimationFrame(raf);
-      try { renderer.dispose(); shop.dispose(); } catch (e) {}
+      try { if (ro) ro.disconnect(); renderer.dispose(); shop.dispose(); } catch (e) {}
     }
     canvas.__castStop = stop;
     return true;
@@ -196,7 +268,62 @@
     return { box: box, limb: limb, pivot: pivot, usePattern: usePattern, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
   }
 
+  /* 잼민이 — port these boxes to toss-boardgames shared/cast3d.js.
+     Adult (buildBody): sole y=0, hip y=0.76, head 0.46×0.46×0.42, hair top y=1.96.
+     Kid target height 1.18 (60% of 1.96). Head is a near-cube, wider than tall.
+       head     0.46 × 0.38 × 0.42   (32% of height)
+       torso    0.44 × 0.26 × 0.24   (wider than the head is deep)
+       arm      0.12 × 0.22 × 0.12
+       leg      0.16 × 0.30 × 0.18   (25% of height, chunky)
+       sneaker  0.20 × 0.08 × 0.26
+       pack     0.28 × 0.22 × 0.12
+       cap      0.50 × 0.07 × 0.46, brim 0.22 deep
+     Stack: hip 0.38, torso top 0.64, head top 1.10, cap top 1.18. */
+  function buildKid(shop, L) {
+    var hoodie = 0xffc53a, shorts = L.shorts || 0x2a6fe0, sneaker = 0xf7f7f4, sole = 0x243036;
+    var pack = 0x3aa0a8, strap = 0x245c86, cap = 0xffd24a, cheek = 0xff8fa3;
+    shop.usePattern(1, {});
+    var model = new (window.THREE.Group)();
+    var rootG = new (window.THREE.Group)();
+    rootG.add(model);
+    var hip = 0.38, legH = 0.30;
+    var legL = shop.limb(model, 0.16, legH, 0.18, shorts, -0.09, hip, 0);
+    var legR = shop.limb(model, 0.16, legH, 0.18, shorts, 0.09, hip, 0);
+    shop.box(legL, 0.20, 0.08, 0.26, sneaker, 0, -legH + 0.01, 0.05);
+    shop.box(legR, 0.20, 0.08, 0.26, sneaker, 0, -legH + 0.01, 0.05);
+    shop.box(legL, 0.20, 0.025, 0.26, sole, 0, -legH - 0.02, 0.05);
+    shop.box(legR, 0.20, 0.025, 0.26, sole, 0, -legH - 0.02, 0.05);
+    var torso = shop.pivot(model, 0, hip, 0);
+    shop.box(torso, 0.44, 0.26, 0.24, hoodie, 0, 0.15, 0);
+    shop.box(torso, 0.40, 0.08, 0.22, shorts, 0, 0.02, 0.01);
+    shop.box(torso, 0.28, 0.22, 0.12, pack, 0, 0.16, -0.16);
+    shop.box(torso, 0.05, 0.18, 0.04, strap, -0.12, 0.18, 0.02);
+    shop.box(torso, 0.05, 0.18, 0.04, strap, 0.12, 0.18, 0.02);
+    shop.box(torso, 0.08, 0.05, 0.012, 0xfff6ea, 0.1, 0.2, 0.13);
+    shop.box(torso, 0.08, 0.016, 0.014, cap, 0.1, 0.216, 0.136);
+    var armL = shop.pivot(torso, -0.26, 0.22, 0);
+    shop.box(armL, 0.12, 0.22, 0.12, hoodie, 0, -0.11, 0);
+    shop.box(armL, 0.11, 0.07, 0.1, SKIN, 0, -0.24, 0);
+    var armR = shop.pivot(torso, 0.26, 0.22, 0);
+    shop.box(armR, 0.12, 0.22, 0.12, hoodie, 0, -0.11, 0);
+    shop.box(armR, 0.11, 0.07, 0.1, SKIN, 0, -0.24, 0);
+    var head = shop.pivot(torso, 0, 0.30, 0);
+    shop.box(head, 0.46, 0.38, 0.42, SKIN, 0, 0.20, 0);
+    var eyeL = shop.box(head, 0.1, 0.09, 0.02, EYE, -0.1, 0.22, 0.22);
+    var eyeR = shop.box(head, 0.1, 0.09, 0.02, EYE, 0.1, 0.22, 0.22);
+    shop.box(head, 0.03, 0.03, 0.01, 0xffffff, -0.12, 0.25, 0.232);
+    shop.box(head, 0.03, 0.03, 0.01, 0xffffff, 0.08, 0.25, 0.232);
+    shop.box(head, 0.07, 0.04, 0.012, cheek, -0.15, 0.13, 0.22);
+    shop.box(head, 0.07, 0.04, 0.012, cheek, 0.15, 0.13, 0.22);
+    var mouth = shop.box(head, 0.08, 0.028, 0.014, MOUTH, 0, 0.08, 0.22);
+    shop.box(head, 0.48, 0.08, 0.44, L.hair, 0, 0.38, -0.02);
+    shop.box(head, 0.50, 0.07, 0.46, cap, 0, 0.42, 0.01);
+    shop.box(head, 0.24, 0.03, 0.12, cap, 0, 0.38, 0.26);
+    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: hip };
+  }
+
   function buildBody(shop, L, plain) {
+    if (L.kid && !plain) return buildKid(shop, L);
     if (!plain) shop.usePattern(L.pat || 1, hairMap(L));
     else shop.usePattern(0, {});
     var model = new (window.THREE.Group)();
@@ -238,7 +365,7 @@
       shop.box(head, 0.16, 0.09, 0.02, 0xd6a440, -0.1, 0.26, 0.23);
       shop.box(head, 0.16, 0.09, 0.02, 0xd6a440, 0.1, 0.26, 0.23);
     }
-    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth } };
+    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: 0.76 };
   }
 
   function buildOffice(shop, T, scene, rank) {

@@ -437,9 +437,35 @@ var VX = (function () {
 
   function roundRect(g, x, y, w, h, r) { rr(g, x, y, w, h, r); }
 
+  /* Office task chair. faceYaw is the direction the sitter looks (local +Z).
+     Seat top is y=0.56 so a typing hip (~0.62) rests on the cushion.
+     Leather reuses the shared 64px cloth canvas (pattern 5). */
+  var CHAIR_LEATHER = 0x2c3544;
+  var CHAIR_BASE = 0x232a34;
+  function officeChair(parent, x, z, faceYaw) {
+    var g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = faceYaw || 0;
+    parent.add(g);
+    var leather = { pat: 5, rough: 0.72 };
+    box(g, 0.48, 0.1, 0.48, CHAIR_LEATHER, 0, 0.65, 0.02, leather);
+    box(g, 0.48, 0.5, 0.08, CHAIR_LEATHER, 0, 1.0, -0.22, leather);
+    box(g, 0.08, 0.52, 0.08, CHAIR_BASE, 0, 0.34, 0);
+    box(g, 0.56, 0.045, 0.08, CHAIR_BASE, 0, 0.08, 0);
+    box(g, 0.08, 0.045, 0.56, CHAIR_BASE, 0, 0.08, 0);
+    box(g, 0.08, 0.05, 0.08, 0x141820, 0.22, 0.035, 0.22);
+    box(g, 0.08, 0.05, 0.08, 0x141820, -0.22, 0.035, 0.22);
+    box(g, 0.08, 0.05, 0.08, 0x141820, 0.22, 0.035, -0.22);
+    box(g, 0.08, 0.05, 0.08, 0x141820, -0.22, 0.035, -0.22);
+    box(g, 0.4, 0.06, 0.22, CHAIR_BASE, 0, 0.08, 0.42);
+    g.userData.seatY = 0.7;
+    return g;
+  }
+
   return {
     mat: mat, box: box, limb: limb, pivot: pivot, humanoid: humanoid,
     label: label, mark: markSprite, Burst: Burst, tileTex: tileTex,
-    canvasTex: canvasTex, textTex: textTex, flatText: flatText, roundRect: roundRect, starGeo: starGeo
+    canvasTex: canvasTex, textTex: textTex, flatText: flatText, roundRect: roundRect, starGeo: starGeo,
+    officeChair: officeChair
   };
 })();
