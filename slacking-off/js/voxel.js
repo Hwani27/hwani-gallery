@@ -13,17 +13,62 @@ var VX = (function () {
     return geoCache[k];
   }
 
+  /* cast3d.js clothTex — 64² canvas, one texture per color+pattern, shared by every box.
+     1 fabric noise, 2 quilted suit, 3 hair streaks, 5 leather. */
+  var clothCache = {};
+  function clothTex(color, pattern) {
+    var key = (color >>> 0).toString(16) + ':' + pattern;
+    if (clothCache[key]) return clothCache[key];
+    var c = new THREE.Color(color);
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    var g = cv.getContext('2d');
+    var img = g.createImageData(64, 64);
+    var d = img.data;
+    var r = Math.round(c.r * 255), gc = Math.round(c.g * 255), b = Math.round(c.b * 255);
+    for (var y = 0; y < 64; y++) {
+      for (var x = 0; x < 64; x++) {
+        var n = ((x * 13 + y * 7) % 17) - 8;
+        var k = 1;
+        if (pattern === 2) k = (x % 16 < 2 || y % 16 < 2) ? 0.82 : 1;
+        else if (pattern === 3) k = 0.85 + (((y / 3) | 0) % 3) * 0.08;
+        else if (pattern === 5) k = 0.9 + ((((x / 4) + (y / 4)) | 0) % 2) * 0.12;
+        else k = 1 + n * 0.012;
+        var i = (y * 64 + x) * 4;
+        d[i] = Math.max(0, Math.min(255, r * k));
+        d[i + 1] = Math.max(0, Math.min(255, gc * k));
+        d[i + 2] = Math.max(0, Math.min(255, b * k));
+        d[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    var tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    clothCache[key] = tex;
+    return tex;
+  }
+
   function mat(color, o) {
     o = o || {};
     var rough = o.rough == null ? 0.88 : o.rough;
     var metal = o.metal || 0;
     var em = o.emissive || 0;
     var ei = o.emissiveIntensity == null ? 1 : o.emissiveIntensity;
+    var pat = o.pat || 0;
     /* o.tex / o.tr / o.tm(relief) / o.tint — CC0 실사 텍스처(textures.js) 요청 */
     var txKey = o.tex ? ('#' + o.tex + '|' + (o.tr ? o.tr[0] + ',' + o.tr[1] : '1,1') + '|' + (o.tm || 'both') + '|' + (o.tint || 0)) : '';
-    var key = [color, rough, metal, em, ei, o.opacity == null ? 1 : o.opacity].join('|') + txKey;
+    var key = [pat ? ('cloth:' + color + ':' + pat) : color, rough, metal, em, ei, o.opacity == null ? 1 : o.opacity].join('|') + txKey;
     if (!matCache[key]) {
-      var m = new THREE.MeshStandardMaterial({ color: color, roughness: rough, metalness: metal });
+      var m = new THREE.MeshStandardMaterial({
+        color: pat ? 0xffffff : color,
+        roughness: rough,
+        metalness: metal,
+        map: pat ? clothTex(color, pat) : null
+      });
       if (m.color.convertSRGBToLinear) m.color.convertSRGBToLinear();
       if (o.emissive) {
         m.emissive = new THREE.Color(em);
@@ -126,7 +171,12 @@ var VX = (function () {
   }
 
   // ===== 복셀 사람 =====
-  // o: {suit, shirt, tie, skin, hair, pants, shoe, glasses, bald, cap, belly, scale, badge}
+  // Joints stay put (torso y=0.76, head 0.66, shoulders ±0.34/0.54, hips 0.76)
+  // so scene3d walk / scan / caught / type poses keep working.
+  // o.pat: canvas cloth from toss-boardgames shared/cast3d.js (1 fabric, 2 quilt).
+  //        Shoes and the belt use leather (5), hair uses streaks (3) — 별자국 office skin.
+  // o.boss: 잼부장 outfit from that same rig (side part, shirt, tie, pocket square, badge).
+  // o: {suit, shirt, tie, skin, hair, pants, shoe, glasses, bald, cap, belly, scale, badge, pat, boss}
   function humanoid(o) {
     o = o || {};
     var s = o.scale || 1;
@@ -137,6 +187,36 @@ var VX = (function () {
     var tie = o.tie == null ? 0xc23b45 : o.tie;
     var pants = o.pants == null ? suit : o.pants;
     var shoe = o.shoe == null ? 0x191a20 : o.shoe;
+    var patBase = o.pat || 0;
+    var patBy = null;
+    if (patBase) {
+      patBy = {};
+      patBy[shoe] = 5;
+      patBy[hair] = 3;
+      patBy[0x1f232c] = 5;
+    }
+    function patFor(color, w, h, d) {
+      if (!patBase) return 0;
+      if (color === skin || color === 0x24201c || color === 0x8d5b4a) return 0;
+      /* Shirt and tie stay solid so the quilt reads as the jacket, not the whole outfit. */
+      if (color === shirt || color === tie) return 0;
+      if (patBy && Object.prototype.hasOwnProperty.call(patBy, color)) return patBy[color];
+      if (Math.max(w, h, d) < 0.12) return 0;
+      return patBase;
+    }
+    function vbox(parent, w, h, d, color, x, y, z, extra) {
+      var opt = {
+        rough: extra && extra.rough != null ? extra.rough : undefined,
+        metal: extra && extra.metal != null ? extra.metal : undefined,
+        emissive: extra && extra.emissive != null ? extra.emissive : undefined,
+        emissiveIntensity: extra && extra.emissiveIntensity != null ? extra.emissiveIntensity : undefined,
+        opacity: extra && extra.opacity != null ? extra.opacity : undefined,
+        cast: extra && extra.cast != null ? extra.cast : undefined,
+        receive: extra && extra.receive != null ? extra.receive : undefined,
+        pat: extra && extra.pat != null ? extra.pat : patFor(color, w, h, d)
+      };
+      return box(parent, w, h, d, color, x, y, z, opt);
+    }
 
     var root = new THREE.Group();
     var model = new THREE.Group();
@@ -144,72 +224,96 @@ var VX = (function () {
     root.add(model);
 
     // 다리 (피벗 = 엉덩이)
-    var legL = limb(model, 0.2, 0.66, 0.24, pants, -0.13, 0.76, 0);
-    var legR = limb(model, 0.2, 0.66, 0.24, pants, 0.13, 0.76, 0);
-    box(legL, 0.23, 0.12, 0.34, shoe, 0, -0.72, 0.05);
-    box(legR, 0.23, 0.12, 0.34, shoe, 0, -0.72, 0.05);
+    var legPat = patFor(pants, 0.2, 0.66, 0.24);
+    var legL = limb(model, 0.2, 0.66, 0.24, pants, -0.13, 0.76, 0, legPat ? { pat: legPat } : null);
+    var legR = limb(model, 0.2, 0.66, 0.24, pants, 0.13, 0.76, 0, legPat ? { pat: legPat } : null);
+    vbox(legL, 0.23, 0.12, 0.34, shoe, 0, -0.72, 0.05);
+    vbox(legR, 0.23, 0.12, 0.34, shoe, 0, -0.72, 0.05);
 
     // 몸통
     var torso = pivot(model, 0, 0.76, 0);
-    box(torso, 0.54, 0.62, 0.32, suit, 0, 0.31, 0);
-    if (o.belly) box(torso, 0.44, 0.26, 0.1, suit, 0, 0.16, 0.16, { rough: 0.92 });
-    // 셔츠 V + 넥타이
-    box(torso, 0.22, 0.36, 0.024, shirt, 0, 0.44, 0.166);
-    if (o.tie !== false) {
-      box(torso, 0.11, 0.08, 0.03, tie, 0, 0.55, 0.175);
-      box(torso, 0.075, 0.3, 0.03, tie, 0, 0.36, 0.178);
-    }
-    // 재킷 라펠
-    box(torso, 0.1, 0.34, 0.03, suit, -0.11, 0.44, 0.168).rotation.z = 0.16;
-    box(torso, 0.1, 0.34, 0.03, suit, 0.11, 0.44, 0.168).rotation.z = -0.16;
-    // 벨트 + 단추
-    box(torso, 0.56, 0.07, 0.34, 0x1f232c, 0, 0.02, 0);
-    box(torso, 0.055, 0.055, 0.02, 0xd9c27a, 0, 0.115, 0.17, { metal: 0.6, rough: 0.4 });
-    if (o.badge) {
-      // 사원증
-      box(torso, 0.1, 0.14, 0.02, 0xf2f4f8, 0.18, 0.4, 0.175);
-      box(torso, 0.1, 0.03, 0.021, o.badge, 0.18, 0.44, 0.178);
+    vbox(torso, 0.54, 0.62, 0.32, suit, 0, 0.31, 0);
+    if (o.boss) {
+      /* cast3d buildBody, L.boss — same shoulder/hip pivots as the old rig */
+      vbox(torso, 0.16, 0.36, 0.026, shirt, 0, 0.42, 0.166);
+      if (o.tie !== false) vbox(torso, 0.07, 0.34, 0.03, tie, 0, 0.36, 0.175);
+      vbox(torso, 0.08, 0.3, 0.03, suit, -0.12, 0.42, 0.17);
+      vbox(torso, 0.08, 0.3, 0.03, suit, 0.12, 0.42, 0.17);
+      vbox(torso, 0.08, 0.08, 0.02, 0xf7f4ee, -0.14, 0.5, 0.175, { pat: 0 });
+      if (o.badge) {
+        vbox(torso, 0.1, 0.13, 0.02, 0xf2f4f8, 0.16, 0.4, 0.18, { pat: 0 });
+        vbox(torso, 0.1, 0.028, 0.022, o.badge, 0.16, 0.45, 0.19, { pat: 0 });
+      }
+    } else {
+      if (o.belly) vbox(torso, 0.44, 0.26, 0.1, suit, 0, 0.16, 0.16, { rough: 0.92 });
+      vbox(torso, 0.22, 0.36, 0.024, shirt, 0, 0.44, 0.166);
+      if (o.tie !== false) {
+        vbox(torso, 0.11, 0.08, 0.03, tie, 0, 0.55, 0.175);
+        vbox(torso, 0.075, 0.3, 0.03, tie, 0, 0.36, 0.178);
+      }
+      vbox(torso, 0.1, 0.34, 0.03, suit, -0.11, 0.44, 0.168).rotation.z = 0.16;
+      vbox(torso, 0.1, 0.34, 0.03, suit, 0.11, 0.44, 0.168).rotation.z = -0.16;
+      vbox(torso, 0.56, 0.07, 0.34, 0x1f232c, 0, 0.02, 0);
+      vbox(torso, 0.055, 0.055, 0.02, 0xd9c27a, 0, 0.115, 0.17, { metal: 0.6, rough: 0.4, pat: 0 });
+      if (o.badge) {
+        vbox(torso, 0.1, 0.14, 0.02, 0xf2f4f8, 0.18, 0.4, 0.175, { pat: 0 });
+        vbox(torso, 0.1, 0.03, 0.021, o.badge, 0.18, 0.44, 0.178, { pat: 0 });
+      }
     }
 
-    // 팔 (피벗 = 어깨)
+    // 팔 (피벗 = 어깨) — caught / type / walk rotate these groups
     var armL = pivot(torso, -0.34, 0.54, 0);
-    box(armL, 0.15, 0.56, 0.18, suit, 0, -0.27, 0);
-    box(armL, 0.16, 0.13, 0.19, skin, 0, -0.6, 0);
+    vbox(armL, 0.15, 0.56, 0.18, suit, 0, -0.27, 0);
+    vbox(armL, 0.16, 0.13, 0.19, skin, 0, o.boss ? -0.58 : -0.6, 0);
     var armR = pivot(torso, 0.34, 0.54, 0);
-    box(armR, 0.15, 0.56, 0.18, suit, 0, -0.27, 0);
-    box(armR, 0.16, 0.13, 0.19, skin, 0, -0.6, 0);
+    vbox(armR, 0.15, 0.56, 0.18, suit, 0, -0.27, 0);
+    vbox(armR, 0.16, 0.13, 0.19, skin, 0, o.boss ? -0.58 : -0.6, 0);
 
     // 머리
     var head = pivot(torso, 0, 0.66, 0);
-    box(head, 0.46, 0.46, 0.42, skin, 0, 0.23, 0);
-    // 눈·눈썹·입
-    box(head, 0.06, 0.075, 0.02, 0x24201c, -0.1, 0.26, 0.212, { cast: false });
-    box(head, 0.06, 0.075, 0.02, 0x24201c, 0.1, 0.26, 0.212, { cast: false });
-    box(head, 0.11, 0.028, 0.02, hair, -0.1, 0.335, 0.212, { cast: false });
-    box(head, 0.11, 0.028, 0.02, hair, 0.1, 0.335, 0.212, { cast: false });
-    box(head, 0.11, 0.028, 0.02, 0x8d5b4a, 0, 0.12, 0.212, { cast: false });
-    // 머리카락
-    if (!o.bald) {
-      box(head, 0.49, 0.11, 0.45, hair, 0, 0.475, 0);
-      box(head, 0.49, 0.24, 0.07, hair, 0, 0.36, -0.2);
-      box(head, 0.04, 0.2, 0.42, hair, -0.235, 0.36, 0);
-      box(head, 0.04, 0.2, 0.42, hair, 0.235, 0.36, 0);
+    vbox(head, 0.46, 0.46, 0.42, skin, 0, 0.23, 0);
+    if (o.boss) {
+      vbox(head, 0.07, 0.08, 0.02, 0x24201c, -0.1, 0.26, 0.22, { cast: false, pat: 0 });
+      vbox(head, 0.07, 0.08, 0.02, 0x24201c, 0.1, 0.26, 0.22, { cast: false, pat: 0 });
+      vbox(head, 0.025, 0.025, 0.012, 0xf7f4ee, -0.115, 0.285, 0.232, { cast: false, pat: 0 });
+      vbox(head, 0.025, 0.025, 0.012, 0xf7f4ee, 0.085, 0.285, 0.232, { cast: false, pat: 0 });
+      vbox(head, 0.12, 0.03, 0.02, hair, -0.1, 0.34, 0.22, { cast: false });
+      vbox(head, 0.12, 0.03, 0.02, hair, 0.1, 0.34, 0.22, { cast: false });
+      vbox(head, 0.12, 0.03, 0.02, 0x8d5b4a, 0, 0.12, 0.22, { cast: false, pat: 0 });
+      vbox(head, 0.5, 0.12, 0.46, hair, 0, 0.48, 0);
+      vbox(head, 0.5, 0.22, 0.08, hair, 0, 0.36, -0.2);
+      vbox(head, 0.05, 0.22, 0.4, hair, -0.24, 0.34, 0);
+      vbox(head, 0.05, 0.22, 0.4, hair, 0.24, 0.34, 0);
+      /* Same lock as cast3d, shifted onto the hair surface so the side part is visible. */
+      vbox(head, 0.18, 0.06, 0.06, hair, 0.22, 0.55, 0.12);
     } else {
-      box(head, 0.42, 0.06, 0.38, hair, 0, 0.455, -0.02);
-      box(head, 0.42, 0.18, 0.06, hair, 0, 0.35, -0.2);
+      vbox(head, 0.06, 0.075, 0.02, 0x24201c, -0.1, 0.26, 0.212, { cast: false, pat: 0 });
+      vbox(head, 0.06, 0.075, 0.02, 0x24201c, 0.1, 0.26, 0.212, { cast: false, pat: 0 });
+      vbox(head, 0.11, 0.028, 0.02, hair, -0.1, 0.335, 0.212, { cast: false });
+      vbox(head, 0.11, 0.028, 0.02, hair, 0.1, 0.335, 0.212, { cast: false });
+      vbox(head, 0.11, 0.028, 0.02, 0x8d5b4a, 0, 0.12, 0.212, { cast: false, pat: 0 });
+      if (!o.bald) {
+        vbox(head, 0.49, 0.11, 0.45, hair, 0, 0.475, 0);
+        vbox(head, 0.49, 0.24, 0.07, hair, 0, 0.36, -0.2);
+        vbox(head, 0.04, 0.2, 0.42, hair, -0.235, 0.36, 0);
+        vbox(head, 0.04, 0.2, 0.42, hair, 0.235, 0.36, 0);
+      } else {
+        vbox(head, 0.42, 0.06, 0.38, hair, 0, 0.455, -0.02);
+        vbox(head, 0.42, 0.18, 0.06, hair, 0, 0.35, -0.2);
+      }
     }
     if (o.cap) {
-      box(head, 0.5, 0.12, 0.46, o.cap, 0, 0.5, 0);
-      box(head, 0.42, 0.05, 0.24, o.cap, 0, 0.45, 0.26);
+      vbox(head, 0.5, 0.12, 0.46, o.cap, 0, 0.5, 0);
+      vbox(head, 0.42, 0.05, 0.24, o.cap, 0, 0.45, 0.26);
     }
     if (o.glasses) {
-      box(head, 0.15, 0.12, 0.022, 0x232833, -0.105, 0.265, 0.222, { cast: false, rough: 0.4, metal: 0.3 });
-      box(head, 0.15, 0.12, 0.022, 0x232833, 0.105, 0.265, 0.222, { cast: false, rough: 0.4, metal: 0.3 });
-      box(head, 0.06, 0.025, 0.02, 0x232833, 0, 0.27, 0.222, { cast: false });
-      box(head, 0.03, 0.03, 0.19, 0x232833, -0.235, 0.27, 0.13, { cast: false });
-      box(head, 0.03, 0.03, 0.19, 0x232833, 0.235, 0.27, 0.13, { cast: false });
+      vbox(head, 0.15, 0.12, 0.022, 0x232833, -0.105, 0.265, 0.222, { cast: false, rough: 0.4, metal: 0.3, pat: 0 });
+      vbox(head, 0.15, 0.12, 0.022, 0x232833, 0.105, 0.265, 0.222, { cast: false, rough: 0.4, metal: 0.3, pat: 0 });
+      vbox(head, 0.06, 0.025, 0.02, 0x232833, 0, 0.27, 0.222, { cast: false, pat: 0 });
+      vbox(head, 0.03, 0.03, 0.19, 0x232833, -0.235, 0.27, 0.13, { cast: false, pat: 0 });
+      vbox(head, 0.03, 0.03, 0.19, 0x232833, 0.235, 0.27, 0.13, { cast: false, pat: 0 });
     }
-    if (o.mustache) box(head, 0.15, 0.035, 0.02, hair, 0, 0.175, 0.214, { cast: false });
+    if (o.mustache) vbox(head, 0.15, 0.035, 0.02, hair, 0, 0.175, 0.214, { cast: false });
 
     var ud = {
       root: root, model: model, torso: torso, head: head,
