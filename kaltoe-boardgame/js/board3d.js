@@ -178,7 +178,7 @@ function makeBoard3D(opts){
   const FOV=42;
   const BOARD_SPAN=Math.max(COLS,ROWS)+1.2;
   // slightly wider framing than v0 so the whole board + a sliver of table reads as one composition
-  const CAMRAD=((BOARD_SPAN*0.5)/Math.tan((FOV*Math.PI/180)/2)*0.62 + Math.max(COLS,ROWS)*0.18)*1.42;
+  const CAMRAD=((BOARD_SPAN*0.5)/Math.tan((FOV*Math.PI/180)/2)*0.62 + Math.max(COLS,ROWS)*0.18)*1.42*(opts.camClose?0.72:1);
   let cam={theta:0,phi:0.9,rad:CAMRAD,tgt:new THREE.Vector3(0,0,0)};
   const DEF={theta:0,phi:0.9,rad:CAMRAD};
   let pickPlane, inited=false;

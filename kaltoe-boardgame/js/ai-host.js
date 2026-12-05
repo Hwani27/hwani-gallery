@@ -139,10 +139,15 @@ function OmokWorker(self){
     const win=cs.find(c=>c.a===FIVE);if(win)return {move:win.p,why:'five'};
     const threats=cs.filter(c=>c.d===FIVE);if(threats.length)return {move:threats[0].p,why:'block'};
     if(d.vcf){const v=vcf(col,12);if(v>=0)return {move:v,why:'vcf'};}
-    const wn=cs.find(c=>c.a>=WINNING);if(wn&&d.maxDepth>1)return {move:wn.p,why:'open4'};
-    if(d.noise>0){ // weak levels: noisy pick among the strongest-looking points
-      let best=cs[0],bv=-1e18;for(const c of cs.slice(0,12)){const v=c.pri+Math.random()*d.noise;if(v>bv){bv=v;best=c;}}
-      return {move:best.p,why:'noise'};}
+    const wn=cs.find(c=>c.a>=WINNING);if(wn)return {move:wn.p,why:'open4'};
+    const block4=cs.find(c=>c.d>=WINNING);if(block4)return {move:block4.p,why:'block4'};
+    if(d.noise>0){ // easy: blunder only among quiet moves, never past a four or an open three
+      const sharp=cs.filter(c=>c.a>=12000||c.d>=12000);
+      const pool=sharp.length?sharp:cs.slice(0,6);
+      const top=pool[0].pri;
+      const band=pool.filter(c=>top-c.pri<=Math.min(d.noise,700));
+      const pick=band[(Math.random()*band.length)|0]||pool[0];
+      return {move:pick.p,why:'easy'};}
     let order=cs.slice(0,K),best=order[0],depthDone=0;
     for(let depth=1;depth<=d.maxDepth;depth++){
       let a=-WIN*2,cand=order[0],sc=-WIN*2;const vals=new Map();
@@ -179,7 +184,7 @@ function JanggiWorker(self){
     if(t===1||t===2){
       for(const[dr,dc]of ORTH){const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,top))land(rr,cc);}
       for(const[dr,dc]of DIAG){const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,top)&&palDiag(r,c,rr,cc))land(rr,cc);}
-    } else if(t===7){const f=top?1:-1;land(r+f,c);land(r,c-1);land(r,c+1);
+    } else if(t===7){const f=top?1:-1;land(r+f,c);if(top?r>=5:r<=4){land(r,c-1);land(r,c+1);}
       for(const dc of[-1,1]){const rr=r+f,cc=c+dc;if(inB(rr,cc)&&palDiag(r,c,rr,cc))land(rr,cc);}
     } else if(t===5){
       for(const[dr,dc]of ORTH){let rr=r+dr,cc=c+dc;while(inB(rr,cc)){const q=B[rr*9+cc];if(!q)out.push(s|(rr*9+cc)<<7);else{if((q&8)!==me)out.push(s|(rr*9+cc)<<7);break;}rr+=dr;cc+=dc;}}

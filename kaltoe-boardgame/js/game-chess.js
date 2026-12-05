@@ -101,12 +101,27 @@ function ChessWorker(self){
     B.set(d.board);side=d.side;ep=d.ep;cr=d.cr;ST.length=0;KILL.length=0;HIST.fill(0);nodes=0;stop=false;
     const ms0=rootMoves();if(!ms0.length)return {move:-1};
     noQ=!!d.noQ;
-    if(d.randomP&&Math.random()<d.randomP)return {move:ms0[(Math.random()*ms0.length)|0],why:'random'};
+    if(d.randomP&&Math.random()<d.randomP){
+      const scored=[];
+      for(const m of ms0){make(m);const v=-search(1,-MATE*2,MATE*2,1);unmake();scored.push({m,v});}
+      scored.sort((a,b)=>b.v-a.v);
+      const best=scored[0].v;
+      const forced=best>8000||best-scored[Math.min(scored.length-1,4)].v>220;
+      const band=forced?[scored[0]]:scored.filter(s=>best-s.v<90);
+      const pick=band[(Math.random()*band.length)|0];
+      return {move:pick.m,score:pick.v,why:forced?'must':'blunder'};
+    }
     const t0=Date.now();deadline=t0+(d.inThread?Math.min(d.ms,700):d.ms);
     let best=ms0[0],bestScore=0,depthDone=0;
-    if(d.noise>0){ // weak levels: score every move at a shallow depth, then add noise
-      const sc=[];for(const m of ms0){make(m);sc.push(-search(Math.max(0,d.maxDepth-1),-MATE*2,MATE*2,1)+Math.random()*d.noise);unmake();}
-      let bi=0;sc.forEach((v,i)=>{if(v>sc[bi])bi=i;});return {move:ms0[bi],score:sc[bi],depth:d.maxDepth};}
+    if(d.noise>0){ // weak levels: blunder only among quiet moves, never past a forced threat or an obvious capture
+      const raw=[];for(const m of ms0){make(m);raw.push(-search(Math.max(0,d.maxDepth-1),-MATE*2,MATE*2,1));unmake();}
+      let bi=0;raw.forEach((v,i)=>{if(v>raw[bi])bi=i;});
+      const best=raw[bi], ranked=raw.map((v,i)=>({v:v,i:i})).sort((a,b)=>b.v-a.v);
+      const fourth=ranked[Math.min(ranked.length-1,4)].v;
+      if(best>8000||best-fourth>220)return {move:ms0[bi],score:best,depth:d.maxDepth,why:'must'};
+      const band=ranked.filter(s=>best-s.v<90);let pick=band[0],ps=-1e9;
+      band.forEach(s=>{const n=s.v+Math.random()*d.noise;if(n>ps){ps=n;pick=s;}});
+      return {move:ms0[pick.i],score:pick.v,depth:d.maxDepth,why:'noise'};}
     let ms=ms0.slice();
     for(let depth=1;depth<=d.maxDepth;depth++){
       let a=-MATE*2,cand=ms[0],cs=-MATE*2;const scores=new Map();
@@ -1163,6 +1178,7 @@ function saveChessProgress(){ Store.set('chess_progress',{cleared:stageCleared,b
 async function loadChessProgress(){
   const p=await Store.get('chess_progress');
   if(p){stageCleared=p.cleared||1;stageBest=p.best||{};}
+  paintChessLadder();
 }
 function showStageEndButtons(){
   const el=document.getElementById("stageEnd");
@@ -1567,6 +1583,7 @@ document.getElementById("menuBtn").onclick=()=>{
   document.querySelector(".hud h1").textContent="3D 체스";
   hideMsg();
   disposeThree();          // 메뉴로 나가면 WebGL 컨텍스트·보드 리소스를 바로 버린다 (다시 시작하면 새로 만든다)
+  paintChessLadder();
 };
 document.getElementById("undoBtn").onclick=()=>{
   document.getElementById("stageEnd").style.display="none";
@@ -1619,7 +1636,20 @@ function whenScene(fn){
     ()=>{_sceneP=null;showMsg("3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");});
   _sceneP.then(()=>{try{fn();}catch(e){console.error("[chess]",e);}},()=>{});
 }
-function boot(){ if(_booted)return; _booted=true; loadChessProgress(); loadTrainingProgress(); }
+function paintChessLadder(){
+  let box=document.getElementById('chessLadder');
+  const setup=document.getElementById('setup');
+  if(!box&&setup){box=document.createElement('div');box.id='chessLadder';box.className='ladder';
+    box.innerHTML='<p class="ladder-h">승진 도전 <span id="chessLadderProg"></span></p><div class="stage-grid" id="chessLadderGrid"></div>';
+    setup.insertBefore(box,setup.firstChild);}
+  const grid=document.getElementById('chessLadderGrid');if(!grid)return;
+  const prog=document.getElementById('chessLadderProg');if(prog)prog.textContent='· '+stageCleared+'단계까지';
+  grid.innerHTML='';
+  for(let s=1;s<=10;s++){const cell=document.createElement('div');
+    cell.className='stage-cell playable'+(s<stageCleared?' cleared':'');
+    cell.textContent=String(s);cell.onclick=()=>startStage(s);grid.appendChild(cell);}
+}
+function boot(){ if(_booted)return; _booted=true; loadChessProgress(); loadTrainingProgress(); setTimeout(paintChessLadder,0); }
 // 페이지를 떠날 때(뒤로가기·홈으로)도 컨텍스트를 반납한다
 window.addEventListener("pagehide",function(){try{disposeThree();}catch(e){}});
 function hideSetup(){document.getElementById("setup").style.display="none";document.getElementById("stageEnd").style.display="none";}
@@ -1702,7 +1732,7 @@ function doResign(){
 }
 function markHint(m){if(m<0)return;hintSquares=decodeMove(m).slice(0,4);refreshHighlights();}
 return { markHint, hint:showHint, boot, setActive:(v)=>{chessActive=!!v;if(v)_wakeChess();else{_sleepChess();disposeThree();}}, dispose:disposeThree, isScene:()=>!!scene,
-  openSetup, start, restart, startPuzzle, startMail, reviewData, showReview, endReview, resumeState, resume, resign,
+  openSetup, start, startStage, restart, startPuzzle, startMail, reviewData, showReview, endReview, resumeState, resume, resign,
   exportMoves:()=>mlog.slice(), onEnd:(f)=>{endHook=f;},
   state:()=>({mode,level:difficulty,stage:currentStage,over:gameOver,turn,plies:moveNumber,mail:mail&&{color:mail.color,locked:mail.locked},setupOpen:document.getElementById("setup").style.display!=="none"}),
   pick:(r,c)=>{if(gameOver||promoPending||review)return;if(vsCPU()&&turn==="b")return;if(mode==="mail"&&(turn!==mail.color||mail.locked))return;handleSquare(r,c);},

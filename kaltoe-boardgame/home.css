@@ -2,7 +2,7 @@
 /* 홈 화면은 uix.css 를 링크하지 않으므로 위 @font-face 를 여기에도 둔다(dist/fonts/*.woff2, 경로는 uix.css 와 동일). */
 :root{--sab:max(env(safe-area-inset-bottom,0px),var(--sab-js,0px))}
 :root{--gold:#f0cf7a;--ink:#f6eedb;--mute:#b9ab8d;--st:env(safe-area-inset-top,0px);--sb:var(--sab);--ux-nav:0px}
-body.toss-app{--ux-nav:72px}
+html.platform-toss{--ux-nav:80px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:radial-gradient(120% 70% at 50% 0%,#3a2a18 0%,#17110b 55%,#0d0a07 100%) fixed;color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 body{padding:calc(22px + var(--st) + var(--ux-nav)) 18px calc(26px + var(--sb));max-width:520px;margin:0 auto;transition:opacity .12s}
@@ -39,4 +39,24 @@ body.leaving{opacity:.4}
 .hid .ph{width:44px;height:52px;border-radius:9px;display:grid;place-items:center;font-size:27px;background:#f7f1e3}
 .hid .t{display:flex;flex-direction:column;min-width:0}.hid small{font-size:10.5px;font-weight:800;opacity:.65;letter-spacing:.04em}.hid b{font-size:17px;font-weight:900}.hid em{font-style:normal;font-size:11.5px;color:var(--mute);font-weight:700}
 .hid .cd{margin-left:auto;font-size:12.5px;font-weight:800;color:var(--gold)}
-/* 영어 모드: 긴 제목(Clock-Out Board Games)이 우측 상단 톱니 버튼과 겹치지 않게 두 줄로 나눠 그린다 */html[lang="en"] .hh h1{font-size:30px;line-height:1.1;max-width:230px;margin:8px auto 6px;word-break:keep-all;overflow-wrap:normal}
+/* 영어 모드: 긴 제목(Clock-Out Board Games)이 우측 상단 톱니 버튼과 겹치지 않게 두 줄로 나눠 그린다 */html[lang="en"] .hh h1{font-size:30px;line-height:1.2;max-width:100%;margin:8px auto 6px;word-break:keep-all;overflow-wrap:normal}
+
+/* 홈 보조 글자: 14px 이상, 불투명 바탕 위에서 4.5:1 이상, 한 줄 말줄임 없음.
+   톱니는 제목 위 자기 줄에 두어 제목·토스 내비와 겹치지 않는다. */
+.hh{padding-top:52px}
+.hh small{font-size:14px;letter-spacing:.08em;color:#f0cf7a;opacity:1;line-height:1.4;white-space:normal}
+.hh p{display:block;margin:8px auto 0;max-width:100%;padding:8px 12px;border-radius:12px;background:#1a140e;color:#f6eedb;font-size:15px;font-weight:700;line-height:1.45;white-space:normal}
+.hs>div,.hs>button{font-size:14px;color:#f6eedb;background:#1c1814}
+.hs b,#hAtt{font-size:16px;color:#f0cf7a;white-space:normal;line-height:1.35}
+.hc small,.hc em{font-size:14px;font-weight:700;opacity:1;color:#2a1d08;line-height:1.4;white-space:normal}
+.hl{font-size:14px;letter-spacing:.06em;color:#f6eedb}
+.hg{background:#241c16}
+.hg small{font-size:14px;color:#f4ecdc;font-weight:700;line-height:1.35;white-space:normal}
+.hf{display:block;margin:18px auto 0;padding:8px 12px;border-radius:12px;background:#1a140e;color:#f6eedb;font-size:14px;line-height:1.45;white-space:normal}
+.hid{background:#1a1814;border:1px solid rgba(240,207,122,.4)}
+.hid small,.hid em{font-size:14px;opacity:1;color:#f4ecdc;font-weight:700;line-height:1.4;white-space:normal}
+.hid .cd{font-size:14px;color:#f0cf7a}
+.hpromo{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border:0;border-radius:20px;cursor:pointer;margin:0 0 12px;font-family:inherit;text-align:left;color:#1a140e;background:#f0cf7a}
+.hpromo small{font-size:14px;font-weight:800}.hpromo b{display:block;font-size:20px;font-weight:900}.hpromo em{font-style:normal;font-size:14px;font-weight:700}
+.hpromo .cg{margin-left:auto;font-size:18px;font-weight:900}
+.hid .cast-id{width:44px;height:52px;border-radius:8px;background:#1a140e}

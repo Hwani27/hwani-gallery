@@ -44,7 +44,7 @@ const Growth = (function () {
     act: 'attend', top: true,
     html: () => {
       const a = g().att, done = checked(), n = done ? a.n : a.n % 7;
-      const dots = ATT.map((p, i) => `<i class="${i < n ? 'on' : ''}${!done && i === n ? ' now' : ''}">${i === 6 ? '🎁' : i < n ? '✓' : i + 1}</i>`).join('');
+      const dots = ATT.map((p, i) => `<i class="${i < n ? 'on' : ''}${!done && i === n ? ' now' : ''}">${i === 6 ? '상' : i < n ? '✓' : i + 1}</i>`).join('');
       return `<button type="button" class="tg-attend${done ? ' done' : ''}" data-act="attend"><span class="tg-at-t"><b>${done ? '출석 완료' : '출석 체크'}</b><small>${done ? '내일 또 와요' : '눌러서 ' + (n + 1) + '일차 보상 받기'}</small></span><span class="tg-at-d">${dots}</span></button>`;
     },
     click: () => (checked() ? Meta.toast('오늘은 출석했어요. 7일째엔 행운 상자 2개!') : checkIn()),

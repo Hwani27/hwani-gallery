@@ -45,11 +45,11 @@
       '.su-layer.mid.show .su-box{transform:none}',
       '.su-grab{width:44px;height:4px;border-radius:99px;background:rgba(255,255,255,.22);margin:4px auto 10px}',
       '.su-h{display:flex;align-items:center;gap:8px;margin:2px 4px 12px;font-size:19px;font-weight:900}',
-      '.su-sec{margin:14px 4px 8px;font-size:11.5px;letter-spacing:.12em;color:#b9ab8d;font-weight:800}',
+      '.su-sec{margin:14px 4px 8px;font-size:14px;letter-spacing:.06em;color:#f0cf7a;font-weight:800}',
       '.su-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px;margin-bottom:8px;border-radius:15px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);color:inherit;font-family:inherit;text-align:left;cursor:pointer}',
       '.su-row .t{flex:1;min-width:0}',
       '.su-row b{display:block;font-size:14.5px;font-weight:900}',
-      '.su-row small{display:block;margin-top:2px;font-size:12px;color:#b9ab8d;line-height:1.4}',
+      '.su-row small{display:block;margin-top:2px;font-size:14px;color:#f3ead6;line-height:1.45;white-space:normal}',
       '.su-row .ic{font-size:19px;width:26px;text-align:center;flex:0 0 26px}',
       '.su-row .go{font-size:16px;color:#b9ab8d}',
       '.su-sw{position:relative;flex:0 0 50px;width:50px;height:30px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.12);cursor:pointer;padding:0}',
@@ -58,22 +58,23 @@
       '.su-sw.on i{left:22px}',
       '.su-sw:disabled{opacity:.45}',
       '.su-close{display:block;width:100%;margin-top:12px;padding:13px;border-radius:14px;border:1px solid rgba(255,226,170,.18);background:transparent;color:inherit;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer}',
-      '.su-note{margin:8px 4px 0;font-size:11.5px;line-height:1.5;color:#8c8069}',
+      '.su-note{margin:8px 4px 0;font-size:14px;line-height:1.5;color:#f3ead6}',
       '.su-acts{display:grid;gap:8px;margin-top:14px}',
       '.su-acts button{min-height:48px;border-radius:15px;border:1px solid rgba(255,226,170,.18);background:rgba(255,255,255,.05);color:inherit;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer}',
       '.su-acts button.pri{border:0;min-height:54px;font-size:16px;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08}',
       '.su-chips{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}',
-      '.su-chips span{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700}',
+      '.su-chips span{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:11px;background:#1a140e;font-size:14px;font-weight:700;white-space:normal}',
       '.su-chips span i{font-style:normal;color:#f0cf7a;font-weight:900;white-space:nowrap}',
-      '.su-body{font-size:13.5px;line-height:1.65;color:#e6dcc8;max-height:52vh;overflow:auto;padding:2px 2px 4px}',
-      '.su-body h4{margin:14px 0 4px;font-size:13.5px;color:#f0cf7a}',
+      '.su-body{font-size:15px;line-height:1.65;color:#f6eedb;max-height:52vh;overflow:auto;padding:2px 2px 4px}',
+      '.su-body h4{margin:14px 0 4px;font-size:15px;color:#f0cf7a}',
       '.su-body p{margin:0 0 6px}',
       '.su-body ol{margin:4px 0 8px;padding-left:18px}',
       '.su-body li{margin-bottom:4px}',
       '.su-toast{position:fixed;left:50%;bottom:calc(26px + var(--sab,env(safe-area-inset-bottom,0px)));transform:translate(-50%,10px);z-index:9700;max-width:86vw;padding:10px 16px;border-radius:14px;background:rgba(20,16,12,.95);border:1px solid rgba(255,226,170,.25);color:#f6eedb;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif}',
       '.su-toast.show{opacity:1;transform:translate(-50%,0)}',
-      '.su-gear{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:21;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;border:1px solid rgba(255,226,170,.22);background:rgba(20,16,12,.72);color:#f0cf7a;cursor:pointer;font-family:inherit}',
-      '.hh .su-gear{position:absolute;top:0;right:0;background:rgba(255,255,255,.06)}',
+      '.su-gear{position:absolute;top:calc(8px + var(--ux-st, env(safe-area-inset-top, 0px)));right:12px;z-index:40;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(240,207,122,.5);background:#1a140e;color:#f0cf7a;cursor:pointer;font-family:inherit}',
+      '.su-gear svg{display:block}',
+      '.hh .su-gear{position:absolute;top:0;right:0}',
       '.hh{position:relative}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
@@ -192,7 +193,11 @@
     requestAnimationFrame(function () { s.classList.add('show'); });
   }
   function open() { render(); }
-  function close() { if (sheet) sheet.classList.remove('show'); }
+  function close() {
+    // 위에 뜬 안내 창을 먼저 닫고, 없으면 설정 시트를 닫는다. 한 번에 한 겹만.
+    if (modalOpen()) { closeModal(); return; }
+    if (sheet) sheet.classList.remove('show');
+  }
   function isOpen() {
     var s = $('#suSheet'); if (s && s.classList.contains('show')) return true;
     return modalOpen();
@@ -261,7 +266,7 @@
       html: '<p>시행일 2026년 11월 20일 · 제공자 김정환</p>' +
         '<h4>1. 수집하는 정보</h4><p>게임은 회원가입·로그인 없이 이용할 수 있으며, 이름·전화번호·이메일 같은 개인정보를 직접 수집하지 않습니다.</p>' +
         '<h4>2. 기기에 저장되는 정보</h4><p>코인·레이팅·출석·이어두기 기록·설정값은 기기 저장소에만 저장됩니다(앱인토스 빌드에서는 토스가 제공하는 앱 저장소, 구글플레이·웹 빌드에서는 브라우저 저장소). 개발자 서버로 전송하지 않습니다.</p>' +
-        '<h4>3. 광고</h4><p>구글플레이(Android) 빌드의 광고는 Google AdMob으로 제공되며, 광고 ID·IP 기반 대략적 위치·앱 상호작용·진단 정보가 광고 게재와 부정행위 방지를 위해 Google 및 광고 파트너에게 처리·공유될 수 있습니다. 앱인토스 빌드의 광고는 토스 인앱광고로 제공되며, 광고 처리에 필요한 정보는 토스(비바리퍼블리카)의 정책을 따릅니다. 웹 빌드에는 광고가 없습니다.</p>' +
+        '<h4>3. 광고</h4><p>앱인토스 빌드의 광고는 토스 인앱광고로 제공되며, 광고 처리에 필요한 정보는 토스(비바리퍼블리카)의 정책을 따릅니다. 구글플레이·웹 빌드에는 광고가 없습니다.</p>' +
         '<h4>4. 친구 대국 링크</h4><p>친구에게 보내는 링크에는 대국 수순과 임의로 만든 초대 코드만 담기고, 이름·연락처 등 개인을 알아볼 수 있는 정보는 포함되지 않습니다.</p>' +
         '<h4>5. 보관·삭제</h4><p>저장 정보는 앱을 삭제하거나 앱 안에서 초기화하면 함께 지워집니다. 삭제 요청과 문의는 아래 메일로 받습니다.</p>' +
         '<h4>6. 문의</h4><p>' + CONTACT + '</p>'
@@ -297,8 +302,9 @@
 
   /* ---------------- gear entry points ---------------- */
   function gearButton(cls) {
-    var b = el('button', 'su-gear ' + (cls || ''), '⚙️');
+    var b = el('button', 'su-gear ' + (cls || ''));
     b.type = 'button'; b.setAttribute('aria-label', '설정'); b.title = '설정';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13.5a7.6 7.6 0 0 0 .1-3l2-1.6-2-3.5-2.5 1a7 7 0 0 0-2.6-1.5L14 2h-4l-.4 2.9a7 7 0 0 0-2.6 1.5l-2.5-1-2 3.5 2 1.6a7.6 7.6 0 0 0 .1 3l-2 1.6 2 3.5 2.5-1a7 7 0 0 0 2.6 1.5L10 22h4l.4-2.9a7 7 0 0 0 2.6-1.5l2.5 1 2-3.5-2-1.6zM12 15.2A3.2 3.2 0 1 1 12 8.8a3.2 3.2 0 0 1 0 6.4z"/></svg>';
     b.onclick = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } open(); };
     return b;
   }
@@ -310,19 +316,129 @@
       if (!$('.su-gear', m)) m.appendChild(gearButton('su-gear-setup'));
     });
   }
+  function homeBack() {
+    if (isOpen()) { close(); return true; }
+    confirmExit(); return true;
+  }
+
+  // 토스 내비 뒤로가기와 안드로이드 하드웨어 뒤로가기(WebView history)가 같은 한 겹을 닫게 한다.
+  // 화면이 한 겹 깊어지면 history 를 쌓고, 얕아지면 그 칸만 뺀다.
+  function installNav() {
+    if (window.__kaltoeNavOn) return;
+    window.__kaltoeNavOn = true;
+    document.documentElement.classList.add(PLATFORM === 'toss' ? 'platform-toss' : 'platform-web');
+    if (!window.__kaltoeOnBack) window.__kaltoeOnBack = homeBack;
+    var stack = 0, lock = false, queued = false;
+    function shown(id) {
+      var el = document.getElementById(id);
+      return !!(el && el.classList.contains('show') && !ancestorHidden(el));
+    }
+    function ancestorHidden(el) {
+      for (var n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.classList.contains('hidden')) return true;
+        if (n.style && n.style.display === 'none') return true;
+        try { if (getComputedStyle(n).display === 'none') return true; } catch (e) { return true; }
+      }
+      return false;
+    }
+    function tutorialOpen() {
+      var nodes = document.querySelectorAll('.unotut.show');
+      for (var i = 0; i < nodes.length; i++) if (!ancestorHidden(nodes[i])) return true;
+      return false;
+    }
+    function subOpen() {
+      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'omokStages', 'janggiDiff', 'janggiStages', 'badukDiff', 'badukStages', 'unoStages'];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (!el || ancestorHidden(el)) continue;
+        if (el.classList.contains('hidden')) continue;
+        if (el.classList.contains('show') || el.classList.contains('subpanel') || /Stages$|Diff$/.test(el.id)) {
+          try { if (getComputedStyle(el).display === 'none') continue; } catch (e) { continue; }
+          return true;
+        }
+      }
+      return false;
+    }
+    function inGame() {
+      var id = window.GAME_ID;
+      if (!id || id === 'home') return false;
+      var el = document.getElementById(id === 'chess' ? 'setup' : id + 'Setup');
+      if (!el) return false;
+      return el.classList.contains('hidden') || el.style.display === 'none';
+    }
+    function depth() {
+      var n = 0;
+      if (document.body.classList.contains('tg-reviewing')) n++;
+      if (shown('suModal')) n++;
+      if (shown('suSheet')) n++;
+      if (shown('tgScene')) n++;
+      if (shown('tgModal')) n++;
+      if (shown('tgSheet')) n++;
+      if (document.body.classList.contains('uix-res-on')) n++;
+      if (shown('uixSheet')) n++;
+      if (shown('promo')) n++;
+      if (tutorialOpen()) n++;
+      if (subOpen()) n++;
+      else if (inGame() && !tutorialOpen()) n++;
+      return n;
+    }
+    window.__kaltoeDepth = depth;
+    function sync() {
+      if (lock) return;
+      var d = depth();
+      if (d === stack) return;
+      if (d > stack) {
+        while (stack < d) {
+          stack++;
+          lock = true;
+          try { history.pushState({ kb: stack }, ''); } catch (e) {}
+          lock = false;
+        }
+        return;
+      }
+      stack--;
+      lock = true;
+      try { history.back(); } catch (e) { lock = false; }
+    }
+    function schedule() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; sync(); });
+    }
+    window.addEventListener('popstate', function () {
+      if (lock) { lock = false; schedule(); return; }
+      if (depth() <= 0) { stack = 0; return; }
+      lock = true;
+      try { if (window.__kaltoeOnBack) window.__kaltoeOnBack(); } catch (e) {}
+      stack = depth();
+      lock = false;
+    });
+    try { history.replaceState({ kb: 0 }, ''); } catch (e) {}
+    var mo = new MutationObserver(function (recs) {
+      for (var i = 0; i < recs.length; i++) {
+        var t = recs[i].target;
+        if (!t || t.nodeType !== 1) continue;
+        if (t === document.body) { schedule(); return; }
+        var id = t.id || '';
+        if (/Setup$|^setup$|Diff$|Stages$|Box$|Scene$|Modal$|Sheet$|promo|Tutorial/.test(id)) { schedule(); return; }
+        var c = t.classList;
+        if (c && (c.contains('show') || c.contains('hidden') || c.contains('subpanel') || c.contains('unotut') || c.contains('su-layer') || c.contains('tg-modal') || c.contains('tg-sheet') || c.contains('uix-sheet') || c.contains('uix-result'))) { schedule(); return; }
+      }
+    });
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    setTimeout(schedule, 60);
+    setTimeout(schedule, 900);
+  }
+
   function boot() {
     mount();
     setTimeout(mount, 700);          // 늦게 그려지는 모드 화면 대비
     // 홈 화면(합본)은 meta.js 가 없으니 여기서 뒤로가기를 잡는다 (B1)
     try {
       var t = window.Toss;
-      if (t && t.onBack && !window.Meta) {
-        t.onBack(function () {
-          if (isOpen()) { close(); closeModal(); return true; }
-          confirmExit(); return true;
-        });
-      }
+      if (t && t.onBack && !window.Meta) t.onBack(homeBack);
     } catch (e) {}
+    installNav();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 

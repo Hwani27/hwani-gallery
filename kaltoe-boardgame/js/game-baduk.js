@@ -259,7 +259,7 @@ const Baduk=(function(){
     if(g3d&&g3d.dispose)g3d.dispose();   // free old GPU resources before rebuilding
     curSize=N;
     g3d=makeBoard3D({
-      mountId:'badukMount', cols:N, rows:N, squareStyle:'grid', wood:{base:'#b98540',dark:'rgba(118,68,22,1)',light:'rgba(222,172,96,1)'},inkColor:'#1a120a', boardColor:0x2b2b2e, lineColor:0xc7ccd4,
+      mountId:'badukMount', cols:N, rows:N, camClose:true, squareStyle:'grid', wood:{base:'#b98540',dark:'rgba(118,68,22,1)',light:'rgba(222,172,96,1)'},inkColor:'#1a120a', boardColor:0x2b2b2e, lineColor:0xc7ccd4,
       frameColor:0x17171a, frameRimColor:0x23262c,
       onRestore:()=>draw(),
       decorate:(grp,toXZ,T)=>{
@@ -407,15 +407,15 @@ const Baduk=(function(){
   function banner(t){const b=document.getElementById('badukWin');b.textContent=t;b.style.display='block';}
   function hideBanner(){document.getElementById('badukWin').style.display='none';}
   function flash(t){banner(t);setTimeout(()=>{if(!over)hideBanner();},1800);}
-  function hideAllPanels(){['badukDiff','badukStages'].forEach(id=>document.getElementById(id).classList.add('hidden'));}
-  function openSetup(){document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();markSize();}
+  function hideAllPanels(){document.getElementById('badukDiff').classList.add('hidden');}
+  function openSetup(){document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();markSize();openStages();}
   function chooseCPU(){hideAllPanels();document.getElementById('badukDiff').classList.remove('hidden');}
   function markSize(){document.querySelectorAll('.bdsize').forEach(b=>{b.style.borderColor = (+b.dataset.n===N)?'var(--gold)':'';b.style.color=(+b.dataset.n===N)?'var(--gold)':'';});}
   function setSize(n){ N=n; markSize(); if(g3d){ token++; board=null; setupCanvas(); } }
   async function loadProgress(){ const p=await Store.get('baduk_progress'); if(p){stageCleared=p.cleared||1;stageBest=p.best||{};} }
   function saveProgress(){ Store.set('baduk_progress',{cleared:stageCleared,best:stageBest}); }
   function openStages(){hideAllPanels();document.getElementById('badukStages').classList.remove('hidden');
-    document.getElementById('badukProgress').textContent='(해제: '+stageCleared+'/10)';
+    document.getElementById('badukProgress').textContent='· '+stageCleared+'단계까지';
     const grid=document.getElementById('badukStageGrid');grid.innerHTML='';
     for(let i=1;i<=10;i++){const b=document.createElement('button');
       const locked=i>stageCleared;b.className='stagebtn'+(locked?' locked':'');
@@ -538,7 +538,7 @@ const Baduk=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;deadMarks=review.deadMarks;hintMove=null;badMove=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintMove={r:(m/N)|0,c:m%N};draw();}
-  return {markHint,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,
+  return {markHint,startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn===2)return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;if(mode==='puzzle'&&turn!==1)return;humanPlay(r,c);},
     board:()=>board&&flat(),
     onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked},target:puzzle?puzzle.t:-1}),ensure,openSetup,chooseCPU,openStages,setSize,start,restart,undo,pass,scoreNow,hint,

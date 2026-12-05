@@ -73,9 +73,9 @@
   requestAnimationFrame(loop);
   // ---- UI: ⚙️ pill in the mode-screen flow. Never fixed into the Toss nav corner (••• / ×).
   let btn,tst,tt;
-  function updUI(){if(btn)btn.innerHTML='<span class="gqi">⚙️</span><span class="gql"> 화질: </span><b>'+GQ.label()+'</b>';}
+  function updUI(){if(btn)btn.innerHTML='<span class="gqi" aria-hidden="true"></span><span class="gql"> 화질: </span><b>'+GQ.label()+'</b>';}
   function toast(msg){if(!tst){tst=document.createElement('div');tst.id='gqToast';document.body.appendChild(tst);}
-    tst.textContent=msg||('⚙️ 화질: '+GQ.label());tst.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>tst.classList.remove('on'),1800);}
+    tst.textContent=msg||('화질: '+GQ.label());tst.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>tst.classList.remove('on'),1800);}
   function setupEl(){
     const id=window.GAME_ID;
     if(!id||id==='home')return null;
