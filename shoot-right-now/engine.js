@@ -108,9 +108,13 @@
   }
 
   /* ---- renderer / scene / camera ---- */
+  /* (v77) P5 — antialias off on a phone. The canvas is already drawn at 1.4x
+     the CSS pixel grid there, which is the antialiasing that reads at arm's
+     length; MSAA on top of it is bandwidth the tile GPU does not have. The
+     desktop keeps it (and its post target carries 4x MSAA of its own). */
   let renderer = null;
   try {
-    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: !MOBILE, alpha: false, powerPreference: "high-performance" });
   } catch (e) {
     fail();
     return;
@@ -179,6 +183,12 @@
   }
 
   const scene = new T.Scene();
+  /* (v77) P5 — the scene tree is walked once per frame, by us, at the point
+     where every mover has already been stepped. The renderer used to walk it
+     again for the colour pass and a third time for the AO depth pre-pass; the
+     hand-off below (`scene.updateMatrixWorld(true)` in tick) is the only walk
+     now. */
+  scene.autoUpdate = false;
   /* (fix) depth range: a 0.06 m near plane against a 320 m far plane left only
      ~1 cm of depth resolution out at the far blocks, which is under the 2-4 cm
      of air the facade panels, balcony slabs and block numbers are laid with —
@@ -307,10 +317,22 @@
       rim.position.set(camera.position.x - 6, 10, camera.position.z - 26);
     }
     const nowT = performance.now();
-    if (window.MGPost) {
-      if (state.mode === "play") window.MGPost.sample(nowT - (tick._t || nowT));
-      window.MGPost.render(renderer, scene, camera);
-    } else renderer.render(scene, camera);
+    /* (v77) P5 — a menu is a still. After an operation the battlefield used to
+       be re-rendered through the whole post chain at 60 Hz while the player sat
+       reading the menu, heating the phone before the next stage even started.
+       Outside play the frame is drawn about eight times a second, which keeps
+       the title screen alive and costs almost nothing. */
+    const menuStill = state.mode !== "play";
+    if (!menuStill || tick._mode !== state.mode || nowT - (tick._menuT || 0) > 120) {
+      tick._menuT = nowT;
+      tick._mode = state.mode;
+      /* the one and only matrix walk of the frame (scene.autoUpdate is off) */
+      scene.updateMatrixWorld(true);
+      if (window.MGPost) {
+        if (state.mode === "play") window.MGPost.sample(nowT - (tick._t || nowT));
+        window.MGPost.render(renderer, scene, camera);
+      } else renderer.render(scene, camera);
+    }
     /* (v67) adaptive resolution: a phone that keeps missing the budget gives
        up screen resolution before it gives up the game. 1.4 -> 1.2 -> 1.0 of
        the CSS pixel grid, and back up when the frame is comfortable again. */
@@ -402,6 +424,7 @@
      frame out before the browser clears the drawing buffer */
   function snap(maxW) {
     try {
+      scene.updateMatrixWorld(true);
       if (window.MGPost) window.MGPost.render(renderer, scene, camera); else renderer.render(scene, camera);
       const w = Math.min(maxW || 1080, canvas.width), h = Math.round(canvas.height * (w / canvas.width));
       const c = document.createElement("canvas");
@@ -424,6 +447,7 @@
   document.addEventListener("gesturestart", (e) => e.preventDefault());
 
   /* first paint of the empty stage so the canvas is never a black hole */
+  scene.updateMatrixWorld(true);
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 })();

@@ -100,11 +100,15 @@
       rtB1 = makeRT(w >> 2 || 1, h >> 2 || 1, false, renderer);
       rtC0 = makeRT(w >> 3 || 1, h >> 3 || 1, false, renderer);
       rtC1 = makeRT(w >> 3 || 1, h >> 3 || 1, false, renderer);
-      rtD = new T.WebGLRenderTarget(w >> 1 || 1, h >> 1 || 1, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false });
-      rtD.depthTexture = new T.DepthTexture(w >> 1 || 1, h >> 1 || 1);
+      /* (v77) P5 — the AO depth pre-pass is a quarter of the frame instead of
+         half (the occlusion it produces is blurred anyway), and the AO kernel
+         is 4 taps instead of 6: the pass that used to re-draw the whole scene
+         once a frame is now one sixteenth of the pixels. */
+      rtD = new T.WebGLRenderTarget(w >> 2 || 1, h >> 2 || 1, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false });
+      rtD.depthTexture = new T.DepthTexture(w >> 2 || 1, h >> 2 || 1);
       rtD.depthTexture.type = T.UnsignedIntType;
-      rtA0 = makeRT(w >> 1 || 1, h >> 1 || 1, false, renderer);
-      rtA1 = makeRT(w >> 1 || 1, h >> 1 || 1, false, renderer);
+      rtA0 = makeRT(w >> 2 || 1, h >> 2 || 1, false, renderer);
+      rtA1 = makeRT(w >> 2 || 1, h >> 2 || 1, false, renderer);
       rtG = makeRT(w >> 2 || 1, h >> 2 || 1, false, renderer);
       depthOnly = new T.MeshBasicMaterial({ colorWrite: false });
       /* AO without normals: for each pair of opposite taps the mid-point of
@@ -117,7 +121,7 @@
         "float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}" +
         "void main(){float cz=lz(vUv);if(cz>cf*.9||cz<1.2){gl_FragColor=vec4(1.);return;}" +
         "float rpx=clamp(rad*proj/cz,2.,60.);float a0=hash(vUv*res)*6.2831;float occ=0.;float cnt=0.;" +
-        "for(int i=0;i<6;i++){float a=a0+float(i)*1.0472;float r=rpx*(.45+.55*fract(float(i)*.618+hash(vUv.yx*res)));" +
+        "for(int i=0;i<4;i++){float a=a0+float(i)*1.5708;float r=rpx*(.45+.55*fract(float(i)*.618+hash(vUv.yx*res)));" +
         "vec2 o=vec2(cos(a),sin(a))*r/res;float z1=lz(vUv+o),z2=lz(vUv-o);" +
         "float dw=(1./z1+1./z2)*.5-1./cz;float dz=dw*cz*cz;" +
         "float rng=max(1.2,cz*.08);float ok=step(abs(z1-cz),rng)*step(abs(z2-cz),rng);" +
@@ -202,9 +206,9 @@
     rtB1.setSize(w >> 2 || 1, h >> 2 || 1);
     rtC0.setSize(w >> 3 || 1, h >> 3 || 1);
     rtC1.setSize(w >> 3 || 1, h >> 3 || 1);
-    rtD.setSize(w >> 1 || 1, h >> 1 || 1);
-    rtA0.setSize(w >> 1 || 1, h >> 1 || 1);
-    rtA1.setSize(w >> 1 || 1, h >> 1 || 1);
+    rtD.setSize(w >> 2 || 1, h >> 2 || 1);
+    rtA0.setSize(w >> 2 || 1, h >> 2 || 1);
+    rtA1.setSize(w >> 2 || 1, h >> 2 || 1);
     rtG.setSize(w >> 2 || 1, h >> 2 || 1);
   }
 
