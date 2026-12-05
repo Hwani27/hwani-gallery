@@ -72,6 +72,7 @@
       '.su-body li{margin-bottom:4px}',
       '.su-toast{position:fixed;left:50%;bottom:calc(26px + var(--sab,env(safe-area-inset-bottom,0px)));transform:translate(-50%,10px);z-index:9700;max-width:86vw;padding:10px 16px;border-radius:14px;background:rgba(20,16,12,.95);border:1px solid rgba(255,226,170,.25);color:#f6eedb;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif}',
       '.su-toast.show{opacity:1;transform:translate(-50%,0)}',
+      '.su-row.danger b{color:#ffb3a4}',
       '.su-gear{position:absolute;top:calc(8px + var(--ux-st, env(safe-area-inset-top, 0px)));right:12px;z-index:40;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(240,207,122,.5);background:#1a140e;color:#f0cf7a;cursor:pointer;font-family:inherit}',
       '.su-gear svg{display:block}',
       '.hh .su-gear{position:absolute;top:0;right:0}',
@@ -165,8 +166,8 @@
     r.appendChild(sw);
     return r;
   }
-  function linkRow(icon, title, sub, fn) {
-    var r = el('button', 'su-row'); r.type = 'button';
+  function linkRow(icon, title, sub, fn, cls) {
+    var r = el('button', 'su-row' + (cls ? ' ' + cls : '')); r.type = 'button';
     r.innerHTML = '<span class="ic"></span><span class="t"><b></b><small></small></span><span class="go">›</span>';
     r.querySelector('.ic').textContent = icon;
     r.querySelector('b').textContent = title; r.querySelector('small').textContent = sub;
@@ -181,6 +182,8 @@
     box.appendChild(switchRow('📳', '진동', vibSupported() ? '착수·체크·승리 시 햅틱' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
     if (window.I18N) box.appendChild(linkRow('🌐', '언어 · Language', langLabel(), function () { langModal(); }));
     box.appendChild(linkRow('🎁', '행운 상자 확률', '어떤 보상이 몇 %로 나오는지', function () { oddsModal(); }));
+    var data = el('div', 'su-sec', '데이터 관리'); box.appendChild(data);
+    box.appendChild(linkRow('🧹', '기록 지우기', '코인·레이팅·출석·이어두기 기록을 모두 지워요', resetModal, 'danger'));
     var sec = el('div', 'su-sec', '안내 · 문의'); box.appendChild(sec);
     box.appendChild(linkRow('✉️', '고객문의', CONTACT, function () { contactModal(); }));
     box.appendChild(linkRow('📄', '이용약관', '게임 이용 조건', function () { policyModal('terms'); }));
@@ -268,7 +271,7 @@
         '<h4>2. 기기에 저장되는 정보</h4><p>코인·레이팅·출석·이어두기 기록·설정값은 기기 저장소에만 저장됩니다(앱인토스 빌드에서는 토스가 제공하는 앱 저장소, 구글플레이·웹 빌드에서는 브라우저 저장소). 개발자 서버로 전송하지 않습니다.</p>' +
         '<h4>3. 광고</h4><p>앱인토스 빌드의 광고는 토스 인앱광고로 제공되며, 광고 처리에 필요한 정보는 토스(비바리퍼블리카)의 정책을 따릅니다. 구글플레이·웹 빌드에는 광고가 없습니다.</p>' +
         '<h4>4. 친구 대국 링크</h4><p>친구에게 보내는 링크에는 대국 수순과 임의로 만든 초대 코드만 담기고, 이름·연락처 등 개인을 알아볼 수 있는 정보는 포함되지 않습니다.</p>' +
-        '<h4>5. 보관·삭제</h4><p>저장 정보는 앱을 삭제하거나 앱 안에서 초기화하면 함께 지워집니다. 삭제 요청과 문의는 아래 메일로 받습니다.</p>' +
+        '<h4>5. 보관·삭제</h4><p>저장 정보는 앱을 삭제하거나 설정 → 기록 지우기를 누르면 함께 지워집니다. 삭제 요청과 문의는 아래 메일로 받습니다.</p>' +
         '<h4>6. 문의</h4><p>' + CONTACT + '</p>'
     }
   };
@@ -296,6 +299,67 @@
       actions: [
         { label: '계속 하기', pri: true },
         { label: '종료하기', fn: exitNow }
+      ]
+    });
+  }
+
+  /* ---------------- 기록 지우기 (초기화) ----------------
+     앱이 기기에 남기는 기록을 한 번에 비우고 처음 상태로 되돌린다.
+     - core.js 의 Store 는 'minigames_v1_' 접두사를 쓴다(코인·레이팅·출석·이어두기·회사 생활 앨범·상자·기록).
+     - 테마·설정류는 접두사 없이 저장된다(omok_theme, sfx_on, uix_vib, gq_mode, app_lang …).
+     - 설정 화면은 홈 화면에서도 열리므로 core.js/Store 없이 동작해야 한다.
+     - 토스 앱 저장소(Store)는 지우기 API 대신 'null' 문자열로 덮어 둔다. Store.get 은 JSON.parse('null') → null 로 읽어 없는 키와 같게 다룬다. */
+  var STORE_PREFIX = 'minigames_v1_';
+  var PLAIN_KEYS = ['sfx_on', 'uix_vib', 'gq_mode', 'app_lang', 'uno_rules'];
+  function isRecordKey(k) {
+    if (!k) return false;
+    if (k.indexOf(STORE_PREFIX) === 0) return true;
+    if (PLAIN_KEYS.indexOf(k) >= 0) return true;
+    if (k.indexOf('uix_') === 0) return true;
+    return /^(omok|janggi|baduk|chess|uno|app)_/.test(k);
+  }
+  function storedKeys() {
+    var keys = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (isRecordKey(k)) keys.push(k); } } catch (e) {}
+    // 토스 저장소에만 남아 있고 이 기기 localStorage 에는 없는 키(예: 다른 기기에서 이어서 플레이)도 지운다.
+    ['app_wallet'].concat(['omok', 'janggi', 'baduk', 'chess'].map(function (id) { return id + '_meta'; })).forEach(function (k) {
+      var f = STORE_PREFIX + k; if (keys.indexOf(f) < 0) keys.push(f);
+    });
+    return keys;
+  }
+  function clearRecords() {
+    var keys = storedKeys();
+    keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    // 토스 앱 저장소에는 Store 접두사가 붙은 키만 들어간다. 삭제 API 대신 'null'로 덮어 둔다.
+    // (웹·브라우저 빌드는 localStorage 만 쓰므로 위에서 지운 것으로 끝난다.)
+    var t = window.Toss;
+    if (t && t.inToss && t.storage && t.storage.set) keys.forEach(function (k) {
+      if (k.indexOf(STORE_PREFIX) === 0) { try { t.storage.set(k, 'null'); } catch (e) {} }
+    });
+  }
+  function doReset() {
+    clearRecords();
+    toast('기록을 지웠어요. 처음부터 다시 시작해요.');
+    setTimeout(function () { try { location.reload(); } catch (e) {} }, 700);
+  }
+  function resetModal() {
+    modal({
+      icon: '🧹', title: '기록을 지울까요?',
+      html: '<p>코인·레이팅·출석·이어두기 기록, 회사 생활 앨범(장면·엔딩), 행운 상자, 테마가 모두 사라지고 처음 상태로 돌아가요.</p>' +
+        '<p>기록은 이 기기에만 저장되므로 되돌릴 수 없어요. 토스 리더보드에 이미 올라간 점수는 남아요.</p>',
+      actions: [
+        { label: '취소' },
+        { label: '계속', pri: true, fn: resetConfirm }
+      ]
+    });
+  }
+  function resetConfirm() {
+    modal({
+      icon: '⚠️', title: '정말 모두 지울까요?',
+      html: '<p>한 번 더 확인할게요. 지금 누르면 바로 지워지고 되돌릴 수 없어요.</p>',
+      actions: [
+        { label: '취소', pri: true },
+        { label: '모두 지우기', fn: doReset }
       ]
     });
   }
@@ -442,5 +506,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.SettingsUI = { open: open, close: close, isOpen: isOpen, confirmExit: confirmExit, oddsModal: oddsModal, policy: policyModal, contact: contactModal, toast: toast, mount: mount, odds: oddsRows, CONTACT: CONTACT };
+  window.SettingsUI = { open: open, close: close, isOpen: isOpen, confirmExit: confirmExit, oddsModal: oddsModal, policy: policyModal, contact: contactModal, toast: toast, mount: mount, odds: oddsRows, reset: resetModal, CONTACT: CONTACT };
 })();

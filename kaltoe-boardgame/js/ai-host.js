@@ -42,36 +42,54 @@ function OmokWorker(self){
   const N=15,NN=225,B=new Int8Array(NN),DIRS=[[0,1],[1,0],[1,1],[1,-1]];
   let renju=true;
   const inB=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
-  // line through p for color me: X me, . empty, B blocked (opponent or edge); center at index h
-  function line(p,dr,dc,me,h){const r=(p/N)|0,c=p%N;let s='';
+  // 줄 하나를 숫자로 담는 그릇: 0 막힘 · 1 내 돌 · 2 빈칸 (가운데는 내 돌로 봅니다)
+  // 글자·정규식은 부를 때마다 쓰레기를 만들어서, 한 수 생각할 때 수천 번 도는 이 자리에서는 숫자로만 봅니다.
+  const LN=new Int8Array(15);                 // h=5 → 11칸, h=4 → 9칸
+  function fillLine(p,dr,dc,me,h){const r=(p/N)|0,c=p%N;
     for(let k=-h;k<=h;k++){const rr=r+dr*k,cc=c+dc*k;
-      if(!inB(rr,cc))s+='B';else{const v=k===0?me:B[rr*N+cc];s+=v===me?'X':v===0?'.':'B';}}return s;}
+      LN[k+h]=!inB(rr,cc)?0:k===0?1:(B[rr*N+cc]===me?1:B[rr*N+cc]===0?2:0);}}
   function runAt(p,dr,dc,me){const r=(p/N)|0,c=p%N;let n=1;
     for(let k=1;inB(r+dr*k,c+dc*k)&&B[(r+dr*k)*N+c+dc*k]===me;k++)n++;
     for(let k=1;inB(r-dr*k,c-dc*k)&&B[(r-dr*k)*N+c-dc*k]===me;k++)n++;return n;}
   // ---- renju forbidden points (same simplified rule set the game uses) ----
-  function isFourLine(l){for(let i=0;i<=l.length-5;i++){if(i<=4&&i+5>4){const w=l.slice(i,i+5);
-    const x=(w.match(/X/g)||[]).length,d=(w.match(/\./g)||[]).length;if(x===4&&d===1)return true;}}return false;}
-  function isOpenThreeLine(l){for(const pat of['.XXX.','.XX.X.','.X.XX.']){let pos=l.indexOf(pat);
-    while(pos!==-1){if(pos<=4&&pos+pat.length>4)return true;pos=l.indexOf(pat,pos+1);}}return false;}
+  // 가운데(h)를 포함하는 5칸에 내 돌 4 + 빈칸 1
+  function hasFour(h){for(let i=h-4;i<=h;i++){let x=0,d=0;
+    for(let k=0;k<5;k++){const v=LN[i+k];if(v===1)x++;else if(v===2)d++;}
+    if(x===4&&d===1)return true;}return false;}
+  // 가운데를 포함하는 열린 삼: .XXX. · .XX.X. · .X.XX.
+  const THREE_PATS=[[2,1,1,1,2],[2,1,1,2,1,2],[2,1,2,1,1,2]];
+  function hasOpenThree(h){for(let t=0;t<3;t++){const pat=THREE_PATS[t],len=pat.length;
+    for(let pos=h-4;pos<=h&&pos+len<=h*2+1;pos++){let ok=true;
+      for(let k=0;k<len;k++)if(LN[pos+k]!==pat[k]){ok=false;break;}
+      if(ok)return true;}}return false;}
   function forbidden(p){if(!renju||B[p])return false;let fours=0,threes=0,over=false,five=false;
-    for(const[dr,dc]of DIRS){const l=line(p,dr,dc,1,4),run=runAt(p,dr,dc,1);
-      if(run>=6)over=true;if(run===5)five=true;if(isFourLine(l))fours++;if(isOpenThreeLine(l))threes++;}
+    for(const[dr,dc]of DIRS){const run=runAt(p,dr,dc,1);
+      if(run>=6)over=true;if(run===5)five=true;
+      fillLine(p,dr,dc,1,4);
+      if(hasFour(4))fours++;if(hasOpenThree(4))threes++;}
     if(five)return false;return over||fours>=2||threes>=2;}
   // ---- shape of one direction once a stone of `me` sits on p: 6 five … 1 two ----
+  // (예전에는 11칸짜리 문자열을 만들고 정규식·indexOf 로 찾았는데, 한 수 생각할 때 수만 번 도는 자리라
+  //  숫자 그릇(LN)을 돌려 쓰고 숫자로만 비교합니다. 규칙과 답은 같습니다.)
+  const FIVE_PAT=[[2,1,1,1,1,2]];                                   // .XXXX.
+  const THREE_PATS2=[[2,2,1,1,1,2],[2,1,1,1,2,2],[2,1,1,2,1,2],[2,1,2,1,1,2]];  // ..XXX. .XXX.. .XX.X. .X.XX.
+  function matchPat(pat,len,h){for(let pos=h+1-len;pos<=h;pos++){if(pos<0||pos+len>h*2+1)continue;
+    let ok=true;for(let k=0;k<len;k++)if(LN[pos+k]!==pat[k]){ok=false;break;}
+    if(ok)return true;}return false;}
   function shape(p,dr,dc,me){
     const run=runAt(p,dr,dc,me);
     if(run===5||(run>5&&!(me===1&&renju)))return 6;
     if(run>5)return 0;
-    const l=line(p,dr,dc,me,5),h=5;
-    let pos=l.indexOf('.XXXX.');while(pos!==-1){if(pos+1<=h&&h<=pos+4)return 5;pos=l.indexOf('.XXXX.',pos+1);}
+    fillLine(p,dr,dc,me,5);
+    const h=5;
+    if(matchPat(FIVE_PAT[0],6,h))return 5;
     let four=false,three=false,two=false;
-    for(let i=h-4;i<=h;i++){const w=l.slice(i,i+5);if(w.indexOf('B')>=0)continue;
-      let x=0;for(let k=0;k<5;k++)if(w[k]==='X')x++;
+    for(let i=h-4;i<=h;i++){let x=0,blocked=false;
+      for(let k=0;k<5;k++){const v=LN[i+k];if(v===0){blocked=true;break;}if(v===1)x++;}
+      if(blocked)continue;
       if(x===4)four=true;else if(x===3)three=true;else if(x===2)two=true;}
     if(four)return 4;
-    for(const pat of['..XXX.','.XXX..','.XX.X.','.X.XX.']){let q=l.indexOf(pat);
-      while(q!==-1){const a=q+pat.indexOf('X'),b=q+pat.lastIndexOf('X');if(a<=h&&h<=b)return 3;q=l.indexOf(pat,q+1);}}
+    for(let t=0;t<4;t++){if(matchPat(THREE_PATS2[t],6,h))return 3;}
     return three?2:two?1:0;}
   const FIVE=1e7,WINNING=1e6;
   function pointScore(p,me){

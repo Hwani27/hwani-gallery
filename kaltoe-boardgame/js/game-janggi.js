@@ -187,7 +187,8 @@ const Janggi=(function(){
       if(!_jWood){_jWood=_woodMaps(256,'#d8b27a','rgba(150,96,44,1)','rgba(246,222,176,1)',{lines:90,wavy:3});}
       const team=p.c==='b'?0xb84a32:0x2a6d7d;
       const cap=new T.MeshPhysicalMaterial({color:0xffffff,map:_jWood.map,roughness:.4,clearcoat:.8,clearcoatRoughness:.2,envMapIntensity:.8});
-      const side=new T.MeshPhysicalMaterial({color:_lin(team).lerp(new T.Color(0xffffff),0.0),roughness:.32,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1});
+      const grain=window.MatTex&&!MatTex.flat()?MatTex.wood():null;
+      const side=new T.MeshPhysicalMaterial({color:_lin(team),map:grain?grain.map:null,bumpMap:grain?grain.bump:null,bumpScale:0.02,roughness:.34,clearcoat:.85,clearcoatRoughness:.18,envMapIntensity:.9});
       const ch2 = p.t==='K'?NAME.K[p.c] : p.t==='P'?NAME.P[p.c] : NAME[p.t];
       const ft=jFace(ch2,p.c,256);
       const face=new T.MeshPhysicalMaterial({map:ft.map,bumpMap:ft.bump,bumpScale:0.025,roughness:.42,clearcoat:.75,clearcoatRoughness:.18,envMapIntensity:.8});
