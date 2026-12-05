@@ -35,6 +35,7 @@
     const played = GAMES.filter(g => games[g.id] && games[g.id].games > 0);
     const total = played.reduce((a, g) => a + games[g.id].r, 0);
     $('#hTotal').textContent = total ? total.toLocaleString() : '—';
+    if (window.Office) Office.paintHome(w, games);
     // 이어서 두기: 저장된 진행 중 대국이 있으면 그 게임을 가장 먼저 보여준다 (resume.js 가 남긴 스냅샷)
     const rs = await get('resume_game');
     const rsOk = rs && rs.v === 1 && rs.at && (Date.now() - rs.at) < 7 * 864e5 && Array.isArray(rs.moves) && rs.moves.length;
@@ -69,7 +70,7 @@
     }
     $('#hGrid').innerHTML = GAMES.map(g => {
       const s = games[g.id];
-      const sub = s && s.games > 0 ? `${s.rank || ''} · ${s.r}` : g.tag;
+      const sub = s && s.games > 0 ? `${s.rank || ''} · 연봉 ${((s.r || 0) + 2000).toLocaleString()}만원` : g.tag;
       return `<button type="button" class="hg" data-g="${g.id}" style="--ac:${g.ac}">${g.isNew ? '<i class="nw">NEW</i>' : ''}<span class="gi">${g.ic}</span><b>${g.name}</b><small>${sub}</small></button>`;
     }).join('');
     document.querySelectorAll('.hg').forEach(b => { b.onclick = () => go(b.dataset.g, 'grid'); });

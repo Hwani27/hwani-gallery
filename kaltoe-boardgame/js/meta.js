@@ -192,8 +192,11 @@ const Meta = (function () {
     const bestStreak = Math.max(0, ...Object.values(d.cpu.best).map(Number));
     let h = '';
     const part = p => { if (!isOpen(p.act)) return ''; let x = ''; try { x = p.html(); } catch (e) {} return fresh[p.act] && x ? x.replace(/class="/, 'class="tg-new ') : x; };
+    if (menuMode()) h = modeMenu(st);
+    else {
     hubParts.filter(p => p.top).forEach(p => { h += part(p); });
-    if (daily) {
+    var commute = window.Office && Office.foldDaily && Office.foldDaily();
+    if (daily && !commute) {
       h += `<button type="button" class="tg-daily${st.solvedToday ? ' done' : ''}" data-act="daily">
         <span class="tg-d-ic">${st.solvedToday ? '✓' : ''}</span>
         <span class="tg-d-t"><b>${daily.title || '오늘의 문제'}</b><small>${st.solvedToday ? (daily.doneSub || '오늘 완료') : daily.sub()}</small></span>
@@ -202,14 +205,53 @@ const Meta = (function () {
     hubParts.filter(p => !p.top).forEach(p => { h += part(p); });
     const nl = nextLock(); if (nl) h += `<div class="tg-lock">🔒 <b>${nl[2]}</b> · ${nl[0] - progressN()}판 더 두면 열려요</div>`;
     if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${d.points.toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
+    }
     hub.innerHTML = h; gateModeCards(setup);
     if (window.Cast3D) hub.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
+      if (a === 'friend' && !isOpen('friend')) { const left = (GATED.friend || 5) - progressN(); toast(Math.max(1, left) + '판 더 두면 친구 대국이 열려요'); return; }
+      if (a === 'rules') { openRules(); return; }
+      if (a === 'local') { startLocal(); return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
       if (a === 'daily' && daily) daily.open(st.solvedToday);
       if (a === 'rank') { const t = T(); if (t) t.openLeaderboard().then(ok => { if (!ok) toast('순위는 토스 앱에서 볼 수 있어요'); }); }
     });
+  }
+  function menuMode() { return ID === 'omok' || ID === 'janggi' || ID === 'chess' || ID === 'baduk'; }
+  function modeMenu(st) {
+    const row = (act, label, side) => `<button type="button" data-act="${act}"><span>${label}</span>${side ? `<small>${side}</small>` : ''}</button>`;
+    let rows = '';
+    const resume = hubParts.find(p => p.act === 'resume');
+    if (resume) { let card = ''; try { card = resume.html() || ''; } catch (e) {} if (card) rows += row('resume', '이어하기', '계속'); }
+    const commute = window.Office && Office.foldDaily && Office.foldDaily();
+    if (commute) {
+      const brief = Office.commuteBrief ? Office.commuteBrief() : '';
+      rows += row('min3', '3분 판', brief ? '오늘의 문제 · ' + brief : '오늘의 문제');
+    } else if (daily) {
+      rows += row('daily', '오늘의 문제', st.solvedToday ? '완료' : (st.streak ? st.streak + '일' : '시작'));
+    }
+    const rating = d.prog && d.prog.r;
+    rows += row('rated', '레이팅전', rating && window.Office && Office.payText ? Office.payText(rating) : '시작');
+    rows += row('friend', '친구 대국', isOpen('friend') ? '시작' : '잠김');
+    rows += row('local', '같이 두기', '한 화면');
+    rows += row('rules', '규칙 배우기', '');
+    const on = window.Office && Office.bossOn && Office.bossOn();
+    rows += `<button type="button" data-act="boss"><span>부장님 몰래</span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
+    return `<div class="tg-menu">${rows}</div>`;
+  }
+  function openRules() {
+    if (ID === 'janggi' && window.JanggiTutorial) { JanggiTutorial.open(); return; }
+    if (ID === 'baduk' && window.BadukTutorial) { BadukTutorial.open(); return; }
+    if (window.RulesTour) RulesTour.open(ID);
+  }
+  function startLocal() {
+    try {
+      if (ID === 'omok') Omok.start('pvp');
+      else if (ID === 'janggi') Janggi.start('pvp');
+      else if (ID === 'baduk') Baduk.start('pvp');
+      else if (ID === 'chess') ChessApp.start('pvp');
+    } catch (e) {}
   }
 
   // ---- generic modal (puzzle results etc.) ----

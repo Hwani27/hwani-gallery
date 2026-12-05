@@ -129,7 +129,8 @@ const Fun = (function () {
       if (promoted) g.career = stg;
       const title = TITLES[stg];
       const showNotice = k => { if (promoted && k !== 'quit') notice({ title, rankIdx: stg, reason: `${Meta.NAME} 승진 도전에서 ${c.ic} ${josa(c.name, '을', '를')} 꺾은 공로` }); };
-      if (promoted || bossFirst) setTimeout(() => { if (window.Story) Story.afterWin(stg, showNotice); else showNotice(); }, 2600);
+      const showLine = promoted || bossFirst ? showNotice : function () {};
+      setTimeout(() => { if (window.Story) Story.afterWin(stg, showLine); else if (promoted || bossFirst) showNotice(); }, 2600);
     }
     Meta.save(); Meta.renderHub();
   });

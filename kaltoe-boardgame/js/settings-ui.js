@@ -381,6 +381,8 @@
     });
   }
   function homeBack() {
+    var sheet = document.getElementById('ofSheet');
+    if (sheet && sheet.classList.contains('show') && window.Office && Office.closeTop()) return true;
     if (isOpen()) { close(); return true; }
     confirmExit(); return true;
   }
@@ -441,6 +443,8 @@
       if (document.body.classList.contains('uix-res-on')) n++;
       if (shown('uixSheet')) n++;
       if (shown('promo')) n++;
+      if (shown('ofSheet')) n++;
+      if (shown('ofCut')) n++;
       if (tutorialOpen()) n++;
       if (subOpen()) n++;
       else if (inGame() && !tutorialOpen()) n++;

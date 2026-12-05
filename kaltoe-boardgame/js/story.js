@@ -1,5 +1,5 @@
 /* ===== 칼퇴 보드게임 — story scenes and endings =====
-   One story shared by all four games of the combined app (오목·장기·바둑·체스): a scene plays the first time you reach a stage in ANY game.
+   One story shared by all four games of the combined app (오목·장기·바둑·체스). A stage scene plays every time that stage starts.
    - prologue: first time a game opens
    - pre-stage scene: before 승진 도전 stage N (the games call window.StoryGate from startStage)
    - post-win line: after beating stage N for the first time, then the 인사 발령 공문 (fun.js)
@@ -47,7 +47,7 @@ const Story = (function () {
     let el = document.getElementById('tgScene');
     if (!el) { el = document.createElement('div'); el.id = 'tgScene'; document.body.appendChild(el); }
     el.className = 'show bg-' + sc.bg; let i = 0;
-    const head = `<div class="sc-top"><span>${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>${sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : ''}`;
+    const ending = sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : '';
     const rankOf = (name) => {
       const list = window.Characters && Characters.list;
       if (!list) return name === '나' ? 2 : 7;
@@ -58,8 +58,10 @@ const Story = (function () {
       if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage'));
       const [w, t] = lines[i], who = WHO(w), nar = w === '@';
       const stage = '<div class="sc-stage"></div>';
-      el.innerHTML = stage + head + (nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`) +
-        `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>`;
+      const line = nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`;
+      el.innerHTML = stage + ending + '<div class="sc-dock">' + line +
+        `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>` +
+        `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div></div>`;
       const view = el.querySelector('.sc-stage');
       var tattle = w === '잼민이' && /이를|메롱/.test(t);
       if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
@@ -71,9 +73,15 @@ const Story = (function () {
   }
 
   // ---- hooks ----
+  let pass = 0;
   window.StoryGate = (s, go) => {
-    const g = st(); if (g.seen[s] || !S[s]) return true;
-    g.seen[s] = 1; Meta.save(); play(s, { done: go }); return false;
+    if (!S[s]) return true;
+    if (pass === s) { pass = 0; return true; }
+    const g = st();
+    if (!g.seen[s]) { g.seen[s] = 1; Meta.save(); }
+    pass = s;
+    play(s, { done: go });
+    return false;
   };
   function choice(done) {
     const box = document.createElement('div');
@@ -96,10 +104,11 @@ const Story = (function () {
   function afterWin(s, next) {
     const g = st(); const sc = S[s];
     if (s === 10) {
-      // the boss counts as beaten here once an ending is picked (closing the choice lets you pick next time)
       const thenHidden = k => { g.boss[ID] = 1; Meta.save(); const all = BOSS_GAMES.every(x => g.boss[x]);
         if (all && !g.end.hidden) setTimeout(() => ending('hidden', () => { Meta.data.growth.title = '명예 회장'; Meta.save(); }), 600); next && next(k); };
-      if (sc) play(10, { only: sc.win, done: () => choice(thenHidden) }); else choice(thenHidden);
+      const picked = g.end.boss || g.end.quit;
+      if (sc && sc.win) play(10, { only: sc.win, done: () => { if (picked) next && next(); else choice(thenHidden); } });
+      else if (picked) next && next(); else choice(thenHidden);
       return;
     }
     if (sc && sc.win) play(s, { only: sc.win, done: () => next && next() }); else next && next();

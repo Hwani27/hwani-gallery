@@ -1,0 +1,408 @@
+/* 부장님 몰래, 연봉, 출퇴근 3분, 동료 도전장. Presentation and optional modes only. */
+(function () {
+  'use strict';
+  var KEY = 'minigames_v1_commute';
+  var BOSS_KEY = 'office_boss';
+  var TITLES = ['인턴', '사원', '주임', '대리', '과장', '차장', '부장', '이사', '상무', '전무', '사장'];
+  var PENALTY = 30;
+  var rawTimeout = window.setTimeout;
+  function flatHold() { return !!(window.Office && Office.holding()); }
+  window.setTimeout = function (fn, ms) {
+    if (!flatHold() || !(ms > 0 && ms < 8000) || typeof fn !== 'function') return rawTimeout.apply(window, arguments);
+    return rawTimeout(function () {
+      if (flatHold()) window.setTimeout(fn, ms);
+      else fn();
+    }, ms);
+  };
+
+  function kst() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function dayNum() { return Math.floor((Date.now() + 9 * 3600e3) / 864e5); }
+  function loadC() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function saveC(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
+  function todayRec() {
+    var c = loadC(); if (c.day !== kst()) { c.day = kst(); c.done = {}; } saveC(c); return c;
+  }
+  function pay(r) { return (r || 0) + 2000; }
+  function money(n) { return (n || 0).toLocaleString() + '만원'; }
+  function payText(r) { return '연봉 ' + money(pay(r)); }
+  function payDelta(d) { if (!d) return ''; return '연봉 ' + (d > 0 ? '+' : '') + d + '만원'; }
+  function titleOf(stage) { return TITLES[Math.max(0, Math.min(TITLES.length - 1, stage || 0))]; }
+  function foldDaily() { return ID === 'omok' || ID === 'chess' || ID === 'janggi'; }
+
+  var holdT = 0, sheetWhy = '';
+  function holding() { return holdT > 0; }
+  var adLock = false;
+  function hold(on) {
+    document.body.classList.toggle('of-hold', !!on);
+    if (on && !holdT) holdT = Date.now();
+    else if (!on && holdT) {
+      var dt = Date.now() - holdT; holdT = 0;
+      try { if (window.UIX && UIX.shiftClock) UIX.shiftClock(dt); } catch (e) {}
+    }
+  }
+
+  function style() {
+    if (document.getElementById('ofCss')) return;
+    var s = document.createElement('style'); s.id = 'ofCss';
+    s.textContent = '.of-btn{position:fixed;right:14px;bottom:calc(118px + env(safe-area-inset-bottom,0px));z-index:8200;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:15px}'
+      + '.of-fig{position:fixed;right:8px;top:34%;width:132px;height:196px;z-index:8200;pointer-events:none;border-radius:12px;overflow:hidden;background:#243044;box-shadow:0 8px 24px rgba(0,0,0,.45)}'
+      + '.of-fig canvas{display:block;width:100%;height:100%}'
+      + '.of-hold .mount3d,.of-hold #app{pointer-events:none}'
+      + '.of-layer{position:fixed;inset:0;z-index:9600;display:none;background:#10140f;color:#1a140e}'
+      + '.of-layer.show{display:flex;flex-direction:column}'
+      + '#ofSheet{background:#e6e6e6;color:#222}'
+      + '.xl{display:flex;flex-direction:column;height:100%;background:#fff;color:#222;font-family:var(--ux-font,system-ui)}'
+      + '.xl-title{display:flex;align-items:center;height:40px;padding:0 12px;background:#2c3338;color:#fff;font-size:14px}'
+      + '.xl-title b{font-weight:700}.xl-title span{margin-left:auto;color:#f0cf7a;font-weight:800}'
+      + '.xl-tabs-top{display:flex;gap:16px;height:32px;align-items:flex-end;padding:0 12px;background:#f3f2f1;border-bottom:1px solid #d0d0d0;font-size:13px;color:#555}'
+      + '.xl-tabs-top .on{color:#1a140e;font-weight:800;border-bottom:2px solid #f0cf7a;padding-bottom:6px}'
+      + '.xl-ribbon{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#f7f5f2;border-bottom:1px solid #e4e0d8}'
+      + '.xl-ribbon span{padding:4px 8px;border:1px solid #ddd;border-radius:4px;background:#fff;font-size:12px}'
+      + '.xl-fx{display:flex;align-items:center;height:34px;border-bottom:1px solid #d0d0d0;font-size:14px}'
+      + '.xl-fx b{width:56px;text-align:center;border-right:1px solid #d0d0d0;color:#555;font-weight:700}'
+      + '.xl-fx span{padding:0 10px;font-family:ui-monospace,monospace}'
+      + '.xl-scroll{flex:1;overflow:auto;padding-bottom:8px}'
+      + '.xl table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px}'
+      + '.xl th,.xl td{border:1px solid #e4e4e4;padding:6px 2px;background:#fff;overflow:hidden}'
+      + '.xl-fn{font-size:10px;letter-spacing:-0.03em}'
+      + '.xl thead th,.xl tbody th{background:#f3f2f1;color:#666;font-weight:700;text-align:center}'
+      + '.xl td.num{text-align:right;font-variant-numeric:tabular-nums}'
+      + '.xl-sel{box-shadow:inset 0 0 0 2px #f0cf7a;background:#fff8e6!important}'
+      + '.xl-chart{margin:16px 12px 8px;padding:8px 10px 22px;border:1px solid #e4e4e4}'
+      + '.xl-chart b{display:block;font-size:12px;color:#666;font-weight:700;margin-bottom:8px}'
+      + '.xl-bars{display:flex;align-items:flex-end;gap:12px;height:84px}'
+      + '.xl-bars i{flex:1;display:block;position:relative;background:#f0cf7a;border-radius:3px 3px 0 0}'
+      + '.xl-bars em{position:absolute;left:0;right:0;bottom:-16px;text-align:center;font-style:normal;font-size:10px;color:#666}'
+      + '.xl-sheets{display:flex;background:#f3f2f1;border-top:1px solid #d0d0d0}'
+      + '.xl-sheets span{padding:8px 16px;font-size:13px;color:#555;border-right:1px solid #e4e4e4}'
+      + '.xl-sheets .on{background:#fff;color:#1a140e;font-weight:800;box-shadow:inset 0 2px 0 #f0cf7a}'
+      + '#ofCut{z-index:9700;background:rgba(8,6,4,.72);align-items:center;justify-content:center;padding:18px}'
+      + '.of-card{width:min(360px,100%);background:#1a140e;color:#f6eedb;border-radius:20px;padding:16px;text-align:center}'
+      + '.of-card h2{margin:8px 0;font-size:22px}.of-card p{font-size:15px;line-height:1.45;word-break:keep-all}'
+      + '.of-card canvas{width:100%;height:180px;border-radius:12px;background:#141820}'
+      + '.of-card button{min-height:48px;width:100%;margin-top:8px;border:0;border-radius:12px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:16px}'
+      + '.of-card button.ghost{background:transparent;color:#f6eedb;border:1px solid rgba(240,207,122,.5)}'
+      + '.of-list button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:1px solid rgba(240,207,122,.35);background:#241c14;color:#f6eedb}'
+      + '.of-list b{display:block;font-size:16px}.of-list small{font-size:14px}';
+    document.head.appendChild(s);
+  }
+  function layer(id) {
+    var n = document.getElementById(id);
+    if (!n) { n = document.createElement('div'); n.id = id; n.className = 'of-layer'; document.body.appendChild(n); }
+    return n;
+  }
+  function closeTop() {
+    var cut = document.getElementById('ofCut'), sheet = document.getElementById('ofSheet');
+    if (cut && cut.classList.contains('show')) { cut.classList.remove('show'); hold(false); return true; }
+    if (sheet && sheet.classList.contains('show')) { sheet.classList.remove('show'); sheetWhy = ''; hold(false); return true; }
+    return false;
+  }
+
+  var ID = window.GAME_ID;
+  function game() {
+    try {
+      if (ID === 'omok') return Omok;
+      if (ID === 'janggi') return Janggi;
+      if (ID === 'baduk') return Baduk;
+      if (ID === 'chess') return ChessApp;
+    } catch (e) {}
+    return null;
+  }
+  function inGame() {
+    var g = game(); if (!g || !g.state) return false;
+    try { var s = g.state(); return s && s.mode && !s.over; } catch (e) { return false; }
+  }
+  function ratedNow() {
+    try { var s = game().state(); return s && s.mode === 'cpu' && s.level > 10; } catch (e) { return false; }
+  }
+  function bossOn() {
+    try { return localStorage.getItem(BOSS_KEY) === '1'; } catch (e) { return false; }
+  }
+  function commuteBrief() {
+    var c = loadC(), n = 0;
+    if (c.day === kst() && c.done) ['omok', 'chess', 'janggi'].forEach(function (k) { if (c.done[k]) n++; });
+    return n + '/3';
+  }
+
+  var warn = null, nextAt = 0, fig = null, excel = null, steps = 0;
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ac = beep.ac || (beep.ac = new AC());
+      var o = ac.createOscillator(), gn = ac.createGain();
+      o.frequency.value = 70; gn.gain.value = 0.03; o.connect(gn); gn.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + 0.07);
+    } catch (e) {}
+  }
+  function showFig(on) {
+    if (!fig) { fig = document.createElement('div'); fig.className = 'of-fig'; fig.innerHTML = '<canvas width="128" height="190"></canvas>'; document.body.appendChild(fig); }
+    fig.style.display = on ? 'block' : 'none';
+    var cv = fig.querySelector('canvas');
+    if (!on) { if (window.Cast3D) Cast3D.clear(cv); return; }
+    if (window.Cast3D) Cast3D.draw2d(cv, 7);
+    if (window.Cast3D && !Cast3D.lowEnd()) requestAnimationFrame(function () {
+      if (fig.style.display === 'none') return;
+      Cast3D.show(cv, { rank: 7, office: false, walk: true, close: true });
+    });
+  }
+  function sheetHtml() {
+    var rows = [['영업1팀', '김서연', '1,200', '980', '82%'], ['영업2팀', '박민준', '980', '1,010', '103%'], ['개발팀', '이하은', '860', '790', '92%'], ['마케팅팀', '최도윤', '540', '410', '76%']];
+    var body = rows.map(function (r, i) {
+      var sel = i === 3 ? ' xl-sel' : '';
+      return '<tr><th>' + (i + 2) + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num' + sel + '">' + r[4] + '</td></tr>';
+    }).join('');
+    return '<div class="xl"><div class="xl-title"><b>2026_4분기_실적보고.xlsx</b><span>닫기</span></div>'
+      + '<div class="xl-tabs-top"><span>파일</span><span class="on">홈</span><span>삽입</span><span>보기</span></div>'
+      + '<div class="xl-ribbon"><span>붙여넣기</span><span>합계</span><span>%</span><span>정렬</span><span>차트</span></div>'
+      + '<div class="xl-fx"><b>E5</b><span>=D5/C5</span></div>'
+      + '<div class="xl-scroll"><table><colgroup><col style="width:26px"><col><col><col><col><col></colgroup><thead><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr></thead><tbody>'
+      + '<tr><th>1</th><td>부서</td><td>담당자</td><td>목표</td><td>실적</td><td>달성률</td></tr>' + body
+      + '<tr><th>6</th><td>합계</td><td></td><td class="num xl-fn">=SUM(C2:C5)</td><td class="num xl-fn">=SUM(D2:D5)</td><td class="num xl-fn">=D6/C6</td></tr>'
+      + '</tbody></table><div class="xl-chart"><b>달성률</b><div class="xl-bars">'
+      + '<i style="height:82%"><em>영업1</em></i><i style="height:100%"><em>영업2</em></i><i style="height:92%"><em>개발</em></i><i style="height:76%"><em>마케팅</em></i>'
+      + '</div></div></div><div class="xl-sheets"><span class="on">실적</span><span>인원</span><span>비용</span></div></div>';
+  }
+  function openSheet(why) {
+    if (adLock) return;
+    style(); sheetWhy = why || 'idle'; hold(true);
+    var n = layer('ofSheet');
+    n.innerHTML = sheetHtml();
+    n.classList.add('show');
+    n.onclick = function () { closeTop(); };
+  }
+  function caught() {
+    showFig(false); warn = null; nextAt = Date.now() + 40000; hold(true); style();
+    if (window.Meta) Meta.addPoints(-PENALTY);
+    var n = layer('ofCut');
+    n.innerHTML = '<div class="of-card"><canvas id="ofBoss"></canvas><h2>적발</h2><p>시말서. 코인 ' + PENALTY + ' 차감.</p>'
+      + '<button type="button" id="ofExcuse">광고 보고 핑계 대기</button><button type="button" class="ghost" id="ofOk">확인</button></div>';
+    n.classList.add('show');
+    if (window.Cast3D) Cast3D.show(n.querySelector('canvas'), { rank: 7, office: true, talk: true });
+    n.querySelector('#ofOk').onclick = function () { closeTop(); };
+    n.querySelector('#ofExcuse').onclick = function () {
+      var btn = this; btn.disabled = true;
+      var done = function (ok) {
+        if (ok && window.Meta) Meta.addPoints(PENALTY);
+        if (window.Meta) Meta.toast(ok ? '핑계가 통했어요. 코인을 돌렸어요' : '광고를 끝까지 봐야 핑계가 돼요');
+        closeTop();
+      };
+      adLock = true;
+      if (window.Monetize && Monetize.reward) Monetize.reward('boss_excuse').then(function (ok) { adLock = false; done(ok); });
+      else { adLock = false; done(true); }
+    };
+  }
+  function nudge() {
+    if (warn || ratedNow() || !bossOn()) return;
+    warn = { t0: Date.now(), dur: 2200 + ((Date.now() / 7) % 600) };
+    showFig(true); beep(); steps = 0;
+  }
+  function tick() {
+    if (!excel) return;
+    var on = bossOn() && inGame() && !ratedNow();
+    excel.style.display = on ? 'block' : 'none';
+    if (!on) { if (warn && !inGame()) { warn = null; showFig(false); } return; }
+    var now = Date.now();
+    if (!warn && !holding() && now > nextAt) nudge();
+    if (warn) {
+      if (now - steps > 500) { steps = now; beep(); }
+      if (now - warn.t0 > warn.dur) {
+        var hiding = document.getElementById('ofSheet') && document.getElementById('ofSheet').classList.contains('show');
+        warn = null; showFig(false); nextAt = now + 40000;
+        if (hiding && sheetWhy === 'boss') { closeTop(); if (window.Meta) Meta.toast('부장님이 지나갔어요'); }
+        else if (!hiding) caught();
+      }
+    }
+  }
+
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; }
+  function shortIndex(which) {
+    var P = window.PUZZLES || [], cap = which === 'chess' ? 2 : 3, pool = [];
+    for (var i = 0; i < P.length; i++) if ((P[i].moves || 9) <= cap) pool.push(i);
+    if (!pool.length) for (i = 0; i < P.length; i++) pool.push(i);
+    if (!pool.length) return 0;
+    return pool[hash(kst() + which) % pool.length];
+  }
+  function puzzleAt(which, idx) {
+    var P = window.PUZZLES || [];
+    if (!P.length) return null;
+    return P[idx % P.length];
+  }
+  function startPuzzle(which, idx, cb) {
+    var pz = puzzleAt(which, idx); var g = game(); if (!pz || !g || ID !== which) return false;
+    if (which === 'omok') g.startPuzzle(String(pz.b).split('').map(Number), pz.moves, cb);
+    else if (which === 'baduk') g.startPuzzle(pz, cb);
+    else g.startPuzzle(pz.b, pz.moves, cb);
+    return true;
+  }
+  function markDone(which, ms) {
+    var c = todayRec(); c.done[which] = ms || 1;
+    var all = c.done.omok && c.done.chess && c.done.janggi;
+    if (all && c.stamp !== kst()) {
+      c.stamp = kst();
+      c.streak = (c.lastStamp && (dayNum() - c.lastStamp) === 1 ? (c.streak || 0) : 0) + (c.lastStamp === dayNum() ? 0 : 1);
+      if (c.lastStamp !== dayNum()) c.lastStamp = dayNum();
+      c.streak = Math.max(1, c.streak || 1);
+    }
+    saveC(c); return c;
+  }
+  function listHtml() {
+    var c = todayRec();
+    var rows = [
+      ['omok', '오목 한 수', '다섯을 짧게 이어요'],
+      ['chess', '체스 메이트', '1~2수 안에 끝내요'],
+      ['janggi', '장기 박보', '짧은 외통이에요']
+    ];
+    return '<div class="of-card of-list"><h2>출퇴근 3분</h2><p>' + kst() + '</p>' + rows.map(function (r) {
+      var done = c.done && c.done[r[0]];
+      return '<button type="button" data-min="' + r[0] + '"><b>' + r[1] + (done ? ' · 완료' : '') + '</b><small>' + r[2] + '</small></button>';
+    }).join('') + '<button type="button" class="ghost" id="ofHint">광고 보고 힌트</button><button type="button" class="ghost" id="ofClose">닫기</button></div>';
+  }
+  function openList() {
+    style(); var n = layer('ofSheet'); n.innerHTML = listHtml(); n.classList.add('show'); sheetWhy = 'list';
+    n.querySelector('#ofClose').onclick = function () { closeTop(); };
+    n.querySelectorAll('[data-min]').forEach(function (b) {
+      b.onclick = function () {
+        var which = b.getAttribute('data-min');
+        if (which !== ID) { location.href = (ID === 'home' ? './' : '../') + which + '/index.html?min=1'; return; }
+        closeTop();
+        var idx = shortIndex(which);
+        var t0 = Date.now();
+        startPuzzle(which, idx, function (r) {
+          if (!r || !r.solved) return;
+          var ms = Date.now() - t0;
+          if (window.Meta && Meta.dailyState && !Meta.dailyState().solvedToday && Meta.markDailySolved) Meta.markDailySolved(10);
+          var c = markDone(which, ms);
+          shareOffer(which, idx, 1, ms);
+          if (c.done.omok && c.done.chess && c.done.janggi && window.Meta) Meta.toast('칼퇴 도장 · ' + c.streak + '일');
+        });
+      };
+    });
+    n.querySelector('#ofHint').onclick = function () {
+      var go = function (ok) {
+        if (!ok) { if (window.Meta) Meta.toast('광고를 끝까지 봐야 힌트를 받아요'); return; }
+        closeTop();
+        var which = ID; var idx = shortIndex(which);
+        startPuzzle(which, idx, function () { markDone(which, 1); });
+        rawTimeout(function () { var g = game(); if (g && g.hint) g.hint(); }, 800);
+      };
+      if (window.Monetize && Monetize.reward) Monetize.reward('commute_hint').then(go); else go(true);
+    };
+  }
+  function shareUrl(code) {
+    var base = location.pathname.indexOf('/' + ID + '/') >= 0 ? location.href.split('?')[0] : location.href;
+    return base + '?g=' + ID + '&chal=' + code;
+  }
+  function shareOffer(which, idx, solved, ms) {
+    var code = which + '.' + idx + '.' + (solved ? 1 : 0) + '.' + ms;
+    var url = shareUrl(code);
+    var msg = '동료에게 도전장 ' + url;
+    style(); var n = layer('ofCut');
+    n.innerHTML = '<div class="of-card"><h2>도전장</h2><p>' + (ms / 1000).toFixed(1) + '초. 같은 문제를 동료에게 보내요.</p>'
+      + '<button type="button" id="ofSend">동료에게 도전장</button><button type="button" class="ghost" id="ofNo">닫기</button></div>';
+    n.classList.add('show');
+    n.querySelector('#ofNo').onclick = function () { closeTop(); };
+    n.querySelector('#ofSend').onclick = function () { send(msg, url); };
+  }
+  function send(msg, url) {
+    var t = window.Toss;
+    if (t && t.share) { t.share(msg, url); return; }
+    if (navigator.share) { navigator.share({ text: msg, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(msg);
+    if (window.Meta) Meta.toast('링크를 복사했어요');
+  }
+  function compare(parts) {
+    style(); var n = layer('ofCut');
+    var mine = window.__officeLast || { solved: 0, ms: 0 };
+    var win = mine.solved && (!+parts[2] || mine.ms < +parts[3]);
+    n.innerHTML = '<div class="of-card"><h2>' + (win ? '이겼어요' : '시말서') + '</h2><p>동료 ' + ((+parts[3]) / 1000).toFixed(1) + '초 · 나 ' + ((mine.ms || 0) / 1000).toFixed(1) + '초</p>'
+      + (win ? '' : '<canvas id="ofSlip" width="320" height="180"></canvas>')
+      + '<button type="button" id="ofBackShare">돌려 보내기</button><button type="button" class="ghost" id="ofNo2">닫기</button></div>';
+    n.classList.add('show');
+    if (!win) {
+      var cv = n.querySelector('canvas'), g = cv.getContext('2d');
+      g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 320, 180);
+      g.strokeStyle = '#1a140e'; g.lineWidth = 4; g.strokeRect(16, 16, 288, 148);
+      g.fillStyle = '#1a140e'; g.font = '700 28px sans-serif'; g.textAlign = 'center';
+      g.fillText('시말서', 160, 70); g.font = '16px sans-serif'; g.fillText('이번 도전은 동료가 더 빨랐습니다', 160, 110);
+    }
+    n.querySelector('#ofNo2').onclick = function () { closeTop(); };
+    n.querySelector('#ofBackShare').onclick = function () {
+      var code = parts[0] + '.' + parts[1] + '.' + (mine.solved ? 1 : 0) + '.' + (mine.ms || 0);
+      send((win ? '받아라 도전장 ' : '시말서 ') + shareUrl(code), shareUrl(code));
+    };
+  }
+  function readChal() {
+    var q; try { q = new URLSearchParams(location.search).get('chal'); } catch (e) { return; }
+    if (!q) return;
+    var p = q.split('.'); if (p[0] !== ID) return;
+    rawTimeout(function () {
+      startPuzzle(ID, +p[1] || 0, function () {
+        window.__officeLast = { solved: 1, ms: 1000 };
+        compare(p);
+      });
+    }, 600);
+  }
+
+  function paintHome(w, games) {
+    style();
+    var box = document.getElementById('hStamp');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'hStamp'; box.className = 'hstamp';
+      var id = document.getElementById('hId'); if (id && id.parentNode) id.parentNode.insertBefore(box, id.nextSibling);
+    }
+    var career = (w.growth && w.growth.career) || 0;
+    var job = (w.growth && w.growth.title) || titleOf(career);
+    var played = Object.keys(games || {}).filter(function (k) { return games[k] && games[k].games > 0; });
+    var sum = played.reduce(function (a, k) { return a + (games[k].r || 0); }, 0);
+    var avg = played.length ? Math.round(sum / played.length) : 0;
+    var c = loadC(); var done = c.day === kst() && c.done && c.done.omok && c.done.chess && c.done.janggi;
+    box.innerHTML = '<span><b>' + job + ' · ' + payText(avg) + '</b><small>'
+      + (done ? '칼퇴 도장 · ' + (c.streak || 1) + '일' : '출퇴근 3분 ' + ((c.day === kst() && c.done) ? Object.keys(c.done).length : 0) + '/3')
+      + '</small></span><button type="button">3분 판</button>';
+    box.querySelector('button').onclick = function () { openList(); };
+  }
+
+  function boot() {
+    if (ID === 'home' || !window.Meta) { if (ID === 'home') return; }
+    style();
+    excel = document.createElement('button'); excel.className = 'of-btn'; excel.type = 'button'; excel.textContent = '엑셀'; excel.style.display = 'none';
+    excel.onclick = function () {
+      if (document.getElementById('ofSheet') && document.getElementById('ofSheet').classList.contains('show')) { closeTop(); return; }
+      openSheet(warn ? 'boss' : 'idle');
+    };
+    document.body.appendChild(excel);
+    nextAt = Date.now() + 15000;
+    setInterval(tick, 400);
+    try { if (window.Meta && Meta.addHubPart) Meta.addHubPart({
+      act: 'boss', top: true,
+      html: function () {
+        if (!ID || ID === 'home') return '';
+        return '<button type="button" class="tg-daily" data-act="boss"><span class="tg-d-t"><b>부장님 몰래</b><small>' + (bossOn() ? '켜짐 · 엑셀로 위장' : '꺼짐') + '</small></span><span class="tg-d-st">' + (bossOn() ? '끄기' : '켜기') + '</span></button>';
+      },
+      click: function () { try { localStorage.setItem(BOSS_KEY, bossOn() ? '0' : '1'); } catch (e) {} if (window.Meta) Meta.renderHub(); }
+    }); } catch (e) {}
+    try { if (window.Meta && Meta.addHubPart) Meta.addHubPart({
+      act: 'min3',
+      html: function () {
+        if (ID !== 'omok' && ID !== 'chess' && ID !== 'janggi') return '';
+        var c = todayRec(); var n = c.done ? Object.keys(c.done).length : 0;
+        return '<button type="button" class="tg-daily" data-act="min3"><span class="tg-d-t"><b>출퇴근 3분</b><small>' + n + '/3</small></span><span class="tg-d-st">열기</span></button>';
+      },
+      click: openList
+    }); } catch (e) {}
+    try { if (window.Meta && Meta.addResultStat) Meta.addResultStat(function (r) { return r && r.rating ? payDelta(r.rating) : ''; }); } catch (e) {}
+    try { if (window.Meta && Meta.addResultButton) Meta.addResultButton(function (R, btn, last) {
+      if (!last || !last.info || last.info.mode !== 'arcade' || last.info.result !== 'win') return;
+      btn('', 'share', '동료에게 도전장', 'chal', function () {
+        shareOffer(ID, last.info.stage || 1, 1, Math.max(1000, (last.info.plies || 10) * 800));
+      });
+    }); } catch (e) {}
+    try { if (window.Meta && Meta.onBack) Meta.onBack(function () { return closeTop(); }); } catch (e) {}
+    try { if (new URLSearchParams(location.search).get('min') === '1') rawTimeout(openList, 500); } catch (e) {}
+    readChal();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.Office = { pay: pay, payText: payText, payDelta: payDelta, titleOf: titleOf, foldDaily: foldDaily, commuteBrief: commuteBrief, bossOn: bossOn, holding: holding, closeTop: closeTop, nudge: nudge, paintHome: paintHome, openList: openList,
+    demoCompare: function () { window.__officeLast = { solved: 1, ms: 5200 }; compare(['chess', '3', '1', '3100']); },
+    demoCaught: function () { caught(); } };
+})();
