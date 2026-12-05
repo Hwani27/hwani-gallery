@@ -1,9 +1,11 @@
-/* 지금 바로 점프 오프라인 서비스 워커. BUILD는 index.html 해시. */
-const BUILD = 'v6.5.1-admob';
+/* 지금 바로 점프 오프라인 서비스 워커. BUILD는 index.html 의 <meta name="ba-version"> 과 같은 값이어야 합니다. */
+const BUILD = 'v6.6.0';
 const CACHE = 'baro-jump-' + BUILD;
+// index/en 두 페이지를 모두 선받지 않습니다. three.js 는 두 페이지가 함께 쓰므로 한 번만,
+// en.html 은 영어 사용자가 처음 열 때 navigate 핸들러가 캐시합니다(설치 용량 5.4MB → 3.4MB).
 const CORE = ['./',
   './index.html',
-  './en.html',
+  './js/three.min.js',
   './play-admob-ads.js',
   './fonts/Pretendard-Bold.subset.woff2',
   './fonts/Pretendard-Medium.subset.woff2',
@@ -13,7 +15,6 @@ const CORE = ['./',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png'];
-
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u =>
     fetch(new Request(u, { cache: 'reload' })).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return c.put(u, r); })))));
@@ -24,7 +25,11 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('message', e => {
   if (e.data === 'skipWaiting') self.skipWaiting();
-  if (e.data === 'build' && e.source) e.source.postMessage({ build: BUILD });
+  if (e.data === 'build') {
+    const msg = { build: BUILD };
+    if (e.ports && e.ports[0]) e.ports[0].postMessage(msg);
+    else if (e.source) e.source.postMessage(msg);
+  }
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
