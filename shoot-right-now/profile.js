@@ -6,7 +6,7 @@
    of a mission and reports the result back with MGProfile.record(). */
 (function () {
   const ko = (document.documentElement.lang || "ko").toLowerCase().indexOf("ko") === 0;
-  const KEY = "myeolgong_profile";
+  const KEY = "srn_profile";
 
   /* ---- ranks: ROK Army order, enlisted → NCO → officers → generals ---- */
   const RANKS = [
@@ -437,9 +437,9 @@
   };
   const L = ko
     ? { kicker: "SHOOT RIGHT NOW · 20XX", sub: "남침에서 인천 상륙, 그리고 북진까지 — 블록 세상 레일 슈팅", go: "작전 개시", goAll: "전 작전 완료 · 처음부터", mode: { op: "작전", practice: "연습" }, ops: "작전 선택", toNext: "다음 계급까지", max: "최고 계급", next: "다음 보상", none: "기록 없음", best: "최고",
-        noteOp: "목숨을 다 잃으면 이어하기(CONTINUE) · 계급 경험치 획득", notePr: "연습 모드: 죽지 않음 · 모든 작전 자유 선택 · 경험치·기록 없음", hint: "<span>탭/클릭 <b>사격</b></span><span><b>R</b> 재장전</span><span><b>G</b> 수류탄</span><span>숫자키 <b>1·2·3</b> 무기</span>" }
+        noteOp: "목숨을 다 잃으면 이어하기(CONTINUE) · 계급 경험치 획득", notePr: "연습 모드: 죽지 않음 · 해금된 작전만 선택 · 경험치·기록 없음", hint: "<span>탭/클릭 <b>사격</b></span><span><b>R</b> 재장전</span><span><b>G</b> 수류탄</span><span>숫자키 <b>1·2·3</b> 무기</span>" }
     : { kicker: "20XX · RAIL SHOOTER", sub: "A block-world military rail shooter", go: "START MISSION", goAll: "ALL CLEAR · FROM THE TOP", mode: { op: "CAMPAIGN", practice: "PRACTICE" }, ops: "MISSIONS", toNext: "to next rank", max: "Top rank", next: "Next reward", none: "No record", best: "BEST",
-        noteOp: "Lose every life and you can CONTINUE · earns rank XP", notePr: "Practice: no deaths · any mission · no XP or records", hint: "<span>Tap/click <b>fire</b></span><span><b>R</b> reload</span><span><b>G</b> grenade</span><span>Keys <b>1·2·3</b> weapons</span>" };
+        noteOp: "Lose every life and you can CONTINUE · earns rank XP", notePr: "Practice: no deaths · unlocked missions only · no XP or records", hint: "<span>Tap/click <b>fire</b></span><span><b>R</b> reload</span><span><b>G</b> grenade</span><span>Keys <b>1·2·3</b> weapons</span>" };
 
   function nextStage() {
     for (let i = 0; i < STAGES.length; i++) { const id = STAGES[i].id; if (!(D.best[id] && D.best[id].stars > 0)) return id; }
@@ -734,7 +734,7 @@
       refresh();
     }));
     const at = document.getElementById("mgAtt"); if (at) at.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); checkIn(); });
-    const tb = document.getElementById("mgTut"); if (tb) tb.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.removeItem("myeolgong_tut"); } catch (err) {} toast(ko ? "다음 작전에서 훈련 안내가 다시 나와요" : "Training will show in your next mission"); });
+    const tb = document.getElementById("mgTut"); if (tb) tb.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.removeItem("srn_tut"); localStorage.removeItem("myeolgong_tut"); } catch (err) {} toast(ko ? "다음 작전에서 훈련 안내가 다시 나와요" : "Training will show in your next mission"); });
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
