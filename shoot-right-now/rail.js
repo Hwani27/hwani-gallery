@@ -82,7 +82,11 @@
   function readProfile() {
     const P = window.MGProfile;
     try { applySkin((P && P.skin) || "base"); } catch (e) {}
-    try { LOAD = P && P.takeLoadout ? P.takeLoadout() : null; } catch (e) { LOAD = null; }
+    /* (v75) today's operation: armed from its menu card, for this stage only */
+    CHX = null;
+    try { CHX = P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
+    window.__chx = CHX ? CHX.id : "";
+    try { LOAD = CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
     try {
       DIFF = (P && P.diffDef) || DIFF;
       diffKey = (P && P.diff) || "normal";
@@ -92,6 +96,34 @@
     if (window.__railDiff && window.MGProfile && window.MGProfile.DIFFS[window.__railDiff]) { diffKey = window.__railDiff; DIFF = window.MGProfile.DIFFS[diffKey]; }
     HPMAX = PERK.hp || 100;
     LIVES0 = (DIFF.lives || 3) + (PERK.lives || 0);
+    if (CHX) {
+      DIFF = Object.assign({}, DIFF);
+      if (CHX.fx.dmg) DIFF.dmg = (DIFF.dmg || 1) * CHX.fx.dmg;
+      if (CHX.fx.boss) DIFF.boss = (DIFF.boss || 1) * CHX.fx.boss;
+      if (CHX.fx.lives) LIVES0 = CHX.fx.lives;
+    }
+  }
+  let CHX = null;
+  /* (v75) the twist of today's operation on the radio once the fight is on */
+  function chalNotice() {
+    if (!CHX) return;
+    const id = stageId; let n = 0;
+    const tick = () => {
+      if (!CHX || stageId !== id || ended || n++ > 60) return;
+      const ph = window.__railPhase || phase;
+      if (active && ph !== "intro" && ph !== "story" && !STORY.on) {
+        const ko = (document.documentElement.lang || "").startsWith("ko");
+        /* after the stage's own opening call has had its turn */
+        setTimeout(() => {
+          if (!CHX || stageId !== id || ended) return;
+          const t = (ko ? "🎯 오늘의 작전 — " : "🎯 Today's operation — ") + CHX.ic + " " + CHX.name + " · " + CHX.d;
+          radio(t, 4200); window.__chalNote = t;
+        }, 4800);
+        return;
+      }
+      setTimeout(tick, 700);
+    };
+    setTimeout(tick, 1200);
   }
   let combo = 0;
   let bestCombo = 0;
@@ -327,6 +359,12 @@
       #railResult .up{margin-top:10px;padding:10px;border-radius:12px;background:linear-gradient(90deg,#7a5a12,#d8b04a,#7a5a12);color:#1b1406;font-weight:900;font-size:17px;animation:railUp .6s ease-out}
       #railResult .up small{display:block;margin-top:3px;font-size:12px;font-weight:800}
       @keyframes railUp{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+      #railResult .sgoal{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:6px 0 2px}
+      #railResult .sgoal i{font-style:normal;font-size:11px;font-weight:800;line-height:1.2;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:#9aa38e;word-break:keep-all}
+      #railResult .sgoal i.ok{background:rgba(255,213,74,.16);color:#ffd54a}
+      #railResult p.chm{margin:6px 0 0;font-size:12px;font-weight:800;color:#ffb36a;word-break:keep-all}
+      #railResult .sgx{margin-top:8px;font-size:13px;font-weight:900;line-height:1.35;color:#ffd54a;word-break:keep-all}
+      #railResult .sgx.ch{color:#ffb36a}
       #railResult .nb{margin-top:8px;font:900 13px/1 ui-monospace,monospace;letter-spacing:.2em;color:#ffe14a}
       #railResult .btns.share{margin-top:8px}
       #railResult .btns.share button{min-height:44px;background:#1b2430;border-color:#4f6a86;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
@@ -3534,7 +3572,7 @@
   const KCH = { ready: false, src: null, tex: {}, mat: {}, dead: {}, kit: {} };
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=74");
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=75");
     t.flipY = false; t.encoding = T.sRGBEncoding; t.magFilter = T.NearestFilter;
     t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
     return (KCH.tex[k] = t);
@@ -9592,6 +9630,7 @@
     armor = 0;
     slowmo = 0; slowK = 1; finishing = false; finishNow = false; invulT = 0; pauseOpen = false;
     { const sh = document.getElementById("railShield"); if (sh) sh.remove(); const pm = document.getElementById("railPauseMenu"); if (pm) pm.remove(); }
+    if (CHX && CHX.fx.clock) CLOCK0 = Math.round(CLOCK0 * CHX.fx.clock);
     clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false;
     /* (v51) every stage starts with its ad slots unused */
     adReviveUsed = false; adRevivePending = false; adSupplyUsed = false; adSupplyPending = false; adSupplyOffered = false;
@@ -9605,6 +9644,8 @@
       if (LOAD.mag) clipMax = 28;
     } else clipMax = 20;
     bullets = clipMax;
+    if (CHX && CHX.fx.bare) grenades = 0;
+    try { chalNotice(); } catch (e) {}
     nades.forEach((n) => n.mesh.parent && n.mesh.parent.remove(n.mesh));
     nades.length = 0;
     setWeapon("pistol");
@@ -12156,7 +12197,7 @@
     const score = (ctx.G && ctx.G.score) || 0;
     /* (v20) rank XP and the stage record, then a still for the share card */
     let rec = null;
-    try { rec = window.MGProfile ? window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 }) : null; } catch (e) { window.__recErr = String(e); }
+    try { rec = window.MGProfile ? window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 }) : null; } catch (e) { window.__recErr = String(e); }
     let shot = null;
     try { shot = window.MG && window.MG.snap ? window.MG.snap(1280) : null; } catch (e) {}
     const ko = (document.documentElement.lang || "").startsWith("ko");
@@ -12191,15 +12232,20 @@
         (rec.rankUp ? '<div class="up">' + (ko ? "진급! " : "PROMOTED! ") + P.rankName(rec.rank0) + " → <b>" + P.rankName(r1) + "</b>" + (rec.perk && rec.perk.length ? "<small>" + rec.perk.join(" · ") + "</small>" : "") + "</div>" : "") +
         (rec.newBest ? '<div class="nb">' + (ko ? "최고 기록 갱신!" : "NEW BEST!") + "</div>" : "") +
         (!rec.practice && (rec.pts || rec.box) ? '<div class="nb" style="color:#ffd54a">' + (rec.pts ? "+" + rec.pts.toLocaleString() + "P " + (ko ? "보급 포인트" : "supply points") : "") + (rec.box ? " · 🎁 " + (ko ? "행운 상자 획득!" : "Lucky box!") : "") + "</div>" : "") +
+        (rec.chal ? '<div class="sgx ch">🎯 ' + (ko ? "오늘의 작전 성공! +" + rec.chal.p + "P · 🎁 행운 상자" : "Today's operation done! +" + rec.chal.p + "P · 🎁 box") + "</div>" : "") +
+        (rec.starRw && rec.starRw.length ? rec.starRw.map((m) => '<div class="sgx">★ ' + (ko ? "별 " + m[0] + "개 달성 보상 +" + m[1] + "P · 🎁" : m[0] + " stars reward +" + m[1] + "P · 🎁") + "</div>").join("") : "") +
         (rec.mis && rec.mis.length ? '<div class="nb" style="color:#9be07a">' + (ko ? "임무 달성: " : "Orders done: ") + rec.mis.join(" · ") + (ko ? " — 메뉴에서 보상 받기" : " — claim in menu") + "</div>" : "");
     }
     const dName = window.MGProfile ? (ko ? DIFF.ko : DIFF.en) : "";
+    /* (v75) the three star goals, met or not, right under the stars */
+    const sg = practice ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
+    const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
     box.innerHTML = "<div class=card><h2>" + head +
-      "</h2><div class=stars>" + stars + "</div><p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2><div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + rankHtml +
-      "<div class=btns>" + adB + nextB + "<button" + (nextB ? "" : " class=primary") + " data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
+      "<div class=btns>" + adB + chB + nextB + "<button" + (nextB ? "" : " class=primary") + " data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
       "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
       "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     let avImg = null;
@@ -12217,6 +12263,14 @@
       const act = b.getAttribute("data-act");
       if (act === "again") { try { window.MG && window.MG.playAgain(); } catch (err) {} }
       else if (act === "adrev") { try { reviveFromResult(ctx); } catch (err) { window.__adReviveErr = String(err); } }
+      else if (act === "chdbl") {
+        b.disabled = true;
+        showRewardedAd("daily").then((ok) => {
+          if (!ok) { b.disabled = false; return; }
+          const n = window.MGProfile && window.MGProfile.chDouble ? window.MGProfile.chDouble() : 0;
+          b.outerHTML = '<div class="sgx ch">' + (n ? "+" + n + "P " + (ko ? "추가 지급!" : "bonus!") : (ko ? "이미 받았어요" : "Already claimed")) + "</div>";
+        });
+      }
       else if (act === "next") { afterResult(!!cleared, () => { window.MG && window.MG.playStage(+b.getAttribute("data-stage") || 2); }); }
       else if (act === "share" || act === "save") { shareResult(shareInfo, act, b); }
       else if (act === "photo") { photoMode(ctx, box); }
@@ -13225,7 +13279,7 @@
     }
     hitMark("kill", window.__lastHitPx.x, window.__lastHitPx.y, head, head ? "HEADSHOT!" : null);
     let pts = 100 + ((combo + 1) > 1 ? (combo + 1) * 40 : 0);
-    if (head) pts += 250;
+    if (head) pts += 250 * ((CHX && CHX.fx.head) || 1);
     if (quick) pts += 100;
     killPost(ctx, p, pts);
     gun(p.role === "boss" ? "boom" : "hit");
@@ -21399,6 +21453,7 @@
     get staged() { return staged; },
     get posts() { return posts; },
     get stage() { return stageId; },
+    get combo() { return combo; }, get bestCombo() { return bestCombo; }, get lives() { return lives; }, get clock() { return clock; },
     /* (v70) the layout of the stage now loaded: the bent path, every zone's
        hold, the boss arena and the path length, for the headless checks */
     layout: () => ({
