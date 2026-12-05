@@ -194,13 +194,19 @@ var Slack3D = (function () {
       VX.box(S, 0.06, 0.42, 0.06, 0x1d2430, dx - sx * 0.2, 0.94, -0.15);
       VX.box(S, 0.08, 0.4, 0.62, 0x1d2430, dx - sx * 0.22, 1.17, -0.15);
       VX.box(S, 0.02, 0.34, 0.56, 0x67b6e6, dx - sx * 0.27, 1.17, -0.15, { emissive: 0x2f6f9a, emissiveIntensity: 0.55, cast: false });
-      // 의자
-      VX.box(S, 0.42, 0.09, 0.42, 0x2b3444, dx + sx * 0.1, 0.5, 0.55);
-      VX.box(S, 0.08, 0.5, 0.08, 0x39465c, dx + sx * 0.28, 0.55, 0.75);
-      VX.box(S, 0.44, 0.5, 0.09, 0x39465c, dx + sx * 0.1, 0.86, 0.78);
       VX.box(S, 0.34, 0.34, 0.34, 0xcfd8e6, dx - sx * 0.1, 0.85, 0.18);
       VX.box(S, 0.3, 0.34, 0.26, 0x3a4a5e, dx + sx * 0.2, 0.83, -0.6);
     });
+    /* Seats stay off the carpet (x≈0) and off the boss routes.
+       잼인턴 sits in front of the right desk; 잼대리 sits behind that desk. */
+    this.seats = {
+      jamintern: { x: 2.42, z: 0.70, yaw: Math.PI - 1.05 },
+      jamdaeri: { x: 2.78, z: -1.38, yaw: 0.42 }
+    };
+    VX.officeChair(S, -2.85, 0.48, Math.PI);
+    VX.officeChair(S, this.seats.jamintern.x, this.seats.jamintern.z, this.seats.jamintern.yaw);
+    VX.officeChair(S, this.seats.jamdaeri.x, this.seats.jamdaeri.z, this.seats.jamdaeri.yaw);
+
     // 복도 쪽 서류 캐비닛
     VX.box(S, 0.6, 1.15, 0.9, 0x59677e, 3.15, 0.58, -2.2, { tex: 'metal', tm: 'relief', tr: [0.6, 1.1] });
     VX.box(S, 0.62, 0.05, 0.92, 0x7b8ba6, 3.15, 0.63, -2.2, { cast: false });
@@ -265,7 +271,7 @@ var Slack3D = (function () {
       jamdaeri: {
         name: '잼대리', color: '#69d8ff',
         look: { suit: 0x3f7893, shirt: 0xdff4ff, tie: false, hair: 0x4a3524, badge: 0x69d8ff, scale: 0.94 },
-        start: { x: 2.05, z: 0.95 }
+        start: { x: 1.35, z: 1.55 }
       },
       /* 엔딩 컷신용 주인공(잼인턴) — 평소엔 숨겨 두고 칼퇴 연출에서만 걷는다 */
       jamintern: {
@@ -328,7 +334,7 @@ var Slack3D = (function () {
       c[k].moveSpeed = 0;
       if (k === 'jambujang') { c[k].root.position.set(-0.25, 0, -6.15); c[k].visible = false; }
       if (k === 'jamsajang') { c[k].root.position.set(1.55, 0, -6.35); c[k].visible = false; }
-      if (k === 'jamdaeri') { c[k].root.position.set(2.05, 0, 0.95); c[k].visible = true; }
+      if (k === 'jamdaeri') { c[k].root.position.set(1.35, 0, 1.55); c[k].visible = true; }
       if (k === 'jamintern') { c[k].root.position.set(2.35, 0, 1.5); c[k].visible = false; }
       c[k].root.visible = c[k].visible;
       c[k].root.rotation.y = 0;
@@ -394,7 +400,7 @@ var Slack3D = (function () {
       speed = 3.2;
     } else if (pos === 'rush') {
       // 커피 타러 간 줄 알았는데… 옆문에서 급복귀
-      b.root.position.set(3.1, 0, -1.5);
+      b.root.position.set(3.35, 0, -3.05);
       tg = { x: -0.34, z: -0.95 };
       speed = 7.6;
       b.scan = 1;
@@ -404,7 +410,7 @@ var Slack3D = (function () {
       b.scan = 0;
     } else if (pos === 'sneak') {
       // 뒤에서 소리 없이 접근 — 경고 표시는 reveal() 전까지 숨김
-      b.root.position.set(-2.95, 0, 0.62);
+      b.root.position.set(-3.35, 0, 1.45);
       tg = { x: 0.14, z: 1.2 };
       var dd = Math.abs(tg.z - b.root.position.z) + Math.abs(tg.x - b.root.position.x);
       speed = Math.max(1.6, dd / Math.max(0.6, (dur || 1.4) * 0.88));
@@ -519,17 +525,20 @@ var Slack3D = (function () {
         c.jamsajang.mode = 'cine';
         c.jamsajang.mark.visible = false;
       }
-      if (c.jamdaeri) {
-        c.jamdaeri.root.position.set(2.5, 0, 0.4);
-        c.jamdaeri.target = { x: 1.05, z: -1.1 };
-        c.jamdaeri.moveSpeed = 1.3;
-        c.jamdaeri.mode = 'cine';
+      if (c.jamdaeri && this.seats) {
+        var sd = this.seats.jamdaeri;
+        c.jamdaeri.root.position.set(sd.x, 0, sd.z);
+        c.jamdaeri.root.rotation.y = sd.yaw;
+        c.jamdaeri.target = { x: sd.x, z: sd.z };
+        c.jamdaeri.moveSpeed = 0;
+        c.jamdaeri.mode = 'sit';
         if (c.jamdaeri.mark) c.jamdaeri.mark.visible = false;
       }
-      if (c.jamintern) {
-        c.jamintern.root.position.set(2.18, 0, 0.22);
-        c.jamintern.root.rotation.y = -0.5;
-        c.jamintern.target = { x: 2.18, z: 0.22 };
+      if (c.jamintern && this.seats) {
+        var si = this.seats.jamintern;
+        c.jamintern.root.position.set(si.x, 0, si.z);
+        c.jamintern.root.rotation.y = si.yaw;
+        c.jamintern.target = { x: si.x, z: si.z };
         c.jamintern.moveSpeed = 0;
         c.jamintern.mode = 'type';
       }
@@ -694,7 +703,7 @@ var Slack3D = (function () {
         var want = dz < -0.02 ? Math.PI : (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : 0);
         var diff = ((want - c.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         c.root.rotation.y += diff * Math.min(1, dt * 9);
-      } else if (c.mode !== 'go') {
+      } else if (c.mode !== 'go' && c.mode !== 'type' && c.mode !== 'sit') {
         c.root.rotation.y += (0 - c.root.rotation.y) * Math.min(1, dt * 5);
       }
       c.moving = moving;
@@ -733,15 +742,19 @@ var Slack3D = (function () {
         // 지나가는 척하다가 뒤돌아보기
         c.ud.head.rotation.y = Math.sin(this.t * 3.2) * 1.1;
         c.ud.head.rotation.z = 0.06;
-      } else if (c.mode === 'type' && !moving) {
-        /* 인트로: 책상에서 타자 치는 주인공 */
-        c.ud.head.rotation.x = 0.24;
-        c.ud.head.rotation.y = Math.sin(this.t * 0.8) * 0.1;
-        c.ud.armL.rotation.x = -0.88 + Math.sin(this.t * 9) * 0.13;
-        c.ud.armR.rotation.x = -0.88 + Math.cos(this.t * 9.6) * 0.13;
+      } else if ((c.mode === 'type' || c.mode === 'sit') && !moving) {
+        /* Cushion top is y=0.70. A milder knee bend keeps the shoe soles on the floor. */
+        var typing = c.mode === 'type';
+        c.ud.head.rotation.x = typing ? 0.24 : 0.1;
+        c.ud.head.rotation.y = Math.sin(this.t * (typing ? 0.8 : 1.1)) * (typing ? 0.1 : 0.16);
+        c.ud.head.rotation.z = 0;
+        c.ud.torso.rotation.x = typing ? 0.06 : 0;
+        c.ud.torso.position.y = 0.76;
+        c.ud.armL.rotation.x = (typing ? -0.88 : -0.5) + Math.sin(this.t * (typing ? 9 : 2.1)) * (typing ? 0.13 : 0.05);
+        c.ud.armR.rotation.x = (typing ? -0.88 : -0.42) + Math.cos(this.t * (typing ? 9.6 : 1.8)) * (typing ? 0.13 : 0.05);
         c.ud.armL.rotation.z = 0.2; c.ud.armR.rotation.z = -0.2;
-        c.ud.legL.rotation.x = -0.55; c.ud.legR.rotation.x = -0.55;
-        c.ud.model.position.y = -0.17;
+        c.ud.legL.rotation.x = -0.4; c.ud.legR.rotation.x = -0.4;
+        c.ud.model.position.y = 0.02;
       } else {
         c.ud.head.rotation.y += (0 - c.ud.head.rotation.y) * Math.min(1, dt * 5);
         c.ud.head.rotation.x += (0 - c.ud.head.rotation.x) * Math.min(1, dt * 5);
@@ -750,8 +763,8 @@ var Slack3D = (function () {
         c.ud.torso.position.y = 0.76;
       }
 
-      // 잼대리: 수요일엔 치킨 흔들기
-      if (k === 'jamdaeri') {
+      // 잼대리: 수요일엔 치킨 흔들기. 의자에 앉은 컷신에서는 앉은 자세를 유지한다.
+      if (k === 'jamdaeri' && c.mode !== 'type' && c.mode !== 'sit') {
         c.ud.armR.rotation.x = -1.25 + Math.sin(this.t * 3.1) * 0.18;
         c.ud.armR.rotation.z = 0.32;
         c.ud.armL.rotation.x = -0.35 + Math.sin(this.t * 2.6 + 1) * 0.12;
