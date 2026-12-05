@@ -9542,6 +9542,9 @@
     const box = document.createElement("div");
     box.id = "railPauseMenu";
     const muted = () => { try { return localStorage.getItem("srn_sound") === "0"; } catch (e) { return false; } };
+    /* (v76) the phone's own buzz sits next to the sound and graphics switches */
+    const hapOn = () => { try { return localStorage.getItem("srn_haptics") !== "0"; } catch (e) { return true; } };
+    const hapLabel = () => "📳 " + (hapOn() ? (ko ? "진동 켜짐" : "HAPTICS ON") : (ko ? "진동 꺼짐" : "HAPTICS OFF"));
     const gfxLabel = () => {
       const pref = (window.MGPost && window.MGPost.pref) || "auto";
       const map = ko
@@ -9556,6 +9559,7 @@
       '<button data-a="title" type="button">⌂ ' + (ko ? "메뉴로 돌아가기" : "MAIN MENU") + "</button>" +
       '<div class="row"><button data-a="sound" type="button">' + (muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF")) + "</button>" +
       '<button data-a="gfx" type="button">' + gfxLabel() + "</button></div>" +
+      '<div class="row"><button data-a="haptics" type="button">' + hapLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -9577,6 +9581,7 @@
       else if (a === "restart") { box.remove(); pauseOpen = false; try { window.MG && window.MG.playStage(stageId); } catch (err) {} }
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
+      else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
       else if (a === "gfx") { const order = ["auto", "high", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % 3]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
     });
     box.__resume = resume;
@@ -10809,6 +10814,7 @@
     if (hp > 0 && hp < HPMAX * 0.35 && !barkHurt) { barkHurt = true; bark("hurt", 300); }
     if (hp >= HPMAX * 0.6) barkHurt = false;
     try { window.MGPost && window.MGPost.hurt && window.MGPost.hurt(Math.min(1, 0.35 + dmg / 30)); } catch (e) {}
+    haptic("hurt");
     shake = 0.7;
     flashScreen(0.6, "radial-gradient(circle at 50% 50%,rgba(255,90,70,.75),rgba(180,20,20,.35) 60%,rgba(120,0,0,0) 85%)");
     waveClean = false;
@@ -12533,6 +12539,35 @@
     try { g.unlock(); g[name] && g[name](); } catch (e) {}
   }
 
+  /* (v76) haptics: the one feedback the screen cannot give — a short buzz on
+     the shot, a firmer one when the round lands, and the blast when something
+     goes up. Android Chrome and iOS 18+ Safari expose navigator.vibrate;
+     everywhere else every call is skipped without an error. It is skipped too
+     while the game is muted (one switch for "let the phone stay quiet") or
+     when the player turned it off in the pause menu. */
+  const HAPTIC = { shot: 8, reload: 10, hit: 14, kill: 22, head: [0, 18, 26, 14], boom: [0, 26, 34, 40], hurt: [0, 34, 40, 56] };
+  const HAPTIC_W = { shot: 1, reload: 1, hit: 2, kill: 3, head: 4, boom: 4, hurt: 5 };
+  let hapAt = -1e9, hapW = 0;
+  function hapticsOn() {
+    try {
+      if (localStorage.getItem("srn_haptics") === "0") return false;
+      if (localStorage.getItem("srn_sound") === "0") return false;
+    } catch (e) {}
+    return true;
+  }
+  function haptic(kind) {
+    try {
+      if (!hapticsOn() || document.hidden || typeof navigator.vibrate !== "function") return;
+      const now = performance.now(), w = HAPTIC_W[kind] || 1;
+      /* a shotgun fires seven rays and a kill lands two marks in the same
+         frame: one buzz per beat, and a light one never cuts in over a
+         heavier one that just went */
+      if (now - hapAt < (kind === "shot" ? 45 : 70) && w <= hapW) return;
+      hapAt = now; hapW = w;
+      navigator.vibrate(HAPTIC[kind]);
+    } catch (e) { window.__hapticErr = String(e && e.stack || e); }
+  }
+
   /* a soldier taking a round: a short dull low thud, and on a kill the body
      dropping a beat later — no voice (the recorded cries were removed) */
   function grunt(fatal) {
@@ -12977,6 +13012,7 @@
     recoil = W.kick;
     if (weapon === "rpg") {
       shake = Math.max(shake, 0.8);
+      haptic("shot");
       try { launchRocket(ctx); } catch (e) { window.__rocketLaunchErr = String(e && e.stack || e); }
       if (feverT <= 0 && wAmmo <= 0) setWeapon("pistol");
       window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades };
@@ -12993,6 +13029,7 @@
     spawnSmoke(ctx.camera);
     ejectShell(ctx);
     gun(W.snd);
+    haptic("shot");
     if (W.pellets) {
       /* a spread of pellets around the crosshair; each can hit its own man.
          It counts once toward accuracy, and only an all-miss breaks a combo */
@@ -13249,6 +13286,7 @@
     try { ctx.hitFlash && ctx.hitFlash(p.e); } catch (e) {}
     if (head) {
       hitMark("head", window.__lastHitPx.x, window.__lastHitPx.y, true, "HEADSHOT!");
+      haptic("head");
       MS.heads++;
       impactBurst(ctx.scene, hit.at, "head");
       critCross();
@@ -13258,6 +13296,7 @@
       try { headHit(ctx); } catch (e) { window.__headErr = String(e); }
     } else {
       hitMark("foe", window.__lastHitPx.x, window.__lastHitPx.y);
+      haptic("hit");
       impactBurst(ctx.scene, hit.at, "flesh");
     }
     p.hitFlash = 0.09;
@@ -13278,6 +13317,7 @@
       return;
     }
     hitMark("kill", window.__lastHitPx.x, window.__lastHitPx.y, head, head ? "HEADSHOT!" : null);
+    haptic("kill");
     let pts = 100 + ((combo + 1) > 1 ? (combo + 1) * 40 : 0);
     if (head) pts += 250 * ((CHX && CHX.fx.head) || 1);
     if (quick) pts += 100;
@@ -20305,6 +20345,7 @@
     }
   }
   function boomAt(ctx, x, y, z) {
+    haptic("boom");
     boomFlash(ctx, x, y, z, 1);
     try { boomFx(ctx, x, y, z); } catch (e) {}
     try { smokeColumn(ctx, x, y - 0.3, z, 1.1); } catch (e) {}
@@ -21715,6 +21756,7 @@
       reloadK = 1;
       tutEv("reload");
       gun("reload");
+      haptic("reload");
       setTimeout(() => { bullets = clipMax; reloading = false; }, 420);
     }
   };
