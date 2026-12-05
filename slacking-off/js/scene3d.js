@@ -182,30 +182,45 @@ var Slack3D = (function () {
       VX.box(S, 0.3, 0.22, 0.02, 0x5f9bc4, x, 0.96, -3.335, { emissive: 0x2f6f9a, emissiveIntensity: 0.5, cast: false });
     });
 
-    // 사이드 큐비클 책상 + 모니터
-    [-1, 1].forEach(function (sx) {
-      var dx = sx * 2.85;
+    // 왼쪽 큐비클. 모니터 화면은 복도(+X)를 보고, 빈 의자는 그 화면을 본다.
+    (function () {
+      var dx = -2.85;
       VX.box(S, 1.0, 0.07, 1.3, 0x7a5b3e, dx, 0.72, -0.4, { tex: 'wood', tr: [1, 1.3] });
       VX.box(S, 0.06, 0.72, 0.06, 0x4f3d29, dx - 0.42, 0.36, -0.9);
       VX.box(S, 0.06, 0.72, 0.06, 0x4f3d29, dx + 0.42, 0.36, -0.9);
       VX.box(S, 0.06, 0.72, 0.06, 0x4f3d29, dx - 0.42, 0.36, 0.1);
       VX.box(S, 0.06, 0.72, 0.06, 0x4f3d29, dx + 0.42, 0.36, 0.1);
-      // 모니터 (복도 쪽을 바라봄)
-      VX.box(S, 0.06, 0.42, 0.06, 0x1d2430, dx - sx * 0.2, 0.94, -0.15);
-      VX.box(S, 0.08, 0.4, 0.62, 0x1d2430, dx - sx * 0.22, 1.17, -0.15);
-      VX.box(S, 0.02, 0.34, 0.56, 0x67b6e6, dx - sx * 0.27, 1.17, -0.15, { emissive: 0x2f6f9a, emissiveIntensity: 0.55, cast: false });
-      VX.box(S, 0.34, 0.34, 0.34, 0xcfd8e6, dx - sx * 0.1, 0.85, 0.18);
-      VX.box(S, 0.3, 0.34, 0.26, 0x3a4a5e, dx + sx * 0.2, 0.83, -0.6);
-    });
-    /* Seats stay off the carpet (x≈0) and off the boss routes.
-       잼인턴 sits in front of the right desk; 잼대리 sits behind that desk. */
+      VX.box(S, 0.06, 0.42, 0.06, 0x1d2430, dx + 0.2, 0.94, -0.15);
+      VX.box(S, 0.08, 0.36, 0.58, 0x1d2430, dx + 0.22, 1.08, -0.15);
+      VX.box(S, 0.02, 0.28, 0.5, 0x67b6e6, dx + 0.26, 1.08, -0.15, { emissive: 0x2f6f9a, emissiveIntensity: 0.55, cast: false });
+      VX.box(S, 0.34, 0.34, 0.34, 0xcfd8e6, dx + 0.1, 0.85, 0.18);
+    })();
+    /* Right-hand stations face the hallway camera. Local +Z is the look direction:
+       monitor back is toward the camera, the screen and keyboard are in front of the face,
+       and the chair back is behind the sitter. Tops stay under the eyes. */
     this.seats = {
-      jamintern: { x: 2.42, z: 0.70, yaw: Math.PI - 1.05 },
-      jamdaeri: { x: 2.78, z: -1.38, yaw: 0.42 }
+      jamintern: { x: 1.72, z: 0.62, yaw: -0.42 },
+      jamdaeri: { x: 3.28, z: -0.28, yaw: -0.32 }
     };
-    VX.officeChair(S, -2.85, 0.48, Math.PI);
-    VX.officeChair(S, this.seats.jamintern.x, this.seats.jamintern.z, this.seats.jamintern.yaw);
-    VX.officeChair(S, this.seats.jamdaeri.x, this.seats.jamdaeri.z, this.seats.jamdaeri.yaw);
+    var station = function (seat, screen) {
+      var g = new THREE.Group();
+      g.position.set(seat.x, 0, seat.z);
+      g.rotation.y = seat.yaw;
+      S.add(g);
+      VX.box(g, 0.92, 0.07, 0.5, 0x7a5b3e, 0, 0.72, 0.62, { tex: 'wood', tr: [1, 0.55] });
+      VX.box(g, 0.06, 0.68, 0.06, 0x4f3d29, -0.38, 0.36, 0.76);
+      VX.box(g, 0.06, 0.68, 0.06, 0x4f3d29, 0.38, 0.36, 0.76);
+      VX.box(g, 0.06, 0.68, 0.06, 0x4f3d29, -0.38, 0.36, 0.46);
+      VX.box(g, 0.06, 0.68, 0.06, 0x4f3d29, 0.38, 0.36, 0.46);
+      VX.box(g, 0.08, 0.14, 0.08, 0x1d2430, 0, 0.82, 0.74);
+      VX.box(g, 0.56, 0.3, 0.05, 0x1d2430, 0, 1.0, 0.78);
+      VX.box(g, 0.48, 0.22, 0.015, screen, 0, 1.0, 0.748, { emissive: screen, emissiveIntensity: 0.4, cast: false });
+      VX.box(g, 0.36, 0.025, 0.12, 0x232a34, 0, 0.77, 0.4);
+      VX.officeChair(S, seat.x, seat.z, seat.yaw);
+    };
+    station(this.seats.jamintern, 0x3a78c8);
+    station(this.seats.jamdaeri, 0x3a78c8);
+    VX.officeChair(S, -2.15, -0.15, -Math.PI / 2);
 
     // 복도 쪽 서류 캐비닛
     VX.box(S, 0.6, 1.15, 0.9, 0x59677e, 3.15, 0.58, -2.2, { tex: 'metal', tm: 'relief', tr: [0.6, 1.1] });
@@ -480,7 +495,7 @@ var Slack3D = (function () {
   var CINE_INTRO = [
     shot([-2.45, 2.7, 7.15], [-1.7, 2.42, 6.1], [-0.1, 1.12, -1.5], [-0.3, 1.2, -2.7], 49, 43),
     shot([1.25, 2.2, 4.5], [0.52, 1.74, 2.8], [-0.35, 1.3, -3.4], [-0.45, 1.36, -2.05], 43, 31),
-    shot([-2.0, 1.62, 5.35], [-1.85, 1.55, 5.1], [2.55, 1.02, -0.25], [2.45, 1.0, -0.4], 44, 41)
+    shot([0.35, 1.82, 3.55], [0.45, 1.72, 3.25], [2.45, 1.22, 0.15], [2.5, 1.18, 0.05], 48, 44)
   ];
   /* 엔딩 3앵글: ① 부장님 로우앵글 → ② 잼인턴 퇴근 트래킹 → ③ 회전·줌아웃 와이드 */
   var CINE_END = [
