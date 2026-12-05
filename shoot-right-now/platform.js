@@ -1,4 +1,4 @@
-/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v73)
+/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v74)
    Web-side glue for the Android WebView wrapper plus browser comforts:
      2. Back button  : window.MGBack() -> true when the game handled "back"
                        (combat -> pause menu, overlay -> close one level,
@@ -25,7 +25,27 @@
   "use strict";
   if (window.MGPlatform) return;
   var KO = (document.documentElement.lang || "ko").toLowerCase().indexOf("ko") === 0;
-  var VERSION = "v73";
+  var VERSION = "v74";
+
+  /* (v74) one-time copy of pre-rename localStorage keys, then drop the old names */
+  var STORAGE_MAP = [
+    ["myeolgong_profile", "srn_profile"],
+    ["myeolgong_sound", "srn_sound"],
+    ["myeolgong_tut", "srn_tut"],
+    ["myeolgong_story", "srn_story"],
+    ["myeolgong_review", "srn_review"]
+  ];
+  (function migrateStorage() {
+    try {
+      for (var i = 0; i < STORAGE_MAP.length; i++) {
+        var oldK = STORAGE_MAP[i][0], newK = STORAGE_MAP[i][1];
+        var oldV = localStorage.getItem(oldK);
+        if (oldV === null) continue;
+        if (localStorage.getItem(newK) === null) localStorage.setItem(newK, oldV);
+        localStorage.removeItem(oldK);
+      }
+    } catch (e) {}
+  })();
 
   /* ---------------- native bridge ---------------- */
   function nativeFn(name) {
@@ -245,7 +265,7 @@
         });
       });
   }
-  var DATA_KEYS = ["myeolgong_profile", "myeolgong_sound", "mgGfx", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
+  var DATA_KEYS = ["srn_profile", "srn_sound", "mgGfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
   function showReset() {
     dialog("mgReset",
       '<p class="k">RESET</p><h3>' + (KO ? "데이터를 초기화할까요?" : "Reset all data?") + "</h3>" +
@@ -263,7 +283,7 @@
             var kill = DATA_KEYS.slice();
             for (var i = 0; i < localStorage.length; i++) {
               var k = localStorage.key(i);
-              if (k && /^(myeolgong_|mg[A-Z])/.test(k) && kill.indexOf(k) < 0) kill.push(k);
+              if (k && /^(myeolgong_|srn_|mg[A-Z])/.test(k) && kill.indexOf(k) < 0) kill.push(k);
             }
             kill.forEach(function (k) { localStorage.removeItem(k); });
           } catch (err) {}
@@ -482,7 +502,7 @@
   /* war order of the 23 operations (same as rail.js ORD) */
   var ORD = [6, 7, 8, 9, 10, 21, 17, 11, 12, 14, 1, 18, 16, 22, 2, 3, 13, 20, 4, 15, 19, 23, 5];
   var REVIEW_FROM = 2;             /* operation 1-3 (war-order index 2) or later */
-  function reviewDone() { try { return localStorage.getItem("myeolgong_review") === "1"; } catch (e) { return false; } }
+  function reviewDone() { try { return localStorage.getItem("srn_review") === "1"; } catch (e) { return false; } }
   function hookRecord() {
     var P = window.MGProfile;
     if (!P || typeof P.record !== "function" || P.record.__mgHooked) return;
@@ -505,7 +525,7 @@
       var res = $("railResult");
       var blocked = $("mgStory") || $("mgAd") || $("railPhoto") || bgAudio;
       if (res && !blocked) {
-        if (callNative("requestReview")) { try { localStorage.setItem("myeolgong_review", "1"); } catch (e) {} }
+        if (callNative("requestReview")) { try { localStorage.setItem("srn_review", "1"); } catch (e) {} }
         window.__mgReviewAsked = nativeFn("requestReview") ? "native" : "web-noop";
         return;
       }

@@ -22,7 +22,7 @@
 
   /* ---- sound switch (read by gun-sfx.js through SFX.isOn) ---- */
   let soundOn = true;
-  try { soundOn = localStorage.getItem("myeolgong_sound") !== "0"; } catch (e) {}
+  try { soundOn = localStorage.getItem("srn_sound") !== "0"; } catch (e) {}
   window.__mgSound = soundOn;
   window.SFX = window.SFX || {};
   window.SFX.isOn = function () { return window.__mgSound !== false; };
@@ -72,7 +72,7 @@
       e.preventDefault();
       e.stopPropagation();
       window.__mgSound = !window.__mgSound;
-      try { localStorage.setItem("myeolgong_sound", window.__mgSound ? "1" : "0"); } catch (err) {}
+      try { localStorage.setItem("srn_sound", window.__mgSound ? "1" : "0"); } catch (err) {}
       paintSound();
       try {
         if (!window.__mgSound) { window.GunSFX && window.GunSFX.bgm(false); }

@@ -1,4 +1,4 @@
-# 지금 바로 쏴! — Android WebView 연결 안내 (v73)
+# 지금 바로 쏴! — Android WebView 연결 안내 (v74)
 
 웹 쪽(`platform.js`)은 이미 준비돼 있습니다. 안드로이드 래퍼(`assets/www`, `MainActivity`)에서 아래만 연결하면 됩니다.
 
@@ -52,7 +52,7 @@ webView.addJavascriptInterface(MGNativeBridge(this), "MGNative")
 |---|---|
 | `exitApp()` | 메인 메뉴 종료 확인 창에서 "종료" |
 | `keepScreenOn(true/false)` | 작전 진행 중 true, 일시정지·결과·메인 메뉴·백그라운드에서 false (웹은 Screen Wake Lock도 같이 씀) |
-| `requestReview()` | 작전 1-3 이후(1-3 포함) 작전을 처음 클리어해 결과 카드가 떠 있을 때 1회. 전투 중에는 부르지 않음. `myeolgong_review` 키로 한 번만 기록 |
+| `requestReview()` | 작전 1-3 이후(1-3 포함) 작전을 처음 클리어해 결과 카드가 떠 있을 때 1회. 전투 중에는 부르지 않음. `srn_review` 키로 한 번만 기록(기존 `myeolgong_review`는 최초 실행 때 이전됨) |
 
 리뷰는 Play In-App Review 라이브러리(`com.google.android.play:review`)가 필요합니다. 표시 여부는 구글이 정하므로 매번 뜨지 않을 수 있습니다.
 

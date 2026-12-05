@@ -208,7 +208,7 @@
       #railPause{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));z-index:42;width:42px;height:42px;padding:9px;border-radius:12px;
         border:1px solid rgba(255,255,255,.3);background:rgba(10,14,10,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;touch-action:manipulation}
       #railPause svg{width:100%;height:100%;display:block}
-      #railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;background:rgba(4,8,4,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+      #railPauseMenu,#railPauseMenu h2,#railPauseMenu button{word-break:keep-all;overflow-wrap:break-word}#railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;background:rgba(4,8,4,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
         font-family:Pretendard,system-ui,sans-serif;color:#fff;padding:16px}
       #railPauseMenu .pc{width:min(380px,100%);display:grid;gap:10px;text-align:center}
       #railPauseMenu .k{margin:0;font:800 11px/1 ui-monospace,monospace;letter-spacing:.3em;color:#c9b871}
@@ -308,7 +308,7 @@
       #railAdOffer button.cta[disabled]{opacity:.6;filter:grayscale(.4)}
       #railAdOffer .nb{position:absolute;right:-4px;top:-10px;padding:3px 8px;border-radius:9px;background:#ffe14a;color:#1b1406;font:900 10px/1.2 ui-monospace,monospace;letter-spacing:.1em}
       #railResult .card{width:min(460px,100%);background:#121a16;border:3px solid #d8c98a;border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
-      #railResult h2{margin:0 0 8px;font-size:28px;letter-spacing:.02em}
+      #railResult,#railResult h2,#railResult p,#railResult .btns{word-break:keep-all;overflow-wrap:break-word}#railResult h2{margin:0 0 8px;font-size:28px;letter-spacing:.02em}
       #railResult p{margin:6px 0;font-size:16px;color:#dfe6d4}
       #railResult .card{max-height:calc(100vh - 32px);overflow:auto}
       #railResult p.meta{font:800 12px/1 ui-monospace,monospace;letter-spacing:.16em;color:#b8c0a6;margin:4px 0 12px}
@@ -3534,7 +3534,7 @@
   const KCH = { ready: false, src: null, tex: {}, mat: {}, dead: {}, kit: {} };
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=73");
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=74");
     t.flipY = false; t.encoding = T.sRGBEncoding; t.magFilter = T.NearestFilter;
     t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
     return (KCH.tex[k] = t);
@@ -9503,14 +9503,21 @@
     posts.forEach((p) => tagOff(p));
     const box = document.createElement("div");
     box.id = "railPauseMenu";
-    const muted = () => { try { return localStorage.getItem("myeolgong_sound") === "0"; } catch (e) { return false; } };
+    const muted = () => { try { return localStorage.getItem("srn_sound") === "0"; } catch (e) { return false; } };
+    const gfxLabel = () => {
+      const pref = (window.MGPost && window.MGPost.pref) || "auto";
+      const map = ko
+        ? { auto: "그래픽 자동", high: "그래픽 높음", low: "그래픽 낮음" }
+        : { auto: "Graphics: auto", high: "Graphics: high", low: "Graphics: low" };
+      return "🖥 " + (map[pref] || map.auto);
+    };
     box.innerHTML = '<div class="pc"><p class="k">' + (STAGE.label || "") + " · " + (STAGE.city ? "" : "") + (ko ? "작전 일시정지" : "PAUSED") + "</p><h2>" + (ko ? "일시정지" : "PAUSED") + "</h2>" +
       '<button class="primary" data-a="resume" type="button">▶ ' + (ko ? "계속하기" : "RESUME") + "</button>" +
       '<button data-a="restart" type="button">↻ ' + (ko ? "처음부터 다시" : "RESTART") + "</button>" +
       (window.MGStory && window.MGStory.eps && window.MGStory.eps[stageId] ? '<button data-a="story" type="button">📖 ' + (ko ? "스토리 다시 보기" : "REPLAY STORY") + "</button>" : "") +
       '<button data-a="title" type="button">⌂ ' + (ko ? "메뉴로 돌아가기" : "MAIN MENU") + "</button>" +
       '<div class="row"><button data-a="sound" type="button">' + (muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF")) + "</button>" +
-      '<button data-a="gfx" type="button">🖥 ' + (ko ? "그래픽: " : "GFX: ") + ((window.MGPost && window.MGPost.quality) || "auto") + "</button></div>" +
+      '<button data-a="gfx" type="button">' + gfxLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -9532,7 +9539,7 @@
       else if (a === "restart") { box.remove(); pauseOpen = false; try { window.MG && window.MG.playStage(stageId); } catch (err) {} }
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
-      else if (a === "gfx") { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); setTimeout(() => { b.textContent = "🖥 " + (ko ? "그래픽: " : "GFX: ") + ((window.MGPost && window.MGPost.pref) || "auto"); }, 50); }
+      else if (a === "gfx") { const order = ["auto", "high", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % 3]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
     });
     box.__resume = resume;
   }
@@ -11715,14 +11722,14 @@
     const download = (blob) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "myeolgong-" + I.label.replace(/\W+/g, "") + "-" + I.score + ".png";
+      a.download = "shoot-right-now-" + I.label.replace(/\W+/g, "") + "-" + I.score + ".png";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       done(ko ? "저장했습니다" : "Saved");
     };
     card.toBlob((blob) => {
       if (!blob) return;
-      const file = new File([blob], "myeolgong.png", { type: "image/png" });
+      const file = new File([blob], "shoot-right-now.png", { type: "image/png" });
       if (act === "share" && navigator.share) {
         const data = { title: ko ? "지금 바로 쏴!" : "Shoot Right Now", text: text, url: url };
         const withFile = navigator.canShare && navigator.canShare({ files: [file] }) ? Object.assign({ files: [file] }, data) : data;
@@ -11780,9 +11787,9 @@
       if (!c) return;
       c.toBlob((blob) => {
         if (!blob) return;
-        const file = new File([blob], "myeolgong-photo.png", { type: "image/png" });
+        const file = new File([blob], "shoot-right-now-photo.png", { type: "image/png" });
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) { navigator.share({ files: [file] }).catch(() => {}); return; }
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "myeolgong-photo.png"; document.body.appendChild(a); a.click(); a.remove();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "shoot-right-now-photo.png"; document.body.appendChild(a); a.click(); a.remove();
       }, "image/png");
     });
   }
@@ -14038,7 +14045,7 @@
      mission. Each one waits for the thing it teaches (a shot, a kill, a
      reload, a grenade) or times out, points at the button it is about, and
      enemy fire is softened until the reload lesson is done. Shown once
-     (localStorage myeolgong_tut); never in practice. */
+     (localStorage srn_tut); never in practice. */
   const TUT = { on: false, checked: false, step: 0, t: 0, el: null, arrow: null, ev: {} };
   const TKO = () => (document.documentElement.lang || "ko").startsWith("ko");
   const TUT_STEPS = [
@@ -14052,7 +14059,7 @@
   function tutStart() {
     TUT.on = false;
     if (practice || window.__noTut) return;
-    try { if (localStorage.getItem("myeolgong_tut") === "1") return; } catch (e) {}
+    try { if (localStorage.getItem("srn_tut") === "1") return; } catch (e) {}
     TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.ev = { fire: 0, reload: 0, nade: 0 }; TUT.shown = false;
   }
   function tutEv(k) { if (TUT.on) TUT.ev[k] = (TUT.ev[k] || 0) + 1; }
@@ -14065,7 +14072,7 @@
     tutHide();
     if (!document.getElementById("railTutCss")) {
       const st = document.createElement("style"); st.id = "railTutCss";
-      st.textContent = "#railTut{position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(10,16,10,.88);border:2px solid #e8c860;color:#fff;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}" +
+      st.textContent = "#railTut{position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(10,16,10,.88);border:2px solid #e8c860;color:#fff;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}" +
         "#railTut small{font-weight:600;color:#d8d0a8;font-size:12px}#railTut .k{display:block;font:900 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:#e8c860;margin-bottom:5px}" +
         "@keyframes railTutIn{from{transform:translate(-50%,-10px) scale(.96)}}" +
         "#railTutArrow{position:fixed;z-index:46;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:20px solid #e8c860;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));pointer-events:none;animation:railTutBob .7s ease-in-out infinite alternate}" +
@@ -14109,7 +14116,7 @@
       TUT.step++; TUT.shown = false;
       if (TUT.step >= TUT_STEPS.length) {
         TUT.on = false;
-        try { localStorage.setItem("myeolgong_tut", "1"); } catch (err) {}
+        try { localStorage.setItem("srn_tut", "1"); } catch (err) {}
       }
     }
   }
@@ -14734,8 +14741,8 @@
      lines in story.js). Played the first time a stage is started; tap to
      advance, 건너뛰기 to skip. The stage clock does not run meanwhile. */
   const STORY = { on: false, el: null, i: 0, typing: 0, full: "", skipRadio: false, lastStage: 0 };
-  function storySeen(id) { try { return (JSON.parse(localStorage.getItem("myeolgong_story") || "[]")).indexOf(id) >= 0; } catch (e) { return false; } }
-  function storyMark(id) { try { const a = JSON.parse(localStorage.getItem("myeolgong_story") || "[]"); if (a.indexOf(id) < 0) a.push(id); localStorage.setItem("myeolgong_story", JSON.stringify(a)); } catch (e) {} }
+  function storySeen(id) { try { return (JSON.parse(localStorage.getItem("srn_story") || "[]")).indexOf(id) >= 0; } catch (e) { return false; } }
+  function storyMark(id) { try { const a = JSON.parse(localStorage.getItem("srn_story") || "[]"); if (a.indexOf(id) < 0) a.push(id); localStorage.setItem("srn_story", JSON.stringify(a)); } catch (e) {} }
   function storyArt(c) {
     if (!c || c.radio || !window.MGAvatar || !window.MGAvatar.bust) return null;
     if (c.player) {

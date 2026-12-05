@@ -4,6 +4,14 @@
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
+## v74 변경 요약 (2026-12-05)
+
+- 연습 모드 안내 문구를 실제 동작에 맞게 수정(해금된 작전만 선택). 해금 로직은 그대로.
+- 한국어 UI에 `word-break: keep-all`을 넣어 결과 제목·튜토리얼 등에서 단어가 가운데 잘리지 않게 함.
+- 일시정지 그래픽 버튼을 메인 메뉴와 같은 표기(그래픽 자동/높음/낮음, Graphics: auto/high/low)로 통일하고, 토글 후 pref 기준으로 갱신.
+- 공유 이미지 파일명을 `shoot-right-now-*.png`로 변경. localStorage 키를 `myeolgong_*` → `srn_*`로 옮기고, 기존 값은 한 번 복사한 뒤 옛 키를 지움. 초기화는 옛 키와 새 키를 모두 삭제.
+- 파비콘·apple-touch-icon 추가(아이콘 v4). 캐시 버스터 `?v=74`.
+
 ## v73 변경 요약 (2026-12-04, v72 뒤로가기 보완)
 - **앱인토스**: `platform.js`가 `window.Toss.inToss` / `window.AppsInToss` / `?ads=toss`로 토스를 감지(ads.js와 같은 신호). 토스 안에서는 `MGBack()`이 항상 `false`, history sentinel도 넣지 않음.
 - **웹 뒤로가기**: 메인 메뉴(열린 창 없음)에서는 sentinel을 빼서 브라우저 뒤로가기로 이전 페이지에 나갈 수 있음. 작전·창이 떠 있을 때만 sentinel을 넣음. 종료 확인 창의 "종료"는 네이티브 `exitApp`이 없으면 이전 페이지로 이동.
