@@ -499,6 +499,49 @@ function makeBoard3D(opts){
   };
   return api;
 }
+/* One canvas per material. Near-white maps are multiplied by the piece colour so
+   side hues stay readable. Slate is baked dark because a black multiply hides grain.
+   Low quality and reduced motion skip the maps and keep the flat materials. */
+const _matTex={};
+function _matFlat(){
+  try{
+    if(window.GQ&&GQ.level==='low')return true;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return true;
+  }catch(e){}
+  return false;
+}
+function _matPair(kind){
+  if(_matTex[kind])return _matTex[kind];
+  const S=256;
+  const map=_cvTex(S,S,(g,w,h)=>{
+    if(kind==='slate'){
+      g.fillStyle='#17191d';g.fillRect(0,0,w,h);
+      for(let i=0;i<900;i++){const n=90+((i*17)%70);g.fillStyle='rgba('+n+','+(n+2)+','+(n+6)+',.22)';g.fillRect((i*13)%w,(i*29)%h,i%5===0?3:1,1);}
+      for(let i=0;i<5;i++){const y=30+i*46;g.fillStyle='rgba(255,255,255,.045)';g.fillRect(0,y,w,8);}
+      return;
+    }
+    g.fillStyle=kind==='marble'?'#f4f1ea':'#f6f1e6';g.fillRect(0,0,w,h);
+    if(kind==='marble'){
+      for(let i=0;i<18;i++){const x=Math.random()*w,y=Math.random()*h,r=18+Math.random()*40;
+        const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(186,186,194,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+      g.lineWidth=1.2;g.strokeStyle='rgba(90,92,102,.45)';
+      for(let v=0;v<4;v++){let x=Math.random()*w,y=-8;g.beginPath();g.moveTo(x,y);
+        while(y<h+8){const nx=x+(Math.random()-.5)*36,ny=y+28+Math.random()*24;g.quadraticCurveTo(x,y+12,nx,ny);x=nx;y=ny;}g.stroke();}
+    }else{
+      for(let i=0;i<46;i++){g.strokeStyle=i%3?'rgba(92,58,28,.28)':'rgba(255,244,220,.55)';g.lineWidth=i%4===0?2.2:0.8;
+        const y=(i*5.4)%h;g.beginPath();g.moveTo(0,y);
+        for(let x=0;x<=w;x+=12)g.lineTo(x,y+Math.sin(x*0.02+i)*2.2);g.stroke();}
+    }
+  });
+  const bump=_cvTex(S,S,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
+    g.strokeStyle='#303030';g.lineWidth=1;
+    for(let i=0;i<28;i++){const y=(i*9)%h;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*0.03+i)*2);g.stroke();}},false);
+  map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
+  [map,bump].forEach(o=>{if(!o.userData)o.userData={};o.userData.keep=1;_keep.add(o);});
+  return _matTex[kind]={map,bump};
+}
+window.MatTex={flat:_matFlat,wood:()=>_matPair('wood'),marble:()=>_matPair('marble'),slate:()=>_matPair('slate')};
 /* cached, shared go/omok stones: biconvex slate & clamshell */
 function _goStone(T,black){
   if(!_goStone.geo){
@@ -509,8 +552,10 @@ function _goStone(T,black){
     const geo=new T.LatheGeometry(pts,40);_keep.add(geo);_goStone.geo=geo;
     const shell=_cvTex(256,256,(g,w,h)=>{g.fillStyle='#f6f2ea';g.fillRect(0,0,w,h);
       for(let y=0;y<h;y+=2+Math.random()*4){g.fillStyle='rgba(190,180,160,'+_rnd(.05,.22)+')';g.fillRect(0,y,w,_rnd(.6,1.6));}});
+    if(!shell.userData)shell.userData={};shell.userData.keep=1;
     const ST=(window.BOARD_THEME&&window.BOARD_THEME.stones)||{};
-    const bm=new T.MeshPhysicalMaterial({color:_lin(ST.black||0x16171a),roughness:ST.bRough??.36,metalness:ST.bMetal||0,clearcoat:.4,clearcoatRoughness:.35,envMapIntensity:1.0});
+    const slate=!_matFlat()?_matPair('slate'):null;
+    const bm=new T.MeshPhysicalMaterial({color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:slate?slate.map:null,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
     const wm=new T.MeshPhysicalMaterial({color:ST.white||0xffffff,map:shell,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
     bm.userData._lin=wm.userData._lin=1;[bm,wm,shell].forEach(o=>_keep.add(o));_goStone.b=bm;_goStone.w=wm;
   }

@@ -364,7 +364,8 @@ let punchT=0;let _chIntroT0=-1e9,_chCelebT0=-1e9,_chShake=0;window._chCelebrate=
 const activeAnims=[];             // list of {update(dt), t, dur} — advanced each frame, removed when done
 function disposeObj3D(o){
   if(o.geometry&&o.geometry.dispose)o.geometry.dispose();
-  if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(mm=>{if(mm&&mm.map&&mm.map.dispose)mm.map.dispose();if(mm&&mm.dispose)mm.dispose();});}
+  const keep=t=>t&&t.userData&&t.userData.keep;
+  if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(mm=>{if(!mm)return;if(mm.map&&mm.map.dispose&&!keep(mm.map))mm.map.dispose();if(mm.bumpMap&&mm.bumpMap.dispose&&!keep(mm.bumpMap))mm.bumpMap.dispose();if(mm.dispose)mm.dispose();});}
   if(o.children&&o.children.length)o.children.slice().forEach(disposeObj3D);
 }
 const SQ=1, N=8, OFF=(N-1)/2;
@@ -488,7 +489,8 @@ function buildBoard(){
   const [lightTex,darkTex]=boardTextures();
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
     const dark=(r+c)%2===1, t=squareTex(dark?darkTex:lightTex);
-    const mat=new THREE.MeshStandardMaterial({color:boardTint(),map:t,roughness:boardTheme.pattern==='solid'?.6:.22,metalness:0,envMapIntensity:boardEnv()});
+    const woodSq=boardTheme.pattern==='wood'||(boardTheme.pattern==='marble'&&dark);
+    const mat=new THREE.MeshStandardMaterial({color:boardTint(),map:t,roughness:boardTheme.pattern==='solid'?.6:woodSq?.46:.22,metalness:0,envMapIntensity:boardEnv()});
     const m=new THREE.Mesh(new THREE.BoxGeometry(SQ,0.2,SQ),mat);
     const {x,z}=toXZ(r,c);m.position.set(x,-0.1,z);m.receiveShadow=true;
     m.userData={r,c,base:m.material.color.getHex()};
@@ -545,10 +547,18 @@ function sideName(c){return pieceTheme[c].name||colorNameKo(pieceTheme[c].color)
 function josa(word,a,b){const ch=word.charCodeAt(word.length-1)-0xAC00;return word+(ch>=0&&ch<11172&&ch%28!==0?a:b);}
 function pieceMaterial(col){
   const t=pieceTheme[col],c=new THREE.Color(t.color).convertSRGBToLinear(),hsl={};new THREE.Color(t.color).getHSL(hsl);   // picker colors are sRGB
-  if(t.finish==='metal')return new THREE.MeshPhysicalMaterial({color:c,metalness:1,roughness:0.24,clearcoat:0.4,clearcoatRoughness:0.15,envMapIntensity:1.05});
   if(t.finish==='glass')return new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:0.06,clearcoat:1,clearcoatRoughness:0.03,envMapIntensity:1.1,transparent:true,opacity:0.86});
-  // lacquer: dark colors reflect less so they stay deep instead of turning grey
-  return new THREE.MeshPhysicalMaterial({color:c,metalness:0.1,roughness:0.36,clearcoat:0.8,clearcoatRoughness:0.08,envMapIntensity:0.4+hsl.l*0.6});
+  const mat=t.finish==='metal'
+    ? new THREE.MeshPhysicalMaterial({color:c,metalness:1,roughness:0.24,clearcoat:0.4,clearcoatRoughness:0.15,envMapIntensity:1.05})
+    : new THREE.MeshPhysicalMaterial({color:c,metalness:0.1,roughness:0.36,clearcoat:0.8,clearcoatRoughness:0.08,envMapIntensity:0.4+hsl.l*0.6});
+  // light side reads as marble, dark side as lacquered wood; the theme colour still multiplies the map
+  if(window.MatTex&&!MatTex.flat()){
+    const tx=hsl.l>0.55?MatTex.marble():MatTex.wood();
+    mat.map=tx.map;mat.bumpMap=tx.bump;mat.bumpScale=0.012;
+    if(hsl.l>0.55){mat.metalness=Math.min(mat.metalness,0.16);mat.roughness=0.2;mat.clearcoat=0.82;mat.clearcoatRoughness=0.14;}
+    else{mat.metalness=Math.min(mat.metalness,0.08);mat.roughness=0.4;mat.clearcoat=Math.max(mat.clearcoat,0.7);mat.clearcoatRoughness=0.16;}
+  }
+  return mat;
 }
 function accentColor(col){return new THREE.Color(pieceTheme[col].color).convertSRGBToLinear().multiplyScalar(0.42);}
 function applyPieceTheme(save){
@@ -584,14 +594,16 @@ function tone(hex,k,a){const c=new THREE.Color(hex);const f=k>0?(v=>v+(1-v)*k):(
   return 'rgba('+Math.round(f(c.r)*255)+','+Math.round(f(c.g)*255)+','+Math.round(f(c.b)*255)+','+(a===undefined?1:a)+')';}
 function boardTextures(){
   const t=boardTheme;
-  const make=(hex)=>{
-    if(t.pattern==='marble'){const L=new THREE.Color(hex).getHSL({}).l;return makeMarbleTexture(hex,tone(hex,-0.12),tone(hex,L>0.5?-0.16:0.18));}
+  const make=(hex,kind)=>{
+    const pat=kind||t.pattern;
+    if(pat==='marble'){const L=new THREE.Color(hex).getHSL({}).l;return makeMarbleTexture(hex,tone(hex,-0.12),tone(hex,L>0.5?-0.16:0.18));}
     let cv;
-    if(t.pattern==='wood')cv=makeWoodTexture(512,512,hex,tone(hex,-0.3),tone(hex,0.18));
+    if(pat==='wood')cv=makeWoodTexture(512,512,hex,tone(hex,-0.3),tone(hex,0.18));
     else{cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle=hex;x.fillRect(0,0,256,256);
       for(let i=0;i<1500;i++){x.fillStyle=Math.random()>0.5?'rgba(0,0,0,0.04)':'rgba(255,255,255,0.05)';x.fillRect(Math.random()*256,Math.random()*256,2,2);}}
     const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=_ANISO;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
   };
+  if(t.pattern==='marble')return [make(t.light,'marble'),make(t.dark,'wood')];
   return [make(t.light),make(t.dark)];
 }
 // less studio reflection on flat colors so the chosen hue shows true
@@ -605,8 +617,9 @@ function applyBoardTheme(save){
   if(boardGroup){
     const [lt,dt]=boardTextures();
     boardGroup.children.forEach(m=>{if(!m.userData||m.userData.r===undefined)return;
-      const old=m.material.map;m.material.map=squareTex((m.userData.r+m.userData.c)%2?dt:lt);
-      m.material.roughness=boardTheme.pattern==='solid'?.6:.22;m.material.envMapIntensity=boardEnv();m.material.color.setHex(boardTint());m.userData.base=boardTint();m.material.needsUpdate=true;if(old)old.dispose();});
+      const dark=(m.userData.r+m.userData.c)%2, woodSq=boardTheme.pattern==='wood'||(boardTheme.pattern==='marble'&&dark);
+      const old=m.material.map;m.material.map=squareTex(dark?dt:lt);
+      m.material.roughness=boardTheme.pattern==='solid'?.6:woodSq?.46:.22;m.material.envMapIntensity=boardEnv();m.material.color.setHex(boardTint());m.userData.base=boardTint();m.material.needsUpdate=true;if(old&&!(old.userData&&old.userData.keep))old.dispose();});
     try{refreshHighlights();}catch(e){}
   }
   if(save)Store.set('chess_board',boardTheme);

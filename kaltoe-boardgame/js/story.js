@@ -1,9 +1,9 @@
 /* ===== 칼퇴 보드게임 — story scenes and endings =====
-   One story shared by all five games: a scene plays the first time you reach a stage in ANY game.
+   One story shared by all four games of the combined app (오목·장기·바둑·체스): a scene plays the first time you reach a stage in ANY game.
    - prologue: first time a game opens
    - pre-stage scene: before 승진 도전 stage N (the games call window.StoryGate from startStage)
    - post-win line: after beating stage N for the first time, then the 인사 발령 공문 (fun.js)
-   - stage 10 → ending choice (🏢 사장 / 🍗 퇴사); all five games' 잼사장 beaten → 👑 hidden ending
+   - stage 10 → ending choice (🏢 사장 / 🍗 퇴사); all four games' 잼사장 beaten (BOSS_GAMES) → 👑 hidden ending
    Seen scenes and endings live in Meta.data.growth.story (shared across the combined app). */
 const Story = (function () {
   const ID = window.GAME_ID;
@@ -33,6 +33,8 @@ const Story = (function () {
       ['잼회장', '오목, 장기, 바둑, 체스까지… 자네가 다 이겼다며?'], ['잼민이', '할아버지!! 이 형이 나 맨날 이겨!'],
       ['잼회장', '자네가 이 회사의 진짜 주인일세. 주 4일제, 해 보겠나?'], ['@', '사원증에 「명예 회장」이 새겨졌다']] },
   };
+  // 히든 엔딩 조건: 합본 앱에 들어 있는 네 게임의 잼사장을 모두 격파 (원카드는 합본에서 빠져 있어 세지 않아요)
+  const BOSS_GAMES = ['omok', 'janggi', 'baduk', 'chess'];
   const WHO = n => n === '나' ? ME : n === '방송' ? { ic: '📢', name: '사내 방송' } : n === '잼회장' ? { ic: '🧓', name: '잼회장' }
     : ((window.Characters && Characters.list.find(c => c.name === n)) || { ic: '💬', name: n });
   const st = () => { const d = Meta.data; d.growth = d.growth || {}; const g = d.growth; g.story = g.story || { seen: {}, end: {}, boss: {} }; return g.story; };
@@ -60,7 +62,7 @@ const Story = (function () {
         `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>`;
       const view = el.querySelector('.sc-stage');
       var tattle = w === '잼민이' && /이를|메롱/.test(t);
-      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: true, pose: tattle ? 'tattle' : '', room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
       el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
     };
     const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
@@ -95,7 +97,7 @@ const Story = (function () {
     const g = st(); const sc = S[s];
     if (s === 10) {
       // the boss counts as beaten here once an ending is picked (closing the choice lets you pick next time)
-      const thenHidden = k => { g.boss[ID] = 1; Meta.save(); const all = ['omok', 'janggi', 'baduk', 'chess'].every(x => g.boss[x]);
+      const thenHidden = k => { g.boss[ID] = 1; Meta.save(); const all = BOSS_GAMES.every(x => g.boss[x]);
         if (all && !g.end.hidden) setTimeout(() => ending('hidden', () => { Meta.data.growth.title = '명예 회장'; Meta.save(); }), 600); next && next(k); };
       if (sc) play(10, { only: sc.win, done: () => choice(thenHidden) }); else choice(thenHidden);
       return;
@@ -111,7 +113,7 @@ const Story = (function () {
     box.insertAdjacentHTML('beforeend', `<p class="tg-note">엔딩 ${Object.keys(g.end).length} / 3 · 장면은 처음 볼 때 자동으로 담겨요</p>`);
     row('boss', '🏢 사장 엔딩', '잼사장을 이기고 사장이 된다', !!g.end.boss);
     row('quit', '🍗 퇴사 엔딩', '잼사장을 이기고 사직서를 낸다', !!g.end.quit);
-    row('hidden', '👑 히든 엔딩', '4개 게임 모두에서 잼사장 격파 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(x => g.boss[x]).length + '/4)', !!g.end.hidden);
+    row('hidden', '👑 히든 엔딩', '4개 게임 모두에서 잼사장 격파 (' + BOSS_GAMES.filter(x => g.boss[x]).length + '/4)', !!g.end.hidden);
     row('pro', '프롤로그 · 첫 출근', '보드게임 주식회사 로비', !!g.seen.pro);
     for (let s = 1; s <= 10; s++) { const c = WHO(S[s].lines.find(l => l[0] !== '나')[0]); row(s, s + '단계 · ' + c.ic + ' ' + c.name, S[s].place, !!g.seen[s]); }
     Meta.sheet('📔 회사 생활 앨범', box);
