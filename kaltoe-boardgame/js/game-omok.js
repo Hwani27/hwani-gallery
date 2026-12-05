@@ -88,7 +88,7 @@ const Omok=(function(){
       return;
     }
     g3d=makeBoard3D({
-      mountId:'omokMount', cols:SIZE, rows:SIZE, squareStyle:'grid', wood:{base:'#b98540',dark:'rgba(118,68,22,1)',light:'rgba(222,172,96,1)'},inkColor:'#1a120a', boardColor:0x2b2b2e, lineColor:0xc7ccd4,
+      mountId:'omokMount', cols:SIZE, rows:SIZE, camClose:true, squareStyle:'grid', wood:{base:'#b98540',dark:'rgba(118,68,22,1)',light:'rgba(222,172,96,1)'},inkColor:'#1a120a', boardColor:0x2b2b2e, lineColor:0xc7ccd4,
       frameColor:0x17171a, frameRimColor:0x23262c,
       onRestore:()=>draw(),
       decorate:(grp,toXZ,T)=>{ // star points
@@ -203,8 +203,8 @@ const Omok=(function(){
   function aiConfig(){
     if(mode==='puzzle')return {maxDepth:4,noise:0,K:10,vcf:true,ms:700};   // defend as well as possible
     if(mode==='arcade'||level>10){const t=Math.max(1,Math.min(10,level>10?level-10:stage||1));
-      return {maxDepth:[0,1,1,1,2,2,2,3,4,6,8][t],noise:[0,6000,3000,1500,800,300,0,0,0,0,0][t],K:8,vcf:t>=7,ms:[0,250,250,250,350,400,500,700,900,1100,1400][t]};}
-    return [null,{maxDepth:1,noise:3000,K:8,vcf:false,ms:250},{maxDepth:2,noise:0,K:10,vcf:false,ms:500},{maxDepth:8,noise:0,K:8,vcf:true,ms:1300}][level];
+      return {maxDepth:[0,1,1,1,2,2,2,3,4,6,8][t],noise:[0,500,400,300,200,80,0,0,0,0,0][t],K:8,vcf:t>=7,ms:[0,250,250,250,350,400,500,700,900,1100,1400][t]};}
+    return [null,{maxDepth:1,noise:500,K:8,vcf:false,ms:250},{maxDepth:2,noise:0,K:10,vcf:false,ms:500},{maxDepth:8,noise:0,K:8,vcf:true,ms:1300}][level];
   }
   async function engineMove(col,cfg){
     const bref=board,n0=history.length;
@@ -272,13 +272,11 @@ const Omok=(function(){
   function banner(t){const b=document.getElementById('omokWin');b.textContent=t;b.style.display='block';}
   function hideBanner(){document.getElementById('omokWin').style.display='none';}
 
-  function openSetup(){document.getElementById('omokSetup').classList.remove('hidden');document.getElementById('omokDiff').classList.add('hidden');document.getElementById('omokStages').classList.add('hidden');document.getElementById('omokStageEnd').style.display='none';}
-  function chooseCPU(){document.getElementById('omokDiff').classList.remove('hidden');document.getElementById('omokStages').classList.add('hidden');}
-  function openStages(){
-    document.getElementById('omokDiff').classList.add('hidden');
-    document.getElementById('omokStages').classList.remove('hidden');
-    document.getElementById('omokProgress').textContent='(최고 '+stageCleared+'단계)';
-    const grid=document.getElementById('omokStageGrid');grid.innerHTML='';
+  function paintLadder(){
+    const grid=document.getElementById('omokStageGrid');if(!grid)return;
+    const box=document.getElementById('omokStages');if(box)box.classList.remove('hidden');
+    document.getElementById('omokProgress').textContent='· '+stageCleared+'단계까지';
+    grid.innerHTML='';
     for(let s=1;s<=10;s++){
       const cell2=document.createElement('div');
       cell2.className='scell'+(s<stageCleared?' cleared':'');
@@ -289,6 +287,9 @@ const Omok=(function(){
       grid.appendChild(cell2);
     }
   }
+  function openSetup(){document.getElementById('omokSetup').classList.remove('hidden');document.getElementById('omokDiff').classList.add('hidden');document.getElementById('omokStageEnd').style.display='none';paintLadder();}
+  function chooseCPU(){document.getElementById('omokDiff').classList.remove('hidden');}
+  function openStages(){document.getElementById('omokDiff').classList.add('hidden');paintLadder();}
   function startStage(s){if(window.StoryGate&&!window.StoryGate(s,()=>startStage(s)))return;stage=s;start('arcade',stageLevel(s));}
   function showStageEnd(){
     const el=document.getElementById('omokStageEnd');el.innerHTML='';
@@ -352,5 +353,5 @@ const Omok=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintCell=null;badCell=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintCell=[(m/SIZE)|0,m%SIZE];draw();}
-  return {markHint,ensure,openSetup,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
+  return {markHint,ensure,openSetup,startStage,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
 })();

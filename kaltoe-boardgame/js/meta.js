@@ -94,9 +94,14 @@ const Meta = (function () {
       d.stageFirst[info.stage] = 1; gained = 2 * info.stage;
     }
     checkUnlocks(pBefore);
-    lastResult = { info, gained, extra };
+    const nxt = info.mode === 'arcade' ? Math.min(10, (info.stage || 1) + (info.result === 'win' ? 1 : 0)) : 0;
+    const who = window.Characters && nxt ? Characters.ofStrength(nxt) : null;
+    lastResult = { info, gained, extra, next: who ? who.name : '', rating: 0 };
     save(); addPoints(gained); renderHub();
     endListeners.forEach(f => { try { f(info); } catch (e) { console.error(e); } });
+    const rate = window.Progress && Progress.lastChange ? Progress.lastChange() : 0;
+    if (lastResult) lastResult.rating = rate || 0;
+    window.__kaltoeHero = { rank: info.result === 'win' ? (nxt || 2) : 7, walk: info.result !== 'win', win: info.result === 'win', next: who ? who.name : '', coins: gained, rating: rate || 0 };
     if (window.Haptics) Haptics.fire(info.result === 'win' ? 'success' : 'basicMedium');
     else { const t = T(); if (t) t.haptic(info.result === 'win' ? 'success' : 'basicMedium'); }
     if (window.Resume) { try { Resume.clear(); } catch (e) {} }   // 끝난 대국은 이어두지 않는다
@@ -105,12 +110,15 @@ const Meta = (function () {
   function resultStats(g, kind) {
     const r = lastResult; if (!r) return [];
     const out = [];
-    if (r.info.mode === 'cpu') { const s = d.cpu.streak[r.info.level] || 0; if (s >= 1) out.push('🔥 ' + LV[r.info.level] + ' ' + s + '연승' + (r.extra.length ? ' · 최고!' : '')); }
-    if (r.gained) out.push('+' + r.gained + ' 코인');
+    if (r.next) out.unshift('다음 상대 ' + r.next);
+    if (r.rating) out.unshift((r.rating > 0 ? '+' : '') + r.rating + ' 레이팅');
+    if (r.gained) out.unshift('+' + r.gained + ' 코인');
+    if (r.info.mode === 'cpu') { const s = d.cpu.streak[r.info.level] || 0; if (s >= 1) out.push(LV[r.info.level] + ' ' + s + '연승' + (r.extra.length ? ' · 최고' : '')); }
     resultStatFns.forEach(f => { try { const x = f(r); if (x) out.push(x); } catch (e) {} });
     return out;
   }
   function resultButtons(R, btn) {
+    offerRetry(R, btn);
     resultBtns.forEach(f => { try { f(R, btn, lastResult); } catch (e) { console.error(e); } });
     const r = lastResult; if (!r || r.info.result !== 'win' || r.info.mode === 'mail') return;
     const s = r.info.mode === 'cpu' ? (d.cpu.streak[r.info.level] || 0) : 0;
@@ -118,6 +126,19 @@ const Meta = (function () {
       ? `${NAME} CPU(${LV[r.info.level]})를 ${s > 1 ? s + '연승으로 ' : ''}이겼어요! 나랑 한 판 할래요?`
       : r.info.mode === 'arcade' ? `${NAME} 스테이지 ${r.info.stage} 클리어! 너도 깰 수 있어?` : `${NAME} 한 판 이겼어요!`;
     btn('', 'share', '자랑하기', 'share', () => share(msg));
+  }
+  // Registered below so a loss can offer the retry before the share button is the only extra.
+  function offerRetry(R, btn) {
+    const r = lastResult;
+    if (!r || r.info.mode !== 'arcade' || r.info.result === 'win' || r.info.result === 'draw') return;
+    if (!window.Monetize || !Monetize.reward) return;
+    btn('', 'play', '광고 보고 한 번 더', 'retry', () => {
+      Monetize.reward('stage_retry').then(ok => {
+        if (!ok) return;
+        if (window.UIX && UIX.closeResult) UIX.closeResult(true);
+        try { if (G.startStage) G.startStage(r.info.stage); else if (G.restart) G.restart(); } catch (e) {}
+      });
+    });
   }
 
   async function share(msg) {
@@ -135,8 +156,10 @@ const Meta = (function () {
     G[name] = function () {
       const args = arguments, t = T();
       if (t && d && d.sinceAd >= AD_EVERY && d.finished >= AD_EVERY && !(window.Monetize && Monetize.noAds())) {
-        d.sinceAd = 0; save();
-        return t.showAd().then(() => orig.apply(G, args));
+        return Promise.resolve(t.showAd()).then(shown => {
+          if (shown) { d.sinceAd = 0; save(); }
+          return orig.apply(G, args);
+        });
       }
       return orig.apply(G, args);
     };
@@ -172,14 +195,15 @@ const Meta = (function () {
     hubParts.filter(p => p.top).forEach(p => { h += part(p); });
     if (daily) {
       h += `<button type="button" class="tg-daily${st.solvedToday ? ' done' : ''}" data-act="daily">
-        <span class="tg-d-ic">${st.solvedToday ? '✓' : (daily.icon || '🧩')}</span>
+        <span class="tg-d-ic">${st.solvedToday ? '✓' : ''}</span>
         <span class="tg-d-t"><b>${daily.title || '오늘의 문제'}</b><small>${st.solvedToday ? (daily.doneSub || '오늘 완료') : daily.sub()}</small></span>
-        <span class="tg-d-st">${st.streak ? '🔥 ' + st.streak + '일' : '시작'}</span></button>`;
+        <span class="tg-d-st">${st.streak ? '연속 ' + st.streak + '일' : '시작'}</span></button>`;
     }
     hubParts.filter(p => !p.top).forEach(p => { h += part(p); });
     const nl = nextLock(); if (nl) h += `<div class="tg-lock">🔒 <b>${nl[2]}</b> · ${nl[0] - progressN()}판 더 두면 열려요</div>`;
     if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${d.points.toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
     hub.innerHTML = h; gateModeCards(setup);
+    if (window.Cast3D) hub.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
@@ -216,17 +240,59 @@ const Meta = (function () {
   const sheetOpen = () => { const m = document.getElementById('tgSheet'); return !!(m && m.classList.contains('show')); };
   const backHandlers = [];
 
-  // ---- Toss back button: modal → result card → mode screen → (initial screen) 종료 확인 → leave the app ----
+  // A panel inside an already-open setup (난이도 · 스테이지 · 트레이닝) is not "in a game".
+  function ancestorHidden(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.classList.contains('hidden')) return true;
+      if ((n.style && n.style.display) === 'none') return true;
+      try { if (getComputedStyle(n).display === 'none') return true; } catch (e) { return true; }
+    }
+    return false;
+  }
+  function closeTutorial() {
+    const jt = document.getElementById('janggiTutorial');
+    if (jt && jt.classList.contains('show') && window.JanggiTutorial) { JanggiTutorial.close(); return true; }
+    const bt = document.getElementById('badukTutorial');
+    if (bt && bt.classList.contains('show') && window.BadukTutorial) { BadukTutorial.close(); return true; }
+    const ut = document.getElementById('unoTutorial');
+    if (ut && ut.classList.contains('show') && window.UnoTutorial && UnoTutorial.close) { UnoTutorial.close(); return true; }
+    return false;
+  }
+  function closeSub() {
+    const chess = [['diffBox', 'backBtn'], ['stageBox', 'stageBack'], ['trainBox', 'trainBack']];
+    for (const [box, btn] of chess) {
+      const el = document.getElementById(box);
+      if (!el || !el.classList.contains('show') || ancestorHidden(el)) continue;
+      const b = document.getElementById(btn);
+      if (b) b.click();
+      return true;
+    }
+    for (const id of ['omokDiff', 'omokStages', 'janggiDiff', 'janggiStages', 'badukDiff', 'badukStages', 'unoStages']) {
+      const el = document.getElementById(id);
+      if (!el || el.classList.contains('hidden') || ancestorHidden(el)) continue;
+      if (G && G.openSetup) G.openSetup();
+      return true;
+    }
+    return false;
+  }
+
+  // ---- platform back: one layer at a time.
+  //   overlay (설정·장면·결과) → 튜토리얼 → 난이도/스테이지/트레이닝 → 대국 → 모드 화면 → 홈 → 종료 확인
   function onBack() {
     for (const f of backHandlers) { try { if (f()) return true; } catch (e) {} }
-    // 스토리 장면이 떠 있으면 먼저 닫는다 (장면 z-index 가 모달보다 높아 뒤로가기 확인창을 가리기 때문)
+    if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return true; }
     const scene = document.getElementById('tgScene');
     if (scene && scene.classList.contains('show')) { scene.classList.remove('show'); scene.innerHTML = ''; return true; }
     if (modalOpen()) { closeModal(); return true; }
-    if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return true; }
     if (sheetOpen()) { closeSheet(); return true; }
     if (document.body.classList.contains('uix-res-on') && window.UIX && UIX.closeResult) { UIX.closeResult(true); return true; }
-    if (isHidden(setupEl())) { G.openSetup(); return true; }
+    const uix = document.getElementById('uixSheet');
+    if (uix && uix.classList.contains('show')) { uix.classList.remove('show'); return true; }
+    const promo = document.getElementById('promo');
+    if (promo && promo.classList.contains('show')) { promo.classList.remove('show'); return true; }
+    if (closeTutorial()) return true;
+    if (closeSub()) return true;
+    if (isHidden(setupEl())) { if (G && G.openSetup) G.openSetup(); return true; }
     if (APP) { goHome(); return true; }
     // B1: 초기 화면에서는 바로 끄지 않고 "게임을 종료할까요?" 확인 모달을 먼저 띄운다 (앱인토스 심사 요건)
     if (window.SettingsUI && SettingsUI.confirmExit) { SettingsUI.confirmExit(); return true; }
@@ -234,7 +300,12 @@ const Meta = (function () {
   }
 
   window.__tgSimEnd = info => onGameEnd(info);   // test hook (smoke tests)
-  function goHome() { location.href = '../index.html'; }
+  // 합본 앱은 홈이 바로 앞 히스토리. location 으로 홈을 또 쌓으면 안드로이드 뒤로가기가 게임으로 되돌아온다.
+  function goHome() {
+    try { if (history.length > 1) { history.back(); return; } } catch (e) {}
+    location.href = '../index.html';
+  }
+  window.__kaltoeOnBack = onBack;
   let initP = null;
   function init(game) { if (!initP) initP = doInit(game); return initP; }
   async function doInit(game) {

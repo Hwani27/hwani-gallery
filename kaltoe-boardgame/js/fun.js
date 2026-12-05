@@ -112,7 +112,7 @@ const Fun = (function () {
     if (!c) { otRun = null; rematchRun = null; return; }
     const win = info.result === 'win', lose = info.result === 'lose';
     // 명함
-    if (win && !g.cards[c.name]) { g.cards[c.name] = Meta.dayNumber(); setTimeout(() => Meta.toast(`📇 ${c.ic} ${c.name}의 명함을 받았어요 (${Object.keys(g.cards).length}/10)`, 2600), 3400); log('card_get', { name: c.name }); }
+    if (win && !g.cards[c.name]) { g.cards[c.name] = Meta.dayNumber(); setTimeout(() => Meta.toast(`${c.name}의 명함을 받았어요 (${Object.keys(g.cards).length}/10)`, 2600), 3400); log('card_get', { name: c.name }); }
     // rivalry
     const r = g.rel[c.name] = g.rel[c.name] || { w: 0, l: 0, ls: 0 };
     if (win) { r.w++; r.ls = 0; } else if (lose) { r.l++; r.ls++; }
@@ -151,7 +151,7 @@ const Fun = (function () {
   Meta.addHubPart({
     act: 'career', top: true,
     html: () => { const g = S(); if (!Meta.isOpen('stats')) return '';
-      return `<button type="button" class="tg-idcard" data-act="career"><span class="ph">${['🧑‍🎓', '👨‍💼', '👨‍💼', '🧑‍💻', '🤵', '🧔', '👔', '🕴️', '🎩', '🎩', '👑'][g.career]}</span><span class="t"><small>보드게임 주식회사 사원증</small><b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">📇 ${Object.keys(g.cards).length}/10</span></button>`; },
+      return `<button type="button" class="tg-idcard" data-act="career"><canvas class="ph cast-id" width="36" height="44" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">${Object.keys(g.cards).length}/10</span></button>`; },
     click: () => cardsSheet(),
   });
   return { notice, cardsSheet, startOT, careerTitle, isKaltoe };

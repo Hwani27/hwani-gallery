@@ -45,14 +45,24 @@ const Story = (function () {
     let el = document.getElementById('tgScene');
     if (!el) { el = document.createElement('div'); el.id = 'tgScene'; document.body.appendChild(el); }
     el.className = 'show bg-' + sc.bg; let i = 0;
-    const head = `<div class="sc-top"><span>📍 ${sc.place}</span><button type="button" class="sc-skip">건너뛰기 ⏭</button></div>${sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : ''}`;
+    const head = `<div class="sc-top"><span>${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>${sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : ''}`;
+    const rankOf = (name) => {
+      const list = window.Characters && Characters.list;
+      if (!list) return name === '나' ? 2 : 7;
+      const hit = list.find(c => c.name === name);
+      return hit ? hit.s[0] : (name === '나' ? 2 : 7);
+    };
     const draw = () => {
+      if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage'));
       const [w, t] = lines[i], who = WHO(w), nar = w === '@';
-      el.innerHTML = head + (nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-ch${w === '나' ? ' me' : ''}">${who.ic}</div><div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`) +
+      const stage = '<div class="sc-stage"></div>';
+      el.innerHTML = stage + head + (nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`) +
         `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>`;
+      const view = el.querySelector('.sc-stage');
+      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: true, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
       el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
     };
-    const close = () => { el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
+    const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
     el.onclick = () => { i++; if (i >= lines.length) close(); else { draw(); if (typeof SFX !== 'undefined' && SFX.tap) SFX.tap(); } };
     draw(); log('scene_show', { key });
   }

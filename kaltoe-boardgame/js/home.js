@@ -25,7 +25,8 @@
     const checked = att.last === kst();
     const gr = w.growth || {}, TITLES = ['인턴', '사원', '주임', '대리', '과장', '차장', '부장', '이사', '상무', '전무', '사장'];
     const cv = gr.career || 0, cards = Object.keys(gr.cards || {}).length;
-    $('#hId').innerHTML = `<span class="ph">${['🧑‍🎓', '👨‍💼', '👨‍💼', '🧑‍💻', '🤵', '🧔', '👔', '🕴️', '🎩', '🎩', '👑'][cv]}</span><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '승진 도전에서 ' + (cv + 1) + '단계를 깨면 ' + TITLES[cv + 1] + ' 승진' : (gr.title === '명예 회장' ? '모든 게임의 잼사장을 이겼어요' : '다른 게임의 잼사장도 이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/4)')}</em></span><span class="cd">📇 ${cards}/10</span>`;
+    $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '승진 도전에서 ' + (cv + 1) + '단계를 깨면 ' + TITLES[cv + 1] + ' 승진' : (gr.title === '명예 회장' ? '모든 게임의 잼사장을 이겼어요' : '다른 게임의 잼사장도 이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/4)')}</em></span><span class="cd">${cards}/10</span>`;
+    if (window.Cast3D) Cast3D.draw2d($('#hId canvas'), Math.max(1, cv || 1));
     const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
     $('#hKal').hidden = !(h === 18 || h === 17); $('#hKal').innerHTML = h === 18 ? '🏃 <b>칼퇴 타임</b> · 19시까지 모든 코인 2배!' : '⏰ 18시부터 <b>칼퇴 타임</b> · 코인 2배';
     $('#hCoins').textContent = (w.points || 0).toLocaleString();
@@ -40,6 +41,17 @@
     const rsGame = rsOk ? GAMES.find(g => g.id === rs.g) : null;
     // 이어서 하기: the last game you played
     const last = GAMES.find(g => g.id === w.last);
+    let promo = document.getElementById('hPromo');
+    if (!promo) {
+      promo = document.createElement('button');
+      promo.id = 'hPromo'; promo.className = 'hpromo'; promo.type = 'button';
+      const grid = document.getElementById('hGrid');
+      grid.parentNode.insertBefore(promo, grid.previousElementSibling || grid);
+    }
+    const ladderGame = (rsGame && rsGame.id) || (last && last.id) || 'omok';
+    const ladderName = (GAMES.find(g => g.id === ladderGame) || GAMES[0] || { name: '오목' }).name;
+    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName} · 10단계</b><em>잼민이부터 잼사장까지</em></span><span class="cg">▶</span>`;
+    promo.onclick = () => go(ladderGame, 'ladder');
     const cont = $('#hCont');
     if (rsGame) {
       const MODES = { cpu: 'CPU', arcade: '스테이지', pvp: '2인', training: '트레이닝' };

@@ -45,7 +45,8 @@ const Characters = (function () {
     const lines = cur[kind]; if (!lines) return;
     lastAt = Date.now();
     if (!bubble) { bubble = document.createElement('div'); bubble.className = 'tg-bubble'; document.body.appendChild(bubble); }
-    bubble.innerHTML = `<span class="ic">${cur.ic}</span><span class="tx"><b>${cur.name}</b></span>`;
+    bubble.innerHTML = `<canvas class="cast-mini" width="44" height="56" aria-hidden="true"></canvas><span class="tx"><b>${cur.name}</b></span>`;
+    if (window.Cast3D) Cast3D.draw2d(bubble.querySelector('canvas'), cur.s[0]);
     const tx = document.createElement('span'); tx.textContent = pickLine(lines); bubble.querySelector('.tx').appendChild(tx);
     bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
     clearTimeout(hideT); hideT = setTimeout(() => bubble.classList.remove('show'), 2600);
@@ -56,7 +57,7 @@ const Characters = (function () {
     if (key === introKey && Date.now() - introAt < 1200) return;   // start() and the export wrapper both call this
     introAt = Date.now(); introKey = key;
     cur = ofStrength(s); moves = 0;
-    Meta.toast(`${cur.ic} 오늘의 상대 · ${cur.name} (${st.mode === 'arcade' ? '승진 ' + s + '단계' : 'CPU ' + s + '단계'})`, 2200);
+    Meta.toast(`오늘의 상대 · ${cur.name} (${st.mode === 'arcade' ? '승진 ' + s + '단계' : 'CPU ' + s + '단계'})`, 2200);
     setTimeout(() => say('start', true), 900);
   }
   // 승진 도전 calls the game's own start/startStage, not the exported wrapper, so games call this when a CPU or stage game actually begins.
@@ -119,8 +120,10 @@ const Characters = (function () {
     const bn = cell.querySelector('b'); const n = parseInt((bn || cell).textContent.replace(/[^0-9]/g, ''), 10); if (!(n >= 1 && n <= 10)) return;
     const c = ofStrength(n); cell.dataset.tgCh = '1'; cell.classList.add('tg-ch');
     const sm = cell.querySelector('small'); const rec = sm ? sm.outerHTML : '';
-    const star = /⭐/.test(cell.textContent) && !cell.classList.contains('scell') ? '<em>⭐</em>' : '';
-    cell.innerHTML = `${star}<i>${c.ic}</i><b>${c.name}</b>${rec}`; cell.title = c.tag;
+    const star = /⭐|★/.test(cell.textContent) && !cell.classList.contains('scell') ? '<em class="star">★</em>' : '';
+    cell.innerHTML = `${star}<canvas class="cast-cell" width="36" height="44" data-rank="${n}" aria-hidden="true"></canvas><b>${c.name}</b>${rec}`;
+    if (window.Cast3D) Cast3D.draw2d(cell.querySelector('canvas'), n);
+    cell.title = c.tag;
   }
   const scan = root => (root.querySelectorAll ? root.querySelectorAll('.scell,.stage-cell,.stagebtn') : []).forEach(decorate);
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('.scell,.stage-cell,.stagebtn')) decorate(n); else scan(n); })))

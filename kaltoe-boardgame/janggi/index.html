@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head>
+<html lang="ko" class="platform-web"><head>
 <meta charset="utf-8">
 <script src="../js/i18n.js"></script><script>(function(){var d=document.documentElement;function probe(){var e=document.createElement('div');e.style.cssText='position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';(document.body||d).appendChild(e);var v=e.offsetHeight||0;e.remove();return v;}function apply(){var px=0;try{if(/Android/i.test(navigator.userAgent)&&!probe()){var sh=screen.height,ih=window.innerHeight;if(ih>=sh-2){var nav=sh-screen.availHeight;px=(nav>0&&nav<=96)?nav:(Math.min(screen.width,screen.height)>=600?48:24);}}}catch(e){}d.style.setProperty('--sab-js',px+'px');}document.addEventListener('DOMContentLoaded',apply);addEventListener('resize',apply);addEventListener('orientationchange',function(){setTimeout(apply,300);});})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -49,18 +49,18 @@
       <div class="mcard" onclick="Janggi.openStages()"><div class="ic">🕹️</div><h3>스테이지</h3><small>1~10단계 클리어</small></div>
       <div class="mcard" onclick="JanggiTutorial.open()"><div class="ic">📖</div><h3>규칙 배우기</h3><small>처음이라면 여기부터</small></div>
     </div>
-    <div id="janggiDiff" class="hidden">
+    <div id="janggiDiff" class="subpanel hidden">
       <p>CPU 난이도</p>
       <div class="diffrow">
         <button class="btn ghost" onclick="Janggi.start('cpu',1)">쉬움</button>
         <button class="btn ghost" onclick="Janggi.start('cpu',2)">보통</button>
         <button class="btn ghost" onclick="Janggi.start('cpu',3)">어려움</button>
       </div>
+      <button type="button" class="btn ghost subback" onclick="Janggi.openSetup()">← 뒤로</button>
     </div>
-    <div id="janggiStages" class="hidden">
-      <p>스테이지 선택 <span id="janggiProgress" style="color:#c39a3e"></span></p>
+    <div id="janggiStages" class="ladder">
+      <p class="ladder-h">승진 도전 <span id="janggiProgress"></span></p>
       <div class="stage-grid2" id="janggiStageGrid"></div>
-      <p style="font-size:11px;color:#9a8c70;max-width:280px">숫자가 클수록 CPU가 강해집니다. ⭐는 클리어한 단계예요.</p>
     </div>
   </div>
   <div class="stage-end2" id="janggiStageEnd"></div>
@@ -80,8 +80,9 @@
   </div>
 </div>
 
-<script>window.APP_MODE=true;window.APP_PLATFORM="web";window.GAME_ID="janggi";window.APP_NAME="kaltoe-boardgame";window.AD_GROUP_ID="ait.v2.live.0e05728cf6304647";window.BANNER_AD_GROUP_ID="ait.v2.live.094d2907f14849b3";window.REWARD_AD_GROUP_ID="ait.v2.live.02a26293252949fe";window.NOADS_SKU="";window.TURN_API="";window.TURN_AGREEMENT="";window.PROMO={"attend":{"code":"","amount":1},"firstGame":{"code":"","amount":1},"invite":{"code":"","amount":1}};window.VIRAL_MODULE="";</script>
+<script>window.APP_MODE=true;window.APP_PLATFORM="web";window.GAME_ID="janggi";window.APP_NAME="kaltoe-boardgame";window.AD_GROUP_ID="ait.v2.live.0e05728cf6304647";window.BANNER_AD_GROUP_ID="ait.v2.live.094d2907f14849b3";window.REWARD_AD_GROUP_ID="ait.v2.live.02a26293252949fe";window.NOADS_SKU="";window.ENABLE_IAP=false;window.ADMOB_REWARD_UNIT="";window.ADMOB_INTERSTITIAL_UNIT="";window.ADMOB_BANNER_UNIT="";window.ADMOB_PUBLISHER="";window.ADMOB_APP_ID="";window.TURN_API="";window.TURN_AGREEMENT="";window.PROMO={"attend":{"code":"","amount":1},"firstGame":{"code":"","amount":1},"invite":{"code":"","amount":1}};window.VIRAL_MODULE="";</script>
 <script src="../js/toss-bridge.js"></script>
+<script src="../js/play-admob-ads.js"></script>
 <script src="../js/launcher.js"></script>
 <script src="../js/core.js"></script>
 <script src="../js/three-loader.js"></script>
@@ -108,5 +109,7 @@
 <script src="../js/fun.js"></script>
 <script src="../js/settings-ui.js"></script>
 <script src="../js/resume.js"></script>
+<script src="../js/cast3d.js"></script>
+<script src="../js/rules.js"></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){});});}</script>
 </body></html>

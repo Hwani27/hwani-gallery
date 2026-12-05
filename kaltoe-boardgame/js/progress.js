@@ -164,10 +164,10 @@ const Progress = (function () {
     html: () => {
       const s = p(), rk = rankOf(s.r), pct = Math.max(4, Math.min(100, Math.round((s.r - rk.lo) / (rk.hi - rk.lo) * 100)));
       const d = lastDelta ? ` <em class="${lastDelta > 0 ? 'up' : 'dn'}">(${lastDelta > 0 ? '+' : ''}${lastDelta})</em>` : '';
-      return `<div class="tg-rank"><div class="tg-rank-top"><span class="tg-badge">${ID === 'uno' ? '💼' : rk.dan ? '🥋' : '🎓'}</span><span class="t"><b>${rk.name}</b><small>레이팅 ${s.r}${d} · ${s.games}판</small></span>
-        <button type="button" data-act="ach">🏅 ${Object.keys(s.ach).length}</button>${ID === 'uno' ? '' : '<button type="button" data-act="theme">🎨</button>'}</div>
+      return `<div class="tg-rank"><div class="tg-rank-top"><span class="tg-badge" aria-hidden="true"></span><span class="t"><b>${rk.name}</b><small>레이팅 ${s.r}${d} · ${s.games}판</small></span>
+        <button type="button" data-act="ach">업적 ${Object.keys(s.ach).length}</button>${ID === 'uno' ? '' : '<button type="button" data-act="theme">테마</button>'}</div>
         <span class="tg-prog"><i style="width:${pct}%"></i></span>
-        <button type="button" class="tg-btn pri tg-rated" data-act="rated">⚔️ 실력에 맞는 상대와 한 판</button></div>`;
+        <button type="button" class="tg-btn pri tg-rated" data-act="rated">실력에 맞는 상대와 한 판</button></div>`;
     },
     click: playRated,
   });
@@ -184,7 +184,7 @@ const Progress = (function () {
     return [['나', S[0]], ['CPU ' + (st.level - 10) + '단계', S[1]]];
   };
   const ready = Meta.init(G).then(() => { p(); Meta.renderHub(); onboarding(); });
-  return { ready, rankOf, rating: () => p().r, award, bump, themeSheet, achSheet, confetti };
+  return { ready, rankOf, rating: () => p().r, lastChange: () => lastDelta || 0, award, bump, themeSheet, achSheet, confetti };
 })();
 
 window.Progress = Progress;

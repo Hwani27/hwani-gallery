@@ -1,0 +1,50 @@
+/* Short rules for 오목 and 체스, same shape as the 장기/바둑 lessons. */
+(function () {
+  'use strict';
+  var STEPS = {
+    omok: [
+      { t: '오목이란?', b: '흑과 백이 번갈아 교차점에 돌을 놓아요. 가로, 세로, 대각선으로 내 돌 5개를 먼저 이으면 이겨요.' },
+      { t: '흑이 먼저', b: '나는 흑이에요. 가운데 근처부터 두면 길이 많이 남아요.' },
+      { t: '금수', b: '흑은 3-3, 4-4, 6목 자리에 둘 수 없어요. 그 자리에 두면 금수라고 알려 줘요.' },
+      { t: '막히면', b: '힌트를 누르면 추천 수를 보여 줘요. 첫 판의 힌트는 제한이 없어요.' }
+    ],
+    chess: [
+      { t: '체스란?', b: '은색과 검은색이 번갈아 말을 움직여요. 상대 킹을 체크메이트하면 이겨요.' },
+      { t: '말 움직이기', b: '말을 누르면 갈 수 있는 칸이 보여요. 상대 말이 있는 칸으로 가면 그 말을 잡아요.' },
+      { t: '체크', b: '킹이 잡힐 위협을 받으면 체크예요. 체크를 막을 수 없으면 체크메이트로 끝나요.' },
+      { t: '특수 수', b: '폰은 마지막 줄에서 더 강한 말로 바뀌어요. 킹과 룩이 한 번도 안 움직였으면 캐슬링을 할 수 있어요.' }
+    ]
+  };
+  function open(kind) {
+    var steps = STEPS[kind]; if (!steps) return;
+    var i = 0, layer = document.getElementById('ruleLayer');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'ruleLayer'; layer.className = 'rule-card'; document.body.appendChild(layer); }
+    function draw() {
+      var s = steps[i];
+      layer.innerHTML = '<div class="rule-box"><h2></h2><p></p><div class="rule-nav"><button type="button" class="quiet">이전</button><button type="button" class="pri">다음</button></div></div>';
+      var box = layer.querySelector('.rule-box');
+      box.querySelector('h2').textContent = s.t + '  ' + (i + 1) + '/' + steps.length;
+      box.querySelector('p').textContent = s.b;
+      var prev = box.querySelector('.quiet'), next = box.querySelector('.pri');
+      prev.disabled = i === 0;
+      next.textContent = i === steps.length - 1 ? '시작하기' : '다음';
+      prev.onclick = function () { if (i) { i--; draw(); } };
+      next.onclick = function () { if (i < steps.length - 1) { i++; draw(); } else layer.remove(); };
+    }
+    draw();
+  }
+  function mount() {
+    var id = window.GAME_ID;
+    if (!STEPS[id]) return;
+    var setup = document.getElementById(id === 'chess' ? 'setup' : id + 'Setup');
+    if (!setup || setup.querySelector('.rule-open')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn ghost rule-open'; b.textContent = '규칙 배우기';
+    b.onclick = function () { open(id); };
+    var modes = setup.querySelector('.modes,#modeCards');
+    if (modes) modes.appendChild(b); else setup.appendChild(b);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(mount, 400); });
+  else setTimeout(mount, 400);
+  window.RulesTour = { open: open };
+})();

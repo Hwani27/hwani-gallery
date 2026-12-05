@@ -43,7 +43,9 @@ const Janggi=(function(){
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,side)&&land(rr,cc))out.push([rr,cc]);});
       [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc])=>{const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,side)&&palDiag(r,c,rr,cc)&&land(rr,cc))out.push([rr,cc]);});
     } else if(p.t==='P'){
-      const fwd=me==='b'?1:-1;add(r+fwd,c);add(r,c-1);add(r,c+1);
+      const fwd=me==='b'?1:-1;add(r+fwd,c);
+      const crossed=me==='b'?r>=5:r<=4;
+      if(crossed){add(r,c-1);add(r,c+1);}
       [[fwd,-1],[fwd,1]].forEach(([dr,dc])=>{const rr=r+dr,cc=c+dc;if(palDiag(r,c,rr,cc)&&land(rr,cc))out.push([rr,cc]);});
     } else if(p.t==='R'){
       for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){let rr=r+dr,cc=c+dc;while(inB(rr,cc)){if(!b[rr][cc])out.push([rr,cc]);else{if(b[rr][cc].c===opp)out.push([rr,cc]);break;}rr+=dr;cc+=dc;}}
@@ -413,12 +415,12 @@ const Janggi=(function(){
   }
   function banner(t){const b=document.getElementById('janggiWin');b.textContent=t;b.style.display='block';}
   function hideBanner(){document.getElementById('janggiWin').style.display='none';}
-  function openSetup(){document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStages').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';}
-  function chooseCPU(){document.getElementById('janggiDiff').classList.remove('hidden');document.getElementById('janggiStages').classList.add('hidden');}
+  function openSetup(){document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';openStages();}
+  function chooseCPU(){document.getElementById('janggiDiff').classList.remove('hidden');}
   function openStages(){
     document.getElementById('janggiDiff').classList.add('hidden');
     document.getElementById('janggiStages').classList.remove('hidden');
-    document.getElementById('janggiProgress').textContent='(최고 '+stageCleared+'단계)';
+    document.getElementById('janggiProgress').textContent='· '+stageCleared+'단계까지';
     const grid=document.getElementById('janggiStageGrid');grid.innerHTML='';
     for(let s=1;s<=10;s++){
       const cell2=document.createElement('div');
@@ -483,7 +485,7 @@ const Janggi=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintMove=null;badMove=null;review=null;draw();}
   function markHint(w){if(w<0)return;hintMove=[((w&127)/9)|0,(w&127)%9,((w>>7)/9)|0,(w>>7)%9];draw();}
-  return {markHint,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,
+  return {markHint,startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn==='b')return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;click(r,c);},
     board:()=>board&&ENCB(board),
     onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),ensure,openSetup,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("janggi2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("janggi2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v)};

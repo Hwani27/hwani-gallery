@@ -273,8 +273,11 @@ var showResult=safe(function(kind){var g=activeScreen();if(BOARD.indexOf(g)<0)re
   renderResult({g:g,kind:kind,title:title,sub:sub,stats:stats,k:NAME[g]+(ml?' · '+ml:''),icon:icon,se:g==='chess'?'#stageEnd':'#'+g+'StageEnd'});
 });
 function renderResult(R){var r=resultEl(),c=$('.uix-res-card',r);resInfo=R;
+  if(window.Cast3D){try{Cast3D.clear(c.querySelector('.uix-cast'));}catch(e){}}
   r.classList.remove('win','lose','draw');r.classList.add(R.kind);
-  c.innerHTML='<div class="uix-emb">'+ic(R.icon)+'</div><div class="uix-res-k">'+R.k+'</div><div class="uix-res-t">'+R.title+'</div><div class="uix-res-s"></div><div class="uix-res-st">'+R.stats.map(function(x){return '<span>'+x+'</span>';}).join('')+'</div><div class="uix-res-a"></div>';
+  var hero=window.__kaltoeHero;
+  c.innerHTML='<div class="uix-cast"></div><div class="uix-res-k">'+R.k+'</div><div class="uix-res-t">'+R.title+'</div>'+(hero&&hero.next?'<div class="uix-res-next">다음 상대 '+hero.next+'</div>':'')+'<div class="uix-res-s"></div><div class="uix-res-st">'+R.stats.map(function(x){return '<span'+(/코인|레이팅|다음 상대/.test(x)?' class="hot"':'')+'>'+x+'</span>';}).join('')+'</div><div class="uix-res-a"></div>';
+  if(hero&&window.Cast3D){try{var slot=$('.uix-cast',c);Cast3D.show(slot,{rank:hero.rank||2,office:true,walk:!!hero.walk,talk:!hero.walk});}catch(e){console.error('[cast]',e);}}
   $('.uix-res-s',c).textContent=R.sub;
   var A=$('.uix-res-a',c);
   function btn(cls,icon,t,act,fn){var b=el('button',cls,ic(icon)+'<span>'+t+'</span>');b.type='button';b.dataset.act=act;b.onclick=safe(fn);A.appendChild(b);return b;}
@@ -316,6 +319,7 @@ var tick=safe(function(){
   var g=activeScreen();if(BOARD.indexOf(g)<0)return;var H=HUD[g];if(!H)return;var scr=document.getElementById(g),s=ST[g];
   var setup=g==='chess'?$('#setup'):$('.setupmodal',scr);var tutOpen=false;
   var so=!!(setup&&!setup.classList.contains('hidden')&&getComputedStyle(setup).display!=='none');scr.classList.toggle('uix-setup-open',so);
+  var bb=$('.backbtn',scr);if(bb){var lab=so?'뒤로':'메뉴';if(bb.dataset.kbLab!==lab){bb.dataset.kbLab=lab;var sp=bb.querySelector('span');if(sp)sp.textContent=lab;bb.setAttribute('aria-label',so?'이전 화면':'메뉴로');}}
   if(so&&resOpen)closeResult(true);
   if(H.chip)H.chip.textContent=modeLabel(g)||'';H.chip.style.display=H.chip.textContent?'':'none';
   if(g==='uno'){tickUno(H,s);}

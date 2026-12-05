@@ -17,8 +17,8 @@
 .tg-stats b{color:var(--ux-ink,#f6eedb)}
 .tg-stats button{padding:6px 12px;border-radius:99px;border:1px solid rgba(240,207,122,.35);background:rgba(240,207,122,.1);color:var(--ux-gold,#f0cf7a);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
 @keyframes tgPulse{0%,100%{box-shadow:0 12px 28px rgba(0,0,0,.4),0 0 18px rgba(240,207,122,.10)}50%{box-shadow:0 12px 28px rgba(0,0,0,.4),0 0 34px rgba(240,207,122,.28)}}
-/* the in-game "← 메뉴" button is pointless on the mode screen itself (Toss has its own back) */
-.screen:has(.setupmodal:not(.hidden)) .backbar{display:none}
+/* 모드 화면의 ← 뒤로 와 하위 화면의 ← 뒤로 가 겹치지 않게, 하위 화면이 열려 있으면 화면 뒤로만 숨긴다.
+   토스 빌드는 아래쪽 규칙으로 인앱 뒤로를 전부 숨긴다. */
 
 .tg-toast{position:fixed;left:50%;bottom:calc(96px + var(--sab));transform:translate(-50%,20px);z-index:9000;opacity:0;pointer-events:none;
   padding:11px 18px;border-radius:14px;background:rgba(20,15,10,.94);border:1px solid rgba(240,207,122,.4);color:#ffe7a6;font-weight:800;font-size:14px;
@@ -75,7 +75,6 @@
 .tg-rbar button.pri{border:0;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08}
 body.tg-reviewing .uix-dock,body.tg-reviewing .uix-status,body.tg-reviewing .winbanner{opacity:0!important;pointer-events:none!important}
 .tg-prog{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 4px}.tg-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6a440,#ffe39a);transition:width .2s}
-#chess:has(#setup:not([style*="none"])) .backbar{display:none}
 #chess #setup .tg-hub{margin-top:8px}
 /* Toss nav (back / ••• / ×) covers the top of the webview. Keep mode-screen content, including the 화질 pill, below it. */
 body.toss-app .setupmodal,body.toss-app #chess #setup{padding-top:calc(16px + var(--ux-st, env(safe-area-inset-top, 0px)))!important}
@@ -235,4 +234,79 @@ html[lang="en"] .scell.tg-ch small,html[lang="en"] .stage-cell.tg-ch small{font-
 .tg-resumebar b{font-size:15.5px;font-weight:900}
 .tg-resumebar small{margin-left:auto;font-weight:800;font-size:12px;opacity:.8}
 /* 행운 상자 확률 보기 링크 (확률형 아이템 확률 공개) */
-.tg-rate{margin-top:10px;border:0;background:none;color:#b9ab8d;font-family:inherit;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer}
+.tg-rate{margin-top:10px;border:0;background:none;color:#f3ead6;font-family:inherit;font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer}
+
+/* ===== 가독성 · 인앱 뒤로가기 (토스 / 플레이) =====
+   토스 빌드(html.platform-toss)는 토스 내비에 뒤로가 있으므로 인앱 ← 메뉴 · ← 뒤로 를 두지 않는다.
+   플레이·PWA(html.platform-web)는 그 버튼을 남긴다. 플래그는 빌드가 심는 APP_PLATFORM 과 같다. */
+html.platform-toss{--ux-nav:80px}
+html.platform-toss .backbar,
+html.platform-toss .subback{display:none!important}
+.screen:has(.setupmodal:not(.hidden) .subpanel:not(.hidden)) .backbar,
+#chess:has(#setup:not([style*="none"]) .diff.show) .backbar{display:none}
+.setupmodal:has(.subpanel:not(.hidden))>:not(.subpanel:not(.hidden)):not(.su-gear){display:none!important}
+html.platform-web .setupmodal,
+html.platform-web #chess #setup{padding-top:calc(64px + var(--ux-st, env(safe-area-inset-top, 0px)))!important}
+html.platform-toss .setupmodal,
+html.platform-toss #chess #setup{padding-top:calc(56px + var(--ux-st, env(safe-area-inset-top, 0px)))!important}
+.subpanel{display:flex;flex-direction:column;align-items:center;gap:12px}
+.subpanel.hidden{display:none!important}
+.subnote{max-width:340px;margin:0;padding:8px 12px;border-radius:12px;background:#1a140e;color:#f6eedb;font-size:14px;font-weight:700;line-height:1.45;white-space:normal}
+.setupmodal .mcard small,#chessMount .card small{font-size:14px;color:#f4ecdc;line-height:1.35;white-space:normal}
+.tg-d-t small{display:block;margin-top:3px;font-size:14px;font-weight:700;line-height:1.45;color:#f7f1e6;white-space:normal;overflow:visible;text-overflow:clip}
+.tg-daily,.tg-friend{background:#241c16;animation:none}
+.tg-rushcard{background:#2a2118!important;animation:none!important}
+.tg-attend{background:#f4efe4;color:#1a140e;border:1px solid #e4d7b8}
+.tg-at-t b{font-size:16px}
+.tg-at-t small{font-size:14px;font-weight:700;opacity:1;color:#3a2a14;line-height:1.4;white-space:normal}
+.tg-attend.done{background:#1c1814;color:#f6eedb;border-color:rgba(240,207,122,.4)}
+.tg-attend.done .tg-at-t small{color:#f4ecdc}
+.tg-at-d{flex-wrap:wrap;justify-content:flex-end;max-width:168px}
+.tg-at-d i{width:28px;height:28px;font-size:14px}
+.tg-attend.done .tg-at-d i{width:26px;height:26px;font-size:14px;background:#2a241c;color:#f6eedb}
+.tg-at-d i.on{background:#c39a3e;color:#1a140e}
+.tg-at-d i.now{outline-color:#c39a3e}
+.tg-bubble{background:#fffaf0;align-items:flex-start;flex-wrap:wrap}
+.tg-bubble .tx{font-size:15px;line-height:1.4;min-width:0;flex:1}
+.tg-bubble b{font-size:14px;line-height:1.35;font-weight:800;color:#4a3418;white-space:normal}
+.tg-row small,.tg-note,.tg-lock,.tg-other,.tg-rank small,.tg-resumebar small,.tg-idcard small{font-size:14px;line-height:1.4;color:#f3ead6;white-space:normal}
+.tg-idcard{background:#1a1814}
+.scell{height:auto;min-height:64px;padding:4px 2px}
+.scell small{font-size:14px;color:#f4ecdc;white-space:normal;line-height:1.2}
+.scell.tg-ch,#chessMount .stage-cell.tg-ch{height:auto!important;min-height:86px!important}
+.scell.tg-ch b,.stage-cell.tg-ch b,.stagebtn.tg-ch b{font-size:14px!important;line-height:1.25!important;white-space:normal!important;color:#f6eedb}
+.scell.tg-ch small,.stage-cell.tg-ch small{font-size:14px!important;color:#f4ecdc!important;white-space:normal!important}
+html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en"] .scell.tg-ch small,html[lang="en"] .stage-cell.tg-ch small{font-size:14px!important;white-space:normal!important;line-height:1.25!important}
+.tg-idcard small{opacity:1}
+.tg-toast,.su-toast,.uix-res-s,.uix-res-next{word-break:keep-all;overflow-wrap:break-word;line-height:1.45}
+.screen:has(.setupmodal:not(.hidden)) .zoom3d,
+#chess:has(#setup:not([style*="none"])) .zoom{display:none!important}
+.ladder{order:-1;width:min(100%,392px);margin:0 auto 8px}
+.ladder-h{margin:0 0 8px;font-size:18px;font-weight:900;color:#f0cf7a;text-align:center}
+.ladder .scell,.ladder .stage-cell{width:auto!important;height:54px!important;min-height:0!important}
+.ladder .scell.tg-ch,.ladder .stage-cell.tg-ch{width:auto!important;height:auto!important;min-height:58px!important;padding:4px 2px!important}
+.ladder .cast-cell{width:28px;height:34px;display:block;margin:0 auto;background:#1a140e;border-radius:6px}
+.tg-hub{flex-direction:row;flex-wrap:wrap}
+.tg-daily,.tg-rank{flex:1 1 150px;padding:8px 10px}
+.tg-rank .tg-prog,.tg-rank-top button{display:none}
+.tg-rated{min-height:42px!important;font-size:14px!important}
+.sc-stage{position:absolute;left:0;right:0;top:0;height:58%;z-index:0}
+.sc-stage canvas{width:100%;height:100%;display:block}
+#tgScene .sc-bub,#tgScene .sc-nar,#tgScene .sc-top,#tgScene .sc-hint,#tgScene .sc-end{position:relative;z-index:1}
+.uix-cast{height:168px;margin:0 0 8px;border-radius:16px;overflow:hidden;background:#1c2430}
+.uix-cast canvas{width:100%;height:168px;display:block}
+.uix-res-next{font-size:16px;font-weight:900;color:#f0cf7a;margin:0 0 6px}
+.uix-res-st span.hot{font-size:16px;font-weight:900;color:#f0cf7a;background:#2a2418;border-color:rgba(240,207,122,.45)}
+.uix-res-a button[data-act="retry"]{grid-column:1/-1;background:#f0cf7a;color:#1a140e;border:0;font-size:16px;min-height:52px}
+.tg-badge{width:28px;height:28px;border-radius:8px;background:#f0cf7a;box-shadow:inset 0 0 0 6px #1a140e,inset 0 0 0 8px #f0cf7a}
+.tg-d-ic:empty{width:18px;height:18px;border-radius:4px;background:#f0cf7a;display:inline-block}
+.tg-bubble .cast-mini{width:36px;height:44px;border-radius:8px;background:#1a140e;flex:0 0 36px}
+.tg-idcard .cast-id{width:36px;height:44px;border-radius:8px;background:#1a140e}
+.rule-card{position:fixed;inset:0;z-index:9400;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);font-family:var(--ux-font,system-ui)}
+.rule-box{width:min(440px,100%);max-height:78vh;overflow:auto;margin:0 0 8px;padding:16px 16px calc(16px + var(--sab));border-radius:20px 20px 0 0;background:#1c1814;color:#f6eedb}
+.rule-box h2{margin:0 0 8px;font-size:20px}
+.rule-box p{margin:0 0 12px;font-size:15px;line-height:1.5;word-break:keep-all}
+.rule-nav{display:flex;gap:8px}
+.rule-nav button{flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(240,207,122,.35);background:transparent;color:#f6eedb;font:inherit;font-weight:800}
+.rule-nav .pri{background:#f0cf7a;color:#1a140e;border:0}
+.uix-dock button,.uix-dock .uix-db{font-size:14px!important;height:auto!important;min-height:54px!important;line-height:1.15!important;white-space:normal!important}
