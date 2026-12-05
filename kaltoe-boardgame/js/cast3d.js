@@ -105,23 +105,39 @@
       view.className = 'cast-view';
       canvas.appendChild(view);
     }
-    var w = view.clientWidth || 280, h = view.clientHeight || 320;
     var renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
-    renderer.setSize(w, h, false);
     var scene = new T.Scene();
     scene.background = new T.Color(opts.office === false ? 0x000000 : roomColor(opts.rank, opts.room));
     scene.add(new T.AmbientLight(0xffffff, 0.55));
     var dir = new T.DirectionalLight(0xfff4e0, 0.9);
     dir.position.set(2, 4, 3);
     scene.add(dir);
-    var camera = new T.PerspectiveCamera(32, w / h, 0.05, 20);
+    var camera = new T.PerspectiveCamera(32, 1, 0.05, 20);
+    var box = canvas.tagName === 'CANVAS' ? view : canvas;
+    function fit() {
+      var w = Math.max(2, box.clientWidth || 280);
+      var h = Math.max(2, box.clientHeight || 320);
+      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+      renderer.setSize(w, h, true);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    fit();
+    var ro = null;
+    if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
     var shop = workshop(T);
     if (opts.office !== false) buildOffice(shop, T, scene, opts.rank);
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
     var rig = buildBody(shop, L, plain);
     scene.add(rig.root);
+    if (opts.withAdult) {
+      var adult = buildBody(shop, look(2), false);
+      adult.root.position.x = 0.85;
+      rig.root.position.x = -0.55;
+      scene.add(adult.root);
+    }
     var t0 = Date.now(), raf = 0, alive = true;
     function frame() {
       if (!alive || jobs.get(canvas) !== token) return;
@@ -164,18 +180,24 @@
           rig.face.eyeR.scale.y = 1;
         }
       }
-      var lookY = kid ? 0.55 : (opts.close ? 1.22 : 1.05);
-      var camY = kid ? 0.62 : (opts.close ? 1.28 : 1.18);
-      var camZ = kid ? 2.05 : (opts.close ? 2.7 : 3.2);
-      camera.position.set(kid ? 0.42 : 0.1, camY, camZ);
-      camera.lookAt(0, lookY, 0);
+      var lookX = 0, lookY, camY, camZ, camX;
+      if (opts.withAdult) {
+        lookX = 0.15; lookY = 0.9; camX = 0.2; camY = 1.0; camZ = 8.2;
+      } else if (kid) {
+        lookY = 0.58; camX = 0.28; camY = 0.66; camZ = opts.pose === 'tattle' ? 2.15 : 2.25;
+      } else {
+        lookY = opts.close ? 1.22 : 1.05;
+        camX = 0.1; camY = opts.close ? 1.28 : 1.18; camZ = opts.close ? 2.7 : 3.2;
+      }
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(lookX, lookY, 0);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(frame);
     }
     frame();
     function stop() {
       alive = false; cancelAnimationFrame(raf);
-      try { renderer.dispose(); shop.dispose(); } catch (e) {}
+      try { if (ro) ro.disconnect(); renderer.dispose(); shop.dispose(); } catch (e) {}
     }
     canvas.__castStop = stop;
     return true;
@@ -246,6 +268,17 @@
     return { box: box, limb: limb, pivot: pivot, usePattern: usePattern, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
   }
 
+  /* 잼민이 — port these boxes to toss-boardgames shared/cast3d.js.
+     Adult (buildBody): sole y=0, hip y=0.76, head 0.46×0.46×0.42, hair top y=1.96.
+     Kid target height 1.18 (60% of 1.96). Head is a near-cube, wider than tall.
+       head     0.46 × 0.38 × 0.42   (32% of height)
+       torso    0.44 × 0.26 × 0.24   (wider than the head is deep)
+       arm      0.12 × 0.22 × 0.12
+       leg      0.16 × 0.30 × 0.18   (25% of height, chunky)
+       sneaker  0.20 × 0.08 × 0.26
+       pack     0.28 × 0.22 × 0.12
+       cap      0.50 × 0.07 × 0.46, brim 0.22 deep
+     Stack: hip 0.38, torso top 0.64, head top 1.10, cap top 1.18. */
   function buildKid(shop, L) {
     var hoodie = 0xffc53a, shorts = L.shorts || 0x2a6fe0, sneaker = 0xf7f7f4, sole = 0x243036;
     var pack = 0x3aa0a8, strap = 0x245c86, cap = 0xffd24a, cheek = 0xff8fa3;
@@ -253,39 +286,39 @@
     var model = new (window.THREE.Group)();
     var rootG = new (window.THREE.Group)();
     rootG.add(model);
-    var hip = 0.34, legH = 0.3;
-    var legL = shop.limb(model, 0.12, legH, 0.14, shorts, -0.075, hip, 0);
-    var legR = shop.limb(model, 0.12, legH, 0.14, shorts, 0.075, hip, 0);
-    shop.box(legL, 0.16, 0.06, 0.2, sneaker, 0, -legH - 0.01, 0.04);
-    shop.box(legR, 0.16, 0.06, 0.2, sneaker, 0, -legH - 0.01, 0.04);
-    shop.box(legL, 0.16, 0.025, 0.2, sole, 0, -legH - 0.04, 0.04);
-    shop.box(legR, 0.16, 0.025, 0.2, sole, 0, -legH - 0.04, 0.04);
+    var hip = 0.38, legH = 0.30;
+    var legL = shop.limb(model, 0.16, legH, 0.18, shorts, -0.09, hip, 0);
+    var legR = shop.limb(model, 0.16, legH, 0.18, shorts, 0.09, hip, 0);
+    shop.box(legL, 0.20, 0.08, 0.26, sneaker, 0, -legH + 0.01, 0.05);
+    shop.box(legR, 0.20, 0.08, 0.26, sneaker, 0, -legH + 0.01, 0.05);
+    shop.box(legL, 0.20, 0.025, 0.26, sole, 0, -legH - 0.02, 0.05);
+    shop.box(legR, 0.20, 0.025, 0.26, sole, 0, -legH - 0.02, 0.05);
     var torso = shop.pivot(model, 0, hip, 0);
-    shop.box(torso, 0.34, 0.3, 0.2, hoodie, 0, 0.16, 0);
-    shop.box(torso, 0.3, 0.07, 0.18, shorts, 0, 0.02, 0.01);
-    shop.box(torso, 0.24, 0.26, 0.1, pack, 0, 0.18, -0.14);
-    shop.box(torso, 0.045, 0.22, 0.04, strap, -0.1, 0.2, 0.02);
-    shop.box(torso, 0.045, 0.22, 0.04, strap, 0.1, 0.2, 0.02);
-    shop.box(torso, 0.07, 0.05, 0.012, 0xfff6ea, 0.08, 0.22, 0.11);
-    shop.box(torso, 0.07, 0.018, 0.014, cap, 0.08, 0.235, 0.116);
-    var armL = shop.pivot(torso, -0.21, 0.24, 0);
-    shop.box(armL, 0.09, 0.26, 0.1, hoodie, 0, -0.13, 0);
-    shop.box(armL, 0.09, 0.07, 0.09, SKIN, 0, -0.28, 0);
-    var armR = shop.pivot(torso, 0.21, 0.24, 0);
-    shop.box(armR, 0.09, 0.26, 0.1, hoodie, 0, -0.13, 0);
-    shop.box(armR, 0.09, 0.07, 0.09, SKIN, 0, -0.28, 0);
-    var head = shop.pivot(torso, 0, 0.32, 0);
-    shop.box(head, 0.48, 0.44, 0.44, SKIN, 0, 0.22, 0);
-    var eyeL = shop.box(head, 0.11, 0.12, 0.02, EYE, -0.1, 0.24, 0.23);
-    var eyeR = shop.box(head, 0.11, 0.12, 0.02, EYE, 0.1, 0.24, 0.23);
-    shop.box(head, 0.035, 0.035, 0.01, 0xffffff, -0.12, 0.28, 0.242);
-    shop.box(head, 0.035, 0.035, 0.01, 0xffffff, 0.08, 0.28, 0.242);
-    shop.box(head, 0.07, 0.045, 0.012, cheek, -0.16, 0.14, 0.23);
-    shop.box(head, 0.07, 0.045, 0.012, cheek, 0.16, 0.14, 0.23);
-    var mouth = shop.box(head, 0.09, 0.03, 0.016, MOUTH, 0, 0.08, 0.23);
-    shop.box(head, 0.5, 0.1, 0.46, L.hair, 0, 0.44, -0.02);
-    shop.box(head, 0.52, 0.08, 0.48, cap, 0, 0.48, 0.02);
-    shop.box(head, 0.26, 0.035, 0.14, cap, 0, 0.44, 0.28);
+    shop.box(torso, 0.44, 0.26, 0.24, hoodie, 0, 0.15, 0);
+    shop.box(torso, 0.40, 0.08, 0.22, shorts, 0, 0.02, 0.01);
+    shop.box(torso, 0.28, 0.22, 0.12, pack, 0, 0.16, -0.16);
+    shop.box(torso, 0.05, 0.18, 0.04, strap, -0.12, 0.18, 0.02);
+    shop.box(torso, 0.05, 0.18, 0.04, strap, 0.12, 0.18, 0.02);
+    shop.box(torso, 0.08, 0.05, 0.012, 0xfff6ea, 0.1, 0.2, 0.13);
+    shop.box(torso, 0.08, 0.016, 0.014, cap, 0.1, 0.216, 0.136);
+    var armL = shop.pivot(torso, -0.26, 0.22, 0);
+    shop.box(armL, 0.12, 0.22, 0.12, hoodie, 0, -0.11, 0);
+    shop.box(armL, 0.11, 0.07, 0.1, SKIN, 0, -0.24, 0);
+    var armR = shop.pivot(torso, 0.26, 0.22, 0);
+    shop.box(armR, 0.12, 0.22, 0.12, hoodie, 0, -0.11, 0);
+    shop.box(armR, 0.11, 0.07, 0.1, SKIN, 0, -0.24, 0);
+    var head = shop.pivot(torso, 0, 0.30, 0);
+    shop.box(head, 0.46, 0.38, 0.42, SKIN, 0, 0.20, 0);
+    var eyeL = shop.box(head, 0.1, 0.09, 0.02, EYE, -0.1, 0.22, 0.22);
+    var eyeR = shop.box(head, 0.1, 0.09, 0.02, EYE, 0.1, 0.22, 0.22);
+    shop.box(head, 0.03, 0.03, 0.01, 0xffffff, -0.12, 0.25, 0.232);
+    shop.box(head, 0.03, 0.03, 0.01, 0xffffff, 0.08, 0.25, 0.232);
+    shop.box(head, 0.07, 0.04, 0.012, cheek, -0.15, 0.13, 0.22);
+    shop.box(head, 0.07, 0.04, 0.012, cheek, 0.15, 0.13, 0.22);
+    var mouth = shop.box(head, 0.08, 0.028, 0.014, MOUTH, 0, 0.08, 0.22);
+    shop.box(head, 0.48, 0.08, 0.44, L.hair, 0, 0.38, -0.02);
+    shop.box(head, 0.50, 0.07, 0.46, cap, 0, 0.42, 0.01);
+    shop.box(head, 0.24, 0.03, 0.12, cap, 0, 0.38, 0.26);
     return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: hip };
   }
 
