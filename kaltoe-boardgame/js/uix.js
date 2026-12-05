@@ -302,6 +302,7 @@ function rematch(g){closeResult(true);var Gm=G(g),s=ST[g];
   if(Gm&&Gm.restart){Gm.restart();}
 }
 UIX.rematch=rematch;
+UIX.shiftClock=function(dt){var g=activeScreen();if(!dt||!ST[g])return;ST[g].since+=dt;ST[g].gameSince+=dt;};
 
 /* ================= TICK ================= */
 function parseSide(g,t){t=(t||'').replace(/따냄.*/,'');
@@ -335,7 +336,7 @@ var tick=safe(function(){
     [['a',H.a,0],['b',H.b,1]].forEach(function(x){var P0=x[1];var on=s.side===x[0]&&!resOpen;P0.classList.toggle('on',on);
       var pn=$('.uix-pn',P0),ps=$('.uix-ps',P0);if(pn.textContent!==nm[x[2]][0])pn.textContent=nm[x[2]][0];if(ps.textContent!==nm[x[2]][1])ps.textContent=nm[x[2]][1];
       P0.classList.toggle('think',on&&nm[x[2]][0]==='CPU');
-      var tm=$('.uix-tm',P0);var v=on?fmt(Date.now()-s.since):'';if(tm.textContent!==v&&on)tm.textContent=v;});
+      var tm=$('.uix-tm',P0);var hold=window.Office&&Office.holding();var v=hold?tm.textContent:(on?fmt(Date.now()-s.since):'');if(tm.textContent!==v&&(on||hold))tm.textContent=v;});
     var ca=$('.uix-cap',H.a),cb=$('.uix-cap',H.b),va='',vb='';
     if(g==='baduk'){var m=t.match(/따냄 흑(\d+) 백(\d+)/);if(m){va=+m[1]?'따냄 '+m[1]:'';vb=+m[2]?'따냄 '+m[2]:'';}}
     if(g==='chess'){va=(($('#capByW')||{}).textContent||'')+' '+(($('#scoreW')||{}).textContent||'');vb=(($('#capByB')||{}).textContent||'')+' '+(($('#scoreB')||{}).textContent||'');va=va.trim();vb=vb.trim();

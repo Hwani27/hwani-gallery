@@ -164,7 +164,9 @@ const Progress = (function () {
     html: () => {
       const s = p(), rk = rankOf(s.r), pct = Math.max(4, Math.min(100, Math.round((s.r - rk.lo) / (rk.hi - rk.lo) * 100)));
       const d = lastDelta ? ` <em class="${lastDelta > 0 ? 'up' : 'dn'}">(${lastDelta > 0 ? '+' : ''}${lastDelta})</em>` : '';
-      return `<div class="tg-rank"><div class="tg-rank-top"><span class="tg-badge" aria-hidden="true"></span><span class="t"><b>${rk.name}</b><small>레이팅 ${s.r}${d} · ${s.games}판</small></span>
+      const pay = window.Office ? Office.payText(s.r) : '';
+      const bump = window.Office && lastDelta ? Office.payDelta(lastDelta) : '';
+      return `<div class="tg-rank"><div class="tg-rank-top"><span class="tg-badge" aria-hidden="true"></span><span class="t"><b>${pay || rk.name}</b><small>${rk.name} · 레이팅 ${s.r}${d}${bump ? ' · ' + bump : ''} · ${s.games}판</small></span>
         <button type="button" data-act="ach">업적 ${Object.keys(s.ach).length}</button>${ID === 'uno' ? '' : '<button type="button" data-act="theme">테마</button>'}</div>
         <span class="tg-prog"><i style="width:${pct}%"></i></span>
         <button type="button" class="tg-btn pri tg-rated" data-act="rated">실력에 맞는 상대와 한 판</button></div>`;
