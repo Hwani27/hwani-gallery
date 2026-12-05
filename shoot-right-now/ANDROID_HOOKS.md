@@ -63,4 +63,4 @@ webView.addJavascriptInterface(MGNativeBridge(this), "MGNative")
 기존 `ads.js` 브리지(`MGAds`, 보상형·전면·배너)는 그대로입니다. AdMob 앱 ID `ca-app-pub-6817381579747852~8081569254`.
 
 ## 5. 앱에 넣지 않을 폴더
-`shoot-right-now/preview/`(약 6.7MB, 미리보기 스크린샷)는 게임 실행에 쓰이지 않으므로 `assets/www`에 복사하지 마세요. `HANDOFF.md`, `ANDROID_HOOKS.md` 같은 문서도 빼도 됩니다.
+`preview/`(미리보기 스크린샷 6.98MB)는 v76에서 저장소에서 삭제했습니다. `HANDOFF.md`, `ANDROID_HOOKS.md` 같은 문서는 `assets/www`에 복사하지 마세요.

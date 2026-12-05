@@ -1,4 +1,4 @@
-/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v75)
+/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v76)
    Web-side glue for the Android WebView wrapper plus browser comforts:
      2. Back button  : window.MGBack() -> true when the game handled "back"
                        (combat -> pause menu, overlay -> close one level,
@@ -25,7 +25,7 @@
   "use strict";
   if (window.MGPlatform) return;
   var KO = (document.documentElement.lang || "ko").toLowerCase().indexOf("ko") === 0;
-  var VERSION = "v75";
+  var VERSION = "v76";
 
   /* (v74) one-time copy of pre-rename localStorage keys, then drop the old names */
   var STORAGE_MAP = [
@@ -265,11 +265,11 @@
         });
       });
   }
-  var DATA_KEYS = ["srn_profile", "srn_daily", "srn_sound", "mgGfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
+  var DATA_KEYS = ["srn_profile", "srn_daily", "srn_sound", "srn_haptics", "mgGfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
   function showReset() {
     dialog("mgReset",
       '<p class="k">RESET</p><h3>' + (KO ? "데이터를 초기화할까요?" : "Reset all data?") + "</h3>" +
-      '<p class="note">' + (KO ? "작전 기록·별·계급·포인트·보급품·스토리 기록과 소리·그래픽 설정이 모두 처음 상태로 돌아가요. 되돌릴 수 없어요." : "Mission records, stars, rank, points, supplies, story progress and the sound/graphics settings all go back to the start. This cannot be undone.") + "</p>" +
+      '<p class="note">' + (KO ? "작전 기록·별·계급·포인트·보급품·스토리 기록과 소리·진동·그래픽 설정이 모두 처음 상태로 돌아가요. 되돌릴 수 없어요." : "Mission records, stars, rank, points, supplies, story progress and the sound, haptics and graphics settings all go back to the start. This cannot be undone.") + "</p>" +
       '<div class="foot"><button type="button" data-a="cancel" class="primary">' + (KO ? "취소" : "CANCEL") + "</button>" +
       '<button type="button" data-a="reset" class="danger">' + (KO ? "초기화" : "RESET") + "</button></div>",
       function (m, close) {
