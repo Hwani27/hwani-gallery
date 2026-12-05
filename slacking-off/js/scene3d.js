@@ -47,7 +47,7 @@ var Slack3D = (function () {
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0x0a0f18, 8, 20); this.scene.fog.color.convertSRGBToLinear();
-    this.camera = new THREE.PerspectiveCamera(41, 2.4, 0.1, 60);
+    this.camera = new THREE.PerspectiveCamera(41, 2.4, 0.4, 60);
     this.cameraBase = { x: 0.18, y: 2.02, z: 4.7, ly: 1.04, fov: 41 };
     this.camera.position.set(this.cameraBase.x, this.cameraBase.y, this.cameraBase.z);
     this.camera.lookAt(new THREE.Vector3(0, this.cameraBase.ly, -1.6));
@@ -948,7 +948,7 @@ var Slack3D = (function () {
     host.appendChild(this.canvas);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.4, 80);
     this.root = new THREE.Group();
     this.scene.add(this.root);
     this.burst = new VX.Burst(this.scene);
