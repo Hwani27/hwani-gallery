@@ -1,6 +1,6 @@
 /* 지금 바로 쏴! (Shoot Right Now) — 광고 브리지 (MGAds)
    ==================================================================
-   rail.js 는 보상을 window.MGAds.show('revive'|'supply') 로만 부르고, 보상은
+   rail.js 는 보상을 window.MGAds.show('revive'|'supply'|'daily') 로만 부르고, 보상은
    Promise<boolean> 이 true 로 끝날 때만 준다. 작전 사이 전면 광고는
    showInterstitial('next-op'), 메뉴 배너는 syncBanner(visible).
    이 파일이 "어디서 실행 중인지"를 판단해 알맞은 광고 경로로 넘긴다.

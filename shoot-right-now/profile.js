@@ -210,6 +210,59 @@
     }
     return D.dm;
   }
+  /* (v75) TODAY'S OPERATION: one open mission a day with one twist, the same
+     for everyone on a given KST day. Picked once a day from the missions this
+     player can already enter and kept in srn_daily, so it works offline. The
+     first clear of the day pays 150P and a lucky box (a rewarded ad can double
+     the points once). Launched from its own card; any other launch disarms it. */
+  const DKEY = "srn_daily";
+  const CMODS = [
+    { id: "fire", ic: "🔥", ko: "적 화력 강화", en: "Heavy fire", d: "받는 피해 ×1.35", dEn: "Damage taken ×1.35", fx: { dmg: 1.35 } },
+    { id: "one", ic: "❤️", ko: "단 한 목숨", en: "One life", d: "목숨 1개 · 보급품은 아껴 둠", dEn: "A single life · supplies stay packed", fx: { lives: 1 } },
+    { id: "head", ic: "🎯", ko: "헤드샷 사냥", en: "Headhunter", d: "헤드샷 점수 2배", dEn: "Headshots score double", fx: { head: 2 } },
+    { id: "bare", ic: "🎒", ko: "맨몸 출격", en: "Travel light", d: "보급품·기본 수류탄 없이", dEn: "No packed supplies or grenades", fx: { bare: 1 } },
+    { id: "clock", ic: "⏱", ko: "속전속결", en: "Blitz", d: "제한 시간 25% 단축", dEn: "25% less time", fx: { clock: 0.75 } },
+    { id: "boss", ic: "🛡", ko: "강철 보스", en: "Iron boss", d: "보스 체력 ×1.4", dEn: "Boss HP ×1.4", fx: { boss: 1.4 } }
+  ];
+  const CH_PTS = 150;
+  let DC = null;
+  function chSave() { try { localStorage.setItem(DKEY, JSON.stringify(DC)); } catch (e) {} }
+  function dailyCh() {
+    const t = kst();
+    if (!DC) { try { DC = JSON.parse(localStorage.getItem(DKEY) || "null"); } catch (e) { DC = null; } }
+    if (!DC || DC.day !== t || !STAGES.some((x) => x.id === DC.stage)) {
+      let h = 7; for (let i = 0; i < t.length; i++) h = (h * 131 + t.charCodeAt(i) * 7) >>> 0;
+      /* the missions you can enter, weighted to the ones already cleared */
+      const open = STAGES.filter((x) => unlocked(x.id));
+      const pool = open.length ? open : [STAGES[0]];
+      h = (h * 1103515245 + 12345) >>> 0;
+      const st = pool[h % pool.length];
+      h = (h * 1103515245 + 12345) >>> 0;
+      const md = CMODS[(h >>> 8) % CMODS.length];
+      DC = { day: t, stage: st.id, mod: md.id, done: 0, armed: 0, dbl: 0 };
+      chSave();
+    }
+    return DC;
+  }
+  function chMod(id) { return CMODS.find((m) => m.id === id) || CMODS[0]; }
+  /* rail.js asks at the start of each run: is this run today's operation? */
+  function challenge(stageId) {
+    const c = dailyCh();
+    if (!c.armed || c.stage !== stageId || D.mode === "practice") return null;
+    const m = chMod(c.mod);
+    return { id: m.id, fx: m.fx, ic: m.ic, name: ko ? m.ko : m.en, d: ko ? m.d : m.dEn, done: !!c.done };
+  }
+  function chArm(on) { const c = dailyCh(); c.armed = on ? 1 : 0; chSave(); }
+  function chDouble() {
+    const c = dailyCh();
+    if (!c.done || c.dbl) return 0;
+    c.dbl = 1; chSave(); addPts(CH_PTS);
+    return CH_PTS;
+  }
+
+  /* (v75) star milestones: points and a lucky box at each total, paid once */
+  const STAR_RW = [[5, 100], [10, 150], [20, 200], [30, 250], [45, 300], [60, 400], [69, 600]];
+
   function misAdd(r) {
     const dm = dailyMis(), done = [];
     dm.ids.forEach((id) => {
@@ -251,13 +304,25 @@
       const b = D.best[r.stage] || { score: 0, stars: 0, diff: "" };
       if ((r.score || 0) > b.score) { b.score = r.score || 0; newBest = true; }
       if ((r.stars || 0) > b.stars) b.stars = r.stars || 0;
+      /* (v75) which of the three star goals have ever been met here */
+      if (r.sf && r.sf.length === 3) { const o = b.sf || [0, 0, 0]; b.sf = o.map((v, i) => (v || r.sf[i] ? 1 : 0)); }
       const order = ["easy", "normal", "hard"];
       if (order.indexOf(r.diff) > order.indexOf(b.diff)) b.diff = r.diff;
       D.best[r.stage] = b;
     }
+    /* (v75) star milestones and today's operation */
+    const starRw = [];
+    if (!D.starRw) D.starRw = [];
+    const sn = starsTotal();
+    STAR_RW.forEach((m) => { if (sn >= m[0] && D.starRw.indexOf(m[0]) < 0) { D.starRw.push(m[0]); D.pts += m[1]; D.chest.pending = (D.chest.pending || 0) + 1; starRw.push(m); } });
+    let chal = null;
+    try {
+      const c = dailyCh();
+      if (r.chal && c.armed && c.stage === r.stage && r.cleared && !c.done) { c.done = 1; chSave(); D.pts += CH_PTS; D.chest.pending = (D.chest.pending || 0) + 1; chal = { p: CH_PTS, box: 1 }; }
+    } catch (e) {}
     save();
     const r1 = rankIdx(D.xp);
-    return { xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [] };
+    return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [] };
   }
 
   function rankName(i) { return ko ? RANKS[i][0] : RANKS[i][1]; }
@@ -278,8 +343,9 @@
     get practice() { return D.mode === "practice"; },
     rankIdx: rankIdx, rankName: rankName, perks: perks, insignia: insignia, record: record, xpBar: xpBar,
     uni: () => D.uni || "u-army", UNIS: UNIS,
+    challenge: challenge, chArm: chArm, chDouble: chDouble, get chDone() { return !!dailyCh().done; }, STAR_RW: STAR_RW, starsTotal: () => starsTotal(),
     takeLoadout: takeLoadout, get skin() { return D.skin || "base"; }, get pts() { return D.pts || 0; }, SHOP: SHOP, SKINS: SKINS,
-    reset: function () { D = blank(); save(); refresh(); }
+    reset: function () { D = blank(); save(); DC = null; try { localStorage.removeItem(DKEY); } catch (e) {} refresh(); }
   };
 
   /* ---------------- title menu ---------------- */
@@ -388,6 +454,15 @@
   .mMe .t{flex:1;min-width:0}.mMe .t b{display:block;font-size:14px}.mMe .t small{display:block;font-size:11px;color:#a9b098;margin-top:2px}
   .mMe button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(201,184,113,.5);background:rgba(201,184,113,.14);color:#f2ecd0;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer}
   #mgModal .it .av{height:96px;display:flex;justify-content:center}#mgModal .it .av img{height:96px}
+  .mDaily{margin:8px 0 0;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,140,60,.45);background:linear-gradient(135deg,rgba(255,120,40,.14),rgba(255,255,255,.03))}
+  .mDaily h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:#ffb36a;display:flex;justify-content:space-between;gap:8px}
+  .mDaily h4 small{color:#d8c6a8;font-weight:600;letter-spacing:0;text-align:right}
+  .mDaily button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:#f2ecd0;font-family:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+  .mDaily .no{flex:none;font:900 13px/1 ui-monospace,monospace;color:#ffd54a}
+  .mDaily .tx{flex:1;min-width:0}.mDaily .tx b{display:block;font-size:14px;font-weight:900}.mDaily .tx small{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:#e6c9a0}
+  .mDaily em{flex:none;font-style:normal;padding:6px 10px;border-radius:999px;background:#c2561e;color:#fff;font:800 12px/1 inherit;font-weight:800}
+  .mDaily.done em{background:transparent;color:#9be07a;border:1px solid rgba(155,224,122,.5)}
+  .mCard .tg i.sg{background:rgba(255,213,74,.14);color:#ffd54a}
   .mMis{margin:8px 0 0;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
   .mMis h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:#c9b871;display:flex;justify-content:space-between}
   .mMis h4 small{color:#a9b098;font-weight:600;letter-spacing:0}
@@ -644,7 +719,8 @@
     const starN = starsTotal();
     const chapNames = ko ? ["전체", "1장 남침", "2장 반격", "3장 북진"] : ["ALL", "CH.1", "CH.2", "CH.3"];
     const selHead = '<div class="mSelHead"><b>' + L.ops + '</b><span class="mStarN">★ ' + starN + "/" + STAGES.length * 3 + " · " + (ko ? "클리어 " : "CLEAR ") + clearedN + "/" + STAGES.length + '</span></div>' +
-      '<p class="mSelNote">' + (ko ? "작전을 클리어하면 다음 작전이 열립니다 · 스테이지마다 하늘과 거리가 다릅니다" : "Clear a mission to open the next · each one has its own sky and street") + "</p>";
+      '<p class="mSelNote">' + (ko ? "작전을 클리어하면 다음 작전이 열립니다 · 스테이지마다 하늘과 거리가 다릅니다" : "Clear a mission to open the next · each one has its own sky and street") + "</p>" +
+      '<p class="mSelNote mStarRule">' + (ko ? "★ 조건: 작전 성공 · 보급품 60% 이상 획득 · 목숨 잃지 않기" : "★ goals: clear · grab 60%+ of supplies · lose no life") + (() => { const nx = STAR_RW.find((m) => starN < m[0]); return nx ? (ko ? " · 다음 별 보상 ★" + nx[0] + " (+" + nx[1] + "P 🎁)" : " · next star reward ★" + nx[0] + " (+" + nx[1] + "P 🎁)") : ""; })() + "</p>";
     const pick = '<div class="mPick">' + [0, 1, 2, 3].map((c) => '<button type="button" data-chap="' + c + '"' + (chapTab === c ? ' class="on"' : "") + ">" + chapNames[c] + "</button>").join("") + "</div>";
     const strip = '<div class="mStrip">' + STAGES.map((s) => {
       const b = D.best[s.id], st = b ? b.stars : 0, sc = SCEN[s.id] || {};
@@ -660,7 +736,9 @@
       const b = D.best[s.id];
       const sc = SCEN[s.id] || { ic: "★", ko: [], en: [] };
       const stars = b ? "★".repeat(b.stars) + "☆".repeat(3 - b.stars) : "☆☆☆";
-      const tags = (ko ? sc.ko : sc.en).map((t) => "<i>" + t + "</i>").join("");
+      let tags = (ko ? sc.ko : sc.en).map((t) => "<i>" + t + "</i>").join("");
+      /* (v75) a cleared mission short of three stars names the goal still open */
+      if (b && b.stars > 0 && b.stars < 3 && b.sf) { const nm = ko ? ["클리어", "보급 60%", "무사고"] : ["clear", "60% supply", "no life lost"]; const miss = b.sf.map((v, i) => (v ? "" : nm[i])).filter(Boolean); if (miss.length) tags = '<i class="sg">☆ ' + miss.join(" · ") + "</i>" + tags; }
       const lk = !unlocked(s.id);
       return head + '<button class="mCard' + (b && b.stars ? " clear" : "") + (lk ? " lock" : "") + '" id="' + (s.id === 1 ? "mgStart" : "mgStart" + s.id) + '" type="button" data-stage="' + s.id + '" style="--c:' + s.c + '">' +
         '<span class="no">' + s.lab + '</span><span class="tx"><b>' + (lk ? "🔒" : sc.ic) + " " + (ko ? s.ko : s.en) + (s.id === goStage ? '<u class="reco">' + (ko ? "이어서" : "NEXT") + "</u>" : "") + "</b><small>" + (ko ? s.sub : s.subEn) + " · BOSS " + (ko ? s.boss : s.bossEn) + '</small><span class="tg">' + (lk ? "<i>" + (ko ? "이전 작전 클리어 시 개방" : "Clear the previous mission") + "</i>" : tags) + "</span></span>" +
@@ -692,6 +770,11 @@
             return '<button class="mStoryBtn" id="mgStoryArc" type="button"><span>📖</span><span><b>' + (ko ? "스토리 · 엔딩 다시 보기" : "Story & endings") + "</b><small>" + (ko ? "엔딩 " + nEnd + "/" + tot + " 해금" : nEnd + "/" + tot + " endings unlocked") + "</small></span></button>"; })();
       })() +
       (() => {
+        const c = dailyCh(), s = STAGES.find((x) => x.id === c.stage) || STAGES[0], m = chMod(c.mod);
+        return '<div class="mDaily' + (c.done ? " done" : "") + '"><h4>' + (ko ? "🎯 오늘의 작전" : "🎯 TODAY'S OPERATION") + "<small>" + (ko ? "매일 바뀜 · 첫 클리어 +" + CH_PTS + "P 🎁" : "new daily · first clear +" + CH_PTS + "P 🎁") + "</small></h4>" +
+          '<button id="mgDaily" type="button"><span class="no">' + s.lab + '</span><span class="tx"><b>' + (ko ? s.ko : s.en) + "</b><small>" + m.ic + " " + (ko ? m.ko + " · " + m.d : m.en + " · " + m.dEn) + "</small></span><em>" + (c.done ? (ko ? "완료 ✓" : "DONE ✓") : (ko ? "출격" : "GO")) + "</em></button></div>";
+      })() +
+      (() => {
         const dm = dailyMis();
         return '<div class="mMis"><h4>' + (ko ? "오늘의 임무" : "TODAY'S ORDERS") + "<small>" + (ko ? "3개 모두 받으면 🎁" : "all 3 → 🎁") + "</small></h4>" + dm.ids.map((id) => {
           const m = MIS.find((q) => q.id === id), v = Math.min(m.n, dm.prog[id] || 0), got = dm.got[id], ok = !got && v >= m.n;
@@ -716,6 +799,7 @@
         toast(ko ? "🔒 " + pv.lab + " " + pv.ko + " 작전을 먼저 클리어하세요" : "🔒 Clear " + pv.lab + " " + pv.en + " first", 2200);
         return;
       }
+      chArm(false);
       if (window.MG && window.MG.play) window.MG.play(n);
     };
     wrap.querySelectorAll(".mCard").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); go(+b.getAttribute("data-stage") || 1); }));
@@ -739,6 +823,14 @@
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
     const ch = document.getElementById("mgChest"); if (ch) ch.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openBox(); });
+    const dy = document.getElementById("mgDaily");
+    if (dy) dy.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const c = dailyCh();
+      if (D.mode === "practice") { D.mode = "op"; save(); toast(ko ? "오늘의 작전은 작전 모드로 출격해요" : "Today's operation runs in campaign mode", 2200); }
+      chArm(true);
+      if (window.MG && window.MG.play) window.MG.play(c.stage);
+    });
     const g = document.getElementById("mgGo");
     if (g) g.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); go(goStage); });
   }

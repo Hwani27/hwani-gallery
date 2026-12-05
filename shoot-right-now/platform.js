@@ -1,4 +1,4 @@
-/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v74)
+/* 지금 바로 쏴! (Shoot Right Now) — platform.js (v75)
    Web-side glue for the Android WebView wrapper plus browser comforts:
      2. Back button  : window.MGBack() -> true when the game handled "back"
                        (combat -> pause menu, overlay -> close one level,
@@ -25,7 +25,7 @@
   "use strict";
   if (window.MGPlatform) return;
   var KO = (document.documentElement.lang || "ko").toLowerCase().indexOf("ko") === 0;
-  var VERSION = "v74";
+  var VERSION = "v75";
 
   /* (v74) one-time copy of pre-rename localStorage keys, then drop the old names */
   var STORAGE_MAP = [
@@ -265,7 +265,7 @@
         });
       });
   }
-  var DATA_KEYS = ["srn_profile", "srn_sound", "mgGfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
+  var DATA_KEYS = ["srn_profile", "srn_daily", "srn_sound", "mgGfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
   function showReset() {
     dialog("mgReset",
       '<p class="k">RESET</p><h3>' + (KO ? "데이터를 초기화할까요?" : "Reset all data?") + "</h3>" +
