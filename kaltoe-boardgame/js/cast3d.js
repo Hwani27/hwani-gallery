@@ -30,12 +30,31 @@
     return false;
   }
 
+  /* The flat still can be asked to draw into a plain container (story stage, uix hero slot),
+     not only into a canvas — give that container a canvas of its own.
+     A left-over 3D view canvas is dropped first: one canvas cannot be both WebGL and 2D. */
+  function stillCanvas(node) {
+    if (!node) return null;
+    if (node.tagName === 'CANVAS') return node;
+    var cv = node.querySelector('canvas.cast-still');
+    if (cv) return cv;
+    var stale = node.querySelector('canvas.cast-view');
+    if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+    cv = document.createElement('canvas');
+    cv.className = 'cast-still';
+    cv.setAttribute('aria-hidden', 'true');
+    node.appendChild(cv);
+    return cv;
+  }
+
   /* Flat front view — the still used on the ID card, stage cells, and low-end devices. */
-  function draw2d(canvas, rank) {
+  function draw2d(node, rank) {
+    var cv = stillCanvas(node); if (!cv) return false;
     var L = look(rank), dpr = Math.min(2, window.devicePixelRatio || 1);
-    var w = canvas.clientWidth || canvas.width || 48, h = canvas.clientHeight || canvas.height || 64;
-    canvas.width = Math.max(2, Math.round(w * dpr)); canvas.height = Math.max(2, Math.round(h * dpr));
-    var cx = canvas.getContext('2d'); if (!cx) return; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var host = cv === node ? cv : node;
+    var w = host.clientWidth || cv.width || 48, h = host.clientHeight || cv.height || 64;
+    cv.width = Math.max(2, Math.round(w * dpr)); cv.height = Math.max(2, Math.round(h * dpr));
+    var cx = cv.getContext('2d'); if (!cx) return false; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, w, h);
     function box(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(x, y, bw, bh); }
     var hex = function (n) { return '#' + n.toString(16).padStart(6, '0'); };
@@ -79,21 +98,39 @@
     box(ox + 9.2 * u, oy + 3.6 * u, 1.1 * u, 1.3 * u, '#24201c');
     box(ox + 7 * u, oy + 6.2 * u, 2 * u, 0.45 * u, '#8d5b4a');
     if (L.glasses) { cx.strokeStyle = '#d6a440'; cx.lineWidth = Math.max(1, u * 0.35); cx.strokeRect(ox + 5.2 * u, oy + 3.3 * u, 2 * u, 1.8 * u); cx.strokeRect(ox + 8.8 * u, oy + 3.3 * u, 2 * u, 1.8 * u); }
+    // container target: the still is the only character on screen, so follow orientation changes
+    if (cv !== node) watch(node, rank);
+    return true;
   }
 
-  function wants3d() { return !lowEnd() && typeof window.loadThree === 'function'; }
+  /* Redraw the flat still when its box changes size (tablet rotation, split view). */
+  function watch(node, rank) {
+    if (!node || node.__cast2dRo || !window.ResizeObserver) return;
+    try {
+      node.__cast2dRo = new ResizeObserver(function () { draw2d(node, rank); });
+      node.__cast2dRo.observe(node);
+    } catch (e) { node.__cast2dRo = null; }
+  }
+
+  /* motion:false asks for a single rendered frame (동작 줄이기 · 낮은 화질). The scene still gets the
+     real 3D character — just without the idle sway — and the flat still stays as the fallback. */
+  function wants3d(opts) {
+    if (typeof window.loadThree !== 'function') return false;
+    if (opts && opts.motion === false) return true;
+    return !lowEnd();
+  }
 
   var jobs = new Map();
 
   function show(canvas, opts) {
     opts = opts || {};
-    if (!wants3d() || opts.flat) { draw2d(canvas, opts.rank || 1); return Promise.resolve(false); }
+    if (opts.flat || !wants3d(opts)) { try { draw2d(canvas, opts.rank || 1); } catch (e) { console.error('[cast]', e); } return Promise.resolve(false); }
     var token = {};
     jobs.set(canvas, token);
     return window.loadThree().then(function () {
       if (jobs.get(canvas) !== token) return false;
       return mount3d(canvas, opts, token);
-    }).catch(function (err) { console.error('[cast]', err); draw2d(canvas, opts.rank || 1); return false; });
+    }).catch(function (err) { console.error('[cast]', err); try { draw2d(canvas, opts.rank || 1); } catch (e2) { console.error('[cast2d]', e2); } return false; });
   }
 
   function mount3d(canvas, opts, token) {
@@ -105,6 +142,8 @@
       view.className = 'cast-view';
       canvas.appendChild(view);
     }
+    var stale = canvas.querySelector ? canvas.querySelector('canvas.cast-still') : null;
+    if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
     var renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     var scene = new T.Scene();
@@ -116,6 +155,8 @@
     var camera = new T.PerspectiveCamera(32, 1, 0.4, 14);
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var wide = opts.office !== false && !opts.close && !opts.walk && opts.pose !== 'tattle';
+    var loop = opts.motion !== false;   // false: 한 프레임만 그린다 (동작 줄이기 · 낮은 화질)
+    var ready = false;
     function frameWide() {
       var y0 = -0.18, y1 = 2.18, mid = (y0 + y1) / 2, dist = 4.15;
       var span = (y1 - y0) * 1.06;
@@ -131,6 +172,7 @@
       camera.aspect = w / h;
       if (wide) frameWide();
       camera.updateProjectionMatrix();
+      if (!loop && ready) renderer.render(scene, camera);   // 정지 화면: 크기가 바뀌면 한 장 다시
     }
     fit();
     requestAnimationFrame(fit);
@@ -192,9 +234,10 @@
         camera.lookAt(0, lookY, 0);
       }
       renderer.render(scene, camera);
-      raf = requestAnimationFrame(frame);
+      if (loop) raf = requestAnimationFrame(frame);
     }
     frame();
+    ready = true;
     function stop() {
       alive = false; cancelAnimationFrame(raf);
       try { if (ro) ro.disconnect(); renderer.dispose(); shop.dispose(); } catch (e) {}
@@ -388,6 +431,7 @@
     if (!node) return;
     jobs.delete(node);
     if (node.__castStop) { node.__castStop(); node.__castStop = null; }
+    if (node.__cast2dRo) { try { node.__cast2dRo.disconnect(); } catch (e) {} node.__cast2dRo = null; }
   }
 
   function paintQueued() {

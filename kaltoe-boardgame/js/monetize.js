@@ -285,11 +285,21 @@ const Monetize = (function () {
       const show = !hidden && !noAds();
       if (tossBanner) T().syncBanner(window.BANNER_AD_GROUP_ID || '', slot, show);
       else nativeBanner(native, show);
+      mark();
+    };
+    // 인페이지 배너(토스)는 화면 아래에 고정된다 — 실제로 붙었을 때(.on)만 모드 화면 내용이 그 밑으로
+    // 들어가지 않게 여백을 잡고, 리뷰 바처럼 화면 아래에 떠 있는 UI 는 배너 위로 올린다 (meta.css).
+    const mark = () => {
+      const inPage = !!(tossBanner && !native && slot.classList.contains('on')
+        && !setup.classList.contains('hidden') && setup.style.display !== 'none');
+      document.documentElement.classList.toggle('has-banner', inPage);
+      setup.classList.toggle('has-banner', inPage);
     };
     apply();
     if (!slot.dataset.watch) {
       slot.dataset.watch = '1';
       new MutationObserver(apply).observe(setup, { attributes: true, attributeFilter: ['class', 'style'] });
+      new MutationObserver(mark).observe(slot, { attributes: true, attributeFilter: ['class'] });
     }
     return apply;
   }

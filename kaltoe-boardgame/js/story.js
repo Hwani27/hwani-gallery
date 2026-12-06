@@ -64,7 +64,7 @@ const Story = (function () {
         `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div></div>`;
       const view = el.querySelector('.sc-stage');
       var tattle = w === '잼민이' && /이를|메롱/.test(t);
-      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', motion: window.Cast3D.lowEnd() ? false : undefined, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
       el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
     };
     const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
