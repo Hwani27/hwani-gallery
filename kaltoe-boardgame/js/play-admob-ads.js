@@ -64,12 +64,23 @@
   /* --- 배너: 화면 아래 네이티브 배너 ---------------------------------- */
   /* monetize.js 는 모드 화면(#omokSetup 등) 안에 div#tgBanner 를 만들어 두고 표시 여부만 알려 준다.
      앱에서는 그 div 대신 화면 아래 네이티브 배너를 켜고 끈다(.tg-banner 는 display:none 이라 빈 자리도 없다). */
-  var bannerOn = false;
+  var bannerOn = false, adbTimer = 0;
+  /* 네이티브 배너가 웹뷰를 줄이는지(레이아웃 안), 웹뷰 위를 덮는지(오버레이)는 앱 쪽 구현에 달렸다.
+     배너를 켜기 전 높이와 켜고 난 뒤 높이를 비교해, 그대로면 덮는 것으로 보고 그만큼 아래쪽 UI 를 띄운다
+     (meta.css 의 html.has-adb). 웹뷰가 줄었다면 페이지가 이미 줄어든 것이라 여백을 더 두지 않는다. */
   function setBanner(show) {
     show = !!show;
     if (show === bannerOn) return;
+    var h0 = window.innerHeight;
     bannerOn = show;
     try { A.setBannerVisible(show); } catch (e) { bannerOn = !show; }
+    clearTimeout(adbTimer);
+    if (!bannerOn) { document.documentElement.classList.remove("has-adb"); return; }
+    adbTimer = setTimeout(function () {
+      var overlays = window.innerHeight > h0 - 4;
+      document.documentElement.style.setProperty("--adb", (window.ADB_HEIGHT || 56) + "px");
+      document.documentElement.classList.toggle("has-adb", overlays);
+    }, 420);
   }
   /* 페이지를 옮기면(홈 ↔ 게임) 이전 페이지의 배너를 먼저 내린다. */
   window.addEventListener("pagehide", function () { setBanner(false); });
