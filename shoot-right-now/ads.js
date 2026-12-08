@@ -32,7 +32,8 @@
    · INTERSTITIAL_UNIT   ca-app-pub-6817381579747852/6682846774  (구글플레이/네이티브만)
    · BANNER_UNIT         ca-app-pub-6817381579747852/3210505621  (구글플레이/네이티브만)
    · tossGroup / tossInterstitialGroup / tossBannerGroup
-        앱인토스 전용. 비워 두고, 토스 경로에서는 이 AdMob ID를 쓰지 않는다.
+        앱인토스 전용 그룹 ID (2026-12-08 토스 콘솔 발급: `쏴 리워드`·`쏴 전면`·`쏴 배너`).
+        토스 경로는 이 값을 쓰고, 위 AdMob ID는 쓰지 않는다.
 
    ■ 테스트 훅
    · ?ads=off    광고 슬롯을 아예 쓰지 않는다 (버튼도 뜨지 않음)
@@ -46,7 +47,12 @@
   "use strict";
   var PUBLISHER = "pub-6817381579747852";
   /* AdMob IDs — used only on the native / Google Play path (viaNative*).
-     The Apps in Toss path keeps toss*Group empty and uses Toss test/live group IDs, never these. */
+     The Apps in Toss path uses the live toss*Group IDs below, never these. */
+  /* 토스 광고 그룹 ID (2026-12-08 토스 콘솔에서 발급) — 이 셋만 비어 있으면 테스트 ID로 떨어져
+     실제 광고가 채워지지 않는다. 보상형은 이어하기·보급·오늘의 작전 보상 3곳에서 쓰인다. */
+  var TOSS_REWARDED_LIVE = "ait.v2.live.bde69a26787241fe";      // 쏴 리워드
+  var TOSS_INTERSTITIAL_LIVE = "ait.v2.live.90bab6bf606e4215";  // 쏴 전면
+  var TOSS_BANNER_LIVE = "ait.v2.live.fc96ca372dcc4d85";        // 쏴 배너
   var APP_ID = "ca-app-pub-6817381579747852~8081569254";
   var REWARDED_UNIT = "ca-app-pub-6817381579747852/1238948404";
   var INTERSTITIAL_UNIT = "ca-app-pub-6817381579747852/6682846774";
@@ -505,9 +511,9 @@
     rewardedUnit: REWARDED_UNIT,
     interstitialUnit: INTERSTITIAL_UNIT,
     bannerUnit: BANNER_UNIT,
-    tossGroup: "",
-    tossInterstitialGroup: "",
-    tossBannerGroup: "",
+    tossGroup: TOSS_REWARDED_LIVE,
+    tossInterstitialGroup: TOSS_INTERSTITIAL_LIVE,
+    tossBannerGroup: TOSS_BANNER_LIVE,
     state: state,
     /** which route this page would take right now */
     get mode() { return pick(); },
