@@ -7679,22 +7679,57 @@
        container canyon, a gunship over the pass, an officer on the quay, a
        tank on the lock gate, a gunship over the coast, a commander at the
        party hall, and the last tank under the bridge */
-    const BOSSES = {
-      17: { kind: "apc", tank: true, hp: 100, z: 52 },
-      18: { kind: "heli", hp: 48, z: 44 },
-      19: { kind: "man", hp: 26, z: 50 },
-      20: { kind: "apc", tank: true, hp: 110, z: 48 },
-      21: { kind: "heli", hp: 46, z: 44 },
-      22: { kind: "commander", hp: 36, z: 52 },
-      23: { kind: "apc", tank: true, hp: 130, z: 52 }
+    /* (v78) THE ROSTER — twenty-three stages, nine kinds of boss, and no two
+       missions in a row with the same one. Story bosses stay where the story
+       puts them: the tank in burning Seoul (1-1, two-phase), the gunship over
+       the Peace House (3-2), Colonel Cha on the crater rim (3-9), and the
+       last armour under the Yalu bridge (3-8, two-phase). `z` re-lays a city
+       arena at that point of the avenue; `mark` is the stage's unit colour,
+       `night` hangs a searchlight on it, `escort` is the ground party that
+       fights beside it, `artKind` picks the artillery model. */
+    const ROSTER = {
+      /* chapter 1 — the line falls back south */
+      6: { kind: "apc", tank: true, hp: 90, z: 52, phase2: true, mark: 0x8a2a1a },
+      7: { kind: "sniper", hp: 30, z: 50, escort: "shield", mark: 0x2f5a7a },
+      8: { kind: "apc", tank: false, hp: 70, z: 52, mark: 0x6a3a5a },
+      9: { kind: "heli", hp: 40, z: 44 },
+      10: { kind: "drone", hp: 34, z: 50, mark: 0x7a5a2a },
+      21: { kind: "art", hp: 92, z: 44, artKind: "coastal", mark: 0x2a6a6a },
+      17: { kind: "apc", tank: true, hp: 100, z: 52, night: true, mark: 0x5a3a2a },
+      11: { kind: "art", hp: 118, z: 48, artKind: "mlrs", night: true, mark: 0x2a4a7a },
+      /* chapter 2 — the landing and the drive north */
+      12: { kind: "heli", hp: 46, z: 44 },
+      14: { kind: "apc", tank: false, hp: 60, z: 52, phase2: true, mark: 0x2a5a7a },
+      1: { kind: "man", hp: 26, escort: "shield" },
+      18: { kind: "sniper", hp: 34, z: 44, mark: 0x4a5a3a },
+      16: { kind: "apc", tank: true, hp: 84, z: 52, escort: "assault", mark: 0x7a4a2a },
+      22: { kind: "commander", hp: 40, z: 52, escort: "assault" },
+      /* chapter 3 — across the DMZ and up to the Yalu */
+      2: { kind: "apc", tank: false, hp: 60 },
+      3: { kind: "heli", hp: 46 },
+      13: { kind: "drone", hp: 40, z: 50, mark: 0x3a5a7a },
+      20: { kind: "art", hp: 108, z: 48, artKind: "spg", mark: 0x2a5a7a },
+      4: { kind: "apc", tank: true, hp: 110, escort: "assault", mark: 0x8a3a2a },
+      15: { kind: "heli", hp: 52 },
+      19: { kind: "man", hp: 34, escort: "shield" },
+      23: { kind: "apc", tank: true, hp: 130, z: 52, phase2: true, escort: "assault", mark: 0x5a4a2a },
+      5: { kind: "commander", hp: 120 }
     };
-    Object.keys(BOSSES).forEach((id) => {
+    Object.keys(ROSTER).forEach((id) => {
       const st = STAGES[id];
       if (!st) return;
-      const B = BOSSES[id], T = (st.city && st.city.turns) || [];
+      const B = ROSTER[id], T = (st.city && st.city.turns) || [];
       st.bossKind = B.kind;
       if (B.tank) st.bossTank = true; else delete st.bossTank;
       st.bossHp = B.hp;
+      st.bossPhase2 = !!B.phase2;
+      st.bossNight = !!B.night;
+      st.bossEscort = B.escort || null;
+      st.bossMark = B.mark || null;
+      st.artKind = B.artKind || null;
+      window.__roster = window.__roster || {};
+      window.__roster[id] = { kind: B.kind, hp: B.hp, label: st.label, variant: [B.phase2 ? "phase2" : "", B.night ? "night" : "", B.escort || "", B.artKind || ""].filter(Boolean).join("+") };
+      if (!B.z) return;
       const k = cityLeg(T, B.z);
       const h = cityTurnXZ(T, k, cityX(B.z), B.z);
       const l = cityTurnXZ(T, k, cityX(B.z), B.z + 13);
@@ -9697,6 +9732,7 @@
 
   function clearStage(ctx) {
     posts.forEach((p) => {
+      if (p.extraFx) p.extraFx.forEach((m) => { if (m && m.parent) m.parent.remove(m); });
       if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); }
       tagOff(p);
     });
@@ -9971,7 +10007,12 @@
     weaponRig = rig.weapons;
     window.__pistol = pistol;
     /* model factory hooks (handy for eyeballing the cast without playing) */
-    window.__mk = { soldier: makeSoldier, ally: makeAlly, rifle: makeRifle, commander: () => { const m = makeSoldier("boss"); dressCommander(m); return m; }, heli: makeHeliModel, tank: makeTankModel };
+    /* (v78) the new bosses can be built on their own for a look at them:
+       __mk.art("mlrs" | "spg" | "coastal"), __mk.drone(), __mk.sniper() */
+    window.__mk = { soldier: makeSoldier, ally: makeAlly, rifle: makeRifle, commander: () => { const m = makeSoldier("boss"); dressCommander(m); return m; }, heli: makeHeliModel, tank: makeTankModel,
+      art: (kind) => makeArtModel(kind || "mlrs"), drone: makeDroneModel,
+      sniper: () => { const m = makeSoldier("boss"); dressSniper(m); return m; },
+      droneop: () => { const m = makeSoldier("boss"); dressDroneOp(m); return m; } };
     window.__pistolAim = pistolAim;
     window.__pistolBody = pistolBody;
     const btn = document.createElement("button");
@@ -10684,6 +10725,9 @@
     if (bossStage) return bossStage;
     if (STAGE.bossKind === "apc") return stageBoss2();
     if (STAGE.bossKind === "heli") return stageBossHeli();
+    if (STAGE.bossKind === "sniper") return stageBossSniper();
+    if (STAGE.bossKind === "drone") return stageBossDrone();
+    if (STAGE.bossKind === "art") return stageBossArt();
     const w = { yaw: bossYaw, hold: bossHold, covers: bossCovers };
     const spot = BOSS_DEF.spots[1];
     const post = makePost(w, { role: "boss", lat: spot[0], dep: spot[1], cover: "heavy" }, 1);
@@ -10729,6 +10773,811 @@
     bossStage = post;
     return post;
   }
+
+  /* ============================================================
+     (v78) BOSS ROSTER — sniper · drone wing · artillery battery
+     Three new machines beside the tank, the gunship and the officer.
+     They are built and driven the way those are: box parts on a group,
+     the same hurt table, the same cover props, the same gauge, tag and
+     cut-in. Every effect a boss needs is either a child of its own mesh
+     or listed in p.extraFx, so a stage change takes it with it.
+     ============================================================ */
+
+  /* a muzzle marker on a model, so tracers start at the barrel end */
+  function bossMuzzle(parent, x, y, z) {
+    const o = new T.Object3D();
+    o.position.set(x, y, z);
+    parent.add(o);
+    return o;
+  }
+
+  /* ---- the stage's paint, as add-ons that survive the .glb hull ----
+     The tank's .glb repaints itself when it loads, so a tint would be
+     overwritten; a unit band and a roof patch are not. */
+  function bossMarkings(g, halfW, hex) {
+    const tur = (g.userData && (g.userData.turret || g.userData.body)) || g;
+    const m = new T.MeshBasicMaterial({ color: new T.Color(hex || 0x8a2a1a).convertSRGBToLinear() });
+    const w = halfW || 1.0;
+    [-1, 1].forEach((sx) => {
+      const s = new T.Mesh(new T.BoxGeometry(0.05, 0.17, 1.3), m);
+      s.position.set(sx * w, 0.34, -0.1);
+      tur.add(s);
+    });
+    const top = new T.Mesh(new T.BoxGeometry(0.58, 0.05, 0.46), m);
+    top.position.set(0, 0.72, -0.55);
+    tur.add(top);
+    return m;
+  }
+
+  /* ---- (v78) night stages: the boss carries a sweeping searchlight ---- */
+  function bossSearchRig(p, ctx) {
+    const body = (p.mesh.userData && p.mesh.userData.body) || p.mesh;
+    const rig = new T.Group();
+    rig.position.set(0, 2.25, 0.9);
+    const lamp = new T.Mesh(new T.SphereGeometry(0.17, 8, 6),
+      new T.MeshBasicMaterial({ color: 0xfff3c8, toneMapped: false }));
+    rig.add(lamp);
+    const cone = new T.Mesh(new T.CylinderGeometry(2.6, 0.2, 22, 12, 1, true),
+      new T.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
+    cone.rotation.x = Math.PI / 2;
+    cone.position.set(0, 0, 11);
+    rig.add(cone);
+    body.add(rig);
+    p.beam = rig;
+    p.beamT = 0;
+    p.lit = 0;
+    window.__bossBeam = (window.__bossBeam || 0) + 1;
+    return rig;
+  }
+  function stepBossBeam(p, ctx, dt) {
+    if (!p.beam) return;
+    p.beamT = (p.beamT || 0) + dt;
+    const sw = Math.sin(p.beamT * 0.85);
+    p.beam.rotation.y = sw * 0.32;
+    p.beam.rotation.x = 0.12;
+    p.lit = Math.abs(sw) < 0.34 ? 1 : 0;
+  }
+
+  /* ================= DRONES ================= */
+  function makeDroneModel(k) {
+    makeSol();
+    const g = new T.Group();
+    const shell = cmat(0x2a2e33, 0.14, 0.42);
+    const dark = SOL.black || SOL.oliveDark;
+    const core = new T.Mesh(new T.BoxGeometry(0.42, 0.16, 0.5), shell);
+    core.castShadow = true;
+    g.add(core);
+    const nose = new T.Mesh(new T.BoxGeometry(0.22, 0.11, 0.18), cmat(0x3a4046, 0.14, 0.35));
+    nose.position.set(0, 0.02, 0.3);
+    g.add(nose);
+    const rotors = [];
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((sz) => {
+      const sx = sz[0], sz2 = sz[1];
+      const arm = new T.Mesh(new T.BoxGeometry(0.06, 0.05, 0.46), shell);
+      arm.position.set(sx * 0.24, 0.02, sz2 * 0.24);
+      arm.rotation.y = Math.atan2(sx, sz2);
+      g.add(arm);
+      const hub = new T.Group();
+      hub.position.set(sx * 0.44, 0.07, sz2 * 0.44);
+      g.add(hub);
+      hub.add(new T.Mesh(new T.BoxGeometry(0.62, 0.012, 0.05), dark));
+      hub.add(new T.Mesh(new T.BoxGeometry(0.05, 0.012, 0.62), dark));
+      rotors.push(hub);
+    });
+    const bomb = new T.Mesh(new T.CylinderGeometry(0.09, 0.07, 0.26, 8), cmat(0x3a3a2a, 0.15, 0.3));
+    bomb.position.set(0, -0.18, 0);
+    g.add(bomb);
+    const blink = new T.Mesh(new T.SphereGeometry(0.045, 6, 5),
+      new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }));
+    blink.position.set(0, 0.11, -0.2);
+    g.add(blink);
+    g.userData.rotors = rotors;
+    g.userData.blink = blink;
+    enemyRim(g);
+    return g;
+  }
+
+  function makeDroneUnit(ctx, op, k, n) {
+    const g = makeDroneModel(k);
+    const P0 = new T.Vector3(op.x + (k - (n - 1) / 2) * 1.5, op.y + 2.3 + k * 0.35, op.z - 1.4);
+    g.position.copy(P0);
+    ctx.scene.add(g);
+    const post = {
+      e: { kind: "tough", mesh: g, alive: true, hp: 1, h: 0.5, _tag: null },
+      role: "tough", air: "drone", drone: true, isBoss: false, owner: op,
+      x: P0.x, y: P0.y, z: P0.z, hpMax: 1, live: true, expose: 1,
+      aim: 1, aimMax: 1, burstN: 0, shotT: 0, state: "fly", hitFlash: 0, knock: 0,
+      t: 0, dur: 6.0 + k * 0.55, side: k % 2 ? 1 : -1, w0: P0.clone(), visTop: P0.y + 0.42
+    };
+    posts.push(post);
+    try { roleTag(post.e); } catch (e) {}
+    if (post.e._tag) post.e._tag.style.display = "none";
+    window.__dronesMade = (window.__dronesMade || 0) + 1;
+    return post;
+  }
+
+  function droneBlow(ctx, p, hitPlayer) {
+    if (!p || p.gone) return;
+    p.gone = 1;
+    p.e.alive = false;
+    p.live = false;
+    const at = p.mesh ? p.mesh.position.clone() : new T.Vector3(p.x, p.y, p.z);
+    if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh);
+    try { boomAt(ctx, at.x, at.y, at.z); } catch (e) {}
+    try { burst(ctx.scene, at.x, at.y, at.z, true); } catch (e) {}
+    try { smokeAt(ctx, at.x, at.y, at.z, 0x3a3630); } catch (e) {}
+    if (hitPlayer) {
+      flashScreen(0.45);
+      shake = 1.2;
+      try { hurtPlayer(ctx, 12); } catch (e) {}
+      window.__droneHits = (window.__droneHits || 0) + 1;
+    } else {
+      try { addPts(ctx, 250); } catch (e) {}
+    }
+    window.__droneDown = (window.__droneDown || 0) + 1;
+  }
+
+  function stepDroneUnit(p, ctx, dt) {
+    if (p.e.alive === false || !p.mesh) return;
+    const cam = ctx.camera.position;
+    if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
+    p.t += dt;
+    const k = Math.min(1, p.t / p.dur);
+    const tx = cam.x, ty = cam.y - 0.15, tz = cam.z + 2.4;
+    const sway = Math.sin(p.t * 2.2 + (p.side > 0 ? 0 : 1.7)) * 2.6 * (1 - k);
+    const x = p.w0.x + (tx - p.w0.x) * k * k + sway;
+    const y = p.w0.y + (ty - p.w0.y) * (1 - Math.pow(1 - k, 2)) + Math.sin(p.t * 3.1) * 0.16;
+    const z = p.w0.z + (tz - p.w0.z) * k * k;
+    p.x = x; p.y = y; p.z = z;
+    p.mesh.position.set(x, y, z);
+    p.mesh.rotation.y = Math.atan2(cam.x - x, cam.z - z);
+    p.mesh.rotation.z = Math.sin(p.t * 2.6) * 0.18;
+    const rot = p.mesh.userData.rotors || [];
+    for (let i = 0; i < rot.length; i++) rot[i].rotation.y += dt * (26 + i * 6);
+    const bl = p.mesh.userData.blink;
+    if (bl) bl.visible = Math.sin(p.t * 13) > 0;
+    p.visTop = y + 0.42;
+    if (p.t - dt < 0.05) { try { smokeAt(ctx, x, y, z, 0x8a8578); } catch (e) {} }
+    if (k >= 1) droneBlow(ctx, p, true);
+  }
+
+  /* the operator: an officer behind cover who sends the wing out, and is
+     only open to fire while the wing is down and he is back on the radio */
+  function dressDroneOp(mesh) {
+    const u = mesh && mesh.userData;
+    if (!u) return;
+    const body = u.body || mesh;
+    const dark = SOL.black || SOL.oliveDark;
+    const pack = new T.Mesh(new T.BoxGeometry(0.44, 0.5, 0.26), cmat(0x3a3f2a, 0.88));
+    pack.position.set(0, 1.02, -0.22);
+    body.add(pack);
+    const ant = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.72, 5), dark);
+    ant.position.set(0.17, 1.55, -0.26);
+    body.add(ant);
+    if (u.headG) {
+      const gog = new T.Mesh(new T.BoxGeometry(0.3, 0.09, 0.1), new T.MeshBasicMaterial({ color: 0x2a3a4a }));
+      gog.position.set(0, 0.31, 0.2);
+      u.headG.add(gog);
+      const ear = new T.Mesh(new T.BoxGeometry(0.09, 0.12, 0.12), dark);
+      ear.position.set(0.2, 0.26, 0);
+      u.headG.add(ear);
+    }
+  }
+
+  function stageBossDrone() {
+    if (bossStage) return bossStage;
+    const w = { yaw: bossYaw, hold: bossHold, covers: bossCovers };
+    const spot = BOSS_DEF.spots[1];
+    const post = makePost(w, { role: "boss", lat: spot[0], dep: spot[1], cover: "heavy" }, 1);
+    post.isBoss = true;
+    post.droneOp = true;
+    post.e.hp = Math.round((STAGE.bossHp || 34) * (DIFF.boss || 1));
+    post.hpMax = post.e.hp;
+    post.spotI = 1;
+    post.coverG = bossCovers[1];
+    post.state = "hidden";
+    post.stateT = 1.1;
+    post.launchT = 3.4;
+    post.exposeT = 0;
+    post.waveN = 0;
+    post.droneLast = 0;
+    post.phaseN = 0;
+    try { dressDroneOp(post.mesh); } catch (err) { window.__droneOpErr = String(err && err.stack || err); }
+    bossPost = post;
+    bossStage = post;
+    return post;
+  }
+
+  function stepDroneOp(p, ctx, dt) {
+    if (!p || p.e.alive === false) return;
+    const alive = posts.filter((q) => q.drone && q.e && q.e.alive !== false && !q.gone).length;
+    /* the whole wing went down: he stands up to relaunch and is open */
+    if (p.droneLast > 0 && alive === 0) {
+      p.exposeT = 4.6;
+      p.launchT = Math.min(p.launchT, 2.2);
+      say("드론 편대 전멸! 지휘관이 자세를 드러냈다", "Wing down — the operator is exposed", 2600);
+      hitMark("kill", innerWidth / 2, innerHeight * 0.36, true, isKO() ? "노출!" : "EXPOSED!");
+      window.__droneExposed = (window.__droneExposed || 0) + 1;
+    }
+    p.droneLast = alive;
+    if (p.exposeT > 0) {
+      p.exposeT -= dt;
+      p.expose = 1;
+      p.state = "peek";
+      p.stateT = Math.max(p.stateT, 0.05);
+      p.coverTop = p.y + 0.14;
+      if (p.exposeT <= 0) {
+        p.coverTop = (p.coverG && p.coverG.userData.topY !== undefined) ? p.coverG.userData.topY : p.y + 1.25;
+        p.stateT = 0.15;
+      }
+      return;
+    }
+    p.launchT -= dt;
+    if (p.launchT <= 0 && alive === 0) {
+      p.launchT = 13.5;
+      p.waveN++;
+      const n = p.waveN === 1 ? 2 : 3;
+      for (let k = 0; k < n; k++) {
+        setTimeout(() => {
+          if (ended || !p.mesh || p.e.alive === false) return;
+          try { makeDroneUnit(ctx, p, k, n); } catch (e) { window.__droneErr = String(e && e.stack || e); }
+        }, 220 + k * 430);
+      }
+      radio(isKO() ? "적 드론 사출! 날아오는 드론을 쏴서 요격하라!" : "Enemy drones launching — shoot them down!", 3800);
+      window.__droneWaves = (window.__droneWaves || 0) + 1;
+    }
+  }
+
+  /* ================= SNIPER ================= */
+  function dressSniper(mesh) {
+    const u = mesh && mesh.userData;
+    if (!u) return;
+    const dark = SOL.black || SOL.oliveDark;
+    const steel = SOL.gunmetal || SOL.steelP || dark;
+    if (u.rifle) {
+      const bar = new T.Mesh(new T.CylinderGeometry(0.032, 0.042, 1.25, 8), dark);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(0, 0.02, -1.28);
+      u.rifle.add(bar);
+      const brake = new T.Mesh(new T.CylinderGeometry(0.07, 0.05, 0.2, 8), steel);
+      brake.rotation.x = Math.PI / 2;
+      brake.position.set(0, 0.02, -1.92);
+      u.rifle.add(brake);
+      const scope = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.42, 9), steel);
+      scope.rotation.x = Math.PI / 2;
+      scope.position.set(0, 0.155, -0.22);
+      u.rifle.add(scope);
+      const lens = new T.Mesh(new T.CircleGeometry(0.044, 9),
+        new T.MeshBasicMaterial({ color: 0x9ad0ff, toneMapped: false }));
+      lens.position.set(0, 0.155, -0.44);
+      u.rifle.add(lens);
+    }
+    const body = u.body || mesh;
+    if (u.kCap) u.kCap.visible = false;          /* the hood takes the cap's place */
+    if (u.headG) {
+      const hood = new T.Mesh(new T.BoxGeometry(0.46, 0.34, 0.46), cmat(0x4a4a34, 0.2, 0.02));
+      hood.position.set(0, 0.33, -0.02);
+      u.headG.add(hood);
+      const cloth = new T.Mesh(new T.BoxGeometry(0.36, 0.12, 0.08), cmat(0x3a3a28, 0.2, 0.02));
+      cloth.position.set(0, 0.2, 0.24);
+      u.headG.add(cloth);
+      const lens = new T.Mesh(new T.BoxGeometry(0.3, 0.06, 0.04), new T.MeshBasicMaterial({ color: 0x2b3a48 }));
+      lens.position.set(0, 0.3, 0.25);
+      u.headG.add(lens);
+      for (let i = 0; i < 6; i++) {
+        const strip = new T.Mesh(new T.BoxGeometry(0.05, 0.26, 0.03), cmat(i % 2 ? 0x5a5a3a : 0x3a3a26, 0.2, 0.02));
+        strip.position.set(-0.17 + i * 0.068, 0.24, -0.23);
+        u.headG.add(strip);
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const rag = new T.Mesh(new T.BoxGeometry(0.34, 0.2, 0.05), cmat(i % 2 ? 0x545438 : 0x3e3e28, 0.2, 0.02));
+      rag.position.set(0, 0.76 + i * 0.1, -0.24);
+      body.add(rag);
+    }
+  }
+
+  function sniperLaser(p, ctx) {
+    if (p.laser && p.laser.parent) return p.laser;
+    const g = new T.Group();
+    const beam = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 1),
+      new T.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const dot = new T.Mesh(new T.SphereGeometry(0.1, 8, 6),
+      new T.MeshBasicMaterial({ color: 0xff7a5a, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    g.add(beam);
+    g.add(dot);
+    g.userData.beam = beam;
+    g.userData.dot = dot;
+    ctx.scene.add(g);
+    p.laser = g;
+    p.extraFx = p.extraFx || [];
+    p.extraFx.push(g);
+    return g;
+  }
+  function sniperLaserOff(p) {
+    if (p.laser) { if (p.laser.parent) p.laser.parent.remove(p.laser); p.laser = null; }
+  }
+  function sniperLaserStep(p, ctx, dt) {
+    const g = sniperLaser(p, ctx);
+    if (!g) return;
+    const cam = ctx.camera.position;
+    const from = new T.Vector3();
+    const u = p.mesh && p.mesh.userData;
+    if (u && u.muzzle) { u.muzzle.updateWorldMatrix(true, false); u.muzzle.getWorldPosition(from); }
+    else from.set(p.mesh.position.x, p.y + 1.2, p.mesh.position.z);
+    g.position.copy(from);
+    g.lookAt(cam.x, cam.y - 0.3, cam.z);
+    const len = Math.max(0.6, Math.hypot(cam.x - from.x, cam.y - from.y, cam.z - from.z) - 2.6);
+    const puls = 1 + Math.sin(performance.now() / 60) * 0.3;
+    const b = g.userData.beam;
+    b.scale.set(puls, puls, len);
+    b.position.z = len * 0.5;
+    b.material.opacity = 0.3 + 0.4 * Math.min(1, (p.laserAim || 0) / Math.max(0.2, p.aimMax));
+    const d = g.userData.dot;
+    d.position.z = len;
+    d.scale.setScalar(0.7 + Math.sin(performance.now() / 45) * 0.3);
+  }
+
+  function stageBossSniper() {
+    if (bossStage) return bossStage;
+    const w = { yaw: bossYaw, hold: bossHold, covers: bossCovers };
+    const spot = BOSS_DEF.spots[1];
+    const post = makePost(w, { role: "boss", lat: spot[0], dep: spot[1], cover: "heavy" }, 1);
+    post.isBoss = true;
+    post.ai = "sniper";
+    post.e.hp = Math.round((STAGE.bossHp || 30) * (DIFF.boss || 1));
+    post.hpMax = post.e.hp;
+    post.spotI = 1;
+    post.coverG = bossCovers[1];
+    post.state = "hidden";
+    post.stateT = 1.6;
+    post.aimMax = 1.35 * (DIFF.aim || 1);
+    post.laserAim = 0;
+    post.phaseN = 0;
+    post.expose = 0;
+    try { dressSniper(post.mesh); } catch (err) { window.__sniperErr = String(err && err.stack || err); }
+    bossPost = post;
+    bossStage = post;
+    return post;
+  }
+
+  function stepSniper(p, ctx, dt) {
+    const cam = ctx.camera.position;
+    if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
+    if (p.knock > 0) p.knock = Math.max(0, p.knock - dt * 1.6);
+    p.breath += dt * 1.6;
+    p.bob += dt * 2.2;
+    p.stateT -= dt;
+    const spots = BOSS_DEF.spots;
+    const backDown = () => {
+      p.coverTop = (p.coverG && p.coverG.userData.topY !== undefined) ? p.coverG.userData.topY : p.y + 1.25;
+    };
+    const hop = () => {
+      const n = spots.length;
+      let i = p.spotI;
+      for (let t = 0; t < 4; t++) {
+        const j = (i + 1 + ((Math.random() * (n - 1)) | 0)) % n;
+        if (j !== i) { i = j; break; }
+      }
+      p.spotI = i;
+      const s = spots[i];
+      const np = waveXY({ yaw: bossYaw, hold: bossHold }, s[0], s[1]);
+      try { smokeAt(ctx, p.x, p.y + 0.7, p.z, 0xc8c4b8); smokeAt(ctx, p.x, p.y + 1.3, p.z, 0xa8a49a); } catch (e) {}
+      p.x = np.x;
+      p.z = np.z;
+      const g = bossCovers[i];
+      if (g && g.userData.topY !== undefined) {
+        p.coverG = g;
+        p.coverTop = g.userData.topY;
+        p.coverCX = g.userData.centerX;
+        p.coverCZ = g.userData.centerZ;
+      }
+      try { smokeAt(ctx, p.x, p.y + 0.7, p.z, 0xc8c4b8); smokeAt(ctx, p.x, p.y + 1.3, p.z, 0xa8a49a); } catch (e) {}
+      window.__sniperMoves = (window.__sniperMoves || 0) + 1;
+    };
+    if (p.state === "hidden") {
+      p.expose = Math.max(0, p.expose - dt * 3.2);
+      backDown();
+      if (p.stateT <= 0) {
+        p.state = "fire";
+        p.stateT = p.aimMax;
+        p.laserAim = 0;
+        p.aim = p.aimMax;
+        p.expose = 1;
+        p.coverTop = p.y + 0.14;
+        if (!p.called) {
+          p.called = 1;
+          radio(isKO() ? "적 저격수! 붉은 조준선이 잡히면 그 전에 쏴라!" : "Enemy sniper — shoot him before the laser locks!", 4400);
+        }
+      }
+    } else if (p.state === "fire") {
+      p.expose = 1;
+      p.coverTop = p.y + 0.14;
+      p.laserAim += dt;
+      p.aim = Math.max(0, p.aimMax - p.laserAim);
+      sniperLaserStep(p, ctx, dt);
+      if (p.hitFlash > 0 && p.laserAim > 0.1) {
+        /* a round into him breaks the shot: he loses the aim and bounds away */
+        sniperLaserOff(p);
+        addPts(ctx, 150);
+        say("조준 취소! 저격수가 숨는다", "Aim broken — the sniper repositions", 1800);
+        try { burst(ctx.scene, p.mesh.position.x, p.y + 1.4, p.mesh.position.z, false); } catch (e) {}
+        hop();
+        p.state = "hidden";
+        p.stateT = 1.5 + Math.random();
+        p.aim = p.aimMax;
+        window.__sniperBroken = (window.__sniperBroken || 0) + 1;
+      } else if (p.laserAim >= p.aimMax) {
+        sniperLaserOff(p);
+        p.state = "duck";
+        p.stateT = 1.5;
+        p.recoil = 1;
+        p.aim = p.aimMax;
+        flashScreen(0.35);
+        shake = 1.4;
+        try { enemyFire(ctx, p, 26); } catch (e) { window.__sniperShotErr = String(e); }
+        radio(isKO() ? "저격수 사격! 엄폐하라!" : "Sniper shot — get down!", 2400);
+      }
+    } else if (p.state === "peek") {
+      p.expose = 1;
+      p.coverTop = p.y + 0.14;
+      if (p.stateT <= 0) {
+        hop();
+        p.state = "hidden";
+        p.stateT = 1.6 + Math.random();
+      }
+    } else {
+      p.expose = Math.max(0, p.expose - dt * 3.2);
+      backDown();
+      if (p.stateT <= 0) {
+        hop();
+        p.state = "hidden";
+        p.stateT = 1.5 + Math.random() * 1.2;
+      }
+    }
+    posePost(p, cam, dt);
+    const prog = p.state === "fire" ? Math.min(1, p.laserAim / Math.max(0.2, p.aimMax)) : 0;
+    placeTag(p, ctx, prog, p.state === "fire");
+  }
+
+  /* ================= ARTILLERY / MLRS ================= */
+  function makeArtModel(kind) {
+    makeSol();
+    stage2Mats();
+    const g = new T.Group();
+    const b = new T.Group();
+    g.add(b);
+    const hull = SOL.camoP || SOL.oliveDark;
+    const dark = SOL.black || SOL.oliveDark;
+    const steel = SOL.gunmetal || SOL.steelP || dark;
+    const tur = new T.Group();
+    let muzzle = null;
+    if (kind === "coastal") {
+      /* a concrete emplacement: stepped base, gun house, shield and a long
+         coast-defence barrel on a turntable */
+      const conc = cmat(0x8e8b84, 0.16, 0.02);
+      part(b, 5.6, 0.5, 5.6, 0, 0.25, 0, conc);
+      part(b, 4.4, 0.8, 4.4, 0, 0.8, 0, conc);
+      part(b, 3.2, 0.8, 3.2, 0, 1.5, 0, conc);
+      tur.position.set(0, 1.9, 0.1);
+      b.add(tur);
+      part(tur, 2.4, 0.6, 2.4, 0, 0.25, 0, hull);                  /* turntable */
+      part(tur, 1.7, 0.9, 1.9, 0, 0.95, -0.2, hull);               /* gun house */
+      [-1, 1].forEach((sx) => {
+        part(tur, 0.16, 1.1, 1.7, sx * 1.32, 0.85, 0.55, hull);    /* shields */
+      });
+      part(tur, 2.8, 0.14, 1.8, 0, 1.44, 0.55, hull);               /* shield roof */
+      const bar = new T.Mesh(new T.CylinderGeometry(0.15, 0.2, 5.0, 10), steel);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(0, 0.85, 3.3);
+      tur.add(bar);
+      part(tur, 0.55, 0.45, 0.7, 0, 0.85, 1.35, dark);              /* cradle */
+      part(tur, 0.5, 0.42, 0.5, 0, 0.85, 5.6, dark);                /* muzzle brake */
+      part(tur, 0.36, 0.8, 0.36, -0.85, 1.15, -0.9, dark);          /* sight */
+      part(b, 2.0, 0.7, 0.9, 2.1, 0.85, 2.0, hull);                 /* ready lockers */
+      part(b, 2.0, 0.7, 0.9, -2.1, 0.85, 2.0, hull);
+      muzzle = bossMuzzle(tur, 0, 0.85, 5.85);
+    } else if (kind === "spg") {
+      /* a tracked self-propelled gun: armoured box on tracks, big turret,
+         long howitzer, recoil spade at the tail */
+      part(b, 3.4, 1.0, 6.2, 0, 1.0, 0, hull);
+      const glacis = part(b, 3.2, 0.7, 1.4, 0, 1.15, 3.3, hull);
+      glacis.rotation.x = -0.6;
+      [-1, 1].forEach((sx) => {
+        part(b, 0.66, 0.92, 6.7, sx * 1.62, 0.6, 0, dark);
+        for (let i = 0; i < 6; i++) {
+          const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.3, 12), SOL.tire);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(sx * 1.68, 0.5, -2.5 + i);
+          b.add(w);
+        }
+        part(b, 0.12, 0.5, 6.5, sx * 1.98, 1.1, 0, hull);
+      });
+      tur.position.set(0, 1.85, -0.3);
+      b.add(tur);
+      part(tur, 2.8, 0.8, 3.0, 0, 0.3, 0, hull);
+      const bar = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 5.0, 10), steel);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(0, 0.45, 3.4);
+      tur.add(bar);
+      const evec = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.7, 10), dark);
+      evec.rotation.x = Math.PI / 2;
+      evec.position.set(0, 0.45, 2.6);
+      tur.add(evec);
+      part(tur, 0.5, 0.44, 0.5, 0, 0.45, 5.75, dark);               /* muzzle brake */
+      part(tur, 0.46, 0.4, 0.6, 0, 0.45, 0.9, dark);
+      part(tur, 0.32, 0.5, 0.32, -0.8, 1.0, -0.8, dark);
+      part(b, 2.4, 0.24, 0.9, 0, 0.5, -3.4, dark);
+      muzzle = bossMuzzle(tur, 0, 0.45, 5.9);
+    } else {
+      /* mlrs: a six-wheel launcher truck, a rack of eight tubes that rises
+         to fire, and ready ammunition on the bed */
+      part(b, 2.6, 1.0, 3.0, 0, 0.95, 2.1, hull);                 /* cab body */
+      part(b, 2.62, 0.62, 2.0, 0, 1.75, 1.9, hull);               /* cab roof */
+      const wind = part(b, 2.3, 0.62, 0.12, 0, 1.6, 3.05, dark);   /* windscreen */
+      wind.rotation.x = -0.18;
+      part(b, 0.12, 0.62, 1.1, -1.2, 1.55, 2.35, dark);            /* door glass L */
+      part(b, 0.12, 0.62, 1.1, 1.2, 1.55, 2.35, dark);             /* door glass R */
+      part(b, 2.5, 0.34, 0.3, 0, 0.62, 3.72, dark);                /* bumper */
+      part(b, 1.4, 0.5, 0.14, 0, 1.15, 3.66, dark);                /* grille */
+      [-1, 1].forEach((sx) => part(b, 0.28, 0.22, 0.1, sx * 0.92, 0.95, 3.7, SOL.lightP));
+      part(b, 2.9, 0.9, 4.0, 0, 0.95, -1.2, hull);
+      [-2.2, 0.4, 2.6].forEach((wz) => {
+        [-1.35, 1.35].forEach((wx) => {
+          const w = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 0.34, 12), SOL.tire);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 0.55, wz);
+          b.add(w);
+          const hub = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.36, 8), steel);
+          hub.rotation.z = Math.PI / 2;
+          hub.position.set(wx, 0.55, wz);
+          b.add(hub);
+        });
+      });
+      tur.position.set(0, 1.55, -1.3);
+      b.add(tur);
+      part(tur, 1.9, 0.3, 1.9, 0, 0.1, 0, dark);
+      const rack = new T.Group();
+      rack.position.set(0, 0.25, 0);
+      rack.rotation.x = -0.34;
+      tur.add(rack);
+      const tubeM = cmat(0x53583c, 0.16, 0.3);
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 4; c++) {
+          const tube = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 3.0, 8), tubeM);
+          tube.rotation.x = Math.PI / 2;
+          tube.position.set(-0.66 + c * 0.44, 0.12 + r * 0.28, 0.4);
+          rack.add(tube);
+          const mouth = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.06, 8), dark);
+          mouth.rotation.x = Math.PI / 2;
+          mouth.position.set(-0.66 + c * 0.44, 0.12 + r * 0.28, 1.92);
+          rack.add(mouth);
+        }
+      }
+      part(rack, 1.9, 0.12, 3.0, 0, 0.02, 0.4, dark);
+      part(tur, 0.5, 0.5, 0.6, 0.85, 0.3, -0.6, dark);
+      part(b, 1.2, 0.6, 1.4, 1.9, 0.9, -2.4, hull);
+      muzzle = bossMuzzle(rack, 0, 0.2, 2.1);
+    }
+    g.userData.body = b;
+    g.userData.turret = tur;
+    g.userData.cannonMuzzle = muzzle;
+    g.userData.muzzle = muzzle;
+    enemyRim(g);
+    return g;
+  }
+
+  function stageBossArt() {
+    if (bossStage) return bossStage;
+    const kind = STAGE.artKind || "mlrs";
+    const g = makeArtModel(kind);
+    const wp = kind === "coastal" ? [0, 1.35, 1.55, 1.5, 0.5]
+      : kind === "spg" ? [0, 1.2, 3.95, 1.3, 0.45]
+      : [0, 1.15, 3.85, 1.2, 0.4];
+    addWeakPoint(g, wp[0], wp[1], wp[2], wp[3], wp[4]);
+    if (STAGE.bossMark) { try { bossMarkings(g, kind === "coastal" ? 1.2 : 0.9, STAGE.bossMark); } catch (e) {} }
+    const spot = BOSS_DEF.spots[1];
+    const p0 = waveXY({ yaw: bossYaw, hold: bossHold }, spot[0], spot[1]);
+    const hp = Math.round((STAGE.bossHp || 100) * (DIFF.boss || 1));
+    const post = {
+      e: { kind: "boss", mesh: g, alive: true, hp: hp, h: 2.8, _tag: null },
+      role: "boss", air: "art", isBoss: true, i: 1, gunKind: kind,
+      x: p0.x, z: p0.z, y: 0.3, hpMax: hp, spotI: 1, live: false, state: "idle", stateT: 1.0,
+      aim: 2.6 * (DIFF.aim || 1), aimMax: 2.6 * (DIFF.aim || 1), burstN: 0, shotT: 0, expose: 1,
+      salvoT: 5.1, salvo: 0, tubes: kind === "coastal" ? 1 : kind === "spg" ? 2 : 4,
+      moveT: 9 + Math.random() * 4, jump: null, bob: 0, knock: 0, recoil: 0, hitFlash: 0,
+      dying: 0, visTop: 2.8, phaseN: 0, stun: 0, charge: 0
+    };
+    g.position.set(post.x, 0.3, post.z);
+    if (SCENE) SCENE.add(g);
+    post.mesh = g;
+    post.body = null;
+    post.visTop = post.y + 2.6;
+    try { roleTag(post.e); } catch (e) {}
+    if (post.e._tag) post.e._tag.style.display = "none";
+    posts.push(post);
+    bossPost = post;
+    bossStage = post;
+    return post;
+  }
+
+  function stepArt(p, ctx, dt) {
+    const cam = ctx.camera;
+    if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
+    if (p.e.alive === false) { stepDyingVehicle(p, ctx, dt); return; }
+    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 2.4);
+    if (p.stun > 0) p.stun -= dt;
+    /* a mobile gun moves between firing beds; a fixed battery does not */
+    if (p.gunKind !== "coastal" && p.stun <= 0) {
+      if (p.jump) {
+        const j = p.jump;
+        j.t += dt / 3.6;
+        const k = Math.min(1, j.t);
+        const e = k * k * (3 - 2 * k);
+        p.x = j.fx + (j.tx - j.fx) * e;
+        p.z = j.fz + (j.tz - j.fz) * e;
+        p.y = 0.3 + Math.sin(k * Math.PI) * 0.03;
+        if (Math.random() < 0.45) { try { smokeAt(ctx, p.x, 0.45, p.z, 0x8a7c66); } catch (er) {} }
+        if (k >= 1) { p.jump = null; p.y = 0.3; p.moveT = 9 + Math.random() * 4; }
+      } else if (p.salvo <= 0) {
+        p.moveT -= dt;
+        if (p.moveT <= 0 && p.burstN === 0) {
+          const NS = BOSS_DEF.spots.length;
+          let pick = (p.spotI + 1 + ((Math.random() * 2) | 0)) % NS;
+          for (let t = 0; t < NS; t++) {
+            const i = (pick + t) % NS;
+            if (i === p.spotI) continue;
+            const q = waveXY({ yaw: bossYaw, hold: bossHold }, BOSS_DEF.spots[i][0], BOSS_DEF.spots[i][1]);
+            if (segClear(p.x, p.z, q.x, q.z, 1.6, 0)) { pick = i; break; }
+            if (t === NS - 1) pick = p.spotI;
+          }
+          p.spotI = pick;
+          const s = BOSS_DEF.spots[pick];
+          const np = waveXY({ yaw: bossYaw, hold: bossHold }, s[0], s[1]);
+          p.jump = { fx: p.x, fz: p.z, tx: np.x, tz: np.z, t: 0 };
+        }
+      }
+    }
+    p.mesh.position.set(p.x, p.y, p.z);
+    p.mesh.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z);
+    stepBossBeam(p, ctx, dt);
+    /* the salvo: the rack glows, then the tubes fire one after another —
+       every rocket can be shot out of the air */
+    if (p.salvo > 0) {
+      p.salvo -= dt;
+      const rack = (p.mesh.userData && p.mesh.userData.turret) || p.mesh;
+      if (!p.glow) {
+        p.glow = new T.Mesh(new T.BoxGeometry(0.7, 0.7, 0.7),
+          new T.MeshBasicMaterial({ color: 0xff5a1a, toneMapped: false, transparent: true, opacity: 0.85 }));
+        p.glow.position.set(0, 0.7, 0.3);
+        rack.add(p.glow);
+      }
+      const k = 1 - Math.max(0, p.salvo) / 1.7;
+      p.glow.visible = true;
+      p.glow.scale.setScalar(0.45 + k * 1.2 + Math.sin(performance.now() / 60) * 0.08);
+      p.glow.material.opacity = 0.3 + 0.55 * k;
+      if (p.salvo <= 0) {
+        p.glow.visible = false;
+        p.recoil = 1;
+        const n = p.tubes || 3;
+        const mz = p.mesh.userData.cannonMuzzle || p.mesh;
+        const from = new T.Vector3();
+        if (mz.getWorldPosition) mz.getWorldPosition(from);
+        for (let i = 0; i < n; i++) {
+          setTimeout(() => {
+            if (ended || !p.mesh || p.e.alive === false) return;
+            try {
+              const side = (i - (n - 1) / 2) * 0.55;
+              const f = from.clone().add(new T.Vector3(side, 0.12 * i, 0));
+              const s = spawnBossShot(ctx, "missile", f, 12);
+              if (s) { try { gun("shotgun"); } catch (e) {} }
+            } catch (err) { window.__salvoErr = String(err && err.stack || err); }
+          }, 120 + i * 170);
+        }
+        try { flashScreen(0.3); shake = 1.5; gun("boom"); } catch (e) {}
+        p.salvoT = 13 + Math.random() * 3;
+        window.__salvoes = (window.__salvoes || 0) + 1;
+        radio(isKO() ? "다연장 일제 사격! 날아오는 로켓을 요격하라!" : "Rocket salvo — intercept them!", 3200);
+      }
+    } else if (p.stun <= 0) {
+      p.salvoT -= dt;
+      if (p.salvoT <= 0 || p.salvoT < 0.001) {
+        p.salvo = 1.7;
+        p.salvoT = 999;
+        if (!p.salvoCalled) { p.salvoCalled = 1; radio(isKO() ? "적 포진지 준비! 포구가 빛나면 약점을 노려라!" : "Enemy battery laying — hit the vent!", 3000); }
+      }
+    }
+    /* between salvos, a burst from the gun that is aimed at the player */
+    p.aim -= dt * seenK(p) * (p.lit ? 1.4 : 1);
+    if (p.burstN > 0) {
+      p.shotT -= dt;
+      if (p.shotT <= 0) {
+        try { enemyFire(ctx, p, p.burstN === 3 ? 12 : 0); } catch (e) {}
+        p.burstN--;
+        p.shotT = 0.26;
+      }
+    } else if (p.aim <= 0) {
+      p.burstN = 3;
+      p.shotT = 0.08;
+      p.aim = p.aimMax + 0.9;
+    }
+    p.visTop = p.y + 2.6;
+    const prog = Math.max(0, Math.min(1, 1 - p.aim / Math.max(0.001, p.aimMax)));
+    try { placeTag(p, ctx, prog, true); } catch (e) {}
+  }
+
+  /* ================= the stage's boss variants ================= */
+
+  /* (v78) two-phase armour: the hull goes up, the crew gets out and the
+     fight goes on behind the wreck */
+  function bossPhase2(ctx, p) {
+    const n = stageId === 23 ? 3 : 2;
+    let leader = null;
+    for (let k = 0; k < n; k++) {
+      try {
+        const lat = (k - (n - 1) / 2) * 3.0;
+        const q = makePost({ yaw: bossYaw, hold: bossHold },
+          { role: k === 0 ? "boss" : "tough", lat: lat, dep: 9.0 + k * 1.1, cover: "crate" }, 70 + k);
+        q.live = true;
+        q.crew = true;
+        q.state = "hidden";
+        q.stateT = 0.5 + k * 0.7;
+        q.e.hp = Math.round((k === 0 ? 20 : 8) * (DIFF.boss || 1));
+        q.hpMax = q.e.hp;
+        if (k === 0) { leader = q; q.isBoss = true; q.aimMax *= 0.9; q.bossLabel = ["전차 승무원 지휘관", "TANK CREW LEADER"]; }
+        window.__crew = (window.__crew || 0) + 1;
+      } catch (err) { window.__crewErr = String(err && err.stack || err); }
+    }
+    if (leader) {
+      bossPost = leader;
+      bossStage = leader;
+      try { bossFocusStart(leader); } catch (e) {}
+    }
+    try { addPts(ctx, 800); } catch (e) {}
+    radio(isKO() ? "전차 승무원이 하차한다! 지휘관을 사살하라!" : "The crew is bailing out — kill the officer!", 4200);
+    window.__phase2 = (window.__phase2 || 0) + 1;
+  }
+
+  /* (v78) ground escorts that belong to the stage: shield bearers that
+     stand in front of him, or an assault section that runs in from the
+     flanks at the start of the fight */
+  function addShield(p) {
+    const u = p.mesh && p.mesh.userData;
+    if (!u) return;
+    const plate = new T.Mesh(new T.BoxGeometry(0.95, 1.3, 0.09),
+      SOL.steelP || SOL.gunmetal || SOL.black);
+    plate.position.set(0, 1.05, 0.56);
+    plate.castShadow = true;
+    (u.body || p.mesh).add(plate);
+    p.shield = plate;
+    p.e.hp = (p.e.hp || 4) + 5;
+  }
+
+  function bossEscorts(ctx, kind) {
+    const n = kind === "shield" ? 2 : 3;
+    for (let k = 0; k < n; k++) {
+      try {
+        const lat = (k - (n - 1) / 2) * 3.4 + (Math.random() - 0.5) * 0.6;
+        let q = null;
+        if (kind === "shield") {
+          q = makePost({ yaw: bossYaw, hold: bossHold }, { role: "tough", lat: lat, dep: 9.4 + k * 0.5, cover: "barrel" }, 60 + k);
+          if (q) { q.state = "hidden"; q.stateT = 0.4 + k * 0.5; addShield(q); }
+        } else {
+          q = makePost({ yaw: bossYaw, hold: bossHold },
+            { role: "tough", lat: lat * 1.7, dep: 12.5 + Math.random() * 2, cover: "sandbag", run: { from: [lat * 3.8, 21 + Math.random() * 3], dur: 2.4 + k * 0.3, delay: 0.3 + k * 0.35 } }, 60 + k);
+        }
+        if (q) {
+          q.live = true;
+          q.guard = true;
+          window.__escorts = (window.__escorts || 0) + 1;
+        }
+      } catch (err) { window.__escortErr = String(err && err.stack || err); }
+    }
+    radio(kind === "shield"
+      ? (isKO() ? "적 방패병! 방패 뒤로 숨는다, 측면을 노려라!" : "Shield bearers — hit them from the side!")
+      : (isKO() ? "적 돌격조 접근! 측면에서 달려온다!" : "Assault section closing from the flanks!"), 3600);
+  }
+
   function heliRockets(ctx, p, dt) {
     const u = p.mesh.userData;
     if (p.charge > 0) {
@@ -10795,12 +11644,13 @@
         } catch (err) { window.__guardErr = String(err && err.stack || err); }
       });
     }
+    try { cutIn(bossName(post), (STAGE.label || "") + " · BOSS"); } catch (e) {}
+    /* (v78) the stage's own variant: a searchlight for a night fight, and
+       ground escorts that belong to this stretch of the line */
     try {
-      const ko = (document.documentElement.lang || "").startsWith("ko");
-      const BN = { man: ["적 지휘관", "ENEMY COMMANDER"], apc: [STAGE.bossTank ? "적 주력 전차" : "적 장갑차", STAGE.bossTank ? "MAIN BATTLE TANK" : "ARMOURED CAR"], heli: ["적 공격헬기", "ATTACK GUNSHIP"], commander: ["총사령관", "SUPREME LEADER"] };
-      const bn = BN[STAGE.bossKind] || BN.man;
-      cutIn(ko ? bn[0] : bn[1], (STAGE.label || "") + " · BOSS");
-    } catch (e) {}
+      if (STAGE.bossNight) bossSearchRig(post, ctx);
+      if (STAGE.bossEscort) bossEscorts(ctx, STAGE.bossEscort);
+    } catch (err) { window.__bossVarErr = String(err && err.stack || err); }
     if (STAGE.bossRadio) radio(STAGE.bossRadio, 4800);
     else if (STAGE.bossKind === "apc") radio("중장갑 차량 확인! 호위 병력 분리, 측면을 노려라!", 4800);
     /* (v69) the entrance: a short push in on the boss with its name under it */
@@ -13061,6 +13911,7 @@
 
   function killPost(ctx, p, pts) {
     if (!p || p.e.alive === false) return;
+    if (p.drone) { droneBlow(ctx, p, false); return; }
     combo++;
     hitStop = Math.max(hitStop, 0.085);
     if (p.role === "boss") { hitStop = 0.2; flashScreen(0.7); }
@@ -13640,7 +14491,16 @@
       cutChute(ctx, hit.extra);
       return;
     }
-    if (hit.extra && (hit.extra.air === "heli" || hit.extra.air === "apc")) {
+    if (hit.extra && hit.extra.drone) {
+      window.__lastShot = { sort: "drone", role: "tough" };
+      const spd = screenOf(hit.at, ctx.camera);
+      hitMark("kill", spd.x, spd.y, true, isKO() ? "드론 격추!" : "DRONE DOWN!");
+      shotsHit++;
+      droneBlow(ctx, hit.extra, false);
+      gun("crit");
+      return;
+    }
+    if (hit.extra && (hit.extra.air === "heli" || hit.extra.air === "apc" || hit.extra.air === "art")) {
       airDamage(ctx, hit.extra, hit.at, hit.box);
       return;
     }
@@ -13851,9 +14711,16 @@
   function stepPost(p, ctx, dt) {
     if (!p.mesh) return;
     if (p.air === "heli") { stepHeli(p, ctx, dt); return; }
+    if (p.air === "drone") { stepDroneUnit(p, ctx, dt); return; }
+    if (p.air === "art") {
+      if (p.e.alive === false) { stepDyingVehicle(p, ctx, dt); return; }
+      stepArt(p, ctx, dt);
+      return;
+    }
     if (p.air === "apc") { if (p.e.alive === false) { stepDyingVehicle(p, ctx, dt); return; } if (p.convoy && p.live === false) return; if (p.convoy) stepConvoy(p, ctx, dt); else stepBoss2(p, ctx, dt); return; }
     if (p.live === false || p.e.alive === false) return;
     if (p.air === "para") { stepPara(p, ctx, dt); return; }
+    if (p.ai === "sniper") { stepSniper(p, ctx, dt); return; }
     const cam = ctx.camera.position;
 
     if (p.role === "hostage") {
@@ -14048,6 +14915,8 @@
         }
       }
     }
+
+    if (p.droneOp) { try { stepDroneOp(p, ctx, dt); } catch (e) { window.__droneOpStepErr = String(e && e.stack || e); } }
 
     posePost(p, cam, dt);
 
@@ -21136,6 +22005,9 @@
       mount.add(mz);
       g.userData.cannonMuzzle = mz;
     }
+    /* (v78) the stage's unit colour, so the same hull reads differently in
+       Seoul, Ulsan and under the Yalu bridge */
+    if (STAGE.bossMark) { try { bossMarkings(g, tank ? 1.3 : 0.88, STAGE.bossMark); } catch (e) { window.__markErr = String(e); } }
     const spot = BOSS_DEF.spots[1];
     const p0 = waveXY({ yaw: bossYaw, hold: bossHold }, spot[0], spot[1]);
     /* (v17) armour: ordinary hits barely scratch it; the glowing vent, a
@@ -21172,6 +22044,7 @@
       p.phaseN++;
       const lines = p.commander ? ["총사령관이 친위대를 부른다! 낙하병부터 정리하라!", "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!"]
         : p.air === "heli" ? ["헬기가 공수부대를 떨군다! 낙하병 주의!", "공격헬기가 발악한다! 증원 병력 다수 강하!"]
+        : p.air === "art" ? ["포진지가 지원 부대를 부른다! 낙하병부터 정리하라!", "포진지가 발악한다! 증원 병력 다수 강하!"]
         : ["적 증원 낙하! 호위병부터 정리하라!", "적 전차가 발악한다! 증원 병력 다수 강하!"];
       radio(lines[p.phaseN === 1 ? 0 : 1], 3600);
       if (p.commander) p.aimMax = Math.max(0.9, p.aimMax * 0.85);
@@ -21278,6 +22151,7 @@
     p.mesh.position.set(p.x, p.y, p.z);
     p.mesh.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z);
     p.mesh.rotation.z = p.jump ? Math.sin(p.jump.t * Math.PI) * 0.05 : 0;
+    stepBossBeam(p, ctx, dt);
     if (p.recoil > 0) {
       p.recoil = Math.max(0, p.recoil - dt * 3.2);
       const tu = p.mesh.userData && p.mesh.userData.turret;
@@ -21310,7 +22184,8 @@
     if (!p || p.e.alive === false) return;
     const h = Math.max(0.6, box.max.y - box.min.y);
     let crit = at.y > box.min.y + h * 0.72;
-    let dmg = p.air === "apc" ? (crit ? 3 : 1) : 1;
+    const armoured = p.air === "apc" || p.air === "art";
+    let dmg = armoured ? (crit ? 3 : 1) : 1;
     /* (v69) the gunship's rotor head is its weak point: 2 a round, gold mark */
     if (p.air === "heli" && p.isBoss) {
       const rot = p.mesh && p.mesh.userData && p.mesh.userData.rotor;
@@ -21324,7 +22199,7 @@
         }
       }
     }
-    if (p.air === "apc") {
+    if (armoured) {
       /* armour: 0.5 a round anywhere, 5 on the glowing vent, and while the
          main gun is charging, a round near the muzzle jams it */
       let weak = false;
@@ -21418,6 +22293,12 @@
     tagOff(p);
     for (let i = 0; i < 3; i++) boomAt(ctx, p.x + (Math.random() - 0.5) * 2.6, p.y + 1.1 + Math.random(), p.z + (Math.random() - 0.5) * 2.6);
     window.__bossDown = (window.__bossDown || 0) + 1;
+    /* (v78) a two-phase stage: the wreck stays and the crew fights on */
+    if (STAGE.bossPhase2 && p.isBoss && !p.phase2Done) {
+      p.phase2Done = 1;
+      try { bossPhase2(ctx, p); } catch (e) { window.__phase2Err = String(e && e.stack || e); }
+      return;
+    }
     finish(ctx, true);
   }
 
@@ -21780,11 +22661,17 @@
   /* ---------------- (4b) boss entrance: zoom-in + nameplate ---------------- */
   let bossCamT = 0, bossCamPost = null, bossCamLen = 2.0, bossCamK = 0, bossTagEl = null;
   function bossName(p) {
+    if (p && p.bossLabel) return isKO() ? p.bossLabel[0] : p.bossLabel[1];
     const BN = {
       man: ["적 지휘관", "ENEMY COMMANDER"],
       apc: [STAGE.bossTank ? "적 주력 전차" : "적 장갑차", STAGE.bossTank ? "MAIN BATTLE TANK" : "ARMOURED CAR"],
       heli: ["적 공격헬기", "ATTACK GUNSHIP"],
-      commander: ["총사령관", "SUPREME LEADER"]
+      commander: ["총사령관", "SUPREME LEADER"],
+      sniper: ["적 저격수", "ENEMY SNIPER"],
+      drone: ["드론 지휘관", "DRONE COMMANDER"],
+      art: STAGE.artKind === "coastal" ? ["해안 포진지", "COASTAL BATTERY"]
+        : STAGE.artKind === "spg" ? ["적 자주포", "SELF-PROPELLED GUN"]
+        : ["적 다연장 진지", "ROCKET ARTILLERY"]
     };
     const bn = BN[STAGE.bossKind] || BN.man;
     return isKO() ? bn[0] : bn[1];
@@ -21801,7 +22688,7 @@
     window.__bossFocus = { on: true, t: bossCamT };
   }
   function bossFocusPos(p) {
-    const v = new T.Vector3(p.x, p.y + (p.air === "heli" ? 3.0 : p.air === "apc" ? 1.6 : 1.5), p.z);
+    const v = new T.Vector3(p.x, p.y + (p.air === "heli" ? 3.0 : p.air === "art" ? 2.0 : p.air === "apc" ? 1.6 : 1.5), p.z);
     return v;
   }
   function bossTagStep(ctx) {
@@ -21951,6 +22838,23 @@
       return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), !!p.live, p.air || p.role];
     },
     stageWaveList: () => (posts || []).length,
+    /* (v78) the whole boss roster as it was laid out at load time */
+    roster: () => JSON.parse(JSON.stringify(window.__roster || {})),
+    bossInfo: () => {
+      const p = bossPost || (posts || []).find((q) => q.isBoss);
+      if (!p) return null;
+      return {
+        kind: STAGE.bossKind, name: bossName(p), ai: p.ai || null, air: p.air || null,
+        hp: p.e ? +(+p.e.hp).toFixed(1) : null, hpMax: p.hpMax || null, state: p.state || null,
+        x: +p.x.toFixed(1), y: +(+p.y).toFixed(1), z: +p.z.toFixed(1),
+        live: p.live !== false, alive: p.e ? p.e.alive !== false : null,
+        phase2: !!p.phase2Done, escorts: (posts || []).filter((q) => q.guard && q.e && q.e.alive !== false).length,
+        crew: (posts || []).filter((q) => q.crew && q.e && q.e.alive !== false).length,
+        drones: (posts || []).filter((q) => q.air === "drone" && q.e && q.e.alive !== false).length,
+        beam: !!p.beam, lit: !!p.lit, laser: !!p.laser,
+        salvo: p.salvo != null ? +p.salvo.toFixed(2) : null
+      };
+    },
     clear: () => ({ moved: window.__railClear || null, props: PROPBOX.length, walls: wallBoxes.length, intro: window.__introFix || null, framed: window.__framedN }),
     /* (fix) is this point inside a prop the camera could be buried in? */
     hitAt: (x, y, z, pad) => {
