@@ -392,8 +392,8 @@ function initThree(){
   renderer.physicallyCorrectLights=false;
   scene.environment=makeStudioEnv(renderer);
   app.appendChild(renderer.domElement);
-  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();},false);
-  renderer.domElement.addEventListener('webglcontextrestored',()=>{try{syncPieces();refreshHighlights();}catch(e){}},false);
+  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(_chLostT);_chLostT=setTimeout(_chessRevive,900);},false);
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(_chLostT);_chLostT=0;try{syncPieces();refreshHighlights();}catch(e){}},false);
 
   // most light now comes from the studio environment; a warm key casts the shadows
   scene.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2e24,.35));
@@ -1499,6 +1499,22 @@ function disposeThree(){
   _sceneP=null;                 // 다음 진입에서 buildScene()이 새로 만든다
 }
 function _wakeChess(){if(_chRaf||_chDead||!renderer||!scene||!chessActive)return;_chRaf=requestAnimationFrame(animate);}
+let _chLostT=0;
+// 컨텍스트를 잃었는데 브라우저가 돌려주지 않을 때(한도 초과·GPU 회수): 3D만 버리고 새 컨텍스트로 다시 세운다.
+// 기물·하이라이트는 보드 상태에서 다시 그리므로 대국은 그대로 이어진다.
+function _chessRevive(){
+  _chLostT=0;
+  if(!renderer)return;
+  let alive=false;
+  try{const g=renderer.getContext&&renderer.getContext();alive=!!(g&&!(g.isContextLost&&g.isContextLost()));}catch(e){}
+  if(alive){_chInvalidate(3);_wakeChess();return;}
+  try{
+    disposeThree();
+    buildScene();
+    try{syncPieces();refreshHighlights();}catch(e){}
+    onResize();_chInvalidate(3);_wakeChess();
+  }catch(e){console.error('[chess] revive failed',e);_chLostT=setTimeout(_chessRevive,2000);}
+}
 function _sleepChess(){if(_chRaf){cancelAnimationFrame(_chRaf);_chRaf=0;}}
 function animate(){
   _chRaf=0;
