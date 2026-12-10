@@ -238,7 +238,10 @@
       #railPhoto{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:55;display:flex;gap:10px;padding:8px;border-radius:16px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #railPhoto button{min-width:96px;min-height:46px;border-radius:12px;border:2px solid #d8c98a;background:#2a3420;color:#fff;font:900 15px/1 Pretendard,system-ui,sans-serif;cursor:pointer}
       #railPhoto p{margin:0 6px;align-self:center;color:#d8d8c8;font-size:12px}
-      #railPause{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));z-index:42;width:42px;height:42px;padding:9px;border-radius:12px;
+      /* (v81) the pause button used to sit under the radio box on narrow
+         screens (radio z-46 covered it at the same top offset), and at
+         42 px it was also the smallest combat touch target. */
+      #railPause{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));z-index:48;width:44px;height:44px;padding:9px;border-radius:12px;
         border:1px solid rgba(255,255,255,.3);background:rgba(10,14,10,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;touch-action:manipulation}
       #railPause svg{width:100%;height:100%;display:block}
       #railPauseMenu,#railPauseMenu h2,#railPauseMenu button{word-break:keep-all;overflow-wrap:break-word}#railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;background:rgba(4,8,4,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -280,7 +283,7 @@
       #mgStory .sNext{position:absolute;right:14px;bottom:8px;font-style:normal;font-size:12px;color:#c9b871;animation:mgSNext .8s ease-in-out infinite alternate;opacity:0}
       #mgStory .sNext.on{opacity:1}
       @keyframes mgSNext{to{transform:translateY(3px)}}
-      #mgStory .sSkip{position:absolute;top:calc(9vh + 10px + env(safe-area-inset-top));right:12px;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
+      #mgStory .sSkip{position:absolute;top:calc(9vh + 10px + env(safe-area-inset-top));right:12px;min-height:44px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
       #mgStory .sDlg.narr{justify-content:center}#mgStory .sDlg.narr .sPort{display:none}#mgStory .sDlg.narr .sName{display:none}
       #mgStory .sDlg.narr .sBody{flex:none;width:min(640px,100%);background:rgba(0,0,0,.62);border-color:rgba(232,220,184,.25);text-align:center;min-height:0;padding:16px 20px 18px}
       #mgStory .sDlg.narr .sText{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-style:italic;font-weight:700;color:#f0e6c8;min-height:0}
@@ -326,7 +329,9 @@
       #railCont .adh{margin:8px 0 0;font:700 11px/1.45 ui-monospace,monospace;color:#8fb6c4}
       #railResult .btns button.ad{flex:1 1 100%;background:linear-gradient(180deg,#1c3c4c,#0d1e26);border-color:#7fd0ff;color:#c9ecff}
       #railResult .btns button.ad b{color:#ffe14a}
-      #railAdOffer{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%) translateY(14px);
+      /* (v81) the offer used to sit 76 px up — the same band as the fever
+         banner (96 px up), so a supply offer during fever covered it. */
+      #railAdOffer{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 140px);transform:translateX(-50%) translateY(14px);
         z-index:46;width:min(340px,calc(100% - 24px));opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;
         border:2px solid #7fd0ff;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(14,32,40,.96),rgba(6,16,22,.97));
         box-shadow:0 12px 30px rgba(0,0,0,.55);color:#dff2ff;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:left}
@@ -342,6 +347,9 @@
       #railAdOffer .nb{position:absolute;right:-4px;top:-10px;padding:3px 8px;border-radius:9px;background:#ffe14a;color:#1b1406;font:900 10px/1.2 ui-monospace,monospace;letter-spacing:.1em}
       #railResult .card{width:min(460px,100%);background:#121a16;border:3px solid #d8c98a;border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
       #railResult,#railResult h2,#railResult p,#railResult .btns{word-break:keep-all;overflow-wrap:break-word}#railResult h2{margin:0 0 8px;font-size:28px;letter-spacing:.02em}
+      /* (v81) on a 390 px screen the 28 px title plus 24 px padding left
+         long titles wrapping to three lines. */
+      @media (max-width:620px){#railResult{padding:14px}#railResult h2{font-size:23px}#railResult .card{width:min(700px,100%)}}
       #railResult p{margin:6px 0;font-size:16px;color:#dfe6d4}
       #railResult .card{max-height:calc(100vh - 32px);overflow:auto}
       #railResult p.meta{font:800 12px/1 ui-monospace,monospace;letter-spacing:.16em;color:#b8c0a6;margin:4px 0 12px}
@@ -399,7 +407,10 @@
       #railRadio .rdTop{display:flex;align-items:center;gap:8px;margin:0 0 6px;
         font:900 10px/1 ui-monospace,monospace;letter-spacing:.24em;color:#8fe07a}
       #railRadio .rdTop i{width:7px;height:7px;border-radius:50%;background:#5ce04e;box-shadow:0 0 8px #5ce04e;animation:railBlip 1.1s steps(2,end) infinite}
-      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(64px,calc(env(safe-area-inset-top) + 56px))}}
+      /* (v81) the narrow-screen radio used to start at the same height as
+         the pause button and the boss-gauge label row, covering both.
+         It now sits below the gauge. */
+      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(92px,calc(env(safe-area-inset-top) + 84px))}}
       @keyframes railBlip{0%{opacity:.25}50%{opacity:1}100%{opacity:.25}}
       #railRadio p{margin:0;font-size:clamp(13px,3.4vw,15px);line-height:1.42;color:#eef6e2;text-shadow:0 1px 0 rgba(0,0,0,.7)}
       #railRadio .rdBar{margin-top:8px;height:3px;background:rgba(120,180,100,.22);border-radius:2px;overflow:hidden}
@@ -614,7 +625,9 @@
       blit(g, pct, bx + bw - textW(pct, sc * 0.8), by + bh + 5 * sc, sc * 0.8, "#ffd6c8", "#2a0c0c");
     }
     blit(g, "HP " + hp, m, m + 20 * sc, sc, "#ff8a7a", "#2a0c0c");
-    if (armor > 0) blit(g, "ARMOR " + armor, m, m + 38 * sc, sc * 0.8, "#8ad0ff", "#0a1a2a");
+    /* (v81) ARMOR sat 6*sc below COMBO while the glyphs are ~8*sc tall, so
+       the two lines touched. */
+    if (armor > 0) blit(g, "ARMOR " + armor, m, m + 42 * sc, sc * 0.8, "#8ad0ff", "#0a1a2a");
     blit(g, "X" + lives, m + textW("HP " + Math.max(100, HPMAX) + " ", sc), m + 20 * sc, sc, "#fff", "#111");
     const by = h - m - 12 * sc;
     if (weapon === "pistol") {
@@ -7203,7 +7216,7 @@
       waves: genWaves(707, ["DAEJEON STN", "EXPO-RO", "GAPCHEON"], [
         "대전 사수! 지연전으로 시간을 벌어라!", "엑스포로에 적 정찰 오토바이!", "상공에 적 헬기! 다리 쪽 엄폐!",
         "민간인 대피 중, 오사 주의!", "적 증원 접근! 교차로를 지켜라!", "갑천 방면 적 헬기 재접근!", "공수부대 강하! 지휘소를 지켜라!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "man", bossHp: 18,
+      dress: "citygen", bossKind: "sniper", bossHp: 30,
       city: {
         seed: 7, mood: "morning", tall: 14, fogNear: 24, fogFar: 152, tints: [0xdfe8f0, 0xe6e2d8, 0xa8b4c0], sign: [-12.4, -44, "대전광역시", "DAEJEON", Math.PI / 2, "#2f8a4a"],
         cars: [["bus", 7.6, -12, 0, "152"], ["police", -7.4, 26, Math.PI]],
@@ -7233,7 +7246,7 @@
       bossRadio: "적 장갑차 돌입! 일반 탄은 튕긴다, 앞쪽 흡기구와 수류탄!"
     },
     9: {
-      id: 9, refugees: true, music: "retreat", label: "STAGE 1-4", clock: 380, path: cityPath(), boss: cityBoss(),
+      id: 9, refugees: true, music: "seoul", label: "STAGE 1-4", clock: 380, path: cityPath(), boss: cityBoss(),
       waves: genWaves(909, ["GEUMNAM-RO", "PLAZA", "MUDEUNG"], [
         "호남 방면 적 우회 부대! 광주를 지켜라!", "금남로에 적 오토바이!", "적 헬기 출현! 광장 엄폐!",
         "시민 대피 중, 오사 주의!", "적 증원, 기념탑 방향!", "적 헬기 재접근!", "적 공수 강하! 무등산 방면 퇴로 확보!"], { bikes: true, hostage: true }),
@@ -7254,7 +7267,7 @@
       waves: genWaves(1010, ["DAEREUNGWON", "CHEOMSEONG", "BULGUKSA"], [
         "천년 고도 경주! 문화재를 지키며 적을 막아라!", "적 오토바이가 돌담길로!", "적 헬기 출현! 석탑 뒤로 엄폐!",
         "관광객 대피 중, 오사 주의!", "적 증원, 첨성대 방향!", "적 헬기 재접근!", "적 공수 강하! 탑 앞 광장을 지켜라!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "man", bossHp: 20,
+      dress: "citygen", bossKind: "drone", bossHp: 34,
       city: {
         seed: 10, mood: "day", paved: true, hanok: true, low: true, cherry: true,
         sign: [12.4, -44, "경주", "Gyeongju", -Math.PI / 2, "#8a5a2a"],
@@ -7264,7 +7277,7 @@
         landmarks: [["tumuli", [[-40, -30, 14], [-52, 6, 18], [44, -10, 16], [56, 30, 20], [-46, 44, 12]]], ["lanterns", -58, 50, 12], ["pagoda", 4, 88, 1.8, 5], ["observatory", 26, 74, 1.2], ["pavilion", -28, 78, 14, 7, {}], ["pagoda", -40, 130, 1.2, 3], ["pavilion", 20, 140, 18, 8, { wall: 2 }]]
       },
       introDur: 4.2, introCam: [[7, 14, -84, 0, 10, 20], [0.0, 1.68, -62, 0, 1.55, -48]],
-      introLines: [{ t: 0.4, text: "동부 전선, 적이 경주까지 다가왔다." }, { t: 2.2, text: "천년 고도의 탑과 대를 지켜내라!" }],
+      introLines: [{ t: 0.4, text: "동부 전선, 적이 경주까지 다가왔다." }, { t: 2.2, text: "천년 고도의 석탑과 대릉원을 지켜내라!" }],
       bossRadio: "적 지휘관이 탑 앞 광장에 숨었다! 머리를 노려라!"
     },
     11: {
@@ -7272,7 +7285,7 @@
       waves: genWaves(1111, ["HAEUNDAE", "GWANGALLI", "PERIMETER"], [
         "부산 교두보, 최후 방어선이다! 여기서 물러설 곳은 없다!", "해변 도로로 적 오토바이!", "바다 위로 적 헬기!",
         "피난민 다수, 오사 주의!", "적 증원, 등대 방향!", "적 헬기 재접근!", "적 공수 강하! 이 선을 지켜라, 반격이 온다!"], { bikes: true, hostage: true, paras: true }),
-      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 110, armorWave: 5, armorTank: true, armorHp: 18,
+      dress: "citygen", bossKind: "art", artKind: "mlrs", bossHp: 118, armorWave: 5, armorTank: true, armorHp: 18,
       city: {
         seed: 11, mood: "night", seaSide: true, tall: 16, tints: [0xf0f0ec, 0xe0e8f0, 0xc0ccd8], sign: [-12.4, -44, "부산", "BUSAN", Math.PI / 2, "#2a5aa8"],
         cars: [["truck", -7.8, -8, Math.PI], ["police", -7.4, 24, Math.PI]],
@@ -7293,7 +7306,7 @@
       waves: genWaves(2121, ["GANGNEUNG", "PINE GROVE", "HARBOUR"], [
         "해변 도로 확보! 방파제 뒤로 엄폐하라!", "솔숲 길로 적 오토바이!", "적 헬기 출현! 소나무 아래로 엄폐!",
         "피난민 대피 중, 오사 주의!", "적 증원, 항구 방면!", "적 헬기 재접근!", "적 공수 강하! 강릉 항을 지켜라!"], { bikes: true, hostage: true, tight: true }),
-      dress: "citygen", bossKind: "apc", bossHp: 90, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "art", artKind: "coastal", bossHp: 92, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 21, mood: "day", seaSide: true, pine: true, tints: [0xf0ecdc, 0xe4e0cc, 0xd0ccb4],
         sign: [-12.4, -44, "강릉", "GANGNEUNG", Math.PI / 2, "#2a6a6a"],
@@ -7357,7 +7370,7 @@
        port. Tracks at x −7 (their train, same way), 0 (ours), +7 (the
        squad's car), +14 (a train coming the other way). */
     15: {
-      id: 15, music: "pyongyang", label: "STAGE 3-6", clock: 440, train: true,
+      id: 15, music: "landing", label: "STAGE 3-6", clock: 440, train: true,
       path: cityPath([[0, -380], [0, -360], [0, -340], [0, -320], [0, -300], [0, -280], [0, -260], [0, -240], [0, -220], [0, -200], [0, -180], [0, -160], [0, -140], [0, -120], [0, -100], [0, -86], [0, -76], [0, -68]]),
       boss: cityBoss(), chase: "train",
       waves: genWaves(1515, ["HEUNGNAM STN", "FERTILIZER PLANT", "PORT"], [
@@ -7408,7 +7421,7 @@
       waves: genWaves(1313, ["MAIN GATE", "FACTORY ROW", "ADMIN"], [
         "착륙 완료! 정문 검문소를 장악하라!", "공장 지대에서 적 오토바이!", "적 헬기 출현! 지붕 아래로 엄폐!",
         "공장 노동자 대피 중, 오사 주의!", "적 증원, 감시탑 방면!", "적 헬기 재접근!", "적 공수 강하! 관리위원회 건물을 지켜라!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "commander", bossHp: 34,
+      dress: "citygen", bossKind: "drone", bossHp: 40,
       city: {
         seed: 13, mood: "day", industrial: true, approach: true, tints: [0xf2f2ee, 0xe6eaee, 0xdadfe4],
         sign: [12.4, -44, "개성공업지구", "KAESONG INDUSTRIAL", -Math.PI / 2, "#2a6ab8"],
@@ -7425,13 +7438,13 @@
        climbs the northern mountain road to cut the enemy's way out, ridge by ridge
        down to Dongducheon. Hill-heavy layout (the 2-4 Suwon hills, enlarged). */
     18: {
-      id: 18, refugees: true, music: "dmz", label: "STAGE 2-4", clock: 400,
+      id: 18, refugees: true, music: "summit", label: "STAGE 2-4", clock: 400,
       path: cityPath([[0, -150], [1.4, -140], [2.6, -128], [1.8, -116], [0.4, -104], [-0.8, -92], [-0.4, -80], [0, -72]]),
       boss: cityBoss(),
       waves: genWaves(1818, ["UIJEONGBU", "RIDGE", "DONGDUCHEON"], [
         "의정부 고개 선점! 능선 아래 엄폐하라!", "산길 모퉁이로 적 오토바이!", "적 헬기 출현! 소나무 아래로 엄폐!",
         "주민 대피 중, 오사 주의!", "적 증원, 동두천 방향!", "적 헬기 재접근!", "적 공수 강하! 고개 정상을 지켜라!"], { bikes: true, hostage: true, heliWaves: [2, 5], tight: true }),
-      dress: "citygen", bossKind: "apc", bossHp: 80, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "sniper", bossHp: 34, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 18, mood: "morning", pine: true, tints: [0xcfd8c8, 0xc0ccb6, 0xb4c0a8], sign: [12.4, -44, "의정부", "UIJEONGBU", -Math.PI / 2, "#2f6a3a"],
         cars: [["truck", -7.8, -16, 0.1]],
@@ -7476,7 +7489,7 @@
     },
     1: {
       id: 1, music: "seoul", label: "STAGE 2-3", clock: 360, path: PATH1, waves: WAVES1, boss: BOSS1,
-      dress: "city", bossKind: "man",
+      dress: "city", bossKind: "man", bossHp: 40,
       introDur: 4.2,
       introCam: [[9.0, 11.5, -26.0, 0, 7.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
@@ -7500,13 +7513,13 @@
        riverside streets, the last stretch before Paektu. Id 23 sits after 3-7 Wonsan and before
        the Yalu & Paektu chase (now 3-9). The bridge reuses the hanBridge arch (Han model). */
     23: {
-      id: 23, music: "dmz", label: "STAGE 3-8", clock: 420,
+      id: 23, music: "pyongyang", label: "STAGE 3-8", clock: 420,
       path: cityPath([[0, -236], [1, -222], [2, -208], [1.5, -194], [0, -180], [-1.5, -166], [-1, -150], [0, -136], [0.5, -120], [0, -100], [0, -84], [0, -72]]),
       boss: cityBoss(),
       waves: genWaves(2323, ["YALU BANK", "RIVERSIDE", "BORDER BRIDGE"], [
         "강변 제방 확보! 콘크리트 뒤에 엄폐하라!", "강변 도로에 적 오토바이!", "적 헬기 출현! 철교 아래로 엄폐!",
         "주민 대피 중, 오사 주의!", "적 증원, 철교 남단 방면!", "적 헬기 재접근!", "적 공수 강하! 철교 입구를 지켜라!"], { bikes: true, hostage: true, paras: true }),
-      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 120, armorWave: 5, armorTank: true, armorHp: 18,
+      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 130, armorWave: 5, armorTank: true, armorHp: 18,
       city: {
         seed: 23, mood: "dusk", river: true, sinuiju: true, tall: 14, tints: [0xd8d0c0, 0xc8c0b0, 0xb8b0a0],
         sign: [-12.4, -44, "신의주", "SINUIJU", Math.PI / 2, "#5a4a2a"],
@@ -7524,7 +7537,7 @@
       /* (fix) the last boss was the easiest man in the game (40 hp against a
          tank's 120): Colonel Cha on the crater rim now takes 120, and he gets
          a third bodyguard, so the last stand plays like the last stand. */
-      dress: "paektu", bossKind: "commander", bossHp: 120, chase: true,
+      dress: "paektu", bossKind: "commander", bossHp: 140, chase: true,
       introDur: 5.2,
       introCam: [[7.0, 9.0, -176.0, 0, 1.0, -128.0], [0, 1.68, -152.0, 0, 1.55, -138.0]],
       introLines: [
@@ -7538,7 +7551,7 @@
        lmSeaLock() at z -36, the gunner walls stand either side of the gate run.
        No sea layout here (sea:true would put the path over water). */
     20: {
-      id: 20, refugees: true, music: "landing", label: "STAGE 3-4", clock: 420, chase: "jeep",
+      id: 20, refugees: true, music: "dmz", label: "STAGE 3-4", clock: 420, chase: "jeep",
       path: cityPath(),
       boss: cityBoss(),
       walls: [
@@ -7549,7 +7562,7 @@
       waves: genWaves(2020, ["LOCK GATE", "DIKE ROAD", "PIER"], [
         "갑문 앞 둑길 확보! 난간 뒤에 붙어라!", "둑길 위로 적 오토바이!", "적 헬기 출현! 조작실 그늘로 엄폐!",
         "작업자 대피 중, 오사 주의!", "적 증원, 교각 방면!", "적 헬기 재접근!", "적 공수 강하! 갑문을 지켜라!"], { bikes: true, hostage: true, heliWaves: [1, 4], tight: true }),
-      dress: "citygen", bossKind: "heli", bossHp: 52, armorWave: 3, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "art", artKind: "spg", bossHp: 108, armorWave: 3, armorTank: false, armorHp: 14,
       city: {
         seed: 20, mood: "dusk", tints: [0xd8d4c8, 0xc8c4b8, 0xb8b4a8], sign: [12.4, -44, "남포", "NAMPO", -Math.PI / 2, "#2a5a7a"],
         cars: [["truck", 7.8, -30, Math.PI]],
@@ -7582,7 +7595,7 @@
       waves: genWaves(1919, ["PINE BEACH", "RESORT", "HARBOUR"], [
         "착지 지점 확보! 해송 숲 엄폐!", "리조트 골목에 적 오토바이!", "적 헬기 출현! 방파제 뒤로!",
         "피난민이 항구로 몰린다, 오사 주의!", "적 증원, 명사십리 방면!", "적 헬기 재접근!", "적 공수 강하! 항만을 지켜라!"], { bikes: true, hostage: true, tight: true }),
-      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 90, armorWave: 4, armorTank: true, armorHp: 16,
+      dress: "citygen", bossKind: "man", bossHp: 46, armorWave: 4, armorTank: true, armorHp: 16,
       city: {
         seed: 19, mood: "day", sea: true, pine: true, tints: [0xf4eee0, 0xe8e2d2, 0xd8d0be],
         sign: [12.4, -44, "원산 해변", "WONSAN BEACH", -Math.PI / 2, "#2a7a8a"],
@@ -7601,7 +7614,7 @@
        Wide flat ground, wire fence and watchtowers. Built from the 2-5 walls layout (the
        watchtowers reuse the wall gunner slots). Id 22 sits after 2-5 and before 3-1. */
     22: {
-      id: 22, refugees: true, music: "dmz", label: "STAGE 2-6", clock: 420,
+      id: 22, refugees: true, music: "seoul", label: "STAGE 2-6", clock: 420,
       /* (fix) 2-6 is the plain, so it plays the whole way across it: the rail
          starts out on the farm road at the south end of the paddies and runs
          north to the party hall, instead of being cut off 6 m before the
@@ -7616,7 +7629,7 @@
       waves: genWaves(2222, ["PADDY ROAD", "WIRE LINE", "WATCHTOWER"], [
         "논두렁 길 확보! 물웅덩이 뒤에 엄폐하라!", "철책 옆으로 적 오토바이!", "적 헬기 출현! 초소 그늘로 엄폐!",
         "농민 대피 중, 오사 주의!", "적 증원, 감시초소 방면!", "적 헬기 재접근!", "적 공수 강하! 철책선을 지켜라!"], { bikes: true, hostage: true, tight: true }),
-      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 88, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "commander", bossHp: 40, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 22, mood: "morning", low: true, cheorwon: true, rural: true, tints: [0xd8e0c0, 0xcad4b0, 0xbcc8a0],
         sign: [-12.4, -196, "철원", "CHEORWON", Math.PI / 2, "#4a6a3a"],
@@ -7700,7 +7713,7 @@
       /* chapter 2 — the landing and the drive north */
       12: { kind: "heli", hp: 46, z: 44 },
       14: { kind: "apc", tank: false, hp: 60, z: 52, phase2: true, mark: 0x2a5a7a },
-      1: { kind: "man", hp: 26, escort: "shield" },
+      1: { kind: "man", hp: 40, escort: "shield" },
       18: { kind: "sniper", hp: 34, z: 44, mark: 0x4a5a3a },
       16: { kind: "apc", tank: true, hp: 84, z: 52, escort: "assault", mark: 0x7a4a2a },
       22: { kind: "commander", hp: 40, z: 52, escort: "assault" },
@@ -7711,9 +7724,11 @@
       20: { kind: "art", hp: 108, z: 48, artKind: "spg", mark: 0x2a5a7a },
       4: { kind: "apc", tank: true, hp: 110, escort: "assault", mark: 0x8a3a2a },
       15: { kind: "heli", hp: 52 },
-      19: { kind: "man", hp: 34, escort: "shield" },
+      19: { kind: "man", hp: 46, escort: "shield" },
       23: { kind: "apc", tank: true, hp: 130, z: 52, phase2: true, escort: "assault", mark: 0x5a4a2a },
-      5: { kind: "commander", hp: 120 }
+      /* (v81) final boss was not the toughest (120 < 3-8's 130); the last
+         stand now tops the curve. */
+      5: { kind: "commander", hp: 140 }
     };
     Object.keys(ROSTER).forEach((id) => {
       const st = STAGES[id];
@@ -11017,9 +11032,13 @@
       p.launchT = 13.5;
       p.waveN++;
       const n = p.waveN === 1 ? 2 : 3;
+      /* (v81) the spawn callbacks also check the stage: without it, a
+         stage change inside the 220–1080 ms delay could drop the old
+         stage's drones into the new one. */
+      const sid = stageId;
       for (let k = 0; k < n; k++) {
         setTimeout(() => {
-          if (ended || !p.mesh || p.e.alive === false) return;
+          if (ended || stageId !== sid || !p.mesh || p.e.alive === false) return;
           try { makeDroneUnit(ctx, p, k, n); } catch (e) { window.__droneErr = String(e && e.stack || e); }
         }, 220 + k * 430);
       }
@@ -11463,9 +11482,10 @@
         const mz = p.mesh.userData.cannonMuzzle || p.mesh;
         const from = new T.Vector3();
         if (mz.getWorldPosition) mz.getWorldPosition(from);
+        const sid = stageId;
         for (let i = 0; i < n; i++) {
           setTimeout(() => {
-            if (ended || !p.mesh || p.e.alive === false) return;
+            if (ended || stageId !== sid || !p.mesh || p.e.alive === false) return;
             try {
               const side = (i - (n - 1) / 2) * 0.55;
               const f = from.clone().add(new T.Vector3(side, 0.12 * i, 0));
@@ -11579,7 +11599,9 @@
   }
 
   function heliRockets(ctx, p, dt) {
-    const u = p.mesh.userData;
+    /* (v81) the old `const u = p.mesh.userData` was never used — and it was
+       the only unguarded mesh dereference in this function. */
+    if (!p.mesh) return;
     if (p.charge > 0) {
       p.charge -= dt;
       if (!p.pods) {
@@ -11595,9 +11617,10 @@
       if (p.charge <= 0) {
         p.pods.forEach((m) => (m.visible = false));
         /* (v69) four missiles off the pods, slow enough to be intercepted */
+        const sid = stageId;
         for (let i = 0; i < 4; i++) {
           setTimeout(() => {
-            if (ended || !p.e || p.e.alive === false || !p.mesh) return;
+            if (ended || stageId !== sid || !p.e || p.e.alive === false || !p.mesh) return;
             try { spawnBossMissile(ctx, p, i % 2 ? 1 : -1); } catch (e) { window.__bossShotErr = String(e); }
           }, i * 150);
         }
@@ -11618,6 +11641,9 @@
     const post = stageBoss();
     phase = "boss";
     setCombatTone(true);
+    /* (v81) the boss tempo used to arrive up to 1.6 s late, because only the
+       frame watchdog at 16055 re-called bgm with phase === "boss". */
+    try { window.GunSFX && window.GunSFX.bgm && window.GunSFX.bgm(true, true); } catch (e) {}
     bossSpawned = true;
     bark("boss", 2600);
     waveT = 40;
@@ -11659,11 +11685,11 @@
   }
 
   function livingHostiles() {
-    return posts.filter((p) => p.live !== false && p.e.alive !== false && p.role !== "hostage");
+    return posts.filter((p) => p.live !== false && p.e && p.e.alive !== false && p.role !== "hostage");
   }
 
   function exposedHostiles() {
-    return posts.filter((p) => p.live !== false && p.e.alive !== false && p.role !== "hostage" && p.expose > 0.45);
+    return posts.filter((p) => p.live !== false && p.e && p.e.alive !== false && p.role !== "hostage" && p.expose > 0.45);
   }
 
   /* everything a bullet can be stopped by between the muzzle and a man: the
@@ -11951,6 +11977,10 @@
   function endWave(ctx) {
     if (ended || finishing) return;
     if (waveClean) addPts(ctx, 500);
+    /* (v81) there was no in-stage HP recovery at all — `life` pickups add a
+       life, not HP — so chip damage accumulated across 7–8 waves with no
+       way back. A cleared wave now patches the squad up a little. */
+    if (hp > 0 && hp < HPMAX) { hp = Math.min(HPMAX, hp + 15); try { drawHud(); } catch (e) {} }
     posts.forEach((p) => {
       if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); }
       tagOff(p);
@@ -11963,7 +11993,6 @@
     tracers = [];
     /* the covers stay where they are: they are scenery now, and the next
        zone's men already stand behind their own */
-    if (bossPost) { bossPost = null; }
     bossStage = null;
     wave = null;
     if (phase === "fight") waveI++;
@@ -13198,6 +13227,18 @@
     reloadK = 0;
     if (weapon !== "pistol" && WEAPONS[weapon] && WEAPONS[weapon].ammo) wAmmo = WEAPONS[weapon].ammo;
     invulT = 2.4;
+    /* (v81) a revive used to leave the old fight's leftovers flying: the
+       boss-entrance tag could pop back up for ~1.2 s, and boss shells,
+       thrown shots and live grenades/rockets kept coming while the player
+       was still under the revive shield. */
+    bossCamPost = null; bossCamT = 0; bossCamK = 0;
+    try { clearBossShots(); } catch (e) {}
+    shots3.forEach((s) => { if (s.mesh && s.mesh.parent) s.mesh.parent.remove(s.mesh); });
+    shots3 = [];
+    nades.forEach((n) => { if (n.mesh && n.mesh.parent) n.mesh.parent.remove(n.mesh); });
+    nades.length = 0;
+    rockets.forEach((r) => { if (r.mesh && r.mesh.parent) r.mesh.parent.remove(r.mesh); });
+    rockets.length = 0;
     let sh = document.getElementById("railShield");
     if (!sh) { sh = document.createElement("div"); sh.id = "railShield"; document.body.appendChild(sh); }
     t0 += now - since;
@@ -13448,9 +13489,13 @@
       if (act === "again") { try { window.MG && window.MG.playAgain(); } catch (err) {} }
       else if (act === "adrev") { try { reviveFromResult(ctx); } catch (err) { window.__adReviveErr = String(err); } }
       else if (act === "chdbl") {
+        /* (v81) a failed load used to silently re-enable the button, so the
+           player had no idea the ad had failed — the revive button already
+           shows a failure notice, and this one now does too. */
+        const was = b.innerHTML;
         b.disabled = true;
         showRewardedAd("daily").then((ok) => {
-          if (!ok) { b.disabled = false; return; }
+          if (!ok) { b.disabled = false; b.innerHTML = ko ? "🎬 광고를 불러오지 못했습니다 · 다시 시도" : "🎬 AD DID NOT LOAD · RETRY"; setTimeout(() => { b.innerHTML = was; }, 1800); return; }
           const n = window.MGProfile && window.MGProfile.chDouble ? window.MGProfile.chDouble() : 0;
           b.outerHTML = '<div class="sgx ch">' + (n ? "+" + n + "P " + (ko ? "추가 지급!" : "bonus!") : (ko ? "이미 받았어요" : "Already claimed")) + "</div>";
         });
@@ -14258,6 +14303,10 @@
       if (bullets <= 0) { gun("dry"); lastShot = now; return; }
       if (feverT <= 0) bullets--;
     } else {
+      /* (v81) the pistol checked for an empty clip first; special weapons
+         decremented without checking, so a 0-ammo weapon could fire one
+         free round (down to -1) before the switch below caught it. */
+      if (feverT <= 0 && wAmmo <= 0) { gun("dry"); lastShot = now; setWeapon("pistol"); return; }
       if (feverT <= 0) wAmmo--;
     }
     lastShot = now;
@@ -14322,13 +14371,13 @@
     /* every man who could be on screen, whether he is peeking or ducked; his
        own body and the cover in front of it decide the rest */
     posts.forEach((p) => {
-      if (p.live !== false && p.e.alive !== false && p.mesh && p.mesh.visible !== false) addOwned(p.mesh, p, "foe");
+      if (p.live !== false && p.e && p.e.alive !== false && p.mesh && p.mesh.visible !== false) addOwned(p.mesh, p, "foe");
     });
     shots3.forEach((s) => addOwned(s.mesh, s, "shot"));
     pickups.forEach((p) => { if (!p.taken) addOwned(p.mesh, p, p.kind); });
     if (dress) dress.barrels.forEach((b) => { if (!b.dead) addOwned(b.mesh, b, "barrel"); });
     /* and the things that stop a round before it gets there */
-    breakables.forEach((b) => { if (!b.broken && b.mesh.visible) addOwned(b.mesh, b, "break"); });
+    breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) addOwned(b.mesh, b, "break"); });
     occluders().forEach((m) => addOwned(m, null, "block"));
     const found = ray.intersectObjects(ownedMeshes, true);
     /* (v47) the civilians running across the street are people too. They used
@@ -14709,7 +14758,9 @@
   }
 
   function stepPost(p, ctx, dt) {
-    if (!p.mesh) return;
+    /* (v81) an entry without `e` used to throw on `p.e.alive` below and
+       kill the whole frame — every other stepper in this file guards it. */
+    if (!p.mesh || !p.e) return;
     if (p.air === "heli") { stepHeli(p, ctx, dt); return; }
     if (p.air === "drone") { stepDroneUnit(p, ctx, dt); return; }
     if (p.air === "art") {
@@ -15437,11 +15488,12 @@
   const TUT = { on: false, checked: false, step: 0, t: 0, el: null, arrow: null, ev: {} };
   const TKO = () => (document.documentElement.lang || "ko").startsWith("ko");
   const TUT_STEPS = [
-    { id: "shoot", ko: "<b>화면을 탭</b>하면 그곳으로 쏴요", en: "<b>Tap the screen</b> to shoot there", tap: 1, done: (e) => e.fire >= 2 },
+    { id: "shoot", ko: "<b>화면을 탭</b>하면 그곳으로 쏴요<br><small>꾹 누른 채 드래그하면 조준이 따라가요</small>", en: "<b>Tap the screen</b> to shoot there<br><small>Hold and drag to keep aiming</small>", tap: 1, done: (e) => e.fire >= 2 },
     { id: "enemy", ko: "적 머리 위 <b>게이지가 차면</b> 적이 쏴요. 먼저 맞히세요!<br><small>머리를 맞히면 헤드샷 · 점수 2배</small>", en: "When the <b>gauge</b> over an enemy fills, he fires. Hit him first!<br><small>Headshots score double</small>", when: () => posts.some((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage" && (p.state === "fire" || p.state === "peek")), done: (e, t) => MS.kills >= 1 || t > 9 },
     { id: "reload", ko: "<b>재장전</b> 버튼으로 탄창을 갈아요<br><small>키보드는 R</small>", en: "<b>Reload</b> with this button<br><small>R on a keyboard</small>", el: "railReload", force: 18, when: () => weapon === "pistol" && bullets <= Math.ceil(clipMax * 0.5), done: (e, t) => e.reload >= 1 || t > 10 },
     { id: "nade", ko: "<b>수류탄</b>: 엄폐물 뒤에 숨은 적에게 던져요<br><small>키보드는 G</small>", en: "<b>Grenade</b>: for enemies hiding behind cover<br><small>G on a keyboard</small>", el: "railNade", force: 20, when: () => grenades > 0 && posts.filter((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage").length >= 2, done: (e, t) => e.nade >= 1 || t > 8 },
-    { id: "civ", ko: "<b>손 든 민간인은 쏘지 마세요!</b><br><small>맞히면 −300점</small>", en: "<b>Don't shoot people with their hands up!</b><br><small>−300 points</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
+    { id: "civ", ko: "<b>손 든 민간인은 쏘지 마세요!</b><br><small>맞히면 −300점 · 무전의 '오사 주의'는 민간인 오인 사격 주의예요</small>", en: "<b>Don't shoot people with their hands up!</b><br><small>−300 points</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
+    { id: "boss", ko: "<b>보스전!</b> 보스마다 약점이 달라요. 무전 안내를 잘 들어보세요<br><small>전차는 앞쪽 흡기구, 헬기는 로터, 드론은 편대부터</small>", en: "<b>Boss fight!</b> Every boss has a different weak point — listen to the radio<br><small>Tank: front intake · Gunship: rotor · Drones: the swarm first</small>", when: () => phase === "boss", done: (e, t) => t > 6 },
     { id: "end", ko: "훈련 끝! 이제 작전을 완수하세요", en: "Training done — finish the mission!", done: (e, t) => t > 2.6 }
   ];
   function tutStart() {
@@ -15472,6 +15524,9 @@
     const ko = TKO();
     const el = document.createElement("div"); el.id = "railTut";
     el.innerHTML = '<span class="k">' + (ko ? "훈련 " : "TRAINING ") + (TUT.step + 1) + "/" + TUT_STEPS.length + "</span>" + (ko ? S.ko : S.en);
+    /* (v81) the "R / G on a keyboard" hints used to show on touch devices
+       that have no keyboard at all. */
+    if ((navigator.maxTouchPoints || 0) > 1) el.querySelectorAll("small").forEach((s) => { if (/키보드|keyboard/i.test(s.textContent)) s.remove(); });
     document.body.appendChild(el); TUT.el = el;
     if (S.tap) { const t = document.createElement("div"); t.id = "railTutTap"; document.body.appendChild(t); TUT.tap = t; }
     if (S.el) {
@@ -15624,8 +15679,12 @@
         }
         arrived = goalU - pathU < 0.0005;
         if (arrived) {
-          if (phase === "move") { if (chase) endChase(ctx); startWave(waves[waveI]); }
-          else if (phase === "toBoss") { startBoss(ctx); }
+          /* (v81) endWave wraps its startWave/startBoss the same way; an
+             exception here used to stop the frame loop with no recovery. */
+          try {
+            if (phase === "move") { if (chase) endChase(ctx); startWave(waves[waveI]); }
+            else if (phase === "toBoss") { startBoss(ctx); }
+          } catch (e) { window.__stageErr = String(e && e.stack || e); }
         }
       } else {
         /* at a hold the side-step relaxes back to the hold point */
@@ -15727,7 +15786,7 @@
         return true;
       });
       const left = livingHostiles().length;
-      const falling = posts.some((p) => p.air === "heli" && p.e.alive === false && p.mesh && p.mesh.visible !== false);
+      const falling = posts.some((p) => p.air === "heli" && p.e && p.e.alive === false && p.mesh && p.mesh.visible !== false);
       if (!falling && (left === 0 || (waveT <= 0 && phase !== "boss"))) endWave(ctx);
     } else if (phase === "move" || phase === "toBoss") {
       if (chase) stepChase(ctx, dt);
@@ -15737,7 +15796,10 @@
 
     // ---- dying ----
     posts.forEach((p) => {
-      if (!p.mesh || p.e.alive !== false) return;
+      /* (v81) armoured vehicles are left out: stepDyingVehicle already runs
+         for them in stepPost, and this loop used to double-decrement their
+         `dying` and tip tanks over like fallen soldiers. */
+      if (!p.mesh || !p.e || p.e.alive !== false || p.air === "apc" || p.air === "art") return;
       if (p.dying > 0) {
         p.dying -= dt;
         const dur = p.dieDur || 1.05;
@@ -16024,7 +16086,7 @@
     window.__railDbg = {
       phase, waveI, u: +pathU.toFixed(3), cam: [+cam.position.x.toFixed(2), +cam.position.z.toFixed(2)],
       storyOn: !!STORY.on, tutOn: !!TUT.on,
-      posts: posts.length, alive: posts.filter((p) => p.e.alive !== false).length,
+      posts: posts.length, alive: posts.filter((p) => p.e && p.e.alive !== false).length,
       exposed: posts.filter((p) => p.live !== false && p.e.alive !== false && p.expose > 0.42).length,
       states: posts.filter((p) => p.live !== false).map((p) => p.state).join(","),
       staged: posts.filter((p) => p.live === false).length,
@@ -16034,7 +16096,7 @@
       bullets, shotsFired, shotsHit, hp, lives, waveT: +waveT.toFixed(1),
       pickups: pickups.length, got: pickups.filter((p) => p.taken).length,
       falls: posts.filter((p) => p.fall).map((p) => p.fall.dir).join(","),
-      dyingPose: posts.filter((p) => p.mesh && p.e.alive === false && p.dying > 0)
+      dyingPose: posts.filter((p) => p.mesh && p.e && p.e.alive === false && p.dying > 0)
         .map((p) => (p.fall ? p.fall.dir : "?") + "@" + p.mesh.rotation.x.toFixed(2) + "/" + p.mesh.rotation.z.toFixed(2))
         .join("|"),
       grunts: window.__grunts || 0, gruntsFatal: window.__gruntsFatal || 0,
@@ -21042,7 +21104,10 @@
   function makeHeliPost(w, m, i) {
     const p0 = waveXY(w, m.lat || 0, m.dep || 18);
     const g = makeHeliModel();
-    const hp = 9;
+    /* (v81) mid-wave heli HP used to ignore the difficulty boss multiplier
+       that every boss HP uses, so hard mode only made the waves' aim and
+       damage harder, never their airframes. */
+    const hp = Math.max(1, Math.round(9 * (DIFF.boss || 1)));
     const post = {
       e: { kind: "heli", mesh: g, alive: true, hp: hp, h: 3, _tag: null },
       role: "heli", air: "heli", i,
@@ -21085,7 +21150,9 @@
     addWeakPoint(g, 0, tank ? 0.92 : 1.02, tank ? 3.52 : 3.42, tank ? 1.3 : 1.2, tank ? 0.5 : 0.46);
     if (g.userData.cannonMuzzle && !g.userData.muzzle) g.userData.muzzle = g.userData.cannonMuzzle;
     const p0 = waveXY(w, m.lat || 0, m.dep || 15);
-    const hp = Math.max(6, Math.round(m.hp || STAGE.armorHp || 14));
+    /* (v81) same difficulty gap as the heli above: mid-wave armour HP now
+       scales with DIFF.boss like boss HP does. */
+    const hp = Math.max(6, Math.round((m.hp || STAGE.armorHp || 14) * (DIFF.boss || 1)));
     const post = {
       e: { kind: "apc", mesh: g, alive: true, hp: hp, h: 2.8, _tag: null },
       role: "convoy", air: "apc", isBoss: false, convoy: true, tank: tank, i,

@@ -43,7 +43,11 @@
         if (typeof AFX !== "undefined" && AFX.ac) engineCtx = AFX.ac();
       } catch (e) {}
       const AC = window.AudioContext || window.webkitAudioContext;
-      ctx = engineCtx || new AC();
+      /* (v81) creation can throw (no AudioContext at all, or the browser
+         refusing a new one): return null and let every effect bail out
+         silently instead of taking the frame down with it. */
+      try { ctx = engineCtx || new AC(); } catch (e) { return null; }
+      if (!ctx) return null;
       let dest = null;
       try {
         if (typeof AFX !== "undefined" && AFX.sfxBus) dest = AFX.sfxBus();
@@ -184,7 +188,7 @@
 
   function shot() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     const v = 0.93 + Math.random() * 0.14;
     // supersonic crack
@@ -206,7 +210,7 @@
 
   function dryFire() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     band(c, t, 0.022, "highpass", 4600, 0.8, 0.34, 0.0006, 0.012, bus);
     band(c, t + 0.004, 0.03, "bandpass", 2200, 2.4, 0.2, 0.0008, 0.016, bus);
@@ -217,7 +221,7 @@
   /* the pump gun: a deep, wide blast with a long tail, then the pump */
   function shotgun() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     thump(c, t, 120, 46, 0.12, 0.34, bus);
     band(c, t, 0.24, "lowpass", 1800, 0.7, 0.9, 0.001, 0.2, bus);
@@ -229,7 +233,7 @@
   /* the sub-machine gun: a short, tight crack, light enough to stack */
   function smg() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     thump(c, t, 200, 80, 0.04, 0.16, bus);
     band(c, t, 0.06, "bandpass", 2600, 0.9, 0.5, 0.0006, 0.05, bus);
@@ -238,7 +242,7 @@
   /* a pane going: a bright crack, then a shower of little tinkling pings */
   function glass() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     band(c, t, 0.05, "highpass", 3800, 0.7, 0.5, 0.0005, 0.03, bus);
     band(c, t + 0.01, 0.18, "bandpass", 6200, 1.4, 0.22, 0.002, 0.14, bus);
@@ -249,7 +253,7 @@
   /* a shop sign torn loose: a metal clank and a clatter */
   function clank() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     ping(c, t, 820, 0.12, 0.22, bus);
     ping(c, t + 0.01, 1330, 0.08, 0.16, bus);
@@ -291,7 +295,7 @@
   }
   function motor() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     if (playSample("bike_pass", 0.7, 0.95 + Math.random() * 0.1)) return;
     const t = c.currentTime;
     const out = c.createGain(), nodes = [];
@@ -408,7 +412,7 @@
 
   function reload() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     // magazine release
     band(c, t, 0.03, "bandpass", 2600, 2.6, 0.24, 0.0008, 0.018, bus);
@@ -431,7 +435,7 @@
      player's pistol, with the tail the walls throw back */
   function rifle() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     const v = 0.94 + Math.random() * 0.12;
     band(c, t, 0.045, "highpass", 5200 * v, 0.7, 0.85, 0.0006, 0.02, bus, 3000);
@@ -445,7 +449,7 @@
 
   function hit() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     band(c, t, 0.05, "bandpass", 1800, 1.4, 0.3, 0.0008, 0.03, bus, 900);
     band(c, t, 0.08, "lowpass", 700, 0.9, 0.26, 0.001, 0.05, bus);
@@ -457,7 +461,7 @@
      lower boom than the rifle and a rolling echo behind it */
   function snipe() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     const v = 0.96 + Math.random() * 0.08;
     band(c, t, 0.04, "highpass", 6200 * v, 0.9, 0.9, 0.0005, 0.02, bus, 3200);
@@ -473,7 +477,7 @@
      thud, so a skull hit is heard before it is read on the screen */
   function crit() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     const v = 0.98 + Math.random() * 0.05;
     band(c, t, 0.03, "highpass", 6200 * v, 0.9, 0.42, 0.0006, 0.018, bus);
@@ -616,7 +620,7 @@
      rocket leaves, a metal clank and the tail of the launch down the street */
   function rpg() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     const t = c.currentTime;
     const v = 0.96 + Math.random() * 0.08;
     thump(c, t, 132 * v, 42, 0.22, 0.9, bus, "sine");
@@ -631,7 +635,7 @@
 
   function boom() {
     if (muted()) return;
-    const c = ac();
+    const c = ac(); if (!c) return;
     if (playSample("explosion", 0.95, 0.85 + Math.random() * 0.3)) return;
     const t = c.currentTime;
     // ignition crack
@@ -667,8 +671,13 @@
   const _ = null;
   const SONGS = {
     seoul: { bpm: 138, roots: ROOTS, a: LEAD_A, b: LEAD_B, bass: BASS_HIT, kick: [0, 6, 8, 14], lead: "sawtooth" },
-    fall: { bpm: 112, roots: [38, 34, 31, 33], a: [62, _, _, _, 65, _, 64, _, 62, _, _, _, 61, _, _, _], b: [69, _, _, _, 70, _, 69, _, 65, _, 64, _, 61, _, _, _],
-      bass: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0], kick: [0, 8], lead: "triangle", pad: 1 },
+    /* (v81) the opening fall was the slowest, sparsest track in the game
+       (112 BPM, triangle, pad, two kicks a bar) — a mourning sound for a
+       stage that is also the player's first real fight. 124 BPM and a
+       denser bass/kick keep the low, sombre roots and the pad, but the
+       stage no longer drags. Boss mode takes it to ~138. */
+    fall: { bpm: 124, roots: [38, 34, 31, 33], a: [62, _, _, _, 65, _, 64, _, 62, _, _, _, 61, _, _, _], b: [69, _, _, _, 70, _, 69, _, 65, _, 64, _, 61, _, _, _],
+      bass: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0], kick: [0, 6, 10], lead: "triangle", pad: 1 },
     retreat: { bpm: 132, roots: [45, 41, 48, 43], a: [69, _, 72, _, 71, _, 69, _, 67, _, 69, _, 64, _, _, _], b: [76, _, 74, _, 72, _, 71, _, 72, _, 74, _, 71, _, 67, _],
       bass: [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0], kick: [0, 4, 8, 12], lead: "square" },
     heritage: { bpm: 126, roots: [45, 43, 41, 43], a: [69, _, 72, _, 74, _, _, 76, 74, _, 72, _, 69, _, _, _], b: [76, _, 79, _, 76, _, 74, 72, 74, _, 72, _, 69, _, 67, _],
@@ -810,6 +819,7 @@
   function bgm(on, boss) {
     let c = null;
     try { c = ac(); } catch (e) { return; }
+    if (!c) return;
     SEQ.boss = !!boss;
     if (!on) {
       SEQ.on = false;

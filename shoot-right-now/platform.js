@@ -107,15 +107,21 @@
   /* gun-sfx.js ac() calls ctx.resume() whenever a sound is requested, so a
      stray sound in the background would undo the suspend: hold it down. */
   (function () {
+    /* (v81) the old code patched AudioContext.prototype only: on older
+       iOS Safari only webkitAudioContext exists, so the guard never
+       applied there. (Where both names are the same constructor, the
+       flag keeps it from patching twice.) */
     try {
-      var P = window.AudioContext && window.AudioContext.prototype;
-      if (!P || P.__mgBgGuard || typeof P.resume !== "function") return;
-      var origResume = P.resume;
-      P.resume = function () {
-        if (bgAudio) { try { if (suspendedByUs.indexOf(this) < 0) suspendedByUs.push(this); } catch (e) {} return Promise.resolve(); }
-        return origResume.apply(this, arguments);
-      };
-      P.__mgBgGuard = true;
+      ["AudioContext", "webkitAudioContext"].forEach(function (name) {
+        var P = window[name] && window[name].prototype;
+        if (!P || P.__mgBgGuard || typeof P.resume !== "function") return;
+        var origResume = P.resume;
+        P.resume = function () {
+          if (bgAudio) { try { if (suspendedByUs.indexOf(this) < 0) suspendedByUs.push(this); } catch (e) {} return Promise.resolve(); }
+          return origResume.apply(this, arguments);
+        };
+        P.__mgBgGuard = true;
+      });
     } catch (e) {}
   })();
   function restoreAudio() {
@@ -415,8 +421,18 @@
     trapOff = true;
     try {
       var n = onSentinel() ? 2 : 1;
-      if (history.length > n) history.go(-n);
+      if (history.length > n) { history.go(-n); return; }
     } catch (e) {}
+    /* (v81) a page opened directly has no history to go back to, so the
+       exit button used to do nothing at all. Try closing the tab, and if
+       the browser refuses, say so instead of staying silent. */
+    try { window.close(); } catch (e) {}
+    var ko = (document.documentElement.lang || "").startsWith("ko");
+    var d = document.createElement("div");
+    d.textContent = ko ? "이 페이지는 브라우저에서 직접 열려서 돌아갈 곳이 없어요 — 탭을 닫아 주세요" : "This page was opened directly, so there is nothing to go back to — please close the tab";
+    d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;max-width:88vw;padding:12px 16px;border-radius:12px;background:rgba(10,16,10,.92);border:2px solid #e8c860;color:#fff;font:700 14px/1.4 Pretendard,system-ui,sans-serif;text-align:center";
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3500);
   }
   function bareTitle() {
     return isTitle() && !$("mgExit") && !$("mgSettings") && !$("mgLicenses") && !$("mgReset") && !$("mgModal") && !$("mgStory") && !$("mgAd");
