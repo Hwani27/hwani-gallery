@@ -671,8 +671,13 @@
       bass: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0], kick: [0, 8], lead: "triangle", pad: 1 },
     retreat: { bpm: 132, roots: [45, 41, 48, 43], a: [69, _, 72, _, 71, _, 69, _, 67, _, 69, _, 64, _, _, _], b: [76, _, 74, _, 72, _, 71, _, 72, _, 74, _, 71, _, 67, _],
       bass: [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0], kick: [0, 4, 8, 12], lead: "square" },
-    heritage: { bpm: 126, roots: [45, 43, 41, 43], a: [69, _, 72, _, 74, _, _, 76, 74, _, 72, _, 69, _, _, _], b: [76, _, 79, _, 76, _, 74, 72, 74, _, 72, _, 69, _, 67, _],
-      bass: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0], kick: [0, 7, 10], lead: "triangle", gong: 1 },
+    /* (v79) heritage was too sweet for a war stage: triangle lead, slow
+       126 bpm and a gong every two bars read as a cultural tour, not a
+       battle. Same A-minor phrases, but faster, sawtooth lead, minor
+       roots (Am F Dm G), driving bass/kick and a snare roll — no gong,
+       no pad. Used by Gyeongju (1-5) and Suwon Hwaseong (2-5). */
+    heritage: { bpm: 140, roots: [45, 41, 38, 43], a: [69, _, 72, _, 74, _, _, 76, 74, _, 72, _, 69, _, _, _], b: [76, _, 79, _, 76, _, 74, 72, 74, _, 72, _, 69, _, 67, _],
+      bass: [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0], kick: [0, 3, 6, 8, 11, 14], lead: "sawtooth", snareRoll: 1 },
     perimeter: { bpm: 146, roots: [36, 32, 39, 34], a: [72, _, 72, 75, _, 72, 70, _, 68, _, 67, _, 68, _, 70, _], b: [79, _, 77, _, 75, _, 74, _, 75, _, 77, _, 79, _, 80, _],
       bass: [1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1], kick: [0, 3, 6, 8, 11, 14], lead: "sawtooth" },
     landing: { bpm: 150, roots: [38, 36, 34, 36], a: [74, _, 74, 76, 78, _, 74, _, 81, _, 78, _, 76, _, 74, _], b: [81, _, 79, _, 78, _, 76, _, 78, _, 79, _, 81, _, 86, _],
