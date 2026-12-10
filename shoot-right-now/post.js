@@ -27,6 +27,12 @@
   let level = pref === "low" ? "low" : "high";
   let ready = false;
   let broken = false;
+  /* (v81) `broken` used to be set by any init/render failure and never
+     cleared, so one transient failure (a lost context, a one-off
+     allocation error) locked high quality off for the session. WebGL2
+     missing is still permanent; anything else gets three init tries and
+     can be retried by picking high quality again. */
+  let initTries = 0;
   let rtScene = null, rtB0 = null, rtB1 = null, rtC0 = null, rtC1 = null;
   let rtD = null, rtA0 = null, rtA1 = null, rtG = null;
   let quad = null, qScene = null, qCam = null;
@@ -190,7 +196,7 @@
       qScene.add(quad);
       ready = true;
     } catch (err) {
-      broken = true;
+      if (++initTries >= 3) broken = true;
       level = "low";
       window.__postErr = String(err && err.stack || err);
     }
@@ -313,7 +319,8 @@
       pass(renderer, mComp, null);
     } catch (err) {
       window.__postErr = String(err && err.stack || err);
-      broken = true;
+      /* (v81) drop to low for this frame but don't mark it broken: the
+         user can pick high quality again and the pass re-inits. */
       level = "low";
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
@@ -339,6 +346,9 @@
   function setQuality(q) {
     pref = q === "high" || q === "low" ? q : "auto";
     try { localStorage.setItem(KEY, pref); } catch (e) {}
+    /* (v81) an explicit "high" is a retry: clear a transient failure so
+       the pass can come back. (WebGL2-missing still sets broken in init.) */
+    if (q === "high") { broken = false; initTries = 0; }
     level = pref === "low" || broken ? "low" : "high";
     slow = 0; acc = 0; n = 0;
     fire();

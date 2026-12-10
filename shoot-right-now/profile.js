@@ -391,7 +391,7 @@
   .mSelHead .mStarN{font:800 11px/1 ui-monospace,monospace;letter-spacing:.1em;color:#ffd54a;white-space:nowrap}
   .mSelNote{margin:5px 2px 0;font-size:11px;line-height:1.35;color:#98a28c}
   .mPick{display:flex;gap:6px;margin:10px 0 0;overflow:auto;padding-bottom:2px}
-  .mPick button{flex:none;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(201,184,113,.35);
+  .mPick button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(201,184,113,.35);
     background:rgba(255,255,255,.05);color:#c3cbb4;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer;touch-action:manipulation;white-space:nowrap}
   .mPick button.on{background:linear-gradient(180deg,#e2d08a,#b9a55c);color:#1b1f10;border-color:#e2d08a}
   .mStrip{display:flex;gap:6px;margin:8px 0 0;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity}
@@ -445,7 +445,7 @@
   #mgModal .stCh{margin:14px 0 6px;font:800 12px/1 ui-monospace,monospace;letter-spacing:.16em;color:#c9b871}
   #mgModal .stRow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
   #mgModal .stRow .n{flex:1;min-width:0;font-size:13px;font-weight:700}#mgModal .stRow .n i{font-style:normal;color:#a9b098;font:700 11px ui-monospace,monospace;margin-right:6px}
-  #mgModal .stRow button{flex:none;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer}
+  #mgModal .stRow button{flex:none;min-height:40px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer}
   #mgModal .stRow button:disabled{opacity:.3;cursor:default}
   #mgModal .stRow.big{border:1px solid rgba(232,200,112,.4);border-radius:12px;padding:9px 10px;margin-top:8px;background:rgba(232,200,112,.06)}
   #mgModal .stRow.big .n{color:#f4e6b8}
@@ -456,7 +456,7 @@
   .mMe .av{flex:none;width:64px;height:80px;display:flex;align-items:flex-end;justify-content:center}
   .mMe .av img{width:64px;height:80px}
   .mMe .t{flex:1;min-width:0}.mMe .t b{display:block;font-size:14px}.mMe .t small{display:block;font-size:11px;color:#a9b098;margin-top:2px}
-  .mMe button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(201,184,113,.5);background:rgba(201,184,113,.14);color:#f2ecd0;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer}
+  .mMe button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(201,184,113,.5);background:rgba(201,184,113,.14);color:#f2ecd0;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer}
   #mgModal .it .av{height:96px;display:flex;justify-content:center}#mgModal .it .av img{height:96px}
   .mDaily{margin:8px 0 0;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,140,60,.45);background:linear-gradient(135deg,rgba(255,120,40,.14),rgba(255,255,255,.03))}
   .mDaily h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:#ffb36a;display:flex;justify-content:space-between;gap:8px}
@@ -473,7 +473,7 @@
   .mMis .m{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}
   .mMis .m span{flex:1;min-width:0}.mMis .m i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:3px;overflow:hidden}
   .mMis .m i b{display:block;height:100%;background:#c9b871}
-  .mMis .m button{flex:none;min-width:64px;min-height:28px;border-radius:8px;border:0;background:rgba(255,255,255,.08);color:#999;font:800 11px/1 ui-monospace,monospace}
+  .mMis .m button{flex:none;min-width:64px;min-height:36px;border-radius:8px;border:0;background:rgba(255,255,255,.08);color:#999;font:800 11px/1 ui-monospace,monospace}
   .mMis .m button.ok{background:#3d6a2a;color:#fff;cursor:pointer;animation:mPulse 1.2s infinite}.mMis .m button.got{background:transparent;color:#7a8a6a}
   #mgModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:14px;font-family:Pretendard,system-ui,sans-serif;color:#fff}
   #mgModal .mc{width:min(520px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:16px}
@@ -630,8 +630,12 @@
      uniform have loaded; until then a placeholder, filled in when it lands */
   function avatar(uni, pose) {
     const src = window.MGAvatar && window.MGAvatar.snap(uni, pose);
-    if (src) return '<img src="' + src + '" alt="">';
+    if (src) { avatar._n = 0; return '<img src="' + src + '" alt="">'; }
     clearTimeout(avatar._t);
+    /* (v81) the retry used to re-arm itself forever while a snapshot kept
+       failing. Ten tries (6 s) is enough; after that the placeholder stays. */
+    avatar._n = (avatar._n || 0) + 1;
+    if (avatar._n > 10) return "";
     avatar._t = setTimeout(() => { document.querySelectorAll("[data-av]").forEach((el) => { const s2 = window.MGAvatar && window.MGAvatar.snap(el.getAttribute("data-av"), ""); if (s2) el.innerHTML = '<img src="' + s2 + '" alt="">'; }); if (document.querySelector("[data-av]:empty")) avatar(uni, pose); }, 600);
     return "";
   }
@@ -800,6 +804,9 @@
     const go = (n) => {
       if (!unlocked(n)) {
         const i = STAGES.findIndex((x) => x.id === n), pv = STAGES[i - 1];
+        /* (v81) an unknown stage id (or the first stage, i === 0) left pv
+           undefined and the lock toast threw instead of showing. */
+        if (!pv) { toast(ko ? "작전을 찾을 수 없어요" : "Mission not found", 2200); return; }
         toast(ko ? "🔒 " + pv.lab + " " + pv.ko + " 작전을 먼저 클리어하세요" : "🔒 Clear " + pv.lab + " " + pv.en + " first", 2200);
         return;
       }

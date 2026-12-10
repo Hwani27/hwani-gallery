@@ -60,7 +60,9 @@
   var TOSS_TEST_GROUP = "ait-ad-test-rewarded-id";
   var TOSS_TEST_INTERSTITIAL = "ait-ad-test-interstitial-id";
   var TOSS_TEST_BANNER = "ait-ad-test-banner-id";
-  var MAX_WAIT = 90000;
+  /* (v81) was 90 s: if the SDK never calls back, a revive/supply flow
+     waited a minute and a half. 15 s is enough for a real ad to load. */
+  var MAX_WAIT = 15000;
 
   var q = null;
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
@@ -205,10 +207,11 @@
     var box = document.createElement("div");
     box.id = "mgAd";
     box.setAttribute("data-placement", placement || "rewarded");
+    var ko = (document.documentElement.lang || "").startsWith("ko");
     box.innerHTML = '<div class="box"><p class="k">AD PREVIEW · TEST</p><span class="film">🎬</span>' +
       '<p class="n">' + sec.toFixed(1) + '</p><div class="bar"><i></i></div>' +
-      '<p class="t">광고 미리보기입니다.<br>AdMob(안드로이드)·토스 광고가 붙으면 그 광고가 나옵니다.</p>' +
-      '<button type="button" data-x="skip">건너뛰기</button></div>';
+      '<p class="t">' + (ko ? "광고 미리보기입니다.<br>AdMob(안드로이드)·토스 광고가 붙으면 그 광고가 나옵니다." : "This is an ad preview.<br>A live AdMob (Android) or Toss ad appears here once connected.") + '</p>' +
+      '<button type="button" data-x="skip">' + (ko ? "건너뛰기" : "SKIP") + '</button></div>';
     document.body.appendChild(box);
     return new Promise(function (resolve) {
       var t0 = performance.now(), done = false;
@@ -293,9 +296,11 @@
     });
   }
   function previewInterstitial(placement) {
-    /* short skippable preview on web/Pages; never blocks if something fails */
+    /* short skippable preview on web/Pages; never blocks if something fails.
+       (v81) a skip used to resolve as success, so the interstitial counter
+       counted a skipped preview as a shown ad. */
     try {
-      return preview(placement || "interstitial").then(function () { return true; }, function () { return false; });
+      return preview(placement || "interstitial").then(function (ok) { return !!ok; }, function () { return false; });
     } catch (e) { return Promise.resolve(false); }
   }
   function showInterstitial(placement) {
@@ -490,11 +495,19 @@
     state.shown++;
     window.__adShows = state.shown;
     var p;
-    if (mode === "off") p = Promise.resolve(false);
-    else if (mode === "toss") p = viaToss(placement);
-    else if (mode === "native") p = viaNative(placement);
-    else p = preview(placement);
-    return p.then(function (ok) {
+    /* (v81) show() promised a Promise but preview() could throw
+       synchronously, so callers that only awaited the Promise saw a
+       sync exception instead. Same guard showInterstitial already had. */
+    try {
+      if (mode === "off") p = Promise.resolve(false);
+      else if (mode === "toss") p = viaToss(placement);
+      else if (mode === "native") p = viaNative(placement);
+      else p = preview(placement);
+    } catch (e) {
+      state.lastError = "rewarded:" + e;
+      p = Promise.resolve(false);
+    }
+    return Promise.resolve(p).then(function (ok) {
       if (ok) state.earned++;
       state.lastResult = !!ok;
       state.mode = mode;
