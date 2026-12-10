@@ -156,7 +156,7 @@ const Janggi=(function(){
     const t=new g3d.THREE.CanvasTexture(cv);texCache[key]=t;return t;
   }
   // octagonal lacquered wood pieces with an engraved, ink-filled character (cached per type)
-  const _jg={};let _jWood=null;
+  const _jg={};let _jWood=null,_jgLv=null;
   function jFace(ch,col,S){
     const red=col==='b', ink=red?'#a8231a':'#12566a';
     const oct=(g,r)=>{g.beginPath();for(let k=0;k<8;k++){const a=Math.PI/8+k*Math.PI/4;const X=S/2+Math.cos(a)*r,Y=S/2+Math.sin(a)*r;k?g.lineTo(X,Y):g.moveTo(X,Y);}g.closePath();};
@@ -177,6 +177,7 @@ const Janggi=(function(){
   }
   function jPiece(T,p){
     const key=p.t+p.c;
+    if(_jgLv!==_gqLv()){for(const k in _jg)delete _jg[k];_jgLv=_gqLv();}   // 화질을 바꾸면 재질을 다시 만든다
     if(!_jg[key]){
       const big=p.t==='K', small=p.t==='A'||p.t==='P';
       const rad=big?0.5:small?0.38:0.44, bev=0.04, dep=0.13;
@@ -186,12 +187,12 @@ const Janggi=(function(){
       geo.rotateX(-Math.PI/2);geo.translate(0,bev,0);
       if(!_jWood){_jWood=_woodMaps(256,'#d8b27a','rgba(150,96,44,1)','rgba(246,222,176,1)',{lines:90,wavy:3});}
       const team=p.c==='b'?0xb84a32:0x2a6d7d;
-      const cap=new T.MeshPhysicalMaterial({color:0xffffff,map:_jWood.map,roughness:.4,clearcoat:.8,clearcoatRoughness:.2,envMapIntensity:.8});
+      const cap=_pbrMat(T,{color:0xffffff,map:_jWood.map,roughness:.4,clearcoat:.8,clearcoatRoughness:.2,envMapIntensity:.8});
       const grain=window.MatTex&&!MatTex.flat()?MatTex.wood():null;
-      const side=new T.MeshPhysicalMaterial({color:_lin(team),map:grain?grain.map:null,bumpMap:grain?grain.bump:null,bumpScale:0.02,roughness:.34,clearcoat:.85,clearcoatRoughness:.18,envMapIntensity:.9});
+      const side=_pbrMat(T,{color:_lin(team),map:grain?grain.map:null,bumpMap:grain?grain.bump:null,bumpScale:0.02,roughness:.34,clearcoat:.85,clearcoatRoughness:.18,envMapIntensity:.9});
       const ch2 = p.t==='K'?NAME.K[p.c] : p.t==='P'?NAME.P[p.c] : NAME[p.t];
-      const ft=jFace(ch2,p.c,256);
-      const face=new T.MeshPhysicalMaterial({map:ft.map,bumpMap:ft.bump,bumpScale:0.025,roughness:.42,clearcoat:.75,clearcoatRoughness:.18,envMapIntensity:.8});
+      const ft=jFace(ch2,p.c,_texSize(256));
+      const face=_pbrMat(T,{map:ft.map,bumpMap:ft.bump,bumpScale:0.025,roughness:.42,clearcoat:.75,clearcoatRoughness:.18,envMapIntensity:.8});
       const fgeo=new T.CircleGeometry(rad-bev+0.004,8,Math.PI/8);fgeo.rotateX(-Math.PI/2);fgeo.translate(0,dep+2*bev+0.0015,0);
       [cap,side,face].forEach(m=>{m.userData._lin=1;_keep.add(m);});[geo,fgeo,ft.map,ft.bump,_jWood.map].forEach(o=>_keep.add(o));
       _jg[key]={geo,fgeo,mats:[cap,side],face};
@@ -215,7 +216,7 @@ const Janggi=(function(){
       if(lifted)grp.rotation.z=0.06;
       const isDest=lastMove&&lastMove[2]===r&&lastMove[3]===c;
       g3d.addPiece(p.t+p.c+'@'+r+','+c,grp,{order:_o++,from:isDest?g3d.toXZ(lastMove[0],lastMove[1]):null,
-        color:p.c==='b'?0xc0553a:0x2f7a8a,ghost:()=>jPiece(T,p)});
+        color:p.c==='b'?0xc0553a:0x2f7a8a,ghost:()=>jPiece(T,p),ao:p.t==='K'?1.04:0.94});
     }
     g3d.endPieces();
     // last-move squares + arrow

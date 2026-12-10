@@ -64,6 +64,30 @@ const _MOBILE_ENV=(function(){try{
 }catch(e){return false;}})();
 const _ANISO=_MOBILE_ENV?4:8;
 const _SHADOW_SIZE=_MOBILE_ENV?1024:2048;
+// ---- quality-tier helpers ---------------------------------------------------
+// 화질 '중간·낮음'에서는 MeshPhysicalMaterial 의 clearcoat 레이어(반사를 한 번 더 계산하는 무거운 패스)를
+// 쓰지 않고 MeshStandardMaterial 로 내린다. 발열·프레임드랍에서 가장 큰 몫을 차지하는 부분이다.
+function _gqLv(){try{return (window.GQ&&GQ.level)||'high';}catch(e){return 'high';}}
+function _liteShader(){const l=_gqLv();return l==='mid'||l==='low';}
+// 캔버스 텍스처 해상도: 모바일·저사양에서는 1024px 캔버스를 만들지 않는다 (진입 버벅임의 주범)
+function _texSize(n){
+  const l=_gqLv();
+  let k=l==='low'?0.35:l==='mid'?0.5:1;
+  if(_MOBILE_ENV)k=Math.min(k,l==='low'?0.35:0.5);
+  if(k>=1)return n;
+  const want=Math.max(64,n*k);
+  return Math.pow(2,Math.max(5,Math.floor(Math.log2(want)+1e-6)));
+}
+// clearcoat 재질을 화질에 맞춰 고른다 (높음·울트라: Physical 그대로, 중간·낮음: Standard)
+function _pbrMat(T,o){
+  const p=o||{};
+  if(p.clearcoat===undefined||!_liteShader()){
+    if(p.clearcoat===undefined)return new T.MeshStandardMaterial(p);
+    return new T.MeshPhysicalMaterial(p);
+  }
+  const base={};for(const k in p){if(k==='clearcoat'||k==='clearcoatRoughness')continue;base[k]=p[k];}
+  return new T.MeshStandardMaterial(base);
+}
 // ---- on-demand rendering: the shared loop draws only while the board actually changes ----
 let _needRender=0;                                  // frames we still owe after a state change
 function _invalidate(n){_needRender=Math.max(_needRender,n||2);}
@@ -162,15 +186,30 @@ function _cvTex(w,h,draw,srgb){const c=document.createElement('canvas');c.width=
   const t=new THREE.CanvasTexture(c);if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=_ANISO;return t;}
 function _rnd(a,b){return a+Math.random()*(b-a);}
 // fine straight-grain (masame) wood: colour map + matching bump map
+// 같은 파라미터(size·색·반복)로 다시 만들지 않는다 — 캔버스 그리기가 진입 버벅임의 큰 부분이다.
+const _woodCache=new Map();
 function _woodMaps(size,base,dark,light,o){
-  o=o||{};const lines=[];const n=o.lines||260;
-  for(let i=0;i<n;i++)lines.push({y:Math.random()*size,w:_rnd(.4,o.wide?3.2:2),a:_rnd(.05,.22),dark:Math.random()<.62,f:_rnd(.002,.012),p:Math.random()*9,amp:_rnd(1,o.wavy||5)});
-  const knots=[];for(let i=0;i<(o.knots||0);i++)knots.push([Math.random()*size,Math.random()*size,_rnd(8,26)]);
+  o=o||{};
+  const S=_texSize(size),rp=o.repeat||[1,1],of=o.offset||[0,0],sc=S/size;
+  const key=[S,base,dark,light,o.lines||260,o.wavy||5,o.knots||0,o.wide?1:0,rp[0],rp[1],of[0],of[1]].join('|');
+  const hit=_woodCache.get(key);if(hit)return hit;
+  const out=_woodBuild(S,base,dark,light,o,sc);
+  out.map.repeat.set(rp[0],rp[1]);out.bump.repeat.set(rp[0],rp[1]);
+  out.map.offset.set(of[0],of[1]);out.bump.offset.set(of[0],of[1]);
+  if(_woodCache.size>48)_woodCache.clear();
+  _woodCache.set(key,out);return out;
+}
+// sc: 낮은 해상도로 만들 때 결(lines·흔들림·굵기)을 같은 비율로 줄여, 같은 그림을 작게 그린 것처럼 보이게 한다
+function _woodBuild(size,base,dark,light,o,sc){
+  o=o||{};const lines=[];const n=Math.max(24,Math.round((o.lines||260)*(sc||1)));
+  const K=sc||1;
+  for(let i=0;i<n;i++)lines.push({y:Math.random()*size,w:_rnd(.4,o.wide?3.2:2)*K,a:_rnd(.05,.22),dark:Math.random()<.62,f:_rnd(.002,.012)/K,p:Math.random()*9,amp:_rnd(1,o.wavy||5)*K});
+  const knots=[];for(let i=0;i<(o.knots||0);i++)knots.push([Math.random()*size,Math.random()*size,_rnd(8,26)*K]);
   const paint=(g,bump)=>{
     if(bump){g.fillStyle='#808080';g.fillRect(0,0,size,size);}
     else{const bg=g.createLinearGradient(0,0,0,size);bg.addColorStop(0,base);bg.addColorStop(.5,light);bg.addColorStop(1,base);g.fillStyle=bg;g.fillRect(0,0,size,size);}
     // broad figure bands
-    for(let i=0;i<14;i++){const y=Math.random()*size,h=_rnd(10,50);const gr=g.createLinearGradient(0,y-h,0,y+h);
+    for(let i=0;i<14;i++){const y=Math.random()*size,h=_rnd(10,50)*K;const gr=g.createLinearGradient(0,y-h,0,y+h);
       gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,bump?'rgba(0,0,0,.08)':(Math.random()<.5?dark:light));gr.addColorStop(1,'rgba(0,0,0,0)');
       g.globalAlpha=bump?1:_rnd(.12,.3);g.fillStyle=gr;g.fillRect(0,y-h,size,h*2);}
     g.globalAlpha=1;
@@ -181,7 +220,7 @@ function _woodMaps(size,base,dark,light,o){
     knots.forEach(([kx,ky,kr])=>{for(let k=6;k>0;k--){g.strokeStyle=bump?'rgba(0,0,0,.25)':dark;g.globalAlpha=bump?1:.18;g.lineWidth=1.4;
       g.beginPath();g.ellipse(kx,ky,kr*k/6*2.2,kr*k/6*.6,0,0,7);g.stroke();}});
     g.globalAlpha=1;
-    if(!bump){for(let i=0;i<1600;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(Math.random()*size,Math.random()*size,_rnd(1,6),1);}}
+    if(!bump){for(let i=0,_np=Math.round(1600*K*K);i<_np;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(Math.random()*size,Math.random()*size,_rnd(1,6)*K,Math.max(1,K));}}
   };
   const map=_cvTex(size,size,g=>paint(g,false));const bump=_cvTex(size,size,g=>paint(g,true),false);
   map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
@@ -194,6 +233,15 @@ function _ringTex(){ if(_ringTex.t)return _ringTex.t;
 function _discTex(){ if(_discTex.t)return _discTex.t;
   return _discTex.t=_cvTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
     gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});}
+// 접촉 그림자(AO) 링 — 돌·장기알이 판에 닿는 자리에 깔리는 부드러운 검은 원반
+function _aoTex(){ if(_aoTex.t)return _aoTex.t;
+  return _aoTex.t=_cvTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.52,'rgba(0,0,0,.44)');gr.addColorStop(.78,'rgba(0,0,0,.2)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);},false);}
+function _aoGeo(){ if(_aoGeo.g)return _aoGeo.g;
+  const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);_keep.add(g);return _aoGeo.g=g;}
+function _aoMaterial(){ if(_aoMaterial.m)return _aoMaterial.m;
+  const m=new THREE.MeshBasicMaterial({map:_aoTex(),transparent:true,depthWrite:false,opacity:0.95});
+  m.userData._lin=1;_keep.add(m);return _aoMaterial.m=m;}
 function _vignetteBg(c0,c1){return _cvTex(512,512,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h*.42,w*.05,w/2,h/2,w*.75);
   gr.addColorStop(0,c0);gr.addColorStop(1,c1);g.fillStyle=gr;g.fillRect(0,0,w,h);});}
 
@@ -201,7 +249,7 @@ function makeBoard3D(opts){
   const mount=document.getElementById(opts.mountId);
   const COLS=opts.cols, ROWS=opts.rows;
   const OFFC=(COLS-1)/2, OFFR=(ROWS-1)/2;
-  let scene,camera,raycaster,mouse,boardGroup,pieceGroup,markGroup,fxGroup,hoverMesh;
+  let scene,camera,raycaster,mouse,boardGroup,pieceGroup,markGroup,fxGroup,hoverMesh,instGroup,aoGroup;
   const FOV=42;
   const BOARD_SPAN=Math.max(COLS,ROWS)+1.2;
   // slightly wider framing than v0 so the whole board + a sliver of table reads as one composition
@@ -242,8 +290,7 @@ function makeBoard3D(opts){
     const rim=new THREE.DirectionalLight(0xcfe0ff,.85);rim.position.set(-2,5,-12);scene.add(rim);
     // table: walnut with a soft light pool baked in (fades to black at the edges)
     const T=span*4.2;
-    const tw=_woodMaps(1024,'#3a2416','rgba(20,10,4,1)','rgba(120,78,44,1)',{lines:340,wavy:9,knots:2,wide:true});
-    tw.map.repeat.set(3,3);tw.bump.repeat.set(3,3);
+    const tw=_woodMaps(1024,'#3a2416','rgba(20,10,4,1)','rgba(120,78,44,1)',{lines:340,wavy:9,knots:2,wide:true,repeat:[3,3]});
     const table=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshStandardMaterial({color:0xffffff,map:tw.map,bumpMap:tw.bump,bumpScale:0.02,roughness:.55,metalness:0,envMapIntensity:.5}));
     table.material.userData._lin=1;
     table.rotation.x=-Math.PI/2;table.position.y=-0.6;table.receiveShadow=true;scene.add(table);
@@ -256,6 +303,8 @@ function makeBoard3D(opts){
     ao.material.userData._lin=1;ao.rotation.x=-Math.PI/2;ao.position.y=-0.59;scene.add(ao);
     boardGroup=new THREE.Group();scene.add(boardGroup);
     pieceGroup=new THREE.Group();scene.add(pieceGroup);
+    instGroup=new THREE.Group();scene.add(instGroup);      // 돌처럼 같은 재질을 쓰는 정적 조각 (InstancedMesh)
+    aoGroup=new THREE.Group();scene.add(aoGroup);          // 돌·장기알 아래 접촉 그림자
     markGroup=new THREE.Group();scene.add(markGroup);
     fxGroup=new THREE.Group();scene.add(fxGroup);
     buildBoard();
@@ -276,13 +325,12 @@ function makeBoard3D(opts){
     const baseW=COLS+1.0, baseH=ROWS+1.0;
     const TH=window.BOARD_THEME||null;   // unlockable themes (progress.js)
     const pal=(TH&&TH.wood)||opts.wood||{base:'#c99a52',dark:'rgba(120,70,20,1)',light:'rgba(246,214,150,1)'};
-    const wm=_woodMaps(1024,pal.base,pal.dark,pal.light,{lines:300,wavy:2.2});
+    const wm=_woodMaps(1024,pal.base,pal.dark,pal.light,{lines:300,wavy:2.2,repeat:[1/baseW,1/baseH],offset:[.5,.5]});
     // one solid, bevelled slab (like a real goban / janggi-pan): top face UVs map straight onto the wood
     const depth=0.62, bev=0.05;
     const geo=new THREE.ExtrudeGeometry(roundedRect(baseW-bev*2,baseH-bev*2,0.12),{depth:depth-bev*2,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:6});
     geo.rotateX(-Math.PI/2);geo.translate(0,TOPY-depth+bev,0);
-    wm.map.repeat.set(1/baseW,1/baseH);wm.bump.repeat.set(1/baseW,1/baseH);wm.map.offset.set(.5,.5);wm.bump.offset.set(.5,.5);
-    const slabMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.006,roughness:.42,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
+    const slabMat=_pbrMat(THREE,{color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.006,roughness:.42,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
     slabMat.userData._lin=1;
     const slab=new THREE.Mesh(geo,slabMat);slab.castShadow=true;slab.receiveShadow=true;boardGroup.add(slab);
     // dark lacquered skirt + feet so the board reads as a heavy object
@@ -422,14 +470,106 @@ function makeBoard3D(opts){
   }
   function shake(a){shakeAmp=Math.max(shakeAmp,a);_invalidate(2);}
   // ---------- piece bookkeeping: animate only what actually changed between draws ----------
-  function beginPieces(){curPieces=new Map();}
+  // 돌처럼 같은 지오메트리·재질을 쓰는 조각은 InstancedMesh 한 덩어리로 묶는다 (흑 1 + 백 1 draw call).
+  // 애니메이션(떨어짐·호)은 실제 메시 대신 "프록시"(위치·크기만 가진 가벼운 객체)를 움직여 인스턴스 행렬에 옮긴다.
+  let _instPend=[],_aoSolo=[],_instLive=[],_aoList=[],_instMesh=null,_aoMesh=null,_aoCap=0,_instVer=0;
+  const _instBatches=new Map();
+  const _IM4=new THREE.Matrix4(),_IQ=new THREE.Quaternion(),_ISC=new THREE.Vector3(),_IAX=new THREE.Vector3(0,1,0),_IUP=new THREE.Vector3(0,1,0),_IP3=new THREE.Vector3();
+  function _instBatch(geo,mat,need){
+    const k=geo.uuid+'|'+mat.uuid;
+    let b=_instBatches.get(k);
+    if(b&&b.cap>=need)return b;
+    const cap=Math.max(32,Math.ceil(need*1.7));
+    if(b){try{instGroup.remove(b.mesh);}catch(e){}}
+    const mesh=new THREE.InstancedMesh(geo,mat,cap);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled=false;                 // 인스턴스 위치는 지오메트리 바운즈 밖 → 컬링하지 않는다
+    mesh.castShadow=true;mesh.receiveShadow=true;mesh.count=0;mesh.visible=false;
+    instGroup.add(mesh);
+    b={mesh,cap};_instBatches.set(k,b);return b;
+  }
+  function _instWrite(mesh,slot,proxy,rotY){
+    const s=proxy.visible===false?0:1;
+    _ISC.set(proxy.scale.x*s,proxy.scale.y*s,proxy.scale.z*s);
+    _IQ.setFromAxisAngle(_IAX,rotY||0);
+    _IM4.compose(proxy.position,_IQ,_ISC);
+    mesh.setMatrixAt(slot,_IM4);
+  }
+  function _aoBatch(need){
+    if(_aoMesh&&_aoCap>=need)return _aoMesh;
+    if(!need&&!_aoMesh)return null;
+    const cap=Math.max(32,Math.ceil(need*1.7));
+    if(_aoMesh)aoGroup.remove(_aoMesh);
+    _aoMesh=new THREE.InstancedMesh(_aoGeo(),_aoMaterial(),cap);
+    _aoMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    _aoMesh.frustumCulled=false;_aoMesh.renderOrder=3;
+    _aoMesh.count=0;_aoMesh.visible=false;aoGroup.add(_aoMesh);_aoCap=cap;return _aoMesh;
+  }
+  // 접촉 그림자(AO 링): 낮은 해상도 섀도맵에서도 조각이 판에 "붙어" 보이게 한다. 들켜 있는 높이만큼 작아진다.
+  function _aoWrite(mesh,slot,e){
+    const o=e.proxy||e.obj, k=o.visible===false?0:Math.max(0.42,1-Math.max(0,o.position.y-TOPY)*0.5);
+    _ISC.set(e.r*k,1,e.r*k);
+    _IP3.set(o.position.x,TOPY+0.004,o.position.z);
+    _IM4.compose(_IP3,_IUP,_ISC);
+    mesh.setMatrixAt(slot,_IM4);
+  }
+  function _flushInst(){
+    _instLive.length=0;
+    _instBatches.forEach(b=>{b.mesh.count=0;b.mesh.visible=false;});
+    const animP=new Set();
+    for(let i=0;i<anims.length;i++){const a=anims[i];if(a.obj&&a.obj.__proxy)animP.add(a.obj);}
+    if(_instPend.length){
+      const groups=new Map();
+      for(let i=0;i<_instPend.length;i++){const e=_instPend[i];const k=e.geo.uuid+'|'+e.mat.uuid;
+        let a=groups.get(k);if(!a){a=[];groups.set(k,a);}a.push(e);}
+      groups.forEach(list=>{
+        const b=_instBatch(list[0].geo,list[0].mat,list.length);
+        for(let i=0;i<list.length;i++){const e=list[i];_instWrite(b.mesh,i,e.proxy,e.rotY);
+          if(animP.has(e.proxy))_instLive.push({proxy:e.proxy,mesh:b.mesh,slot:i,rotY:e.rotY});}
+        b.mesh.count=list.length;b.mesh.visible=true;b.mesh.instanceMatrix.needsUpdate=true;
+      });
+    }
+    _instVer++;
+  }
+  function _flushAO(){
+    _aoList.length=0;
+    for(let i=0;i<_instPend.length;i++){const e=_instPend[i];if(e.ao>0)_aoList.push({proxy:e.proxy,r:e.ao});}
+    for(let i=0;i<_aoSolo.length;i++){const s=_aoSolo[i];_aoList.push({obj:s.obj,r:s.r});}
+    const m=_aoBatch(_aoList.length);
+    if(!m)return;
+    for(let i=0;i<_aoList.length;i++)_aoWrite(m,i,_aoList[i]);
+    m.count=_aoList.length;m.visible=_aoList.length>0;m.instanceMatrix.needsUpdate=true;
+  }
+  function _releaseInst(){
+    _instPend=[];_aoSolo=[];_instLive.length=0;_aoList.length=0;
+    _instBatches.forEach(b=>{b.mesh.count=0;b.mesh.visible=false;});
+    if(_aoMesh){_aoMesh.count=0;_aoMesh.visible=false;}
+    _instVer++;
+  }
+  function beginPieces(){curPieces=new Map();_instPend=[];_aoSolo=[];}
   function addPiece(key,obj,o){
-    o=o||{};pieceGroup.add(obj);_invalidate(2);
+    o=o||{};_invalidate(2);
+    const inst=(obj.userData&&obj.userData._inst===1)?obj:null;
     const rec={x:obj.position.x,y:obj.position.y,z:obj.position.z,color:o.color,mk:o.ghost};
     curPieces.set(key,rec);
+    const aoR=o.ao!==undefined?o.ao:(inst&&obj.userData._ao)||0;
     const live=anims.find(a=>a.key===key);
+    if(inst){
+      // 이미 돌아가는 애니메이션이 있으면 그 프록시를 그대로 쓴다 (빠른 재그리기에서도 떨어짐이 이어진다)
+      const proxy=live?live.obj:{position:new THREE.Vector3(rec.x,rec.y,rec.z),scale:new THREE.Vector3(1,1,1),visible:true,__proxy:1};
+      _instPend.push({key,geo:obj.geometry,mat:obj.material,rotY:inst.rotation.y||0,proxy,ao:aoR});
+      if(live)return;
+      if(prevPieces.has(key)||o.static)return;
+      _pieceAnim(key,proxy,rec,o);
+      return;
+    }
+    pieceGroup.add(obj);
+    if(aoR>0)_aoSolo.push({obj,r:aoR});
     if(live){live.obj=obj;obj.visible=false;return;}
     if(prevPieces.has(key)||o.static)return;
+    _pieceAnim(key,obj,rec,o);
+  }
+  function _pieceAnim(key,obj,rec,o){
     const now=performance.now();
     const first=prevPieces.size===0&&drawCount===0;
     const land=()=>{dust(rec.x,rec.z,o.dustColor);if(o.onLand)o.onLand();};
@@ -446,6 +586,7 @@ function makeBoard3D(opts){
         const captured=occupied.has(cell)?true:!!o.emptyIsCapture;
         if(captured&&!o.noFx)shatter(v.x,v.z,v.color||0x888888,v.mk?v.mk():null,o.soft);});
     }
+    _flushInst();_flushAO();
     prevPieces=curPieces;curPieces=null;drawCount++;
   }
   function glowRing(x,z,color,o){o=o||{};_invalidate(2);
@@ -460,7 +601,12 @@ function makeBoard3D(opts){
     markGroup.children.forEach(o=>{if(o.userData.pulse){if(o.material)o.material.opacity=(o.userData.base||0.8)*pulseT;}});
     if(hoverMesh){const tgt=hoverMesh.userData.on&&!view2D?0.22:hoverMesh.userData.on?0.16:0;hoverMesh.material.opacity+=(tgt-hoverMesh.material.opacity)*0.2;}
     tickAnims(now);
-    linearize(boardGroup);linearize(pieceGroup);linearize(markGroup);
+    // 떨어지는 중인 돌·장기알의 인스턴스 행렬과 접촉 그림자를 따라 갱신한다 (가만히 있을 때는 비용 없음)
+    if(anims.length){
+      if(_instLive.length){for(let i=0;i<_instLive.length;i++){const L=_instLive[i];_instWrite(L.mesh,L.slot,L.proxy,L.rotY);L.mesh.instanceMatrix.needsUpdate=true;}}
+      if(_aoMesh&&_aoList.length){for(let i=0;i<_aoList.length;i++)_aoWrite(_aoMesh,i,_aoList[i]);_aoMesh.instanceMatrix.needsUpdate=true;}
+    }
+    linearize(boardGroup);linearize(pieceGroup);linearize(instGroup);linearize(markGroup);linearize(aoGroup);
   }
   // ---------- on-demand rendering support ----------
   // live : 착수 애니메이션·파티클·인트로·흔들림처럼 매 프레임 바뀌는 것이 있다
@@ -474,12 +620,14 @@ function makeBoard3D(opts){
     let h=2166136261;
     const add=v=>{h^=(Math.round(v*1000)|0);h=Math.imul(h,16777619);};
     if(camera){const cp=camera.position;add(cp.x);add(cp.y);add(cp.z);}
-    const groups=[boardGroup,pieceGroup,markGroup,fxGroup];
+    const groups=[boardGroup,pieceGroup,instGroup,aoGroup,markGroup,fxGroup];
     for(let gi=0;gi<groups.length;gi++){const g=groups[gi];if(!g)continue;add(g.children.length);
       for(let i=0;i<g.children.length;i++){const o=g.children[i];
         add(o.position.x);add(o.position.y);add(o.position.z);add(o.scale.x);add(o.scale.y);add(o.visible?1:0);
+        if(o.isInstancedMesh){add(o.count);continue;}
         const m=o.material;
         if(m&&!Array.isArray(m)&&!(o.userData&&o.userData.pulse))add(m.opacity===undefined?1:m.opacity);}}
+    add(_instVer);
     if(hoverMesh&&hoverMesh.material)add(hoverMesh.material.opacity);
     return h>>>0;
   }
@@ -516,9 +664,9 @@ function makeBoard3D(opts){
     canRotate(){return !view2D;},
     setActive(v){ v?activate():deactivate(); },
     invalidate(n){_invalidate(n);},
-    clearPieces(){disposeChildren(pieceGroup);_invalidate(2);},
+    clearPieces(){disposeChildren(pieceGroup);_releaseInst();_invalidate(2);},
     clearMarks(){disposeChildren(markGroup);_invalidate(2);},
-    dispose(){ if(_activeInst===api)_activeInst=null; if(scene){disposeChildren(pieceGroup);disposeChildren(markGroup);disposeChildren(boardGroup);} _invalidate(2);},
+    dispose(){ if(_activeInst===api)_activeInst=null; if(scene){disposeChildren(pieceGroup);disposeChildren(markGroup);disposeChildren(boardGroup);_releaseInst();} _invalidate(2);},
     ready(){return inited;},
     // v1 visual helpers
     TOPY, beginPieces, addPiece, endPieces, glowRing, dust, shatter, shake,
@@ -538,8 +686,8 @@ function _matFlat(){
   return false;
 }
 function _matPair(kind){
-  if(_matTex[kind])return _matTex[kind];
-  const S=256;
+  if(_matTex[kind]&&_matTex[kind].lv===_gqLv())return _matTex[kind];
+  const S=_texSize(256);
   const map=_cvTex(S,S,(g,w,h)=>{
     if(kind==='slate'){
       g.fillStyle='#17191d';g.fillRect(0,0,w,h);
@@ -566,10 +714,11 @@ function _matPair(kind){
     for(let i=0;i<28;i++){const y=(i*9)%h;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*0.03+i)*2);g.stroke();}},false);
   map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
   [map,bump].forEach(o=>{if(!o.userData)o.userData={};o.userData.keep=1;_keep.add(o);});
-  return _matTex[kind]={map,bump};
+  return _matTex[kind]={map,bump,lv:_gqLv()};
 }
 window.MatTex={flat:_matFlat,wood:()=>_matPair('wood'),marble:()=>_matPair('marble'),slate:()=>_matPair('slate')};
 /* cached, shared go/omok stones: biconvex slate & clamshell */
+// userData._inst=1 → board3d 가 흑/백 두 덩어리(InstancedMesh)로 묶는다. _ao 는 접촉 그림자 지름.
 function _goStone(T,black){
   if(!_goStone.geo){
     const R=0.455,H=0.2,pts=[],N=28;
@@ -577,15 +726,23 @@ function _goStone(T,black){
       const r=(i===0||i===N)?0:R*Math.pow(s,0.42);
       const y=H/2-H/2*Math.sign(c)*Math.pow(Math.abs(c),0.9);pts.push(new T.Vector2(r,y));}
     const geo=new T.LatheGeometry(pts,40);_keep.add(geo);_goStone.geo=geo;
-    const shell=_cvTex(256,256,(g,w,h)=>{g.fillStyle='#f6f2ea';g.fillRect(0,0,w,h);
+    const sh=_texSize(256);
+    const shell=_cvTex(sh,sh,(g,w,h)=>{g.fillStyle='#f6f2ea';g.fillRect(0,0,w,h);
       for(let y=0;y<h;y+=2+Math.random()*4){g.fillStyle='rgba(190,180,160,'+_rnd(.05,.22)+')';g.fillRect(0,y,w,_rnd(.6,1.6));}});
-    if(!shell.userData)shell.userData={};shell.userData.keep=1;
+    if(!shell.userData)shell.userData={};
+    shell.userData.keep=1;_keep.add(shell);_goStone.shell=shell;
+  }
+  // 재질은 화질 단계마다 한 번만 만든다 (중간·낮음: clearcoat 없는 Standard)
+  const lv=_gqLv();
+  if(_goStone.lv!==lv){
     const ST=(window.BOARD_THEME&&window.BOARD_THEME.stones)||{};
     const slate=!_matFlat()?_matPair('slate'):null;
-    const bm=new T.MeshPhysicalMaterial({color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:slate?slate.map:null,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
-    const wm=new T.MeshPhysicalMaterial({color:ST.white||0xffffff,map:shell,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
-    bm.userData._lin=wm.userData._lin=1;[bm,wm,shell].forEach(o=>_keep.add(o));_goStone.b=bm;_goStone.w=wm;
+    const bm=_pbrMat(T,{color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:slate?slate.map:null,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
+    const wm=_pbrMat(T,{color:ST.white||0xffffff,map:_goStone.shell,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
+    bm.userData._lin=wm.userData._lin=1;[bm,wm].forEach(o=>_keep.add(o));_goStone.b=bm;_goStone.w=wm;_goStone.lv=lv;
   }
   const m=new T.Mesh(_goStone.geo,black?_goStone.b:_goStone.w);m.castShadow=true;m.receiveShadow=true;
-  m.rotation.y=Math.random()*6.28;return m;
+  m.rotation.y=Math.random()*6.28;
+  m.userData._inst=1;m.userData._ao=0.95;
+  return m;
 }

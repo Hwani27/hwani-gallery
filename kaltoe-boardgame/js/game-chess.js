@@ -357,7 +357,7 @@ function newTrainingGame(puzzle){
 
 // ---------- Three.js scene ----------
 const app=document.getElementById("app");
-let scene,camera,renderer,raycaster,mouse,boardGroup,pieceGroup,highlightGroup;
+let scene,camera,renderer,raycaster,mouse,boardGroup,pieceGroup,highlightGroup,boardTop;
 let chessActive=true;
 let effectGroup;                 // holds transient capture-impact objects (knockback piece, sparks, flash)
 let punchT=0;let _chIntroT0=-1e9,_chCelebT0=-1e9,_chShake=0;window._chCelebrate=()=>{_chCelebT0=performance.now();_chShake=0.12;};                     // brief camera zoom-punch timer, decays each frame
@@ -429,9 +429,16 @@ function initThree(){
 }
 function toXZ(r,c){return {x:(c-OFF)*SQ, z:(r-OFF)*SQ};}
 
+// ---- texture cache: 같은 파라미터로 캔버스를 다시 그리지 않는다 (모바일 진입 버벅임의 주범) ----
+const _texCache=new Map();
+function _cacheGet(k,make){
+  let v=_texCache.get(k);
+  if(v===undefined){v=make();if(_texCache.size>64)_texCache.clear();_texCache.set(k,v);}
+  return v;
+}
 // polished marble: soft cloudy base + a few wandering veins (each square shows a different patch)
-function makeMarbleTexture(base,cloud,vein,size){
-  size=size||512;
+function makeMarbleCanvas(base,cloud,vein,size){
+  return _cacheGet('marble|'+size+'|'+base+'|'+cloud+'|'+vein,()=>{
   const cv=document.createElement('canvas');cv.width=cv.height=size;const cx=cv.getContext('2d');
   cx.fillStyle=base;cx.fillRect(0,0,size,size);
   for(let i=0;i<70;i++){const x=Math.random()*size,y=Math.random()*size,r=20+Math.random()*110;
@@ -444,11 +451,18 @@ function makeMarbleTexture(base,cloud,vein,size){
     cx.strokeStyle=vein;cx.lineWidth=0.6+Math.random()*1.8;cx.globalAlpha=0.25+Math.random()*0.35;
     cx.shadowColor=vein;cx.shadowBlur=4;cx.stroke();}
   cx.globalAlpha=1;cx.shadowBlur=0;
-  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=_ANISO;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-  return tex;
+  return cv;});
+}
+function makeMarbleTexture(base,cloud,vein,size){
+  const S=size||512;
+  return _cacheGet('marbleTex|'+S+'|'+base+'|'+cloud+'|'+vein,()=>{
+    const tex=new THREE.CanvasTexture(makeMarbleCanvas(base,cloud,vein,S));
+    tex.encoding=THREE.sRGBEncoding;tex.anisotropy=_ANISO;
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    return tex;});
 }
 function makeWoodTexture(w,h,base,dark,light){
+  return _cacheGet('wood|'+w+'|'+h+'|'+base+'|'+dark+'|'+light,()=>{
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');
   cx.fillStyle=base;cx.fillRect(0,0,w,h);
   for(let i=0;i<160;i++){const y=Math.random()*h,th=0.5+Math.random()*2.5;
@@ -457,45 +471,40 @@ function makeWoodTexture(w,h,base,dark,light){
     for(let x=0;x<=w;x+=w/16)cx.lineTo(x,y+Math.sin(x*0.01+i)*3+(Math.random()-0.5)*1.5);
     cx.lineTo(w,y+th);cx.lineTo(0,y+th);cx.fill();}
   cx.globalAlpha=1;
-  return cv;
+  return cv;});
 }
 function buildBoard(){
   // walnut base slab
-  const woodCv=makeWoodTexture(1024,256,'#4a2d1b','#22140b','#7a4c2e');
+  const woodCv=makeWoodTexture(_texSize(1024),_texSize(256),'#4a2d1b','#22140b','#7a4c2e');
   const woodTex=new THREE.CanvasTexture(woodCv);woodTex.encoding=THREE.sRGBEncoding;woodTex.anisotropy=_ANISO;
   const woodMat=new THREE.MeshStandardMaterial({map:woodTex,roughness:.45,metalness:0,envMapIntensity:.45});
   const base=new THREE.Mesh(new THREE.BoxGeometry(N+1.3,0.5,N+1.3),woodMat);
   base.position.y=-0.35;base.receiveShadow=true;base.castShadow=true;boardGroup.add(base);
   // frame top: wood + brass inlay + engraved coordinates (a–h, 1–8), drawn on one plane
-  const F=N+1.3,S=1024,px=v=>(v+F/2)/F*S;
+  const F=N+1.3,S=_texSize(1024),px=v=>((v+F/2)/F*S);
   const cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d');
   cx.drawImage(woodCv,0,0,S,S);
+  const gf=S/1024;                                   // 저해상도에서도 선·글자 크기가 같아 보이게
   const gold=cx.createLinearGradient(0,0,S,S);gold.addColorStop(0,'#e9c46a');gold.addColorStop(0.5,'#a8812f');gold.addColorStop(1,'#f2d68a');
-  cx.strokeStyle=gold;cx.lineWidth=6;cx.strokeRect(px(-N/2-0.12),px(-N/2-0.12),px(N/2+0.12)-px(-N/2-0.12),px(N/2+0.12)-px(-N/2-0.12));
-  cx.lineWidth=2;cx.strokeRect(px(-F/2+0.12),px(-F/2+0.12),px(F/2-0.12)-px(-F/2+0.12),px(F/2-0.12)-px(-F/2+0.12));
-  cx.fillStyle=gold;cx.font='700 34px Georgia,"Times New Roman",serif';cx.textAlign='center';cx.textBaseline='middle';
+  cx.strokeStyle=gold;cx.lineWidth=6*gf;cx.strokeRect(px(-N/2-0.12),px(-N/2-0.12),px(N/2+0.12)-px(-N/2-0.12),px(N/2+0.12)-px(-N/2-0.12));
+  cx.lineWidth=2*gf;cx.strokeRect(px(-F/2+0.12),px(-F/2+0.12),px(F/2-0.12)-px(-F/2+0.12),px(F/2-0.12)-px(-F/2+0.12));
+  cx.fillStyle=gold;cx.font='700 '+Math.round(34*gf)+'px Georgia,"Times New Roman",serif';cx.textAlign='center';cx.textBaseline='middle';
   for(let c=0;c<8;c++){const x=px(c-OFF);cx.fillText('abcdefgh'[c],x,px(N/2+0.33));cx.save();cx.translate(x,px(-N/2-0.33));cx.rotate(Math.PI);cx.fillText('abcdefgh'[c],0,0);cx.restore();}
   for(let r=0;r<8;r++){const y=px(r-OFF);cx.fillText(String(8-r),px(-N/2-0.33),y);cx.save();cx.translate(px(N/2+0.33),y);cx.rotate(Math.PI);cx.fillText(String(8-r),0,0);cx.restore();}
   const topTex=new THREE.CanvasTexture(cv);topTex.encoding=THREE.sRGBEncoding;topTex.anisotropy=_ANISO;
   const top=new THREE.Mesh(new THREE.PlaneGeometry(F,F),new THREE.MeshStandardMaterial({map:topTex,roughness:.4,metalness:.05,envMapIntensity:.5}));
   top.rotation.x=-Math.PI/2;top.position.y=-0.099;top.receiveShadow=true;boardGroup.add(top);
   // table underneath, catching the board's soft shadow
-  const tcv=makeWoodTexture(1024,1024,'#1a1310','#0a0705','#2d2119');
+  const tcv=makeWoodTexture(_texSize(1024),_texSize(1024),'#1a1310','#0a0705','#2d2119');
   const tt=new THREE.CanvasTexture(tcv);tt.encoding=THREE.sRGBEncoding;tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(3,3);
   const table=new THREE.Mesh(new THREE.CircleGeometry(30,64),new THREE.MeshStandardMaterial({map:tt,roughness:.85,envMapIntensity:.12}));
   table.rotation.x=-Math.PI/2;table.position.y=-0.6;table.receiveShadow=true;boardGroup.add(table);
-  // polished marble squares
-  // square colors and surface come from the chosen board theme (see BOARD_THEMES)
-  const [lightTex,darkTex]=boardTextures();
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    const dark=(r+c)%2===1, t=squareTex(dark?darkTex:lightTex);
-    const woodSq=boardTheme.pattern==='wood'||(boardTheme.pattern==='marble'&&dark);
-    const mat=new THREE.MeshStandardMaterial({color:boardTint(),map:t,roughness:boardTheme.pattern==='solid'?.6:woodSq?.46:.22,metalness:0,envMapIntensity:boardEnv()});
-    const m=new THREE.Mesh(new THREE.BoxGeometry(SQ,0.2,SQ),mat);
-    const {x,z}=toXZ(r,c);m.position.set(x,-0.1,z);m.receiveShadow=true;
-    m.userData={r,c,base:m.material.color.getHex()};
-    boardGroup.add(m);
-  }
+  // ---------- 하나의 보드 상판 ( 예전: 8×8 = 64개 개별 메시 → 1개) ----------
+  // 칸 무늬·색·광택을 1024px 캐버스 한 장(색) + roughnessMap(광택)으로 굽는다. 테마·패턴은 그대로.
+  boardTop=new THREE.Mesh(new THREE.BoxGeometry(N,0.2,N),boardTopMaterial());
+  boardTop.position.y=-0.1;boardTop.receiveShadow=true;   // 상판은 그림자를 받기만 한다 (자기 그림자로 판이 검게 죽는 것 방지)
+  boardTop.userData={boardTop:true};
+  boardGroup.add(boardTop);
 }
 
 // piece geometry builders
@@ -547,10 +556,11 @@ function sideName(c){return pieceTheme[c].name||colorNameKo(pieceTheme[c].color)
 function josa(word,a,b){const ch=word.charCodeAt(word.length-1)-0xAC00;return word+(ch>=0&&ch<11172&&ch%28!==0?a:b);}
 function pieceMaterial(col){
   const t=pieceTheme[col],c=new THREE.Color(t.color).convertSRGBToLinear(),hsl={};new THREE.Color(t.color).getHSL(hsl);   // picker colors are sRGB
-  if(t.finish==='glass')return new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:0.06,clearcoat:1,clearcoatRoughness:0.03,envMapIntensity:1.1,transparent:true,opacity:0.86});
-  const mat=t.finish==='metal'
-    ? new THREE.MeshPhysicalMaterial({color:c,metalness:1,roughness:0.24,clearcoat:0.4,clearcoatRoughness:0.15,envMapIntensity:1.05})
-    : new THREE.MeshPhysicalMaterial({color:c,metalness:0.1,roughness:0.36,clearcoat:0.8,clearcoatRoughness:0.08,envMapIntensity:0.4+hsl.l*0.6});
+  // 화질 중간·낮음에서는 clearcoat 없는 Standard (기물 32개의 셰이더 비용이 가장 크게 줄어드는 부분)
+  if(t.finish==='glass')return _pbrMat(THREE,{color:c,metalness:0,roughness:0.06,clearcoat:1,clearcoatRoughness:0.03,envMapIntensity:1.1,transparent:true,opacity:0.86});
+  const mat=_pbrMat(THREE,t.finish==='metal'
+    ? {color:c,metalness:1,roughness:0.24,clearcoat:0.4,clearcoatRoughness:0.15,envMapIntensity:1.05}
+    : {color:c,metalness:0.1,roughness:0.36,clearcoat:0.8,clearcoatRoughness:0.08,envMapIntensity:0.4+hsl.l*0.6});
   // light side reads as marble, dark side as lacquered wood; the theme colour still multiplies the map
   if(window.MatTex&&!MatTex.flat()){
     const tx=hsl.l>0.55?MatTex.marble():MatTex.wood();
@@ -592,34 +602,66 @@ let boardTheme=JSON.parse(JSON.stringify(BOARD_THEMES[0]));
 // a hex color nudged lighter (k>0) or darker (k<0), as rgba text for canvas painting
 function tone(hex,k,a){const c=new THREE.Color(hex);const f=k>0?(v=>v+(1-v)*k):(v=>v*(1+k));
   return 'rgba('+Math.round(f(c.r)*255)+','+Math.round(f(c.g)*255)+','+Math.round(f(c.b)*255)+','+(a===undefined?1:a)+')';}
-function boardTextures(){
+// ---------- 한 장짜리 보드 상판 텍스처 ----------
+// 칸마다 다른 무늬 조각을 보여 주고(예전엔 텍스처 클론의 repeat/offset 으로 흉내), 그 위에 테마 색조를 multiply 로 엎는다.
+function boardPatternCanvas(hex,kind){
+  const pat=kind||boardTheme.pattern;
+  if(pat==='marble'){const L=new THREE.Color(hex).getHSL({}).l;
+    return makeMarbleCanvas(hex,tone(hex,-0.12),tone(hex,L>0.5?-0.16:0.18),_texSize(512));}
+  if(pat==='wood')return makeWoodTexture(_texSize(512),_texSize(512),hex,tone(hex,-0.3),tone(hex,0.18));
+  const S=_texSize(256);
+  const cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
+  x.fillStyle=hex;x.fillRect(0,0,S,S);
+  for(let i=0;i<1500;i++){x.fillStyle=Math.random()>0.5?'rgba(0,0,0,0.04)':'rgba(255,255,255,0.05)';x.fillRect(Math.random()*S,Math.random()*S,2,2);}
+  return cv;
+}
+function boardPatterns(){
   const t=boardTheme;
-  const make=(hex,kind)=>{
-    const pat=kind||t.pattern;
-    if(pat==='marble'){const L=new THREE.Color(hex).getHSL({}).l;return makeMarbleTexture(hex,tone(hex,-0.12),tone(hex,L>0.5?-0.16:0.18));}
-    let cv;
-    if(pat==='wood')cv=makeWoodTexture(512,512,hex,tone(hex,-0.3),tone(hex,0.18));
-    else{cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle=hex;x.fillRect(0,0,256,256);
-      for(let i=0;i<1500;i++){x.fillStyle=Math.random()>0.5?'rgba(0,0,0,0.04)':'rgba(255,255,255,0.05)';x.fillRect(Math.random()*256,Math.random()*256,2,2);}}
-    const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=_ANISO;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
-  };
-  if(t.pattern==='marble')return [make(t.light,'marble'),make(t.dark,'wood')];
-  return [make(t.light),make(t.dark)];
+  return _cacheGet('bp|'+t.id+'|'+t.pattern+'|'+t.light+'|'+t.dark+'|'+_gqLv(),()=>
+    t.pattern==='marble'?[boardPatternCanvas(t.light,'marble'),boardPatternCanvas(t.dark,'wood')]
+                        :[boardPatternCanvas(t.light),boardPatternCanvas(t.dark)]);
 }
 // less studio reflection on flat colors so the chosen hue shows true
 // flat colors and wood get a little less light so they don't wash out under the lamp
 function boardTint(){return boardTheme.pattern==='solid'?0xb0b0b0:boardTheme.pattern==='wood'?0xdddddd:0xffffff;}
 function boardEnv(){return boardTheme.pattern==='solid'?.22:boardTheme.pattern==='wood'?.45:.6;}
-// each square shows its own patch of the shared texture
-function squareTex(src){const t=src.clone();t.needsUpdate=true;t.repeat.set(0.45,0.45);t.offset.set(Math.random()*0.55,Math.random()*0.55);return t;}
+function boardTintCss(){const v=boardTint();return 'rgb('+((v>>16)&255)+','+((v>>8)&255)+','+(v&255)+')';}
+function boardRoughSquare(dark){const t=boardTheme;const woodSq=t.pattern==='wood'||(t.pattern==='marble'&&dark);
+  return t.pattern==='solid'?.6:woodSq?.46:.22;}
+// 보드 상판은 텍스처 한 장뿐이라 높음·울트라에서는 1024px 그대로 (올리기 한 번)
+function _boardTexSize(){const l=_gqLv();return l==='low'?512:l==='mid'?768:1024;}
+// 색(칸 무늬+테마 색조)과 광택(칸별 roughness)을 캔버스 한 장씩으로 굽는다
+function boardSurfaceMaps(){
+  const S=_boardTexSize(),cell=S/N,t=boardTheme;
+  return _cacheGet('bsp|'+t.id+'|'+t.pattern+'|'+t.light+'|'+t.dark+'|'+_gqLv(),()=>{
+    const pats=boardPatterns();
+    const cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d');
+    const rcv=document.createElement('canvas');rcv.width=rcv.height=S;const rx=rcv.getContext('2d');
+    const tint=boardTintCss();
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      const dark=(r+c)%2===1,src=pats[dark?1:0];
+      const sw=Math.max(4,src.width*0.45),sh=Math.max(4,src.height*0.45);
+      const sx=Math.random()*(src.width-sw),sy=Math.random()*(src.height-sh);
+      cx.drawImage(src,sx,sy,sw,sh,c*cell,r*cell,cell,cell);
+      cx.save();cx.globalCompositeOperation='multiply';cx.fillStyle=tint;cx.fillRect(c*cell,r*cell,cell,cell);cx.restore();
+      const g=Math.round(boardRoughSquare(dark)*255);
+      rx.fillStyle='rgb('+g+','+g+','+g+')';rx.fillRect(c*cell,r*cell,cell,cell);
+    }
+    return {color:cv,rough:rcv};
+  });
+}
+function boardTopMaterial(){
+  const m=boardSurfaceMaps();
+  const map=new THREE.CanvasTexture(m.color);map.encoding=THREE.sRGBEncoding;map.anisotropy=_ANISO;
+  const rm=new THREE.CanvasTexture(m.rough);
+  return new THREE.MeshStandardMaterial({color:0xffffff,map,roughnessMap:rm,roughness:1,metalness:0,envMapIntensity:boardEnv()});
+}
 function applyBoardTheme(save){
   _chInvalidate(2);
-  if(boardGroup){
-    const [lt,dt]=boardTextures();
-    boardGroup.children.forEach(m=>{if(!m.userData||m.userData.r===undefined)return;
-      const dark=(m.userData.r+m.userData.c)%2, woodSq=boardTheme.pattern==='wood'||(boardTheme.pattern==='marble'&&dark);
-      const old=m.material.map;m.material.map=squareTex(dark?dt:lt);
-      m.material.roughness=boardTheme.pattern==='solid'?.6:woodSq?.46:.22;m.material.envMapIntensity=boardEnv();m.material.color.setHex(boardTint());m.userData.base=boardTint();m.material.needsUpdate=true;if(old&&!(old.userData&&old.userData.keep))old.dispose();});
+  if(boardGroup&&boardTop){
+    const old=boardTop.material.map,oldR=boardTop.material.roughnessMap,oldM=boardTop.material;
+    boardTop.material=boardTopMaterial();
+    if(0){try{oldM.dispose();}catch(e){} if(old&&old.dispose)old.dispose(); if(oldR&&oldR.dispose)oldR.dispose();}
     try{refreshHighlights();}catch(e){}
   }
   if(save)Store.set('chess_board',boardTheme);
@@ -843,13 +885,11 @@ function refreshHighlights(){
   if(!highlightGroup||!boardGroup)return;        // 3D 정리 후(메뉴 화면)에는 그릴 보드가 없다
   _chInvalidate(2);
   while(highlightGroup.children.length){const c0=highlightGroup.children[0];highlightGroup.remove(c0);disposeObj3D(c0);}
-  // reset square colors
-  boardGroup.children.forEach(m=>{if(m.userData&&m.userData.base!==undefined)m.material.color.setHex(m.userData.base);});
+  // 칸 색은 이제 상판 텍스처 하나에 구졌다. 하이라이트는 칸 위에 반투명 색판을 얹는다 (한 번에 한 메시).
+  const tints=[];
   // last move: tint both squares + soft markers + an arrow trail
   if(lastMove){
-    [[lastMove[0],lastMove[1]],[lastMove[2],lastMove[3]]].forEach(([r,c])=>{
-      const sq=squareMesh(r,c);if(sq)sq.material.color.setHex(0x5f7bbf);
-    });
+    tints.push([lastMove[0],lastMove[1],0x5f7bbf,0.5],[lastMove[2],lastMove[3],0x5f7bbf,0.5]);
     highlightGroup.add(makeGlow(lastMove[0],lastMove[1],0x9db8ff));
     highlightGroup.add(makeGlow(lastMove[2],lastMove[3],0x9db8ff));
     highlightGroup.add(makeArrow(lastMove[0],lastMove[1],lastMove[2],lastMove[3],0x7f9bff,0.05));
@@ -864,7 +904,7 @@ function refreshHighlights(){
     highlightGroup.add(makeArrow(badSquares[0],badSquares[1],badSquares[2],badSquares[3],0xe23b3b,0.07));
   }
   if(sel){
-    const sq=squareMesh(sel[0],sel[1]);if(sq)sq.material.color.setHex(0xe6c15c);
+    tints.push([sel[0],sel[1],0xe6c15c,0.55]);
     legal.forEach(([r,c])=>{
       const cap=board[r][c];
       const {x,z}=toXZ(r,c);
@@ -884,10 +924,28 @@ function refreshHighlights(){
     });
   }
   if(!gameOver&&inCheck(board,turn)){
-    const k=findKing(board,turn);if(k){const sq=squareMesh(k[0],k[1]);if(sq)sq.material.color.setHex(0xb5423a);}
+    const k=findKing(board,turn);if(k)tints.push([k[0],k[1],0xb5423a,0.55]);
   }
+  if(tints.length)tintBatch(tints);
 }
-function squareMesh(r,c){return boardGroup.children.find(m=>m.userData&&m.userData.r===r&&m.userData.c===c);}
+// 칸 위에 얹는 반투명 색판 — 여러 칸을 메시 하나로 모아 그린다 (예전엔 칸 메시의 material.color 를 바꿨다)
+function tintBatch(list){
+  const pos=[],col=[],idx=[];const c3=new THREE.Color();let vi=0;const h=0.47;
+  for(const [r,c,color,op] of list){
+    const {x,z}=toXZ(r,c);c3.set(color);
+    const p=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]];
+    for(const [px,pz] of p){pos.push(px,0,pz);col.push(c3.r,c3.g,c3.b,op===undefined?0.5:op);}
+    idx.push(vi,vi+2,vi+1,vi,vi+3,vi+2);vi+=4;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));
+  g.setIndex(idx);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,toneMapped:false,depthWrite:false,side:THREE.DoubleSide}));
+  m.position.y=0.006;
+  highlightGroup.add(m);return m;
+}
+function squareMesh(r,c){return boardTop||null;}
 
 // ---------- interaction ----------
 function vsCPU(){return mode==="cpu"||mode==="arcade"||mode==="puzzle";}
@@ -905,11 +963,16 @@ function pickAt(clientX,clientY){
   if(!hits.length)return;
   // scan hits nearest-first; skip non-interactive board dressing (base slab, trim frame)
   // that has no r/c so a click never gets silently swallowed by decorative geometry.
+  // 보드 상판은 이제 메시 하나라, 맞은 지점에서 칸을 계산한다 (예전엔 칸 메시마다 r/c 가 있었다).
   for(const hit of hits){
     let obj=hit.object;
-    while(obj&&obj.userData&&obj.userData.r===undefined&&obj.parent)obj=obj.parent;
+    while(obj&&obj.userData&&obj.userData.r===undefined&&!obj.userData.boardTop&&obj.parent)obj=obj.parent;
     const ud=obj&&obj.userData;
     if(ud&&ud.r!==undefined){ handleSquare(ud.r,ud.c); return; }
+    if(ud&&ud.boardTop){
+      const c=Math.round(hit.point.x+OFF), r=Math.round(hit.point.z+OFF);
+      if(r>=0&&r<N&&c>=0&&c<N){ handleSquare(r,c); return; }
+    }
   }
 }
 function handleSquare(r,c){
@@ -1491,7 +1554,7 @@ function disposeThree(){
     }
   }catch(e){console.warn("[chess] dispose renderer",e);}
   scene=null;camera=null;renderer=null;raycaster=null;mouse=null;
-  boardGroup=null;pieceGroup=null;highlightGroup=null;effectGroup=null;
+  boardGroup=null;pieceGroup=null;highlightGroup=null;effectGroup=null;boardTop=null;
   for(const k in pieceMeshes)delete pieceMeshes[k];
   activeAnims.length=0;
   _v1Sel=null;_v1LastMove=null;punchT=0;_chShake=0;_chIntroT0=-1e9;_chCelebT0=-1e9;
