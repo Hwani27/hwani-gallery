@@ -122,9 +122,31 @@
 
   var jobs = new Map();
 
+  /* WebGL 컨텍스트는 페이지마다 몇 개뿐이다 (Chrome 은 16개를 넘기면 가장 오래된 것부터 강제로 뺏는다).
+     예전에는 캐릭터를 그릴 때마다 새 컨텍스트를 만들고 놓아주지 않아서, 시나리오 장면이 쌓이면
+     마지막에는 보드(공유 렌더러)의 컨텍스트까지 뺏겼다 — 화면 전체가 하얗게 되고 스스로 돌아오지 않는다.
+     그래서 (1) 한 자리에서는 쓰던 캔버스·컨텍스트를 이어 쓰고, (2) 자리를 비우면 반드시 돌려주고,
+     (3) 동시에 살아 있는 컨텍스트는 MAX_LIVE 개로 묶어 둔다. */
+  var MAX_LIVE = 4, live = [];
+  function forget(renderer) {
+    for (var k = live.length - 1; k >= 0; k--) if (live[k] === renderer) live.splice(k, 1);
+    // quality.js 는 만든 렌더러를 모두 들고 있다 — 여기서 빼지 않으면 캔버스·컨텍스트가 GC 되지 않는다
+    try { if (window.GQ && GQ.renderers) GQ.renderers = GQ.renderers.filter(function (r) { return r !== renderer; }); } catch (e) {}
+  }
+  function release(renderer) {
+    if (!renderer || renderer.__castDead) return;
+    renderer.__castDead = true;
+    try { renderer.dispose(); } catch (e) {}
+    try { if (renderer.forceContextLoss) renderer.forceContextLoss(); } catch (e) {}
+    forget(renderer);
+  }
+  function trimLive() { while (live.length > MAX_LIVE) release(live[0]); }
+
   function show(canvas, opts) {
     opts = opts || {};
     if (opts.flat || !wants3d(opts)) { try { draw2d(canvas, opts.rank || 1); } catch (e) { console.error('[cast]', e); } return Promise.resolve(false); }
+    // 같은 자리에 다시 그린다(장면 다음 대사): 이전 화면은 멈추되 컨텍스트는 남겨 다음 그림이 이어 쓴다
+    if (canvas.__castStop) { try { canvas.__castStop(false); } catch (e) {} canvas.__castStop = null; }
     var token = {};
     jobs.set(canvas, token);
     return window.loadThree().then(function () {
@@ -138,13 +160,21 @@
     var parent = canvas.parentNode;
     var view = canvas;
     if (canvas.tagName !== 'CANVAS') {
-      view = document.createElement('canvas');
-      view.className = 'cast-view';
-      canvas.appendChild(view);
+      view = canvas.__castView && canvas.__castView.parentNode ? canvas.__castView : null;
+      if (!view) {
+        view = document.createElement('canvas');
+        view.className = 'cast-view';
+        canvas.appendChild(view);
+        canvas.__castView = view;
+      }
     }
+    view.style.display = '';
     var stale = canvas.querySelector ? canvas.querySelector('canvas.cast-still') : null;
     if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
-    var renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
+    var renderer;
+    try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true }); }
+    catch (e) { console.error('[cast] context', e); try { draw2d(canvas, opts.rank || 1); } catch (e2) {} return false; }
+    live.push(renderer); trimLive();
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     var scene = new T.Scene();
     scene.background = new T.Color(opts.office === false ? 0x243044 : roomColor(opts.rank, opts.room));
@@ -238,9 +268,21 @@
     }
     frame();
     ready = true;
-    function stop() {
+    function stop(releaseIt) {
       alive = false; cancelAnimationFrame(raf);
-      try { if (ro) ro.disconnect(); renderer.dispose(); shop.dispose(); } catch (e) {}
+      try { if (ro) ro.disconnect(); shop.dispose(); } catch (e) {}
+      if (releaseIt === false) {          // 다음 그림이 같은 자리에 그린다: 컨텍스트는 돌려주지 않고 화면만 감춘다
+        try { renderer.dispose(); } catch (e) {}
+        forget(renderer);
+        view.style.display = 'none';
+        canvas.__castView = view;
+        return;
+      }
+      release(renderer);
+      if (view !== canvas) {
+        try { if (view.parentNode) view.parentNode.removeChild(view); } catch (e) {}
+        canvas.__castView = null;
+      }
     }
     canvas.__castStop = stop;
     return true;
@@ -427,10 +469,16 @@
     scene.add(g);
   }
 
-  function clear(node) {
+  /* clear(node, keepCtx): keepCtx=true 면 3D 화면만 감추고 컨텍스트는 남긴다 (해설 줄에서 캐릭터만 잠시 빼는 경우).
+     장면이 끝날 때는 keepCtx 없이 불러서 캔버스·컨텍스트를 돌려준다. */
+  function clear(node, keepCtx) {
     if (!node) return;
     jobs.delete(node);
-    if (node.__castStop) { node.__castStop(); node.__castStop = null; }
+    if (node.__castStop) { node.__castStop(keepCtx ? false : true); node.__castStop = null; }
+    if (!keepCtx && node.__castView) {
+      try { if (node.__castView.parentNode) node.__castView.parentNode.removeChild(node.__castView); } catch (e) {}
+      node.__castView = null;
+    }
     if (node.__cast2dRo) { try { node.__cast2dRo.disconnect(); } catch (e) {} node.__cast2dRo = null; }
   }
 
@@ -439,5 +487,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintQueued);
   else paintQueued();
-  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length };
+  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length,
+    live: function () { return live.length; }, maxLive: MAX_LIVE };
 })();

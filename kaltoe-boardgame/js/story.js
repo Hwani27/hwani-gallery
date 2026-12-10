@@ -55,16 +55,23 @@ const Story = (function () {
       return hit ? hit.s[0] : (name === '나' ? 2 : 7);
     };
     const draw = () => {
-      if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage'));
       const [w, t] = lines[i], who = WHO(w), nar = w === '@';
-      const stage = '<div class="sc-stage"></div>';
       const line = nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`;
-      el.innerHTML = stage + ending + '<div class="sc-dock">' + line +
+      // 무대(.sc-stage)는 장면 하나에 하나만 만든다: 대사마다 캔버스를 새로 만들면 WebGL 컨텍스트가
+      // 한 줄에 하나씩 쌓여(모바일은 16개가 한도) 결국 보드 화면까지 하얗게 날아간다.
+      let view = el.querySelector('.sc-stage');
+      if (!view) {
+        el.innerHTML = '<div class="sc-stage"></div>' + ending + '<div class="sc-dock"></div>';
+        view = el.querySelector('.sc-stage');
+      }
+      el.querySelector('.sc-dock').innerHTML = line +
         `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>` +
-        `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div></div>`;
-      const view = el.querySelector('.sc-stage');
+        `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>`;
       var tattle = w === '잼민이' && /이를|메롱/.test(t);
-      if (window.Cast3D && !nar) Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', motion: window.Cast3D.lowEnd() ? false : undefined, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+      if (window.Cast3D) {
+        if (nar) Cast3D.clear(view, true);   // 해설 줄: 캐릭터만 감추고 컨텍스트는 다음 줄이 이어 쓴다
+        else Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', motion: window.Cast3D.lowEnd() ? false : undefined, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+      }
       el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
     };
     const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };

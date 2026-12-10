@@ -27,6 +27,33 @@ window.loadThree = window.loadThree || (function () {
 })();
 let _R=null;            // shared renderer
 let _activeInst=null;   // currently visible instance
+let _lostT=0;           // 컨텍스트를 잃은 뒤 되살리기까지 기다리는 타이머
+function _ctxAlive(R){
+  try{const g=R.getContext&&R.getContext();return !!(g&&!(g.isContextLost&&g.isContextLost()));}catch(e){return false;}
+}
+// 컨텍스트를 잃었는데 브라우저가 돌려주지 않을 때(한도 초과·GPU 회수) 보드를 새 컨텍스트로 다시 세운다.
+// 잃은 컨텍스트의 캔버스는 화면을 흰색으로 덮은 채 영영 돌아오지 않는다.
+function _reviveBoard(){
+  _lostT=0;
+  if(!_R)return;
+  if(_ctxAlive(_R)){_invalidate(3);_wakeRender();return;}
+  const inst=_activeInst, R=_R;
+  try{R.dispose();}catch(e){}
+  try{if(R.forceContextLoss)R.forceContextLoss();}catch(e){}
+  try{if(R.domElement&&R.domElement.parentNode)R.domElement.parentNode.removeChild(R.domElement);}catch(e){}
+  try{if(window.GQ&&GQ.renderers)GQ.renderers=GQ.renderers.filter(r=>r!==R);}catch(e){}
+  _R=null;
+  if(!inst)return;
+  try{
+    _sharedRenderer();
+    inst.activate();                       // 새 캔버스를 같은 자리에 다시 붙이고 크기를 맞춘다
+    if(inst._onRestore)inst._onRestore();  // 씬의 GPU 자원은 새 렌더러가 처음 그릴 때 다시 올라간다
+    _invalidate(3);_wakeRender();
+  }catch(e){
+    console.error('[board3d] revive failed',e);
+    _lostT=setTimeout(_reviveBoard,2000);   // 컨텍스트가 모자라면 잠시 뒤 다시
+  }
+}
 // ---- mobile light defaults -------------------------------------------------
 // A phone GPU pays for every texel: the key light's shadow map starts at 1024 (desktop 2048) and
 // canvas textures ask for 4x anisotropy (desktop 8x). quality.js still scales these down further.
@@ -68,8 +95,8 @@ function _sharedRenderer(){
   _R.setPixelRatio(Math.min(devicePixelRatio,2));
   _R.shadowMap.enabled=true;_R.shadowMap.type=THREE.PCFSoftShadowMap;
   _R.domElement.style.touchAction='none';
-  _R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();},false);
-  _R.domElement.addEventListener('webglcontextrestored',()=>{if(_activeInst&&_activeInst._onRestore)_activeInst._onRestore();},false);
+  _R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(_lostT);_lostT=setTimeout(_reviveBoard,900);},false);
+  _R.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(_lostT);_lostT=0;if(_activeInst&&_activeInst._onRestore)_activeInst._onRestore();},false);
   // ---- controls bound ONCE to the shared canvas; route to the active instance ----
   const el=_R.domElement;
   el.addEventListener('contextmenu',e=>e.preventDefault());
