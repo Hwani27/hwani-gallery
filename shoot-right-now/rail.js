@@ -10871,6 +10871,12 @@
       new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }));
     blink.position.set(0, 0.11, -0.2);
     g.add(blink);
+    /* (v79) muzzle marker at the nose, so drone tracers start at the
+       drone instead of 1.2 m above it (enemyFire falls back to that). */
+    const muzzle = new T.Object3D();
+    muzzle.position.set(0, -0.05, 0.35);
+    g.add(muzzle);
+    g.userData.muzzle = muzzle;
     g.userData.rotors = rotors;
     g.userData.blink = blink;
     enemyRim(g);
@@ -10886,7 +10892,7 @@
       e: { kind: "tough", mesh: g, alive: true, hp: 1, h: 0.5, _tag: null },
       role: "tough", air: "drone", drone: true, isBoss: false, owner: op,
       x: P0.x, y: P0.y, z: P0.z, hpMax: 1, live: true, expose: 1,
-      aim: 1, aimMax: 1, burstN: 0, shotT: 0, state: "fly", hitFlash: 0, knock: 0,
+      aim: 1, aimMax: 1, burstN: 0, shotT: 1.2, state: "fly", hitFlash: 0, knock: 0,
       t: 0, dur: 6.0 + k * 0.55, side: k % 2 ? 1 : -1, w0: P0.clone(), visTop: P0.y + 0.42
     };
     posts.push(post);
@@ -10913,6 +10919,14 @@
       window.__droneHits = (window.__droneHits || 0) + 1;
     } else {
       try { addPts(ctx, 250); } catch (e) {}
+      /* (v79) a downed drone chips the operator's boss gauge: drones are
+         required targets, not just 250 points. It never finishes him —
+         the gauge stops at 1, so the last point must be a shot on the
+         exposed operator himself. */
+      const op = p.owner;
+      if (op && op.droneOp && op.e && op.e.alive !== false && (op.e.hp || 0) > 1) {
+        op.e.hp = Math.max(1, (op.e.hp || 1) - 2);
+      }
     }
     window.__droneDown = (window.__droneDown || 0) + 1;
   }
@@ -10938,6 +10952,18 @@
     if (bl) bl.visible = Math.sin(p.t * 13) > 0;
     p.visTop = y + 0.42;
     if (p.t - dt < 0.05) { try { smokeAt(ctx, x, y, z, 0x8a8578); } catch (e) {} }
+    /* (v79) drones shoot while they fly in, not just kamikaze at the end:
+       an aimed burst every ~2 s once they have closed in a little. The
+       flight path above is untouched — they keep moving, they are not
+       turrets. enemyFire draws the tracer from the nose muzzle, plays
+       the rifle crack and only hurts when the drone is on screen. */
+    p.shotT -= dt;
+    if (p.t > 0.9 && p.shotT <= 0 && k < 0.92) {
+      p.shotT = 2.1 + Math.random() * 0.7;
+      if (bl) bl.visible = true;
+      try { enemyFire(ctx, p, 6); } catch (e) {}
+      try { enemyFire(ctx, p, 0); } catch (e) {}
+    }
     if (k >= 1) droneBlow(ctx, p, true);
   }
 
@@ -14853,6 +14879,19 @@
       p.state = "peek";
       p.stateT = 0.15;
       p.expose = Math.min(p.expose, 0.3);
+    }
+
+    /* (v79) drone operator: the only opening is the expose window that
+       stepDroneOp opens after a wing is wiped (4.6 s). While it is closed
+       he stays hidden — the normal peek/fire cycle used to let him out
+       (and be shot) while drones were still alive, so shooting him alone
+       could end the fight. Resetting stateT every frame keeps the hidden
+       state from ever timing out into a peek. stepDroneOp still runs
+       below and launches the next wing. */
+    if (p.droneOp && p.exposeT <= 0) {
+      p.state = "hidden";
+      p.expose = 0;
+      p.stateT = 0.4;
     }
 
     // cover state machine: hidden -> peek -> fire (burst) -> duck -> hidden
