@@ -76,7 +76,9 @@
       paintSound();
       try {
         if (!window.__mgSound) { window.GunSFX && window.GunSFX.bgm(false); }
-        else if (state === "play" && window.GunSFX) { window.GunSFX.unlock(); window.GunSFX.bgm(true, false); }
+        /* (v80) was `state === "play"`: state is {mode: ...}, so this branch
+           never ran and unmuting never resumed the BGM here. */
+        else if (state.mode === "play" && window.GunSFX) { window.GunSFX.unlock(); window.GunSFX.bgm(true, false); }
       } catch (err) {}
     });
   }

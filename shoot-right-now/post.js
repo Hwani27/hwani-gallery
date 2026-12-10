@@ -236,10 +236,17 @@
       if (FX.aoOn && FX.ao > 0) {
         const bg = scene.background, ov = scene.overrideMaterial, fog = scene.fog;
         scene.background = null; scene.overrideMaterial = depthOnly;
-        renderer.setRenderTarget(rtD);
-        renderer.clear();
-        renderer.render(scene, camera);
-        scene.background = bg; scene.overrideMaterial = ov; scene.fog = fog;
+        /* (v80) the restore used to sit after this render: if the depth
+           pass threw, overrideMaterial stayed depthOnly (colour writes
+           off) and the catch's fallback render drew nothing — and with
+           AO then disabled, no later frame restored it either. */
+        try {
+          renderer.setRenderTarget(rtD);
+          renderer.clear();
+          renderer.render(scene, camera);
+        } finally {
+          scene.background = bg; scene.overrideMaterial = ov; scene.fog = fog;
+        }
         mAO.uniforms.tD.value = rtD.depthTexture;
         mAO.uniforms.cn.value = camera.near; mAO.uniforms.cf.value = camera.far;
         mAO.uniforms.res.value.set(rtD.width, rtD.height);
