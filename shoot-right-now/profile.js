@@ -49,7 +49,7 @@
     { id: 22, lab: "2-6", ch: 2, ko: "철원 평야", en: "CHEORWON PLAIN", sub: "논 · 철책 · 감시초소", subEn: "PADDIES · WIRE · WATCHTOWERS", boss: "야전 지휘관", bossEn: "FIELD CMDR", c: "#4a6a3a" },
     { id: 2, lab: "3-1", ch: 3, ko: "DMZ · 판문점", en: "DMZ & PANMUNJOM", sub: "GOP · JSA", subEn: "GOP · JSA", boss: "장갑차", bossEn: "APC", c: "#2f4a56" },
     { id: 3, lab: "3-2", ch: 3, ko: "평화의 집", en: "PEACE HOUSE", sub: "PANMUNJOM · MDL", subEn: "PANMUNJOM · MDL", boss: "공격헬기", bossEn: "GUNSHIP", c: "#3d4f6a" },
-    { id: 13, lab: "3-3", ch: 3, ko: "개성공단", en: "KAESONG", sub: "헬기 강습 · 공업지구", subEn: "AIR ASSAULT · INDUSTRIAL ZONE", boss: "드론 지휘관", bossEn: "DRONE CMDR", c: "#3a5a7a" },
+    { id: 13, lab: "3-3", ch: 3, ko: "개성공단", en: "KAESONG", sub: "헬기 강습 · 공업지구", subEn: "AIR ASSAULT · INDUSTRIAL ZONE", boss: "드론 조종관", bossEn: "DRONE OPERATOR", c: "#3a5a7a" },
     { id: 20, lab: "3-4", ch: 3, ko: "남포 서해갑문", en: "NAMPO SEA LOCK", sub: "갑문 둑길 · 서해", subEn: "LOCK DIKE · WEST SEA", boss: "자주포 진지", bossEn: "ARTILLERY", c: "#2a5a7a" },
     { id: 4, lab: "3-5", ch: 3, ko: "평양 진입", en: "INTO PYONGYANG", sub: "PYONGYANG · SQUARE", subEn: "PYONGYANG · SQUARE", boss: "주력 전차", bossEn: "MAIN TANK", c: "#5a3a34" },
     { id: 15, lab: "3-6", ch: 3, ko: "흥남", en: "HEUNGNAM", sub: "열차 추격 · 비료공장 · 부두", subEn: "TRAIN CHASE · PLANT · PORT", boss: "공격헬기", bossEn: "GUNSHIP", c: "#5a3a3a" },
@@ -92,6 +92,10 @@
   try { const raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && typeof raw === "object") D = Object.assign(blank(), raw); } catch (e) {}
   if (!DIFFS[D.diff]) D.diff = "normal";
   ["inv", "chest", "att", "unis"].forEach((k) => { if (!D[k]) D[k] = blank()[k]; });
+  /* (v80) Object.assign is shallow: a saved `best: null` used to overwrite
+     blank()'s {} and then starsTotal() threw Object.keys(null), leaving
+     the title menu empty with no way back except clearing localStorage. */
+  if (!D.best || typeof D.best !== "object") D.best = {};
   if (!D.skins) D.skins = ["base"];
   if (D.pts == null) D.pts = 0;
 
@@ -135,7 +139,7 @@
     { r: 0.1, rar: ["전설", "LEGENDARY"], cls: "l", roll: () => { const left = SKINS.filter((k) => k.p > 0 && D.skins.indexOf(k.id) < 0); return left.length ? { skin: left[(Math.random() * left.length) | 0].id } : { pts: 300 }; } }
   ];
   const ATT = [30, 40, 50, 60, 80, 100, 0];
-  function starsTotal() { let n = 0; Object.keys(D.best).forEach((k) => { n += (D.best[k] && D.best[k].stars) || 0; }); return n; }
+  function starsTotal() { let n = 0; Object.keys(D.best || {}).forEach((k) => { n += (D.best[k] && D.best[k].stars) || 0; }); return n; }
   function addPts(n) { D.pts = Math.max(0, (D.pts || 0) + n); save(); }
   function grantChest(n) { D.chest.pending = (D.chest.pending || 0) + (n || 1); save(); }
   /* consumables owned are packed into the next real (non-practice) mission,
