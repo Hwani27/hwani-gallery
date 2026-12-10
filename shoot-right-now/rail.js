@@ -20,6 +20,9 @@
   const posts = [];
   let booted = false;
   let t0 = 0;
+  /* (v80) set when the mission clock runs out; a continue / ad revive after
+     a time-up restarts the clock, or the run would fail again instantly. */
+  let clockOut = false;
   let pistol = null;
   let pistolAim = null;
   let pistolBody = null;
@@ -7189,7 +7192,7 @@
         "광장이 함락 직전이다! 마지막 시민들이 빠져나간다!",
         "적 주력 진입! 한강 이남으로 철수 준비!"
       ][i % 7] })),
-      dress: "seoulFall", bossKind: "apc", bossTank: true, bossHp: 90, armorWave: 3, armorTank: true, armorHp: 16,
+      dress: "seoulFall", bossKind: "apc", bossTank: true, bossHp: 60, armorWave: 3, armorTank: true, armorHp: 16,
       introDur: 4.4,
       introCam: [[9.0, 13.5, -28.0, 0, 8.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
@@ -7213,7 +7216,7 @@
       },
       introDur: 4.2, introCam: [[7, 14, -84, 0, 10, 20], [0.0, 1.68, -62, 0, 1.55, -48]],
       introLines: [{ t: 0.4, text: "서울 함락. 전선은 대전까지 밀렸다." }, { t: 2.2, text: "대전역 일대에서 적의 남하를 지연시켜라!" }],
-      bossRadio: "적 선봉 지휘관 확인! 엄폐물 사이를 옮겨 다닌다, 머리를 노려라!"
+      bossRadio: "적 저격수 확인! 붉은 조준선이 잡히면 그 전에 쏴라!"
     },
     8: {
       id: 8, refugees: true, music: "retreat", label: "STAGE 1-3", clock: 380, path: cityPath(), boss: cityBoss(),
@@ -7265,7 +7268,7 @@
       },
       introDur: 4.2, introCam: [[7, 14, -84, 0, 10, 20], [0.0, 1.68, -62, 0, 1.55, -48]],
       introLines: [{ t: 0.4, text: "동부 전선, 적이 경주까지 다가왔다." }, { t: 2.2, text: "천년 고도의 탑과 대를 지켜내라!" }],
-      bossRadio: "적 지휘관이 탑 앞 광장에 숨었다! 머리를 노려라!"
+      bossRadio: "적 드론 지휘관! 드론 편대를 먼저 떨어뜨려라, 편대가 전멸하면 조종관이 드러난다!"
     },
     11: {
       id: 11, refugees: true, music: "perimeter", label: "STAGE 1-8", clock: 400, path: cityPath(), boss: cityBoss(),
@@ -7283,7 +7286,7 @@
       },
       introDur: 4.4, introCam: [[20, 16, -84, 0, 8, 30], [0.0, 1.68, -62, 0, 1.55, -48]],
       introLines: [{ t: 0.4, text: "낙동강 최후 방어선, 부산." }, { t: 2.2, text: "반격의 그날까지, 이 해안을 반드시 지켜라!" }],
-      bossRadio: "적 주력 전차가 해안도로로! 포구를 막고 흡기구를 노려라!"
+      bossRadio: "적 다연장 진지! 일제사격 예고가 뜨면 로켓을 요격하고, 앞쪽 흡기구를 노려라!"
     },
     /* (cheorwon-gangneung) 1-6 GANGNEUNG: the enemy comes down the east coast from the north.
        Coast town with a pine grove and a harbour, citygen path with seaSide. Id 21 sits after
@@ -7304,7 +7307,7 @@
       },
       introDur: 4.4, introCam: [[22, 16, -84, 0, 8, 24], [0.0, 1.68, -56, 0, 1.55, -42]],
       introLines: [{ t: 0.4, text: "동해안을 따라 내려오는 적. 강릉 해변에서 막아라." }, { t: 2.2, text: "솔숲과 항구, 이 바다 길이 우리 방어선이다!" }],
-      bossRadio: "강릉 항 상공에 적 공격헬기! 기체에 집중 사격!"
+      bossRadio: "강릉 항에 적 해안 포진지! 일제사격 전에 포구를 막고, 앞쪽 흡기구를 노려라!"
     },
     /* (plan, UNVERIFIED) 1-7 ULSAN & POHANG: night steel-mill and shipyard belt on the way
        to Busan. Same citygen/industrial path as 3-3 and 3-5, mood "night", apc boss. */
@@ -7419,7 +7422,7 @@
       },
       introDur: 5.0, introCam: [[-34, 34, -268, 0, 4, -150], [0, 15.68, -236, 0, 4, -204]],
       introLines: [{ t: 0.4, text: "개성공업지구 탈환 작전. 헬기 강습으로 진입한다!" }, { t: 2.4, text: "정문 앞 착륙 지점까지 지상 사격을 버텨라!" }],
-      bossRadio: "관리위원회 건물 앞에 적 경비사령관! 경호원부터 쓰러뜨려라!"
+      bossRadio: "적 드론 지휘관! 드론 편대를 먼저 떨어뜨려라, 편대가 전멸하면 조종관이 드러난다!"
     },
     /* (plan, UNVERIFIED) 2-4 UIJEONGBU & DONGDUCHEON: after the Seoul retake the squad
        climbs the northern mountain road to cut the enemy's way out, ridge by ridge
@@ -7441,7 +7444,7 @@
       },
       introDur: 4.6, introCam: [[-30, 20, -86, 0, 6, -30], [0, 1.68, -56, 0, 1.55, -42]],
       introLines: [{ t: 0.4, text: "서울 수복 뒤, 북쪽 산악 도로. 적의 퇴로를 끊어라." }, { t: 2.4, text: "의정부를 지나 동두천까지, 고개마다 적이 있다!" }],
-      bossRadio: "고개 상공에 적 공격헬기! 기체에 집중 사격!"
+      bossRadio: "고개에 적 저격수! 붉은 조준선이 잡히면 그 전에 쏴라!"
     },
     /* (v62) 2-5 SUWON HWASEONG: south from Seoul to meet the forces coming
        up from the Nakdong. A jeep run outside the north wall with gunners
@@ -7559,7 +7562,7 @@
       },
       introDur: 4.6, introCam: [[-20, 18, -96, 0, 6, -32], [0, 1.68, -56, 0, 1.55, -42]],
       introLines: [{ t: 0.4, text: "평양 직전, 남포 서해갑문. 조수를 막는 둑길이 적의 마지막 통로다." }, { t: 2.4, text: "갑문을 넘어 평양 방면으로 진격하라!" }],
-      bossRadio: "갑문을 넘은 적 전차! 흡기구를 노리고 수류탄을 던져라!"
+      bossRadio: "갑문 둑길에 적 자주포! 일제사격 전에 포구를 막고, 앞쪽 흡기구를 노려라!"
     },
     4: {
       id: 4, music: "pyongyang", label: "STAGE 3-5", clock: 380, path: PATH3, waves: WAVES3, boss: BOSS3,
@@ -7689,7 +7692,11 @@
        fights beside it, `artKind` picks the artillery model. */
     const ROSTER = {
       /* chapter 1 — the line falls back south */
-      6: { kind: "apc", tank: true, hp: 90, z: 52, phase2: true, mark: 0x8a2a1a },
+      /* (v80) 1-1 was the hardest gate in chapter 1 — boss 90 HP plus a
+         two-phase crew, on the very first stage the whole campaign's
+         unlock chain hangs on. 60 keeps it a real tank fight without
+         walling new players out. */
+      6: { kind: "apc", tank: true, hp: 60, z: 52, phase2: true, mark: 0x8a2a1a },
       7: { kind: "sniper", hp: 30, z: 50, escort: "shield", mark: 0x2f5a7a },
       8: { kind: "apc", tank: false, hp: 70, z: 52, mark: 0x6a3a5a },
       9: { kind: "heli", hp: 40, z: 44 },
@@ -9912,7 +9919,7 @@
     try { allyRides.forEach((r) => r.g.parent && r.g.parent.remove(r.g)); allyRides.length = 0; } catch (e) {}
     readProfile();
     armor = 0;
-    slowmo = 0; slowK = 1; finishing = false; finishNow = false; invulT = 0; pauseOpen = false;
+    slowmo = 0; slowK = 1; finishing = false; finishNow = false; invulT = 0; pauseOpen = false; clockOut = false;
     { const sh = document.getElementById("railShield"); if (sh) sh.remove(); const pm = document.getElementById("railPauseMenu"); if (pm) pm.remove(); }
     if (CHX && CHX.fx.clock) CLOCK0 = Math.round(CLOCK0 * CHX.fx.clock);
     clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false;
@@ -10496,7 +10503,7 @@
         const truck = makeArmyTruck(SCENE, c0.path[0][0], c0.path[0][1], 0);
         truck.traverse((o) => { if (o.isMesh && o.userData && o.userData.wall) wallList.push(o); });
         let cpath = c0.path;
-        try { cpath = clearPath(c0.path, 1.3); } catch (e) {}
+        try { cpath = detourPath(c0.path, 1.3); } catch (e) {}
         post.car = { g: truck, path: cpath, speed: c0.speed || 5, delay: c0.delay || 0, seg: 0, t: 0, moving: true };
         post.y = 1.38;
         post.coverTop = 1.66;
@@ -10738,6 +10745,10 @@
       post.commander = true;
       post.phaseN = 0;
       post.aimMax *= 0.85;
+    } else if (STAGE.bossKind === "man") {
+      /* (v80) man bosses used to keep makePost's flat 16 HP while the
+         ROSTER said 26 / 34 — every other boss kind reads STAGE.bossHp. */
+      post.e.hp = Math.round((STAGE.bossHp || 40) * (DIFF.boss || 1));
     }
     /* (v16) every boss carries a gauge, not only the armour */
     post.hpMax = post.e.hp || 1;
@@ -11659,7 +11670,10 @@
       if (post.air === "heli") { post.state = "hover"; post.enterT = 0; }
       post.aim = post.aimMax;
       post.burstN = 0;
-      post.moveT = post.air === "apc" ? 3.2 : undefined;
+      /* (v80) was `post.air === "apc" ? 3.2 : undefined`: the else branch
+         overwrote the art boss's own 9–13 s moveT with undefined, so
+         mlrs/spg never jumped between firing positions (NaN timer). */
+      if (post.air === "apc") post.moveT = 3.2;
     }
     if (STAGE.bossKind === "commander" && post) {
       /* two bodyguards step out in front of him (three for the last stand) */
@@ -13056,7 +13070,7 @@
     const box = document.createElement("div");
     box.id = "railCont";
     box.innerHTML = '<div class="cc"><p class="k">' + (ko ? "작전 불능" : "MAN DOWN") + '</p><h2>CONTINUE?</h2><div class="num">10</div>' +
-      '<p class="d">' + (ko ? "이어하면 점수는 그대로, 별 3개는 놓칩니다" : "Score is kept, the third star is lost") + (continues ? " · " + (ko ? "이어하기 " : "continues ") + continues : "") + "</p>" +
+      '<p class="d">' + (ko ? "이어하면 점수는 그대로, 3번째 별은 놓칩니다" : "Score is kept, the third star is lost") + (continues ? " · " + (ko ? "이어하기 " : "continues ") + continues : "") + "</p>" +
       '<div class="btns"><button class="primary" data-act="cont" type="button">▶ ' + (ko ? "이어하기" : "CONTINUE") + '</button><button data-act="quit" type="button">' + (ko ? "포기" : "GIVE UP") + "</button></div>" +
       /* (v51) one rewarded revive per stage, offered right where the mission
          stops: full health and a fresh clip instead of arcade credit */
@@ -13122,6 +13136,7 @@
       if (!sh) { sh = document.createElement("div"); sh.id = "railShield"; document.body.appendChild(sh); }
       const now = performance.now();
       t0 += now - pausedAt;
+      if (clockOut) { clockOut = false; t0 = now; }
       frame._t = now;
       active = true;
       if (pistol) pistol.visible = true;
@@ -13227,6 +13242,7 @@
     let sh = document.getElementById("railShield");
     if (!sh) { sh = document.createElement("div"); sh.id = "railShield"; document.body.appendChild(sh); }
     t0 += now - since;
+    if (clockOut) { clockOut = false; t0 = now; }
     frame._t = now;
     endedAt = 0;
     ended = false;
@@ -15601,6 +15617,16 @@
     if (TUT.on) tutStep(ctx, dt);
     const t = (nowMs - t0) / 1000;
     clock = Math.max(0, CLOCK0 - t);
+    /* (v80) the clock used to be display-only: it could hit 0 and nothing
+       happened. Time up now ends the run like losing all lives (the
+       CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
+       story time already shift t0, so they never eat into the limit. */
+    if (clock <= 0 && !practice && !ended && !contOpen && !finishing &&
+        (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) {
+      clockOut = true;
+      radio(isKO() ? "시간 초과! 작전 불능!" : "Time up — mission failed!", 3000);
+      offerContinue(ctx);
+    }
 
     // ---- camera rail ----
     let lookGoal = null;
@@ -15767,7 +15793,12 @@
       });
       const left = livingHostiles().length;
       const falling = posts.some((p) => p.air === "heli" && p.e.alive === false && p.mesh && p.mesh.visible !== false);
-      if (!falling && (left === 0 || (waveT <= 0 && phase !== "boss"))) endWave(ctx);
+      /* (v80) a wave that only ends because its timer ran out is not a
+         clean clear: surviving it used to pay the 500-pt clean bonus and
+         delete the enemies left standing. The timeout still ends the wave
+         (safety valve for unreachable enemies) but pays nothing. */
+      if (!falling && left === 0) endWave(ctx);
+      else if (!falling && waveT <= 0 && phase !== "boss") { waveClean = false; endWave(ctx); }
     } else if (phase === "move" || phase === "toBoss") {
       if (chase) stepChase(ctx, dt);
       if (allyRides.length) stepAllyRides(ctx, dt);
@@ -16464,8 +16495,11 @@
     }
     return from;
   }
-  /* a truck's route: a blocked leg gets a detour point beside the barrier */
-  function clearPath(path, r) {
+  /* a truck's route: a blocked leg gets a detour point beside the barrier.
+     (v80) was `clearPath`, which collided with the building-clearing
+     `clearPath` below — function hoisting made the later one win, so this
+     detour never ran and the call site swallowed the TypeError. */
+  function detourPath(path, r) {
     const out = [path[0]];
     for (let i = 1; i < path.length; i++) {
       const a = out[out.length - 1], b = path[i];
@@ -22239,14 +22273,15 @@
       }
     }
     if (armoured) {
-      /* armour: 0.5 a round anywhere, 5 on the glowing vent, and while the
-         main gun is charging, a round near the muzzle jams it */
+      /* (v80) armour: 1 a round anywhere (was 0.5 — a pistol-only boss
+         fight took 180–260 body hits), 5 on the glowing vent, and while
+         the main gun is charging, a round near the muzzle jams it */
       let weak = false;
       ((p.mesh.userData && p.mesh.userData.weak) || []).forEach((w) => {
         _wb.setFromObject(w).expandByScalar(0.35);
         if (_wb.containsPoint(at)) weak = true;
       });
-      dmg = weak ? 5 : 0.5;
+      dmg = weak ? 5 : 1;
       if (weapon === "shotgun") dmg *= 0.5;
       crit = weak;
       const sp = screenOf(at, ctx.camera);
@@ -22707,7 +22742,7 @@
       heli: ["적 공격헬기", "ATTACK GUNSHIP"],
       commander: ["총사령관", "SUPREME LEADER"],
       sniper: ["적 저격수", "ENEMY SNIPER"],
-      drone: ["드론 지휘관", "DRONE COMMANDER"],
+      drone: ["드론 조종관", "DRONE OPERATOR"],
       art: STAGE.artKind === "coastal" ? ["해안 포진지", "COASTAL BATTERY"]
         : STAGE.artKind === "spg" ? ["적 자주포", "SELF-PROPELLED GUN"]
         : ["적 다연장 진지", "ROCKET ARTILLERY"]
