@@ -71,6 +71,10 @@
   let adRewardedOnResult = false, tutThisRun = false, interPending = false;
   let resumePhase = "fight", endedAt = 0;
   let DIFF = { dmg: 1, aim: 1, lives: 3, boss: 1, xp: 1 }, PERK = { hp: 100, nades: 0, reload: 1, lives: 0 }, diffKey = "normal";
+  /* (v83) the ending perk's golden gun (read from MGProfile at mission start)
+     and the hit counter the no-hit medal reads */
+  let GOLD = false, hitTaken = 0;
+  const GOLD_RELOAD = 0.72, GOLD_DMG = 1.15;
   /* (v26) pistol finishes bought at the supply depot */
   const SKIN_COL = {
     base: [0x4b5563, 0x323945, 0x606b78, 0x22262c], desert: [0xb09a74, 0x8a7656, 0xc4ad86, 0x6e5e44], digital: [0x5a6a4a, 0x3e4a32, 0x6e7e5a, 0x2e3826],
@@ -82,9 +86,50 @@
     [M.slide, M.slideDark, M.slideTop, M.poly].forEach((m, i) => { m.color.setHex(c[i]).convertSRGBToLinear(); });
   }
   let LOAD = null, armor = 0;
+  /* (v83) the golden gun's look: the streak, its halo, the muzzle light and
+     the flash all turn gold while the perk is on. Geometries stay shared. */
+  function goldFx() {
+    try {
+      const M = tracerMats();
+      M.core.color.setHex(GOLD ? 0xffe9a2 : 0xfff4c8).convertSRGBToLinear();
+      M.glow.color.setHex(GOLD ? 0xffa72a : 0xffb352).convertSRGBToLinear();
+    } catch (e) {}
+    try {
+      if (flash && flash.material) flash.material.color.setHex(GOLD ? 0xffe08a : 0xfff3b0).convertSRGBToLinear();
+      if (flashHalo && flashHalo.material) flashHalo.material.color.setHex(GOLD ? 0xffb02a : 0xffc14a).convertSRGBToLinear();
+      if (flashLight) flashLight.color.setHex(GOLD ? 0xffcf5a : 0xffc878).convertSRGBToLinear();
+    } catch (e) {}
+    /* the CC0 pistol model, when it has loaded, wears the same finish: the
+       cloned materials are kept, so this recolours them instead of cloning
+       again on every mission */
+    try {
+      const p = window.__pistolGlb;
+      if (p) {
+        if (!p.userData.finMats) {
+          const list = [];
+          p.traverse((o) => {
+            if (!o.isMesh || !o.material) return;
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            ms.forEach((m) => { if (m && list.indexOf(m) < 0) { if (m.userData.baseCol == null) m.userData.baseCol = m.color.getHex(); list.push(m); } });
+          });
+          p.userData.finMats = list;
+        }
+        p.userData.finMats.forEach((m) => {
+          m.color.setHex(GOLD ? 0xd9a83c : (m.userData.baseCol || 0x8b939c)).convertSRGBToLinear();
+          m.metalness = GOLD ? 0.86 : 0.72;
+          m.roughness = GOLD ? 0.3 : 0.4;
+          m.needsUpdate = true;
+        });
+      }
+    } catch (e) {}
+  }
   function readProfile() {
     const P = window.MGProfile;
     try { applySkin((P && P.skin) || "base"); } catch (e) {}
+    /* (v83) the ending perk: gold finish, gold light, faster reload */
+    try { GOLD = !!(P && P.gold && P.gold.on); } catch (e) { GOLD = false; }
+    if (GOLD) { try { applySkin("gold"); } catch (e) {} }
+    try { goldFx(); } catch (e) {}
     /* (v75) today's operation: armed from its menu card, for this stage only */
     CHX = null;
     try { CHX = P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
@@ -360,6 +405,14 @@
       #railResult .grid p{margin:0;padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.05)}
       #railResult .grid span{display:block;font:700 10px/1 ui-monospace,monospace;letter-spacing:.08em;color:#9aa58a}
       #railResult .grid b{display:block;margin-top:5px;font-size:17px;color:#fff}
+      /* (v83) the mission rank badge and the ending banner */
+      #railResult .rkMiss{width:fit-content;margin:0 auto 6px;padding:3px 14px;border-radius:10px;background:#2a2f24;color:#cfd6c4;font:900 13px/1.5 ui-monospace,monospace;letter-spacing:.12em}
+      #railResult .rkMiss b{font-size:26px;vertical-align:-4px;letter-spacing:0}
+      #railResult .rkMiss.S{background:linear-gradient(180deg,#ffe98a,#d8a520);color:#2a1e04;box-shadow:0 0 18px rgba(255,214,90,.55)}
+      #railResult .rkMiss.A{background:linear-gradient(180deg,#e2eef8,#8aa8c0);color:#141c24}
+      #railResult .rkMiss.B{background:linear-gradient(180deg,#d0b894,#8a6a3e);color:#1c1408}
+      #railResult .endCard{margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px solid #ffd54a;background:linear-gradient(135deg,rgba(255,214,90,.22),rgba(255,255,255,.04));color:#ffe9a2;font:900 13px/1.35 inherit;text-align:center}
+      #railResult .endCard small{display:block;margin-top:3px;font:700 11px/1.3 ui-monospace,monospace;color:#e8c860}
       #railResult .rk{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(201,184,113,.1);text-align:left}
       #railResult .rt{flex:1;min-width:0}
       #railResult .rt b{font-size:17px}
@@ -565,7 +618,7 @@
     return [hud._score | 0, Math.ceil(clock), hp, armor, lives, weapon,
             weapon === "pistol" ? bullets : wAmmo, grenades, combo, phase,
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
-            DIFF.en || "", w, h, dpr, KO ? 1 : 0].join("|");
+            DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0].join("|");
   }
 
   function drawHud() {
@@ -641,6 +694,11 @@
       const lab = WEAPONS[weapon].label;
       blit(g, lab, m, by, sc, "#ffb84a", "#2a1604");
       blit(g, String(Math.max(0, wAmmo)).padStart(2, "0"), m + textW(lab + " ", sc), by, sc, "#fff", "#2a1604");
+    }
+    /* (v83) the ending perk is visible in the HUD for the whole mission */
+    if (GOLD) {
+      const gl = weapon === "pistol" ? "BULLET 00 " : WEAPONS[weapon].label + " 00 ";
+      blit(g, "GOLD", m + textW(gl, sc) + 10 * sc, by, sc * 0.8, "#ffd54a", "#2a1e04");
     }
     blit(g, "GRENADE X" + grenades, m, by - (weapon === "pistol" ? 28 : 12) * sc, sc * 0.8, grenades ? "#ffd36a" : "#7a7060", "#1a1204");
     const cred = practice ? "PRACTICE" : continues ? "CONTINUE " + continues : (DIFF.en || "NORMAL");
@@ -5329,6 +5387,21 @@
   function moodOverride() {
     try { const q = new URLSearchParams(location.search).get("mood"); return q && (q === "day" || MOODS[q]) ? q : null; } catch (e) { return null; }
   }
+  /* (v83) one soft radial texture, reused by every sky glow and every muzzle
+     flare: cheap to draw and the bloom pass turns it into a light source */
+  let _skyGlowTex = null, _ringGeo = null;
+  function skyGlowTex() {
+    if (_skyGlowTex) return _skyGlowTex;
+    _skyGlowTex = ctex("skyGlow", 128, 128, (g, w, h) => {
+      const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+      gr.addColorStop(0, "rgba(255,255,255,1)");
+      gr.addColorStop(0.18, "rgba(255,250,236,.82)");
+      gr.addColorStop(0.48, "rgba(255,232,198,.26)");
+      gr.addColorStop(1, "rgba(255,222,180,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }, { smooth: true });
+    return _skyGlowTex;
+  }
   function applyMood(ctx, S, sky, clouds, name) {
     clearWeather(ctx);
     window.__mood = name;
@@ -5382,6 +5455,28 @@
       S.add(disc);
     }
     if (M.wx) startWeather(ctx, M.wx);
+    /* (v83) sky light: a wide halo around the sun, or a moon with its own halo
+       when the sky has no sun. Three additive quads at the far plane: no lights,
+       no geometry churn, and the bloom pass makes it read as a real source. */
+    try {
+      if (S) {
+        if (S.userData.skyGlow && S.userData.skyGlow.parent) S.userData.skyGlow.parent.remove(S.userData.skyGlow);
+        const night = M.exposure <= 0.78;
+        const gq = (w, col, op) => {
+          const m = new T.Mesh(new T.PlaneGeometry(w, w), new T.MeshBasicMaterial({ map: skyGlowTex(), color: col, fog: false, transparent: true, opacity: op, depthWrite: false, depthTest: false, toneMapped: false, blending: T.AdditiveBlending }));
+          m.renderOrder = -89; m.userData.noBlock = 1; return m;
+        };
+        const grp = new T.Group();
+        if (M.sunDisc) { grp.add(gq(96, M.sunDisc, 0.45)); grp.position.set(M.sun[0] * 1.6, 52, 172); }
+        else if (night) { grp.add(gq(22, 0xe6efff, 0.95)); grp.add(gq(64, 0x9ab6e0, 0.34)); grp.position.set(-78, 104, 188); }
+        else { grp.add(gq(74, 0xe8eef4, 0.2)); grp.position.set(M.sun[0] * 1.6, 62, 178); }
+        grp.lookAt(0, 4, 20);
+        grp.renderOrder = -89; grp.userData.noBlock = 1;
+        S.add(grp);
+        S.userData.skyGlow = grp;
+        window.__skyGlow = { disc: !!M.sunDisc, night: night };
+      }
+    } catch (e) { window.__skyGlowErr = String(e && e.stack || e); }
   }
   /* (v52) where to run: green evacuation boards on both pavements, standing
      back up the road so the player sees them as the street opens */
@@ -7213,7 +7308,7 @@
         "The plaza is about to fall! The last civilians are getting out!",
         "Enemy main force entering! Prepare to withdraw south of the Han!"
       ][i % 7] })),
-      dress: "seoulFall", bossKind: "apc", bossTank: true, bossHp: 60, armorWave: 3, armorTank: true, armorHp: 16,
+      dress: "seoulFall", bossKind: "apc", bossTank: true, bossHp: 56, armorWave: 3, armorTank: true, armorHp: 16,
       introDur: 4.4,
       introCam: [[9.0, 13.5, -28.0, 0, 8.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
@@ -7229,7 +7324,7 @@
         "민간인 대피 중, 오사 주의!", "적 증원 접근! 교차로를 지켜라!", "갑천 방면 적 헬기 재접근!", "공수부대 강하! 지휘소를 지켜라!"], [
         "Hold Daejeon! Buy time with a delaying action!", "Enemy scout bikes on Expo-ro!", "Enemy chopper above! Take cover by the bridge!",
         "Civilians evacuating — watch for friendlies!", "Enemy reinforcements closing! Hold the junction!", "Enemy chopper coming back over Gapcheon!", "Paratroopers dropping! Defend the command post!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "sniper", bossHp: 30,
+      dress: "citygen", bossKind: "sniper", bossHp: 34,
       city: {
         seed: 7, mood: "morning", tall: 14, fogNear: 24, fogFar: 152, tints: [0xdfe8f0, 0xe6e2d8, 0xa8b4c0], sign: [-12.4, -44, "대전광역시", "DAEJEON", Math.PI / 2, "#2f8a4a"],
         cars: [["bus", 7.6, -12, 0, "152"], ["police", -7.4, 26, Math.PI]],
@@ -7248,7 +7343,7 @@
         "피난민 사이에 숨은 적! 적 헬기도 재접근!", "적 박격포 진지 발견!", "고가도로 아래 적 매복!", "적 공수 강하! 마지막 블록을 지켜라!"], [
         "This is the Daegu line! Not one step back!", "Enemy motorcycle assault squad!", "Enemy chopper crossing over the overpass!",
         "Enemies hiding among the refugees! The chopper is back too!", "Enemy mortar position spotted!", "Ambush under the overpass!", "Enemy paras dropping! Hold the last block!"], { bikes: true, hostage: true, heliWaves: [2, 3] }),
-      dress: "citygen", bossKind: "apc", bossHp: 70, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "apc", bossHp: 66, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 8, mood: "dusk", cherry: true, tints: [0xeadcc8, 0xf0e0c0, 0xc8b8a8], sign: [12.4, -44, "대구광역시", "DAEGU", -Math.PI / 2, "#2f8a4a"],
         cars: [["truck", 7.8, 8, 0.05], ["bus", -7.6, -20, Math.PI, "410"]],
@@ -7286,7 +7381,7 @@
         "관광객 대피 중, 오사 주의!", "적 증원, 첨성대 방향!", "적 헬기 재접근!", "적 공수 강하! 탑 앞 광장을 지켜라!"], [
         "Gyeongju, the thousand-year capital! Hold the line and protect the heritage sites!", "Enemy bikes on the stone-wall road!", "Enemy chopper! Take cover behind the stone pagoda!",
         "Tourists evacuating — watch for friendlies!", "Enemy reinforcements, toward Cheomseongdae!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the plaza before the pagoda!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "drone", bossHp: 34,
+      dress: "citygen", bossKind: "drone", bossHp: 36,
       city: {
         seed: 10, mood: "day", paved: true, hanok: true, low: true, cherry: true,
         sign: [12.4, -44, "경주", "Gyeongju", -Math.PI / 2, "#8a5a2a"],
@@ -7374,7 +7469,7 @@
         "시민 구출 우선, 오사 주의!", "적 증원, 센트럴파크 방향!", "적 헬기 재접근!", "적 공수 강하! 인천을 되찾아라!"], [
         "Landing successful! Secure the beachhead!", "Enemy motorcycle counterattack squad!", "Enemy chopper! Take cover at the bridgehead!",
         "Rescuing civilians comes first — watch for friendlies!", "Enemy reinforcements, toward Central Park!", "Enemy chopper coming back!", "Enemy paras dropping! Take back Incheon!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "heli", bossHp: 46, armorWave: 3, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "heli", bossHp: 48, armorWave: 3, armorTank: false, armorHp: 14,
       city: {
         seed: 12, mood: "day", sea: true, cherry: true, tall: 18, tints: [0xe8f0f8, 0xd8e4ee, 0xb0c4d4], sign: [-12.4, -40, "인천 송도", "Incheon Songdo", Math.PI / 2, "#2a6ab8"],
         cars: [["police", -7.4, 24, Math.PI]],
@@ -7404,8 +7499,8 @@
         "흥남역 도착! 하차, 역 광장을 확보하라!", "공장 지대에 적 오토바이!", "적 헬기 출현! 공장 아래 엄폐!",
         "부두로 피난민이 몰린다, 오사 주의!", "적 증원, 비료공장 방면!", "적 헬기 재접근!", "적 공수 강하! 부두를 지켜라!"], [
         "Heungnam Station! Dismount and secure the station plaza!", "Enemy bikes in the factory district!", "Enemy chopper! Take cover under the factory!",
-        "Refugees crowding the pier — watch for friendlies!", "Enemy reinforcements, toward the fertilizer plant!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the pier!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "heli", bossHp: 52, armorWave: 4, armorTank: true, armorHp: 14,
+        "Refugees crowding the pier — watch for friendlies!", "Enemy reinforcements, toward the fertilizer plant!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the pier!"], { bikes: true, hostage: true, pace: -1 }),
+      dress: "citygen", bossKind: "heli", bossHp: 74, armorWave: 4, armorTank: true, armorHp: 14,
       city: {
         seed: 15, mood: "dusk", industrial: true, rails: true, tints: [0xe2ddd2, 0xd6d8d4, 0xc8c4bc], sign: [12.4, -44, "흥남", "HEUNGNAM", -Math.PI / 2, "#8a2a2a"],
         cars: [["truck", -7.8, -10, 0.1], ["truck", 7.8, 18, Math.PI]],
@@ -7454,7 +7549,7 @@
         "공장 노동자 대피 중, 오사 주의!", "적 증원, 감시탑 방면!", "적 헬기 재접근!", "적 공수 강하! 관리위원회 건물을 지켜라!"], [
         "Landed! Take the main-gate checkpoint!", "Enemy bikes from the factory district!", "Enemy chopper! Take cover under the roofs!",
         "Factory workers evacuating — watch for friendlies!", "Enemy reinforcements, toward the watchtower!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the Management Committee building!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "drone", bossHp: 40,
+      dress: "citygen", bossKind: "drone", bossHp: 46,
       city: {
         seed: 13, mood: "day", industrial: true, approach: true, tints: [0xf2f2ee, 0xe6eaee, 0xdadfe4],
         sign: [12.4, -44, "개성공업지구", "KAESONG INDUSTRIAL", -Math.PI / 2, "#2a6ab8"],
@@ -7479,7 +7574,7 @@
         "주민 대피 중, 오사 주의!", "적 증원, 동두천 방향!", "적 헬기 재접근!", "적 공수 강하! 고개 정상을 지켜라!"], [
         "Take the Uijeongbu ridge first! Take cover below the crest!", "Enemy bikes around the mountain-road bend!", "Enemy chopper! Take cover under the pines!",
         "Residents evacuating — watch for friendlies!", "Enemy reinforcements, toward Dongducheon!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the top of the ridge!"], { bikes: true, hostage: true, heliWaves: [2, 5], tight: true }),
-      dress: "citygen", bossKind: "sniper", bossHp: 34, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "sniper", bossHp: 38, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 18, mood: "morning", pine: true, tints: [0xcfd8c8, 0xc0ccb6, 0xb4c0a8], sign: [12.4, -44, "의정부", "UIJEONGBU", -Math.PI / 2, "#2f6a3a"],
         cars: [["truck", -7.8, -16, 0.1]],
@@ -7525,8 +7620,8 @@
       bossRadio: "팔달문 앞에 적 전차! 흡기구를 노리거나 수류탄!", bossRadioEn: "Enemy tank before Paldalmun! Hit the intake or throw grenades!"
     },
     1: {
-      id: 1, music: "seoul", label: "STAGE 2-3", clock: 360, path: PATH1, waves: WAVES1, boss: BOSS1,
-      dress: "city", bossKind: "man", bossHp: 40,
+      id: 1, music: "seoul", label: "STAGE 2-3", clock: 400, path: PATH1, waves: WAVES1, boss: BOSS1,
+      dress: "city", bossKind: "man", bossHp: 52,
       introDur: 4.2,
       introCam: [[9.0, 11.5, -26.0, 0, 7.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
@@ -7537,7 +7632,7 @@
     },
     3: {
       id: 3, music: "summit", label: "STAGE 3-2", clock: 380, path: PATH_S, waves: WAVES_S, boss: BOSS_S,
-      dress: "summit", bossKind: "heli", bossHp: 46,
+      dress: "summit", bossKind: "heli", bossHp: 56,
       introDur: 4.0,
       introCam: [[7.0, 10.0, -60.0, 0, 5.0, -10.0], [0, 1.68, -44.0, 0, 1.55, -30.0]],
       introLines: [
@@ -7558,7 +7653,7 @@
         "주민 대피 중, 오사 주의!", "적 증원, 철교 남단 방면!", "적 헬기 재접근!", "적 공수 강하! 철교 입구를 지켜라!"], [
         "Riverside levee secured! Take cover behind the concrete!", "Enemy bikes on the riverside road!", "Enemy chopper! Take cover under the rail bridge!",
         "Residents evacuating — watch for friendlies!", "Enemy reinforcements, toward the south end of the bridge!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the bridge entrance!"], { bikes: true, hostage: true, paras: true }),
-      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 130, armorWave: 5, armorTank: true, armorHp: 18,
+      dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 128, armorWave: 5, armorTank: true, armorHp: 18,
       city: {
         seed: 23, mood: "dusk", river: true, sinuiju: true, tall: 14, tints: [0xd8d0c0, 0xc8c0b0, 0xb8b0a0],
         sign: [-12.4, -44, "신의주", "SINUIJU", Math.PI / 2, "#5a4a2a"],
@@ -7572,7 +7667,7 @@
       bossRadio: "철교 아래 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main tank under the rail bridge! Aim for the intake and throw grenades!"
     },
     5: {
-      id: 5, music: "paektu", label: "STAGE 3-9", clock: 400, path: PATH5, waves: WAVES5, boss: BOSS5,
+      id: 5, music: "paektu", label: "STAGE 3-9", clock: 440, path: PATH5, waves: WAVES5, boss: BOSS5,
       /* (fix) the last boss was the easiest man in the game (40 hp against a
          tank's 120): Colonel Cha on the crater rim now takes 120, and he gets
          a third bodyguard, so the last stand plays like the last stand. */
@@ -7603,7 +7698,7 @@
         "작업자 대피 중, 오사 주의!", "적 증원, 교각 방면!", "적 헬기 재접근!", "적 공수 강하! 갑문을 지켜라!"], [
         "Dike road before the lock secured! Hug the railing!", "Enemy bikes on the dike road!", "Enemy chopper! Take cover in the control-room shadow!",
         "Workers evacuating — watch for friendlies!", "Enemy reinforcements, toward the pier!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the lock!"], { bikes: true, hostage: true, heliWaves: [1, 4], tight: true }),
-      dress: "citygen", bossKind: "art", artKind: "spg", bossHp: 108, armorWave: 3, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "art", artKind: "spg", bossHp: 100, armorWave: 3, armorTank: false, armorHp: 14,
       city: {
         seed: 20, mood: "dusk", tints: [0xd8d4c8, 0xc8c4b8, 0xb8b4a8], sign: [12.4, -44, "남포", "NAMPO", -Math.PI / 2, "#2a5a7a"],
         cars: [["truck", 7.8, -30, Math.PI]],
@@ -7616,8 +7711,8 @@
       bossRadio: "갑문 둑길에 적 자주포! 일제사격 전에 포구를 막고, 앞쪽 흡기구를 노려라!", bossRadioEn: "Enemy self-propelled gun on the lock dike! Block the muzzle before the salvo, and aim for the front intake!"
     },
     4: {
-      id: 4, music: "pyongyang", label: "STAGE 3-5", clock: 380, path: PATH3, waves: WAVES3, boss: BOSS3,
-      dress: "pyongyang", bossKind: "apc", bossTank: true, bossHp: 110,
+      id: 4, music: "pyongyang", label: "STAGE 3-5", clock: 404, path: PATH3, waves: WAVES3, boss: BOSS3,
+      dress: "pyongyang", bossKind: "apc", bossTank: true, bossHp: 104,
       introDur: 4.0,
       introCam: [[-8.0, 9.0, -58.0, 0, 6.0, -6.0], [0, 1.68, -44.0, 0, 1.55, -30.0]],
       introLines: [
@@ -7637,8 +7732,8 @@
         "착지 지점 확보! 해송 숲 엄폐!", "리조트 골목에 적 오토바이!", "적 헬기 출현! 방파제 뒤로!",
         "피난민이 항구로 몰린다, 오사 주의!", "적 증원, 명사십리 방면!", "적 헬기 재접근!", "적 공수 강하! 항만을 지켜라!"], [
         "Landing zone secured! Take cover in the pine grove!", "Enemy bikes in the resort alleys!", "Enemy chopper! Behind the breakwater!",
-        "Refugees crowding the harbor — watch for friendlies!", "Enemy reinforcements, toward Myeongsa Beach!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the harbor!"], { bikes: true, hostage: true, tight: true }),
-      dress: "citygen", bossKind: "man", bossHp: 46, armorWave: 4, armorTank: true, armorHp: 16,
+        "Refugees crowding the harbor — watch for friendlies!", "Enemy reinforcements, toward Myeongsa Beach!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the harbor!"], { bikes: true, hostage: true, tight: true, pace: -1 }),
+      dress: "citygen", bossKind: "man", bossHp: 78, armorWave: 4, armorTank: true, armorHp: 16,
       city: {
         seed: 19, mood: "day", sea: true, pine: true, tints: [0xf4eee0, 0xe8e2d2, 0xd8d0be],
         sign: [12.4, -44, "원산 해변", "WONSAN BEACH", -Math.PI / 2, "#2a7a8a"],
@@ -7674,7 +7769,7 @@
         "농민 대피 중, 오사 주의!", "적 증원, 감시초소 방면!", "적 헬기 재접근!", "적 공수 강하! 철책선을 지켜라!"], [
         "Paddy path secured! Take cover behind the puddles!", "Enemy bikes along the wire!", "Enemy chopper! Take cover in the guard post's shadow!",
         "Farmers evacuating — watch for friendlies!", "Enemy reinforcements, toward the watch post!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the wire line!"], { bikes: true, hostage: true, tight: true }),
-      dress: "citygen", bossKind: "commander", bossHp: 40, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "commander", bossHp: 58, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 22, mood: "morning", low: true, cheorwon: true, rural: true, tints: [0xd8e0c0, 0xcad4b0, 0xbcc8a0],
         sign: [-12.4, -196, "철원", "CHEORWON", Math.PI / 2, "#4a6a3a"],
@@ -7692,8 +7787,8 @@
       bossRadio: "노동당사 앞에 적 지휘관! 경호원부터 쓰러뜨려라!", bossRadioEn: "Enemy commander before the Workers' Party HQ! Take down the guards first!"
     },
     2: {
-      id: 2, music: "dmz", label: "STAGE 3-1", clock: 360, path: PATH2, waves: WAVES2, boss: BOSS2,
-      dress: "dmz", bossKind: "apc", bossHp: 60,
+      id: 2, music: "dmz", label: "STAGE 3-1", clock: 384, path: PATH2, waves: WAVES2, boss: BOSS2,
+      dress: "dmz", bossKind: "apc", bossHp: 72,
       bossRadio: "중장갑 차량 확인! 일반 탄은 튕긴다, 앞쪽 흡기구와 수류탄!", bossRadioEn: "Heavy armour confirmed! Normal rounds bounce off — front intake and grenades!",
       introDur: 3.8,
       introCam: [[6.8, 6.4, -50.0, 0.5, 8.6, -6.0], [0, 1.68, -44.0, 0, 1.55, -30.0]],
@@ -7751,30 +7846,34 @@
          two-phase crew, on the very first stage the whole campaign's
          unlock chain hangs on. 60 keeps it a real tank fight without
          walling new players out. */
-      6: { kind: "apc", tank: true, hp: 60, z: 52, phase2: true, mark: 0x8a2a1a },
-      7: { kind: "sniper", hp: 30, z: 50, escort: "shield", mark: 0x2f5a7a },
-      8: { kind: "apc", tank: false, hp: 70, z: 52, mark: 0x6a3a5a },
+      /* (v83) difficulty curve: boss HP is smoothed by what the fight really
+         costs (a tank dies to a 5-damage vent, a gunship to a 2-damage rotor, a
+         commander to 3-damage head shots), so the late chapters no longer dip
+         back to chapter-1 values between two heavy stages. */
+      6: { kind: "apc", tank: true, hp: 56, z: 52, phase2: true, mark: 0x8a2a1a },
+      7: { kind: "sniper", hp: 34, z: 50, escort: "shield", mark: 0x2f5a7a },
+      8: { kind: "apc", tank: false, hp: 66, z: 52, mark: 0x6a3a5a },
       9: { kind: "heli", hp: 40, z: 44 },
-      10: { kind: "drone", hp: 34, z: 50, mark: 0x7a5a2a },
+      10: { kind: "drone", hp: 36, z: 50, mark: 0x7a5a2a },
       21: { kind: "art", hp: 92, z: 44, artKind: "coastal", mark: 0x2a6a6a },
       17: { kind: "apc", tank: true, hp: 100, z: 52, night: true, mark: 0x5a3a2a },
       11: { kind: "art", hp: 118, z: 48, artKind: "mlrs", night: true, mark: 0x2a4a7a },
       /* chapter 2 — the landing and the drive north */
-      12: { kind: "heli", hp: 46, z: 44 },
+      12: { kind: "heli", hp: 48, z: 44 },
       14: { kind: "apc", tank: false, hp: 60, z: 52, phase2: true, mark: 0x2a5a7a },
-      1: { kind: "man", hp: 40, escort: "shield" },
-      18: { kind: "sniper", hp: 34, z: 44, mark: 0x4a5a3a },
+      1: { kind: "man", hp: 52, escort: "shield" },
+      18: { kind: "sniper", hp: 38, z: 44, mark: 0x4a5a3a },
       16: { kind: "apc", tank: true, hp: 84, z: 52, escort: "assault", mark: 0x7a4a2a },
-      22: { kind: "commander", hp: 40, z: 52, escort: "assault" },
+      22: { kind: "commander", hp: 58, z: 52, escort: "assault" },
       /* chapter 3 — across the DMZ and up to the Yalu */
-      2: { kind: "apc", tank: false, hp: 60 },
-      3: { kind: "heli", hp: 46 },
-      13: { kind: "drone", hp: 40, z: 50, mark: 0x3a5a7a },
-      20: { kind: "art", hp: 108, z: 48, artKind: "spg", mark: 0x2a5a7a },
-      4: { kind: "apc", tank: true, hp: 110, escort: "assault", mark: 0x8a3a2a },
-      15: { kind: "heli", hp: 52 },
-      19: { kind: "man", hp: 46, escort: "shield" },
-      23: { kind: "apc", tank: true, hp: 130, z: 52, phase2: true, escort: "assault", mark: 0x5a4a2a },
+      2: { kind: "apc", tank: false, hp: 72 },
+      3: { kind: "heli", hp: 56 },
+      13: { kind: "drone", hp: 46, z: 50, mark: 0x3a5a7a },
+      20: { kind: "art", hp: 100, z: 48, artKind: "spg", mark: 0x2a5a7a },
+      4: { kind: "apc", tank: true, hp: 104, escort: "assault", mark: 0x8a3a2a },
+      15: { kind: "heli", hp: 74 },
+      19: { kind: "man", hp: 78, escort: "shield" },
+      23: { kind: "apc", tank: true, hp: 128, z: 52, phase2: true, escort: "assault", mark: 0x5a4a2a },
       /* (v81) final boss was not the toughest (120 < 3-8's 130); the last
          stand now tops the curve. */
       5: { kind: "commander", hp: 140 }
@@ -8705,6 +8804,8 @@
       host.add(holder);
       rig.pistolLoaded = true;
       window.__pistolGlb = holder;
+      /* a model that arrives after the mission started still gets the gold */
+      try { goldFx(); } catch (e) {}
       codeGun.forEach((m) => { m.visible = false; });
       host.visible = weapon === "pistol";
     }, () => { /* the box pistol simply stays */ });
@@ -9729,6 +9830,39 @@
 
   /* ---------------- waves ---------------- */
 
+  /* (v83) the boss weak point breathes: a soft additive glow sits on the part
+     the damage table rewards (the vent, the rack, the rotor), so the player can
+     see where to aim without a tutorial line. Two markers at most, one material
+     each, attached to the scene and moved with the part. */
+  const weakFx = [];
+  const _wg = new T.Vector3();
+  function stepBossWeakGlow(ctx) {
+    const p = bossPost;
+    const alive = p && p.isBoss && p.e && p.e.alive !== false && p.mesh && p.mesh.userData;
+    /* a gunship's weak point is its rotor head, not a `weak` part */
+    const parts = alive ? (p.air === "heli" && p.mesh.userData.rotor ? [p.mesh.userData.rotor] : (p.mesh.userData.weak || [])) : [];
+    const n = parts.length ? Math.min(2, parts.length) : 0;
+    const ms = performance.now();
+    for (let i = 0; i < n; i++) {
+      let q = weakFx[i];
+      if (!q) {
+        q = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: 0xffcf5a, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending }));
+        q.renderOrder = 4; q.userData.noBlock = 1;
+        ctx.scene.add(q);
+        weakFx[i] = q;
+      }
+      const w = parts[i];
+      if (!w) { q.visible = false; continue; }
+      w.getWorldPosition(_wg);
+      q.position.copy(_wg);
+      const k = 0.62 + Math.sin(ms / 240 + i * 1.7) * 0.1;
+      q.scale.setScalar(k);
+      q.material.opacity = 0.3 + Math.sin(ms / 240 + i * 1.7) * 0.09;
+      q.visible = true;
+    }
+    for (let i = n; i < weakFx.length; i++) if (weakFx[i]) weakFx[i].visible = false;
+  }
+
   let coverRoot = null;
   let coverTarget = null;
   let coverGroups = [];
@@ -9800,6 +9934,9 @@
       if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); }
       tagOff(p);
     });
+    /* (v83) the weak-point glow markers live in the scene, not on the boss */
+    weakFx.forEach((q) => { if (q && q.parent) q.parent.remove(q); });
+    weakFx.length = 0;
     posts.length = 0;
     if (chase) chase.fx.forEach((m) => m.parent && m.parent.remove(m));
     /* (fix) put away every vehicle the camera carries, not only the three this
@@ -10000,6 +10137,7 @@
     try { upgradeReset(); } catch (e) { window.__upResetErr = String(e); }
     if (LOAD && LOAD.start) setWeapon(LOAD.start, LOAD.start === "smg" ? 90 : LOAD.start === "rpg" ? 4 : 16);
     combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0;
+    hitTaken = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
     lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0;
     pathU = 0; camX = 0; waveI = 0; wave = null; waveT = 0; waveClean = true; ended = false;
@@ -12099,6 +12237,7 @@
   let invulT = 0;
   function hurtPlayer(ctx, dmg) {
     if (ended || contOpen || finishing || pauseOpen || invulT > 0 || window.__railGod) return;
+    hitTaken++;
     let dd = Math.max(1, Math.round(dmg * (DIFF.dmg || 1)));
     if (TUT.on && TUT.step <= 2) dd = Math.max(1, Math.round(dd * 0.35));   // softened while learning
     if (armor > 0) { const a = Math.min(armor, Math.ceil(dd * 0.7)); armor -= a; dd -= a; }
@@ -13509,7 +13648,7 @@
     const score = (ctx.G && ctx.G.score) || 0;
     /* (v20) rank XP and the stage record, then a still for the share card */
     let rec = null;
-    try { rec = window.MGProfile ? window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 }) : null; } catch (e) { window.__recErr = String(e); }
+    try { rec = window.MGProfile ? window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0 }) : null; } catch (e) { window.__recErr = String(e); }
     let shot = null;
     try { shot = window.MG && window.MG.snap ? window.MG.snap(1280) : null; } catch (e) {}
     const ko = (document.documentElement.lang || "").startsWith("ko");
@@ -13545,6 +13684,7 @@
         (rec.newBest ? '<div class="nb">' + (ko ? "최고 기록 갱신!" : "NEW BEST!") + "</div>" : "") +
         (!rec.practice && (rec.pts || rec.box) ? '<div class="nb" style="color:#ffd54a">' + (rec.pts ? "+" + rec.pts.toLocaleString() + "P " + (ko ? "보급 포인트" : "supply points") : "") + (rec.box ? " · 🎁 " + (ko ? "행운 상자 획득!" : "Lucky box!") : "") + "</div>" : "") +
         (rec.chal ? '<div class="sgx ch">🎯 ' + (ko ? "오늘의 작전 성공! +" + rec.chal.p + "P · 🎁 행운 상자" : "Today's operation done! +" + rec.chal.p + "P · 🎁 box") + "</div>" : "") +
+        (rec.endNew ? '<div class="endCard">👑 ' + (ko ? "엔딩 클리어! 전 작전 개방 · 황금 총기 해금" : "ENDING! Every mission open · golden gun unlocked") + "<small>" + (ko ? "+2000P · 행운 상자 3개" : "+2000P · 3 lucky boxes") + "</small></div>" : "") +
         (rec.starRw && rec.starRw.length ? rec.starRw.map((m) => '<div class="sgx">★ ' + (ko ? "별 " + m[0] + "개 달성 보상 +" + m[1] + "P · 🎁" : m[0] + " stars reward +" + m[1] + "P · 🎁") + "</div>").join("") : "") +
         (rec.mis && rec.mis.length ? '<div class="nb" style="color:#9be07a">' + (ko ? "임무 달성: " : "Orders done: ") + rec.mis.join(" · ") + (ko ? " — 메뉴에서 보상 받기" : " — claim in menu") + "</div>" : "");
     }
@@ -13553,7 +13693,7 @@
     const sg = practice ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
     const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
     box.innerHTML = "<div class=card><h2>" + head +
-      "</h2><div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + rankHtml +
@@ -14722,6 +14862,7 @@
        the fever burning */
     let dmg = head ? (p.role === "boss" ? 3 : 2) : 1;
     if (feverT > 0) dmg *= 2;
+    if (GOLD && p.role === "boss") dmg = Math.round(dmg * GOLD_DMG * 100) / 100;
     window.__lastDmg = { role: p.role, head: head, dmg: dmg, fever: feverT > 0 };    p.e.hp = (p.e.hp || 1) - dmg;
     if (p.commander && p.e.hp > 0) bossPhaseCheck(ctx, p);
     if (p.e.hp > 0) {
@@ -15349,25 +15490,32 @@
     if (_seenV.z > 1) return 0;
     return Math.abs(_seenV.x) <= 0.97 && _seenV.y > -1.05 && _seenV.y < 1.05 ? 1 : 0;
   }
-  const threatEls = [];
+  const threatEls = [], threatSlots = [], _tv = new T.Vector3();
   window.__seenK = (p) => seenK(p);
   let frameOff = 0;
+  /* (v83) one pooled vector and six fixed slots instead of a fresh Vector3 and
+     an object per off-screen enemy every frame; a marker is only written to
+     the DOM when it really moved a pixel, so a still camera costs no layout. */
   function stepThreatArrows(ctx) {
     const cam = ctx.camera;
-    const list = [];
+    let n = 0;
     if (!ended && (phase === "fight" || phase === "boss")) {
-      posts.forEach((p) => {
-        if (!p.mesh || p.live === false || !p.e || p.e.alive === false || p.role === "hostage") return;
-        if (p.state === "hidden" && !p.air && !p.runner && !p.bikeMesh) return;
-        if (seenK(p)) return;
-        const v = new T.Vector3(p.mesh.position.x, (p.y || 0.3) + 1.1, p.mesh.position.z).project(cam);
+      for (let i = 0; i < posts.length && n < 6; i++) {
+        const p = posts[i];
+        if (!p.mesh || p.live === false || !p.e || p.e.alive === false || p.role === "hostage") continue;
+        if (p.state === "hidden" && !p.air && !p.runner && !p.bikeMesh) continue;
+        if (seenK(p)) continue;
+        const v = _tv.set(p.mesh.position.x, (p.y || 0.3) + 1.1, p.mesh.position.z).project(cam);
         let x = v.x, y = v.y;
         if (v.z > 1) { x = -x; y = -y; }
         const m = Math.max(Math.abs(x), Math.abs(y)) || 1;
-        list.push({ x: x / m, y: y / m, hot: p.state === "fire" || p.air === "heli" });
-      });
+        let s = threatSlots[n];
+        if (!s) s = threatSlots[n] = { x: 0, y: 0, hot: false, px: -999, py: -999 };
+        s.x = x / m; s.y = y / m; s.hot = p.state === "fire" || p.air === "heli";
+        n++;
+      }
     }
-    while (threatEls.length < list.length && threatEls.length < 6) {
+    while (threatEls.length < n && threatEls.length < 6) {
       const d = document.createElement("div");
       d.className = "railEdge";
       d.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 4 L36 32 L20 25 L4 32 Z" fill="#ff4a3a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>';
@@ -15375,16 +15523,19 @@
       threatEls.push(d);
     }
     threatEls.forEach((d, i) => {
-      const t = list[i];
-      if (!t) { d.style.display = "none"; return; }
+      if (i >= n) { if (d.style.display !== "none") d.style.display = "none"; return; }
+      const t = threatSlots[i];
       const W = innerWidth, H = innerHeight, pad = 34;
       const px = W / 2 + t.x * (W / 2 - pad), py = H / 2 - t.y * (H / 2 - pad);
-      const ang = Math.atan2(t.x, t.y);
-      d.style.display = "";
-      d.style.left = (px - 18) + "px";
-      d.style.top = (py - 18) + "px";
-      d.style.transform = "rotate(" + ang + "rad)";
-      d.classList.toggle("hot", !!t.hot);
+      if (d.style.display === "none") d.style.display = "";
+      if (Math.abs(px - t.px) > 0.9 || Math.abs(py - t.py) > 0.9) {
+        t.px = px; t.py = py;
+        const ang = Math.atan2(t.x, t.y);
+        d.style.left = (px - 18) + "px";
+        d.style.top = (py - 18) + "px";
+        d.style.transform = "rotate(" + ang + "rad)";
+      }
+      if (d.__hot !== !!t.hot) { d.__hot = !!t.hot; d.classList.toggle("hot", !!t.hot); }
     });
   }
   function enemyFire(ctx, p, dmg) {
@@ -15408,12 +15559,30 @@
     if (dmg) hurtPlayer(ctx, dmg);
   }
 
+  /* (v83) a soft halo behind an enemy's muzzle spark: a shared plane and a
+     shared material, so a shot reads from across the street at no draw cost */
+  let _haloGeo = null, _haloMat = null;
+  function muzzleHalo(ctx, at, col) {
+    try {
+      if (!_haloGeo) _haloGeo = new T.PlaneGeometry(1, 1);
+      if (!_haloMat) _haloMat = new T.MeshBasicMaterial({ map: skyGlowTex(), color: col || 0xffc060, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
+      const m = new T.Mesh(_haloGeo, _haloMat);
+      m.scale.setScalar(0.62);
+      m.position.copy(at);
+      if (ctx && ctx.camera) m.lookAt(ctx.camera.position);
+      m.userData.noBlock = 1;
+      ctx.scene.add(m);
+      tracers.push({ mesh: m, life: 0.085, shared: 1 });
+    } catch (e) { window.__haloErr = String(e && e.stack || e); }
+  }
+
   function muzzleFlash(ctx, at) {
     const m = fxSharedMesh(fxSphereGeo(), fxMat(0xffd06a, { transparent: true, opacity: 0.95, depthWrite: false }));
     m.scale.setScalar(0.11);
     m.position.copy(at);
     ctx.scene.add(m);
     tracers.push({ mesh: m, life: 0.07, shared: 1 });
+    muzzleHalo(ctx, at);
     if (!fxRoom(sparks, FX_CAP.sparks)) return;
     for (let i = 0; i < 4; i++) {
       const s = fxSharedMesh(fxUnitBox(), fxMat(0xfff2b0));
@@ -15438,6 +15607,7 @@
     tracers.push({ mesh: m, life: 0.1, shared: 1 });
   }
 
+  const _alR = new T.Vector3(), _alF = new T.Vector3();
   function stepAlly(ctx, dt) {
     const a = dress && dress.ally;
     if (!a) return;
@@ -15446,8 +15616,8 @@
        out the crossing instead of hovering over the river */
     if (STAGE.dress === "paektu" && cam.position.z > 1 && cam.position.z < 37) { a.visible = false; return; }
     if (!chase) a.visible = true;
-    const right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
-    const fwd = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 2).negate();
+    const right = _alR.setFromMatrixColumn(cam.matrixWorld, 0);
+    const fwd = _alF.setFromMatrixColumn(cam.matrixWorld, 2).negate();
     /* Anchor him in frame rather than in metres: a portrait phone has a much
        narrower horizontal cone, so a fixed 3.3 m to the side put him across a
        third of the screen. He keeps the lower-left corner on any aspect. */
@@ -15667,6 +15837,14 @@
 
   const _skyV = new T.Vector3();
   const nowSky = () => performance.now();
+  /* (v83) `?dbg=1` keeps the per-frame debug payload for a live look; by
+     default it, and the screen projections, refresh a few times a second */
+  let _dbgAll = null;
+  function dbgAll() {
+    if (_dbgAll === null) { try { _dbgAll = /[?&]dbg=1/.test(location.search); } catch (e) { _dbgAll = false; } }
+    return _dbgAll;
+  }
+  const _pv = new T.Vector3(), _pv2 = new T.Vector3();
   function frame(ctx) {
     if (!armed || !active || !ctx || !ctx.scene || !ctx.camera) return;
     const cam = ctx.camera;
@@ -15886,6 +16064,7 @@
     if (phase === "fight" || phase === "boss") {
       waveT -= dt;
       posts.forEach((p) => stepPost(p, ctx, dt));
+      try { stepBossWeakGlow(ctx); } catch (e) { window.__weakFxErr = String(e && e.stack || e); }
       stepAlly(ctx, dt);
       shots3.forEach((s) => {
         s.x -= dt * 6;
@@ -16000,7 +16179,7 @@
     const since = performance.now() - lastShot;
     const kick = Math.max(0, recoil);
     recoil = Math.max(0, recoil - 0.08);
-    if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1)));
+    if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1)));
     if (pistol && pistolBase) {
       { const want = phase !== "intro" && phase !== "result"; if (pistol.visible !== want) pistol.visible = want; }
       const asp = innerWidth / Math.max(1, innerHeight);
@@ -16198,6 +16377,8 @@
     ensureHud((ctx.G && ctx.G.score) || 0);
     if (!window.__railIdle && t > 0.4) window.__railIdle = 1;
     window.__railPhase = phase;
+    if (dbgAll() || !window.__railDbg || nowMs - (frame._dbgT || 0) > 200) {
+    frame._dbgT = nowMs;
     window.__railDbg = {
       phase, waveI, u: +pathU.toFixed(3), cam: [+cam.position.x.toFixed(2), +cam.position.z.toFixed(2)],
       storyOn: !!STORY.on, tutOn: !!TUT.on,
@@ -16225,9 +16406,12 @@
       texes: window.__texSizes ? Object.keys(window.__texSizes).length : 0,
       errs: (window.__railErrs || []).length
     };
+    }
+    if (dbgAll() || window.__aimSpot === undefined || nowMs - (frame._projT || 0) > 100) {
+    frame._projT = nowMs;
     const spot = exposedHostiles()[0] || null;
     if (spot && spot.mesh) {
-      const v = new T.Vector3();
+      const v = _pv;
       spot.mesh.getWorldPosition(v);
       v.y += 0.9;
       v.project(cam);
@@ -16235,7 +16419,7 @@
     } else window.__aimSpot = null;
     window.__pickupSpot = null;
     window.__pickupPts = pickups.filter((p) => !p.taken && p.mesh).map((p) => {
-      const v = new T.Vector3();
+      const v = _pv;
       p.mesh.getWorldPosition(v);
       v.project(cam);
       return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
@@ -16243,15 +16427,17 @@
     let bestItem = 9999;
     pickups.forEach((item) => {
       if (item.taken || !item.mesh || item.mesh.visible === false) return;
-      const v = new T.Vector3();
+      const v = _pv;
       item.mesh.getWorldPosition(v);
-      const pjt = v.clone().project(cam);
+      _pv2.copy(v).project(cam);
+      const pjt = _pv2;
       if (pjt.z < 0 || pjt.z > 1 || Math.abs(pjt.x) > 0.92 || Math.abs(pjt.y) > 0.92) return;
       const x = (pjt.x * 0.5 + 0.5) * innerWidth;
       const y = (-pjt.y * 0.5 + 0.5) * innerHeight;
       const d = Math.hypot(pjt.x, pjt.y);
       if (d < bestItem) { bestItem = d; window.__pickupSpot = { x, y, kind: item.kind }; }
     });
+    }
   }
 
   /* ============================================================
@@ -18378,6 +18564,9 @@
     const o = opt || {};
     const zs = o.tight ? [-50, -36, -22, -8, 6, 20, 34] : [-50, -34, -18, -2, 14, 30, 44];
     const lats = [-6.6, -4.4, -2.4, 2.4, 4.4, 6.6];
+    /* (v83) o.pace trims a stage's wave timer in seconds, so a late-chapter
+       fight runs as tight as its boss weight without a second code path */
+    const pace = o.pace || 0;
     const covers = ["sandbag", "crate", "barrier", "crates", "sandbag", "bunker", "crate"];
     const picksK = ["ammo", "supply", "grenade", "smg", "shotgun", "rpg", "ammo", "life"];
     return zs.map((z, i) => {
@@ -18403,7 +18592,7 @@
       }
       return {
         id: i + 1, zone: names[Math.min(names.length - 1, (i / 7 * names.length) | 0)], hold: [x, z], yaw: 0,
-        look: [x, 1.9 + (i === 2 || i === 5 ? 0.8 : 0), z + 14], time: 26 + i,
+        look: [x, 1.9 + (i === 2 || i === 5 ? 0.8 : 0), z + 14], time: 26 + i + pace,
         radio: radios[i % radios.length],
         radioEn: radiosEn ? radiosEn[i % radiosEn.length] : undefined,
         picks: [[-3.2, 5.8, picksK[i % picksK.length]], [3.4, 6.4, picksK[(i + 3) % picksK.length]]],
@@ -20366,7 +20555,23 @@
       if (!dress.fireLights) {
         dress.fireLights = [0, 1].map(() => { const l = new T.PointLight(0xff7a2a, 0, 18, 1.5); dress.root.add(l); return l; });
       }
-      const near = dress.fires.map((f) => ({ f, d: Math.hypot(f.g.position.x - cam.position.x, f.g.position.z - cam.position.z) })).sort((a, b) => a.d - b.d).slice(0, 2);
+      /* (v83) the two nearest fires drive the only two fire lights: picked four
+         times a second with two running minima instead of a mapped+sorted array
+         of every fire every frame */
+      dress._pkT = (dress._pkT == null ? 1 : dress._pkT) + dt;
+      if (dress._pkT > 0.25) {
+        dress._pkT = 0;
+        let b0 = null, d0 = 1e9, b1 = null, d1 = 1e9;
+        const F = dress.fires;
+        for (let i = 0; i < F.length; i++) {
+          const f = F[i];
+          const d = Math.hypot(f.g.position.x - cam.position.x, f.g.position.z - cam.position.z);
+          if (d < d0) { b1 = b0; d1 = d0; b0 = f; d0 = d; }
+          else if (d < d1) { b1 = f; d1 = d; }
+        }
+        dress._near2 = [b0, b1];
+      }
+      const near = dress._near2 || [];
       dress.fireLights.forEach((l, i) => {
         const n = near[i];
         if (!n) { l.intensity = 0; return; }
@@ -21763,10 +21968,24 @@
   /* (v24) explosion dressing: a ground shockwave ring, a fireball that
      swells and turns to smoke, and a scorch mark that stays */
   const FXL = [], SCORCH = [];
+  /* (v83) a white-hot shock ring for phase changes and heavy impacts: one
+     shared ring geometry, a material that fades with the ring */
+  function shockRing(ctx, x, y, z, col, big) {
+    try {
+      if (!_ringGeo) _ringGeo = new T.RingGeometry(0.55, 1.0, 40);
+      const ring = new T.Mesh(_ringGeo, new T.MeshBasicMaterial({ color: col || 0xffd9a0, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, Math.max(0.35, (y || 0) + 0.2), z);
+      if (big) ring.scale.setScalar(1.8);
+      ring.userData.noBlock = 1;
+      ctx.scene.add(ring);
+      FXL.push({ m: ring, t: 0, dur: big ? 0.75 : 0.55, kind: "ring" });
+    } catch (e) { window.__ringErr = String(e && e.stack || e); }
+  }
   let scorchTex = null;
   function boomFx(ctx, x, y, z) {
     const gy = 0.33;
-    const ring = new T.Mesh(new T.RingGeometry(0.55, 1.0, 40), new T.MeshBasicMaterial({ color: 0xd9c3a2, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide }));
+    const ring = new T.Mesh(_ringGeo || (_ringGeo = new T.RingGeometry(0.55, 1.0, 40)), new T.MeshBasicMaterial({ color: 0xd9c3a2, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(x, gy + 0.02, z);
     ctx.scene.add(ring);
     FXL.push({ m: ring, t: 0, dur: 0.55, kind: "ring" });
@@ -22228,6 +22447,15 @@
     const want = k < 0.34 ? 2 : k < 0.67 ? 1 : 0;
     while (p.phaseN < want) {
       p.phaseN++;
+      /* (v83) the phase change is felt: a flash, a shock ring on the ground, a
+         hit-stop and a shove of the camera before the reinforcements drop */
+      try {
+        shockRing(ctx, p.x || p.mesh.position.x, 0.35, p.z || p.mesh.position.z, 0xffe0a8, true);
+        flashScreen(0.42);
+        hitStop = Math.max(hitStop, 0.1);
+        shake = Math.max(shake, 0.85);
+        burst(ctx.scene, p.x || p.mesh.position.x, 1.4, p.z || p.mesh.position.z, true);
+      } catch (e) { window.__phaseFxErr = String(e && e.stack || e); }
       const lines = p.commander ? ["총사령관이 친위대를 부른다! 낙하병부터 정리하라!", "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!"]
         : p.air === "heli" ? ["헬기가 공수부대를 떨군다! 낙하병 주의!", "공격헬기가 발악한다! 증원 병력 다수 강하!"]
         : p.air === "art" ? ["포진지가 지원 부대를 부른다! 낙하병부터 정리하라!", "포진지가 발악한다! 증원 병력 다수 강하!"]
@@ -22418,6 +22646,8 @@
     }
     if (force != null) dmg = force;
     if (feverT > 0) dmg *= 2;
+    /* (v83) the golden gun bites 15% harder into armour and airframes */
+    if (GOLD && dmg > 0) dmg = Math.round(dmg * GOLD_DMG * 100) / 100;
     p.e.hp = (p.e.hp || 1) - dmg;
     p.hitFlash = 0.09;
     burst(ctx.scene, at.x, at.y, at.z, dmg >= 3 || p.e.hp <= 1);
@@ -23280,7 +23510,10 @@
       tutEv("reload");
       gun("reload");
       haptic("reload");
-      setTimeout(() => { bullets = clipMax; reloading = false; }, 420);
+      /* (v83) the refill follows the same clock as the reload animation, so the
+         rank perk and the golden gun actually shorten it instead of only
+         speeding up the picture */
+      setTimeout(() => { bullets = clipMax; reloading = false; }, Math.round(440 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1)));
     }
   };
 })();

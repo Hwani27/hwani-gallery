@@ -69,6 +69,8 @@
       "fogFactor *= 1.0 - 0.55 * smoothstep(4.0, 70.0, vFogY);\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );");
   } catch (e) { window.__fogPatchErr = String(e); }
   const size = new T.Vector2();
+  /* (v83) the sun-shaft probe reuses two vectors instead of minting two per frame */
+  const _sunV = new T.Vector3(), _camDir = new T.Vector3();
 
   const VS = "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
 
@@ -285,8 +287,8 @@
       let raysK = 0;
       const sd = window.__mgSunDir;
       if (FX.rays > 0 && sd) {
-        const v = new T.Vector3(camera.position.x + sd.x * 200, camera.position.y + sd.y * 200, camera.position.z + sd.z * 200).project(camera);
-        const camF = new T.Vector3(); camera.getWorldDirection(camF);
+        const v = _sunV.set(camera.position.x + sd.x * 200, camera.position.y + sd.y * 200, camera.position.z + sd.z * 200).project(camera);
+        const camF = camera.getWorldDirection(_camDir);
         const facing = camF.x * sd.x + camF.y * sd.y + camF.z * sd.z;
         if (facing > 0.15) {
           const sx = v.x * 0.5 + 0.5, sy = v.y * 0.5 + 0.5;

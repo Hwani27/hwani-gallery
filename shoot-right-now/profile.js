@@ -87,7 +87,11 @@
     23: { ic: "🌉", ko: ["압록강 철교", "장갑차"], en: ["YALU BRIDGE", "APC"] }
   };
 
-  function blank() { return { xp: 0, best: {}, diff: "normal", mode: "op", plays: 0, clears: 0, pts: 0, inv: {}, skins: ["base"], skin: "base", att: { n: 0, last: "" }, chest: { pending: 0, day: "", earned: 0 }, seen: "", uni: "u-army", unis: ["u-army"] }; }
+  function blank() { return { xp: 0, best: {}, diff: "normal", mode: "op", plays: 0, clears: 0, pts: 0, inv: {}, skins: ["base"], skin: "base", att: { n: 0, last: "" }, chest: { pending: 0, day: "", earned: 0 }, seen: "", uni: "u-army", unis: ["u-army"],
+    /* (v83) ending perks and the medal room: `end` means the finale (3-9) is
+       down, which opens every mission and unlocks the golden gun; the rest are
+       the lifetime bests the medal room reads */
+    end: 0, goldOn: 0, flaw: 0, maxCombo: 0, maxHeads: 0, maxAcc: 0, halls: 0 }; }
   let D = blank();
   try { const raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && typeof raw === "object") D = Object.assign(blank(), raw); } catch (e) {}
   if (!DIFFS[D.diff]) D.diff = "normal";
@@ -98,6 +102,7 @@
   if (!D.best || typeof D.best !== "object") D.best = {};
   if (!D.skins) D.skins = ["base"];
   if (D.pts == null) D.pts = 0;
+  ["end", "goldOn", "flaw", "maxCombo", "maxHeads", "maxAcc", "halls"].forEach((k) => { const v = +D[k]; D[k] = isFinite(v) && v > 0 ? v : 0; });
 
   /* ---- (v26) the supply depot: points, the shop, lucky boxes, attendance ---- */
   const kst = (off) => { const t = new Date(Date.now() + 9 * 3600e3 + (off || 0) * 864e5); return t.toISOString().slice(0, 10); };
@@ -286,6 +291,20 @@
     return { p: m.p, box: box };
   }
 
+  /* (v83) the mission rank: S / A / B / C, from the three stars, accuracy
+     and the combo the run ended with. A CONTINUE caps the run at A. */
+  const RK = ["C", "B", "A", "S"];
+  function rankOf(r) {
+    if (!r || !r.cleared) return "";
+    const acc = Math.round((r.acc || 0) * 100), combo = r.combo || 0, stars = r.stars || 0;
+    let i = 0;
+    if (stars >= 2 || combo >= 8) i = 1;
+    if (stars >= 3 || (stars >= 2 && acc >= 35)) i = 2;
+    if (stars >= 3 && (acc >= 40 || r.noHit)) i = 3;
+    if (r.continues > 0) i = Math.min(i, 2);
+    return RK[i];
+  }
+
   /* a finished mission: XP, records, rank-up */
   function record(r) {
     const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
@@ -303,6 +322,7 @@
     let misDone = [];
     try { misDone = misAdd(r); } catch (e) {}
     let newBest = false;
+    let rk = "";
     if (r.cleared) {
       D.clears = (D.clears || 0) + 1;
       const b = D.best[r.stage] || { score: 0, stars: 0, diff: "" };
@@ -312,7 +332,30 @@
       if (r.sf && r.sf.length === 3) { const o = b.sf || [0, 0, 0]; b.sf = o.map((v, i) => (v || r.sf[i] ? 1 : 0)); }
       const order = ["easy", "normal", "hard"];
       if (order.indexOf(r.diff) > order.indexOf(b.diff)) b.diff = r.diff;
+      /* (v83) the mission's best rank, best combo and best accuracy */
+      rk = rankOf(r);
+      if (rk && RK.indexOf(rk) > RK.indexOf(b.rank || "")) b.rank = rk;
+      if ((r.combo || 0) > (b.combo || 0)) b.combo = r.combo || 0;
+      const ac = Math.round((r.acc || 0) * 100);
+      if (ac > (b.acc || 0)) b.acc = ac;
+      if (r.noHit) b.noHit = 1;
       D.best[r.stage] = b;
+    }
+    /* (v83) lifetime bests the medal room reads */
+    if ((r.combo || 0) > (D.maxCombo || 0)) D.maxCombo = r.combo || 0;
+    if ((r.heads || 0) > (D.maxHeads || 0)) D.maxHeads = r.heads || 0;
+    if (r.cleared) {
+      const ac2 = Math.round((r.acc || 0) * 100);
+      if (ac2 > (D.maxAcc || 0)) D.maxAcc = ac2;
+      if (r.noHit) D.flaw = 1;
+    }
+    /* (v83) the ending: the finale cleared opens every mission and the golden
+       gun. Paid once, with a box or three and a pile of supply points. */
+    let endNew = false;
+    if (r.cleared && r.stage === 5 && !D.end) {
+      endNew = true; D.end = 1; D.goldOn = 1;
+      D.pts = (D.pts || 0) + 2000;
+      D.chest.pending = (D.chest.pending || 0) + 3;
     }
     /* (v75) star milestones and today's operation */
     const starRw = [];
@@ -326,7 +369,8 @@
     } catch (e) {}
     save();
     const r1 = rankIdx(D.xp);
-    return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [] };
+    return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
+      rank: rk, end: !!D.end, endNew: endNew };
   }
 
   function rankName(i) { return ko ? RANKS[i][0] : RANKS[i][1]; }
@@ -334,6 +378,81 @@
     const i = rankIdx(xp);
     const lo = RANKS[i][2], hi = RANKS[i + 1] ? RANKS[i + 1][2] : lo;
     return { i: i, k: hi > lo ? (xp - lo) / (hi - lo) : 1, toNext: hi > lo ? hi - xp : 0 };
+  }
+
+  /* ---------------- (v83) medal room: records, ranks, medals ----------------
+     Everything here is computed from the save, so an older save needs no
+     migration: a mission without `rank`/`combo`/`acc` simply reads as unranked
+     until it is cleared again. */
+  function stageRecords() {
+    return STAGES.map((s, i) => {
+      const b = D.best[s.id] || {};
+      return { id: s.id, lab: s.lab, ko: s.ko, en: s.en, ch: s.ch, rank: b.rank || "", score: b.score || 0,
+        stars: b.stars || 0, combo: b.combo || 0, acc: b.acc || 0, diff: b.diff || "", order: i };
+    });
+  }
+  function medals() {
+    const rows = stageRecords();
+    const cl = rows.filter((r) => r.stars > 0).length;
+    const sN = rows.filter((r) => r.rank === "S").length;
+    const chAll = (c) => rows.filter((r) => r.ch === c).every((r) => r.stars > 0);
+    return [
+      { id: "clear1", ic: "🎖", got: cl >= 1, ko: "첫 작전", en: "First blood", d: "작전 1개 클리어", dEn: "Clear 1 mission" },
+      { id: "ch1", ic: "🌆", got: chAll(1), ko: "1장 남침 완주", en: "Chapter 1 done", d: "1장 작전 전부 클리어", dEn: "Clear all of Ch.1" },
+      { id: "ch2", ic: "🚢", got: chAll(2), ko: "2장 반격 완주", en: "Chapter 2 done", d: "2장 작전 전부 클리어", dEn: "Clear all of Ch.2" },
+      { id: "ch3", ic: "🏔", got: chAll(3), ko: "3장 북진 완주", en: "Chapter 3 done", d: "3장 작전 전부 클리어", dEn: "Clear all of Ch.3" },
+      { id: "end", ic: "👑", got: !!D.end, ko: "엔딩 · 압록강", en: "Ending", d: "최종 작전 3-9 클리어", dEn: "Clear the finale 3-9" },
+      { id: "allclear", ic: "🏅", got: cl >= rows.length, ko: "전 작전 클리어", en: "All missions", d: "23개 작전 모두 클리어", dEn: "Clear all 23 missions" },
+      { id: "s5", ic: "⭐", got: sN >= 5, ko: "S랭크 5개", en: "5 S ranks", d: "S랭크 5개 달성", dEn: "Earn 5 S ranks" },
+      { id: "alls", ic: "🥇", got: sN >= rows.length, ko: "올 S랭크", en: "All S ranks", d: "23개 모두 S랭크", dEn: "S rank on all 23" },
+      { id: "flaw", ic: "🛡", got: !!D.flaw, ko: "노피격 클리어", en: "Untouched", d: "한 대도 맞지 않고 클리어", dEn: "Clear without taking a hit" },
+      { id: "combo25", ic: "🔥", got: (D.maxCombo || 0) >= 25, ko: "콤보 마스터", en: "Combo master", d: "콤보 25 달성", dEn: "Reach a 25 combo" },
+      { id: "head30", ic: "🎯", got: (D.maxHeads || 0) >= 30, ko: "헤드샷 헌터", en: "Headhunter", d: "한 작전에서 헤드샷 30", dEn: "30 headshots in one mission" },
+      { id: "acc70", ic: "📐", got: (D.maxAcc || 0) >= 70, ko: "명사수", en: "Marksman", d: "명중률 70%로 클리어", dEn: "Clear at 70% accuracy" },
+      { id: "hard", ic: "💀", got: rows.some((r) => (D.best[r.id] || {}).diff === "hard"), ko: "정예 클리어", en: "Elite clear", d: "정예 난이도로 클리어", dEn: "Clear on Elite" },
+      { id: "gold", ic: "🔫", got: !!D.end, ko: "황금 총기", en: "Golden gun", d: "엔딩 특전 해금", dEn: "Ending perk unlocked" }
+    ];
+  }
+  function setGold(on) { if (!D.end) return false; D.goldOn = on ? 1 : 0; save(); return true; }
+  function openHall() {
+    const rows = stageRecords(), mds = medals();
+    const cl = rows.filter((r) => r.stars > 0).length, sN = rows.filter((r) => r.rank === "S").length;
+    const got = mds.filter((m) => m.got).length, st = starsTotal();
+    const row = (r) => '<div class="hRow"><span class="hl">' + r.lab + '</span><span class="hn">' + (ko ? r.ko : r.en) + '</span>' +
+      '<span class="rkB ' + (r.rank || "") + '">' + (r.rank || "–") + '</span>' +
+      '<span class="hs">' + (r.stars ? "★" + r.stars + " " : "") + (r.score ? r.score.toLocaleString() : (ko ? "미클리어" : "—")) +
+      (r.combo ? " · " + r.combo + "C" : "") + (r.acc ? " · " + r.acc + "%" : "") + '</span></div>';
+    let html = '<h3>🎖 ' + (ko ? "훈장실 · 전적" : "Medals & records") + '</h3>' +
+      '<div class="hSum">' +
+      '<p>' + (ko ? "클리어" : "CLEARED") + '<b>' + cl + '/' + rows.length + '</b></p>' +
+      '<p>' + (ko ? "S랭크" : "S RANKS") + '<b>' + sN + '/' + rows.length + '</b></p>' +
+      '<p>' + (ko ? "별" : "STARS") + '<b>★' + st + '/' + rows.length * 3 + '</b></p>' +
+      '<p>' + (ko ? "훈장" : "MEDALS") + '<b>' + got + '/' + mds.length + '</b></p>' +
+      '<p>' + (ko ? "최고 콤보" : "BEST COMBO") + '<b>' + (D.maxCombo || 0) + '</b></p>' +
+      '<p>' + (ko ? "최고 명중률" : "BEST ACC") + '<b>' + (D.maxAcc || 0) + '%</b></p></div>' +
+      '<p class="mSelNote">' + (ko ? "랭크: 클리어 + 별 3개 + 명중률 40%(또는 노피격)면 S · 별 3개면 A · CONTINUE를 쓰면 A까지"
+        : "Rank: clear + 3 stars + 40% accuracy (or untouched) = S · 3 stars = A · a CONTINUE caps at A") + '</p>';
+    [1, 2, 3].forEach((c) => {
+      html += '<div class="hCh">' + (CHAPTERS[c] ? (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) : "") + '</div>' + rows.filter((r) => r.ch === c).map(row).join("");
+    });
+    html += '<div class="hCh">' + (ko ? "훈장" : "MEDALS") + '</div><div class="mdG">' + mds.map((m) =>
+      '<div class="md' + (m.got ? " got" : "") + '"><span>' + (m.got ? m.ic : "🔒") + '</span><span><b>' + (ko ? m.ko : m.en) + '</b><small>' + (ko ? m.d : m.dEn) + '</small></span></div>').join("") + '</div>';
+    if (D.end) {
+      html += '<div class="hCh">' + (ko ? "엔딩 특전" : "ENDING PERK") + '</div>' +
+        '<div class="stRow big"><span class="n">🔫 ' + (ko ? "황금 총기" : "Golden gun") + ' <small style="color:#a9b098">' +
+        (ko ? "재장전 −28% · 장갑 화력 +15% · 금빛 예광탄" : "reload −28% · +15% armour damage · gold tracers") + '</small></span>' +
+        '<button type="button" data-gold="1">' + (D.goldOn ? (ko ? "켜짐" : "ON") : (ko ? "꺼짐" : "OFF")) + '</button></div>' +
+        '<p class="mSelNote">' + (ko ? "엔딩 특전으로 모든 작전이 열려 있어요." : "Every mission is open with the ending perk.") + '</p>';
+    } else {
+      html += '<div class="hCh">' + (ko ? "엔딩 특전" : "ENDING PERK") + '</div><div class="stRow big"><span class="n">🔒 ' +
+        (ko ? "최종 작전 3-9를 클리어하면 전 작전 개방 + 황금 총기" : "Clear the finale (3-9) to open every mission and the golden gun") + '</span></div>';
+    }
+    html += '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + '</button></div>';
+    modal(html, (m, close) => {
+      m.querySelector("[data-x]").addEventListener("click", close);
+      const gb = m.querySelector("[data-gold]");
+      if (gb) gb.addEventListener("click", () => { setGold(!D.goldOn); m.remove(); openHall(); });
+    });
   }
 
   window.MGProfile = {
@@ -346,6 +465,11 @@
     get diffDef() { return DIFFS[D.diff] || DIFFS.normal; },
     get practice() { return D.mode === "practice"; },
     rankIdx: rankIdx, rankName: rankName, perks: perks, insignia: insignia, record: record, xpBar: xpBar,
+    /* (v83) ending perks, ranks and the medal room */
+    rankOf: rankOf, RK: RK, records: stageRecords, medals: medals, openHall: openHall,
+    get end() { return !!D.end; },
+    get gold() { return { unlocked: !!D.end, on: !!(D.end && D.goldOn) }; },
+    setGold: setGold,
     uni: () => D.uni || "u-army", UNIS: UNIS,
     challenge: challenge, chArm: chArm, chDouble: chDouble, get chDone() { return !!dailyCh().done; }, STAR_RW: STAR_RW, starsTotal: () => starsTotal(),
     takeLoadout: takeLoadout, get skin() { return D.skin || "base"; }, get pts() { return D.pts || 0; }, SHOP: SHOP, SKINS: SKINS,
@@ -506,7 +630,38 @@
     .mCard .tx .tg{margin-top:3px}.mCard .tx .tg i{font-size:8px;padding:2px 6px}
     #mgMenu .mR{max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}
     .mFoot{display:none}
-  }`;
+  }
+  /* (v83) medal room: rank badges, record rows and medals */
+  .mHallBtn{flex:1}
+  .mHallRow{display:flex;gap:8px;margin:8px 0 0}
+  .mHallRow .mStoryBtn{flex:1;width:auto;min-width:0;margin:0}
+  .mHallRow .mStoryBtn span:last-child{min-width:0}
+  .mHallRow .mStoryBtn b,.mHallRow .mStoryBtn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mGoldBtn.on{border-color:#ffd54a;background:linear-gradient(90deg,#4a3608,#1a1204);box-shadow:0 0 0 1px rgba(255,213,74,.5) inset}
+  .hSum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 0}
+  .hSum p{margin:0;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:11px;letter-spacing:.04em;color:#a9b098}
+  .hSum p b{display:block;margin-top:2px;font:900 15px/1.1 ui-monospace,monospace;color:#f2ecd0}
+  #mgModal .hCh{margin:14px 0 2px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.16em;color:#8f9a7c}
+  .hRow{display:grid;grid-template-columns:42px minmax(0,1fr) 26px minmax(86px,auto);gap:6px;align-items:center;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);margin:4px 0}
+  .hRow .hl{font:900 11px/1 ui-monospace,monospace;color:#c9b871}
+  .hRow .hn{font-size:12px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hRow .hs{font:700 10px/1.2 ui-monospace,monospace;color:#a9b098;text-align:right;white-space:nowrap}
+  .rkB{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;font:900 13px/1 ui-monospace,monospace;background:#2a2f24;color:#6f7764;border:1px solid rgba(255,255,255,.1)}
+  .rkB.S{background:linear-gradient(180deg,#ffe98a,#d8a520);color:#2a1e04;border-color:#ffe98a;box-shadow:0 0 10px rgba(255,214,90,.45)}
+  .rkB.A{background:linear-gradient(180deg,#d8e8f4,#8aa8c0);color:#141c24;border-color:#d8e8f4}
+  .rkB.B{background:linear-gradient(180deg,#c9b08a,#8a6a3e);color:#1c1408;border-color:#c9b08a}
+  .rkB.C{background:#3a3f34;color:#9aa38c;border-color:rgba(255,255,255,.14)}
+  .mdG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0}
+  .mdG .md{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);opacity:.45}
+  .mdG .md.got{opacity:1;border-color:rgba(255,214,90,.45);background:linear-gradient(135deg,rgba(255,214,90,.13),rgba(255,255,255,.03))}
+  .mdG .md span{font-size:18px;line-height:1}
+  .mdG .md b{display:block;font-size:12px}
+  .mdG .md small{display:block;font-size:10px;color:#a9b098;line-height:1.25}
+  .railRk{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:10px;font:900 24px/1 ui-monospace,monospace;margin:0 auto 6px;background:#2a2f24;color:#9aa38c}
+  .railRk.S{background:linear-gradient(180deg,#ffe98a,#d8a520);color:#2a1e04;box-shadow:0 0 16px rgba(255,214,90,.5)}
+  .railRk.A{background:linear-gradient(180deg,#d8e8f4,#8aa8c0);color:#141c24}
+  .railRk.B{background:linear-gradient(180deg,#c9b08a,#8a6a3e);color:#1c1408}
+  .railRk.C{background:#3a3f34;color:#cfd6c4}`;
   document.head.appendChild(css);
 
   const SVG = {
@@ -534,6 +689,8 @@
      Test runs (navigator.webdriver) and ?unlock=1 open all. */
   function unlocked(id) {
     if (navigator.webdriver || /[?&]unlock=1/.test(location.search)) return true;
+    /* (v83) the ending perk: once the finale is down every mission is open */
+    if (D.end) return true;
     const i = STAGES.findIndex((x) => x.id === id);
     if (i <= 0) return true;
     const pv = D.best[STAGES[i - 1].id];
@@ -750,7 +907,7 @@
       const lk = !unlocked(s.id);
       return head + '<button class="mCard' + (b && b.stars ? " clear" : "") + (lk ? " lock" : "") + '" id="' + (s.id === 1 ? "mgStart" : "mgStart" + s.id) + '" type="button" data-stage="' + s.id + '" style="--c:' + s.c + '">' +
         '<span class="no">' + s.lab + '</span><span class="tx"><b>' + (lk ? "🔒" : sc.ic) + " " + (ko ? s.ko : s.en) + (s.id === goStage ? '<u class="reco">' + (ko ? "이어서" : "NEXT") + "</u>" : "") + "</b><small>" + (ko ? s.sub : s.subEn) + " · BOSS " + (ko ? s.boss : s.bossEn) + '</small><span class="tg">' + (lk ? "<i>" + (ko ? "이전 작전 클리어 시 개방" : "Clear the previous mission") + "</i>" : tags) + "</span></span>" +
-        '<span class="rc"><i' + (b ? "" : ' class="n"') + ">" + stars + "</i><em>" + (b ? L.best + " " + b.score.toLocaleString() : L.none) + "</em></span></button>";
+        '<span class="rc"><i' + (b ? "" : ' class="n"') + ">" + stars + "</i><em>" + (b ? L.best + " " + (b.score || 0).toLocaleString() : L.none) + "</em></span></button>";
     }).join("");
     wrap.innerHTML =
       '<div class="mL">' +
@@ -776,6 +933,15 @@
           (inv ? '<p class="mLoad">' + (ko ? "다음 작전 투입 보급품: " : "Packed for next mission: ") + inv + "</p>" : "") +
           (() => { const S = window.MGStory || {}; const nEnd = STAGES.filter((st) => (S.ends || {})[st.id] && D.best[st.id] && D.best[st.id].stars > 0).length; const tot = Object.keys(S.ends || {}).length;
             return '<button class="mStoryBtn" id="mgStoryArc" type="button"><span>📖</span><span><b>' + (ko ? "스토리 · 엔딩 다시 보기" : "Story & endings") + "</b><small>" + (ko ? "엔딩 " + nEnd + "/" + tot + " 해금" : nEnd + "/" + tot + " endings unlocked") + "</small></span></button>"; })();
+      })() +
+      /* (v83) the medal room and the ending perk, side by side */
+      (() => {
+        const rr = stageRecords(), clN = rr.filter((r) => r.stars > 0).length, sNN = rr.filter((r) => r.rank === "S").length;
+        let h = '<div class="mHallRow"><button class="mStoryBtn mHallBtn" id="mgHall" type="button"><span>🎖</span><span><b>' +
+          (ko ? "훈장실 · 전적" : "Medals & records") + "</b><small>" + (ko ? "S랭크 " + sNN + "/" + rr.length + " · 클리어 " + clN + "/" + rr.length : "S ranks " + sNN + "/" + rr.length + " · cleared " + clN + "/" + rr.length) + "</small></span></button>";
+        if (D.end) h += '<button class="mStoryBtn mGoldBtn' + (D.goldOn ? " on" : "") + '" id="mgGold" type="button"><span>🔫</span><span><b>' + (ko ? "황금 총기" : "Golden gun") + "</b><small>" +
+          (D.goldOn ? (ko ? "켜짐 · 재장전 −28%" : "ON · reload −28%") : (ko ? "꺼짐 · 눌러서 켜기" : "OFF · tap to enable")) + "</small></span></button>";
+        return h + "</div>";
       })() +
       (() => {
         const c = dailyCh(), s = STAGES.find((x) => x.id === c.stage) || STAGES[0], m = chMod(c.mod);
@@ -833,6 +999,13 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
+    const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
+    const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      setGold(!D.goldOn);
+      toast(D.goldOn ? (ko ? "황금 총기 켜짐 — 다음 작전부터 적용" : "Golden gun ON — from the next mission") : (ko ? "황금 총기 꺼짐" : "Golden gun OFF"), 2200);
+      refresh();
+    });
     const ch = document.getElementById("mgChest"); if (ch) ch.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openBox(); });
     const dy = document.getElementById("mgDaily");
     if (dy) dy.addEventListener("click", (e) => {

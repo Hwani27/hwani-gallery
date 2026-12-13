@@ -130,6 +130,12 @@
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
+  /* (v83) the shadow pass redraws every caster in the street. At 60 Hz that is
+     a second walk of the scene per frame for a sun and a squad that move a few
+     centimetres between frames; the map is refreshed at ~33 Hz instead, which
+     no eye reads as different. */
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.setClearColor(0x8ec7ee, 1);
 
   /* ---- (v46) shadow budget ------------------------------------------------
@@ -349,6 +355,7 @@
       tick._menuT = nowT;
       tick._mode = state.mode;
       /* the one and only matrix walk of the frame (scene.autoUpdate is off) */
+      if (!tick._shT || nowT - tick._shT >= 30) { tick._shT = nowT; renderer.shadowMap.needsUpdate = true; }
       scene.updateMatrixWorld(true);
       if (window.MGPost) {
         if (state.mode === "play") window.MGPost.sample(nowT - (tick._t || nowT));
