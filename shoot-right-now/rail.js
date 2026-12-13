@@ -20575,8 +20575,8 @@
       dress.fireLights.forEach((l, i) => {
         const n = near[i];
         if (!n) { l.intensity = 0; return; }
-        l.position.set(n.f.g.position.x, n.f.g.position.y + 1.5 * n.f.s, n.f.g.position.z);
-        l.intensity = (2.4 + Math.sin(n.f.t * 17) * 0.5 + Math.sin(n.f.t * 41) * 0.3) * Math.min(1.5, n.f.s);
+        l.position.set(n.g.position.x, n.g.position.y + 1.5 * n.s, n.g.position.z);
+        l.intensity = (2.4 + Math.sin(n.t * 17) * 0.5 + Math.sin(n.t * 41) * 0.3) * Math.min(1.5, n.s);
       });
     }
     dress.fires.forEach((f) => {
