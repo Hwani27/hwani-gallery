@@ -1,1 +1,0 @@
-import{j as s,aU as a,bB as c}from"./App-Dr32hDFp.js";function l({children:r,banner:e,lumi:n}){return s.jsxs("div",{className:"screen",children:[n?s.jsx(a,{topic:n}):null,s.jsx("div",{className:"screen-body",children:r}),e?s.jsx(c,{placement:e}):null]})}export{l as S};
