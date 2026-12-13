@@ -1,0 +1,1 @@
+import{j as s,ab as r,aZ as c}from"./App-UulnNLx9.js";function l({children:a,banner:e,lumi:n}){return s.jsxs("div",{className:"screen",children:[n?s.jsx(r,{topic:n}):null,s.jsx("div",{className:"screen-body",children:a}),e?s.jsx(c,{placement:e}):null]})}export{l as S};
