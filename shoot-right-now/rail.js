@@ -243,12 +243,20 @@
       #railHud{position:fixed;inset:0;z-index:40;pointer-events:none;image-rendering:pixelated}
       #railHud canvas{width:100%;height:100%;image-rendering:pixelated}
       #railX{position:fixed;left:50%;top:46%;width:46px;height:46px;transform:translate(-50%,-50%);z-index:41;pointer-events:none}
-      #railNade,#railReload{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));z-index:42;width:64px;height:64px;padding:0;border-radius:50%;
+      /* (v86) 하단 원형 버튼은 시스템 내비게이션 바·제스처 영역 위에 둔다.
+         브라우저는 env(safe-area-inset-*), 안드로이드 WebView 는 네이티브가 넣어 주는
+         --native-inset-*(px) 를 쓴다. 둘 다 없으면 예전과 같은 14px. */
+      #railNade,#railReload{position:fixed;bottom:max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px));z-index:42;width:64px;height:64px;padding:0;border-radius:50%;
         display:grid;place-items:center;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         border:2px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -6px 12px rgba(0,0,0,.35);
         -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s ease,filter .15s ease}
-      #railReload{right:max(14px,env(safe-area-inset-right));background:radial-gradient(circle at 50% 30%,rgba(70,96,120,.92),rgba(18,26,36,.92))}
-      #railNade{right:max(88px,calc(env(safe-area-inset-right) + 88px));background:radial-gradient(circle at 50% 30%,rgba(108,92,46,.92),rgba(34,28,12,.92))}
+      #railReload{right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));background:radial-gradient(circle at 50% 30%,rgba(70,96,120,.92),rgba(18,26,36,.92))}
+      #railNade{right:max(88px,calc(max(env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 88px));background:radial-gradient(circle at 50% 30%,rgba(108,92,46,.92),rgba(34,28,12,.92))}
+      /* (v86) 가로 화면(T50 Mini 실기기 제보): 내비게이션 바가 화면 아래를 차지하므로
+         원형 버튼을 8px 더 띄워 바와 붙지 않게 한다. */
+      @media (orientation:landscape){
+        #railNade,#railReload{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 8px)}
+      }
       #railNade:active,#railReload:active{transform:scale(.93)}
       #railNade svg,#railReload svg{width:36px;height:36px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
       #railNade *,#railReload *,#railPause *{pointer-events:none}

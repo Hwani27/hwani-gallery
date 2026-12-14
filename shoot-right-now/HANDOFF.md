@@ -1,8 +1,16 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v85, 2026-12-14)
+# 지금 바로 쏴! — 공동작업 인수인계 (v86, 2026-12-14)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v86 변경 요약 (2026-12-14, 가로 화면 하단 원형 버튼 — 내비게이션 바 겹침)
+
+- **제보**: 한병전 님이 T50 Mini(Android 15) 실기기에서 **가로 화면 우측 하단 원형 조작 버튼(재장전·수류탄)** 이 안드로이드 내비게이션 바 영역에 겹쳐 보인다고 알려 왔다.
+- **원인**: 앱이 edge-to-edge 로 그리는데 두 버튼은 `bottom:max(14px,env(safe-area-inset-bottom))` 만 썼다. 안드로이드 WebView 는 `env(safe-area-inset-*)` 를 0 으로 돌려주므로, 가로 화면에서 바 높이(약 48dp)만큼 그대로 바 위에 얹혔다. 앱 쪽은 `web.setPadding(insLeft,insTop,insRight,insBottom)` 으로 인셋을 잡으려 했지만, WebView 의 패딩은 페이지 레이아웃 뷰포트를 줄이지 않아 `position:fixed` 요소에는 아무 효과가 없었다.
+- **수정(웹)**: `rail.js` 의 `#railNade`·`#railReload` 가 `env(safe-area-inset-bottom/right)` 과 `--native-inset-bottom/right`(네이티브 주입값, 기본 0px) 중 큰 값을 쓰게 하고, 가로 화면(`@media (orientation:landscape)`)에서는 두 버튼을 8px 더 띄운다. 세로·다른 UI 위치는 그대로.
+- **수정(앱 1.0.8 / v9)**: MainActivity 가 WebView 를 `webWrap` 컨테이너에 넣고 **그 컨테이너에 시스템 바 인셋 패딩**을 준다(패딩이 실제 레이아웃 뷰포트를 줄인다). 그러면 페이지 전체(하단 버튼·일시정지 패널·결과 카드·스토리 대사)가 내비게이션 바·상태 바 안쪽으로 들어온다. 배너 AdView 는 지금처럼 root 아래 `bottomMargin=insBottom`.
+- 캐시 버스터 `?v=86` (`index.html`, `en.html`) — 8개 스크립트 전부.
 
 ## v85 변경 요약 (2026-12-14, 기지 방어 작전 — 무한 디펜스 모드 신설)
 
