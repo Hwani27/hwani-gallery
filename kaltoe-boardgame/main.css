@@ -20,7 +20,7 @@
   .backbtn:hover{border-color:var(--gold);}
   /* ---------- shared 3D game UI (omok/janggi) — full-screen canvas, floating HUD like chess ---------- */
   .g2d{position:absolute;inset:0;}
-  .mount3d{position:absolute;inset:0;z-index:1;}
+  .mount3d{position:absolute;inset:0;z-index:1;background:#14100c;}
   .mount3d canvas{display:block;width:100%!important;height:100%!important;touch-action:none;}
   .g2d .hudtop{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:8px;padding:52px 12px 0;pointer-events:none;}
   .g2d .hudtop>*{pointer-events:auto;}

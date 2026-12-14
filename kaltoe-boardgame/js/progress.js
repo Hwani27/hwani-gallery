@@ -148,6 +148,7 @@ const Progress = (function () {
     uno: ['같은 부서(색)나 같은 숫자 카드를 내요', '손패를 먼저 다 내면 이겨요 — 한 장 남으면 [원카드!]', '🏖️반차 ↩️반려 📎+2 🌙+4 특수 카드로 상대를 괴롭혀요'],
   }[ID] || [];
   function onboarding() {
+    if (window.KALTOE_QUICK_LV || /[?&]quick=\d/.test(location.search)) return;   // 휴게실 빠른 한판: 첫 안내 없이 바로 대국
     const s = p(); if (s.onboarded || Meta.data.finished > 0) return;
     s.onboarded = true; Meta.save();
     const acts = [{ label: '바로 한 판 (쉬운 상대)', fn: () => { G.start('cpu', 11); setTimeout(() => Meta.toast('💡 막히면 힌트를 눌러 보세요 — 첫 판은 무제한', 3200), 1200); } }];

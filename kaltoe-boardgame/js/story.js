@@ -134,8 +134,9 @@ const Story = (function () {
     for (let s = 1; s <= 10; s++) { const c = WHO(S[s].lines.find(l => l[0] !== '나')[0]); row(s, s + '단계 · ' + c.ic + ' ' + c.name, S[s].place, !!g.seen[s]); }
     Meta.sheet('📔 회사 생활 앨범', box);
   }
-  // prologue on the first visit
-  Meta.init().then(() => { const g = st(); if (!g.seen.pro) { g.seen.pro = 1; Meta.save(); setTimeout(() => play('pro'), 700); } }).catch(() => {});
+  // prologue on the first visit (휴게실 빠른 한판으로 들어온 판에는 대사를 끼우지 않는다)
+  const quickMatch = () => !!(window.KALTOE_QUICK_LV || /[?&]quick=\d/.test(location.search));
+  Meta.init().then(() => { const g = st(); if (!g.seen.pro && !quickMatch()) { g.seen.pro = 1; Meta.save(); setTimeout(() => play('pro'), 700); } }).catch(() => {});
   return { play, afterWin, album, ending };
 })();
 window.Story = Story;

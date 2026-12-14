@@ -36,7 +36,7 @@ function _ctxAlive(R){
 function _reviveBoard(){
   _lostT=0;
   if(!_R)return;
-  if(_ctxAlive(_R)){_invalidate(3);_wakeRender();return;}
+  if(_ctxAlive(_R)){try{_R.domElement.style.visibility='';}catch(e){}_invalidate(3);_wakeRender();return;}
   const inst=_activeInst, R=_R;
   try{R.dispose();}catch(e){}
   try{if(R.forceContextLoss)R.forceContextLoss();}catch(e){}
@@ -119,8 +119,11 @@ function _sharedRenderer(){
   _R.setPixelRatio(Math.min(devicePixelRatio,2));
   _R.shadowMap.enabled=true;_R.shadowMap.type=THREE.PCFSoftShadowMap;
   _R.domElement.style.touchAction='none';
-  _R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(_lostT);_lostT=setTimeout(_reviveBoard,900);},false);
-  _R.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(_lostT);_lostT=0;if(_activeInst&&_activeInst._onRestore)_activeInst._onRestore();},false);
+  // 잃은 컨텍스트의 캔버스는 (특히 WebView 에서) 흰 화면으로 남는다 — 보드 캔버스가 화면 전체를 덮기 때문에
+  // 그대로두면 앱이 하얗게 된다. 컨텍스트를 잃는 순간 감추고 돌아오면 다시 보여 준다.
+  _R.domElement.style.background='#14100c';
+  _R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{_R.domElement.style.visibility='hidden';}catch(err){}clearTimeout(_lostT);_lostT=setTimeout(_reviveBoard,900);},false);
+  _R.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(_lostT);_lostT=0;try{_R.domElement.style.visibility='';}catch(err){}if(_activeInst&&_activeInst._onRestore)_activeInst._onRestore();},false);
   // ---- controls bound ONCE to the shared canvas; route to the active instance ----
   const el=_R.domElement;
   el.addEventListener('contextmenu',e=>e.preventDefault());

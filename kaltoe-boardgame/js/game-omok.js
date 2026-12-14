@@ -183,7 +183,7 @@ const Omok=(function(){
     if(mode==='mail'&&!replaying){mail.locked=true;status();try{mail.hook&&mail.hook({moves:exportMoves(),over:false});}catch(e){}return;}
     status();
     if(!replaying){try{window.Resume&&Resume.touch();}catch(e){}}
-    if(!over&&isCPU()&&turn===2){setTimeout(cpuTurn,mode==='puzzle'?420:250);}
+    if(!over&&isCPU()&&turn===2){if(quickSkipTake())return;setTimeout(cpuTurn,mode==='puzzle'?420:250);}
   }
   // ---- 대국 저장·이어하기: 수순만 남기고 복원할 때 수순을 다시 둔다 ----
   function resumeState(){
@@ -298,6 +298,22 @@ const Omok=(function(){
   }
   function banner(t){const b=document.getElementById('omokWin');b.textContent=t;b.style.display='block';}
   function hideBanner(){document.getElementById('omokWin').style.display='none';}
+  // ---- 칼퇴 찬스 '결재 반려' (부장님 출장 중!) — CPU의 한 턴을 그냥 넘긴다 ----
+  let quickSkipArm=false;
+  function quickPassBanner(){
+    banner('👔 부장님 출장 중! 이번 턴은 그냥 넘어갑니다');
+    try{if(SFX.select)SFX.select();}catch(e){}
+    setTimeout(()=>{if(!over)hideBanner();},1800);
+  }
+  function quickSkipTake(){                       // 돌을 둔 직후 CPU 차례가 됐을 때 한 번만
+    if(!quickSkipArm||replaying)return false;
+    quickSkipArm=false;turn=1;hintCell=null;draw();status();quickPassBanner();return true;
+  }
+  function quickPass(){                          // 찬스 버튼에서 부른다
+    if(over||!board||!isCPU()||mode==='puzzle'||mode==='mail')return false;
+    if(turn===2){turn=1;hintCell=null;draw();status();quickPassBanner();return true;}
+    quickSkipArm=true;return true;
+  }
 
   function paintLadder(){
     const grid=document.getElementById('omokStageGrid');if(!grid)return;
@@ -380,5 +396,5 @@ const Omok=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintCell=null;badCell=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintCell=[(m/SIZE)|0,m%SIZE];draw();}
-  return {markHint,ensure,openSetup,startStage,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
+  return {markHint,ensure,openSetup,startStage,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,quickPass,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
 })();

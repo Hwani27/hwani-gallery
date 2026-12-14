@@ -392,8 +392,10 @@ function initThree(){
   renderer.physicallyCorrectLights=false;
   scene.environment=makeStudioEnv(renderer);
   app.appendChild(renderer.domElement);
-  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(_chLostT);_chLostT=setTimeout(_chessRevive,900);},false);
-  renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(_chLostT);_chLostT=0;try{syncPieces();refreshHighlights();}catch(e){}},false);
+  // 잃은 컨텍스트의 캔버스는 흰 화면으로 남는다 — 잃는 순간 감추고, 돌아오면 다시 보여 준다
+  renderer.domElement.style.background='#14100c';
+  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{renderer.domElement.style.visibility='hidden';}catch(err){}clearTimeout(_chLostT);_chLostT=setTimeout(_chessRevive,900);},false);
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(_chLostT);_chLostT=0;try{renderer.domElement.style.visibility='';}catch(err){}try{syncPieces();refreshHighlights();}catch(e){}},false);
 
   // most light now comes from the studio environment; a warm key casts the shadows
   scene.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2e24,.35));
@@ -1045,7 +1047,7 @@ function finishMove(){
   try{window.Resume&&Resume.touch();}catch(e){}
   if(!gameOver&&mode==="puzzle"&&turn==="b"&&whiteMoves()>=puzzle.limit){gameOver=true;endPuzzle(false,"limit");return;}
   if(!gameOver&&mode==="mail"){mail.locked=true;updateHUD();try{mail.hook&&mail.hook({moves:mlog.slice(),over:false});}catch(e){}return;}
-  if(!gameOver&&vsCPU()&&turn==="b"){setTimeout(cpuMove,mode==="puzzle"?500:420);}
+  if(!gameOver&&vsCPU()&&turn==="b"){if(quickSkipTake())return;setTimeout(cpuMove,mode==="puzzle"?500:420);}
 }
 function whiteMoves(){return Math.ceil(mlog.length/2);}
 function endPuzzle(solved,why){
@@ -1570,7 +1572,7 @@ function _chessRevive(){
   if(!renderer)return;
   let alive=false;
   try{const g=renderer.getContext&&renderer.getContext();alive=!!(g&&!(g.isContextLost&&g.isContextLost()));}catch(e){}
-  if(alive){_chInvalidate(3);_wakeChess();return;}
+  if(alive){try{renderer.domElement.style.visibility='';}catch(e){}_chInvalidate(3);_wakeChess();return;}
   try{
     disposeThree();
     buildScene();
@@ -1823,8 +1825,24 @@ function doResign(){
   try{window.Resume&&Resume.clear();}catch(e){}
 }
 function markHint(m){if(m<0)return;hintSquares=decodeMove(m).slice(0,4);refreshHighlights();}
+// ---- 칼퇴 찬스 '결재 반려' (부장님 출장 중!) — CPU의 한 턴을 그냥 넘긴다 ----
+let quickSkipArm=false;
+function quickPassBanner(){
+  showMsg("👔 부장님 출장 중! 이번 턴은 그냥 넘어갑니다");
+  try{if(Sound.select)Sound.select();}catch(e){}
+  setTimeout(()=>{if(!gameOver)hideMsg();},1800);
+}
+function quickSkipTake(){                       // 수를 둔 직후 CPU 차례가 됐을 때 한 번만
+  if(!quickSkipArm||replaying)return false;
+  quickSkipArm=false;turn="w";sel=null;legal=[];syncPieces();refreshHighlights();updateHUD();renderSidePanels();quickPassBanner();return true;
+}
+function quickPass(){                           // 찬스 버튼에서 부른다
+  if(gameOver||!board||!vsCPU()||mode==="puzzle"||mode==="mail"||mode==="training")return false;
+  if(turn==="b"){turn="w";sel=null;legal=[];syncPieces();refreshHighlights();updateHUD();renderSidePanels();quickPassBanner();return true;}
+  quickSkipArm=true;return true;
+}
 return { markHint, hint:showHint, boot, setActive:(v)=>{chessActive=!!v;if(v)_wakeChess();else{_sleepChess();disposeThree();}}, dispose:disposeThree, isScene:()=>!!scene,
-  openSetup, start, startStage, restart, startPuzzle, startMail, reviewData, showReview, endReview, resumeState, resume, resign,
+  openSetup, start, startStage, restart, startPuzzle, startMail, reviewData, showReview, endReview, resumeState, resume, resign, quickPass,
   exportMoves:()=>mlog.slice(), onEnd:(f)=>{endHook=f;},
   state:()=>({mode,level:difficulty,stage:currentStage,over:gameOver,turn,plies:moveNumber,mail:mail&&{color:mail.color,locked:mail.locked},setupOpen:document.getElementById("setup").style.display!=="none"}),
   pick:(r,c)=>{if(gameOver||promoPending||review)return;if(vsCPU()&&turn==="b")return;if(mode==="mail"&&(turn!==mail.color||mail.locked))return;handleSquare(r,c);},

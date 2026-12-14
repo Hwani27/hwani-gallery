@@ -293,6 +293,9 @@ function renderResult(R){var r=resultEl(),c=$('.uix-res-card',r);resInfo=R;
   setTimeout(function(){var p=$('.pri',A);if(p&&resOpen)try{p.focus({preventScroll:true});}catch(e){}},400);
 }
 function closeResult(full){if(resEl)resEl.classList.remove('show');resOpen=false;document.body.classList.remove('uix-res-on');clearTimeout(resTimer);
+  // 결과 카드를 닫으면 캐릭터의 WebGL 컨텍스트도 같이 돌려준다 — 숨긴 채로 계속 그리면 컨텍스트가 남아
+  // 다음 판·다음 장면이 새 컨텍스트를 못 받고 보드가 하얗게 된다 (열 때 renderResult가 다시 그린다)
+  if(resEl&&window.Cast3D){try{Cast3D.clear(resEl.querySelector('.uix-cast'));}catch(e){}}
   if(reopen){if(full){reopen.classList.remove('show');resInfo=null;}else reopen.classList.add('show');}}
 UIX.closeResult=closeResult;
 function rematch(g){closeResult(true);var Gm=G(g),s=ST[g];

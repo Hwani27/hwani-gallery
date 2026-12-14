@@ -52,6 +52,7 @@ const Characters = (function () {
     clearTimeout(hideT); hideT = setTimeout(() => bubble.classList.remove('show'), 2600);
   }
   function intro() {
+    if (window.KALTOE_QUICK_LV || /[?&]quick=\d/.test(location.search)) { cur = null; return; }   // 휴게실 빠른 한판: 대사·인사 없이 바로
     const s = strengthNow(); if (!s) { cur = null; return; }
     const st = G.state(); const key = (st.mode || '') + ':' + s;
     if (key === introKey && Date.now() - introAt < 1200) return;   // start() and the export wrapper both call this

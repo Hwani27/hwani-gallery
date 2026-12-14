@@ -375,7 +375,7 @@ const Janggi=(function(){
     if(replaying)return;
     if(inCheck(board,turn)){status('장군!');SFX.check();}else status();
     try{window.Resume&&Resume.touch();}catch(e){}
-    if(!over&&vsCPU()&&turn==='b'){setTimeout(cpuTurn,mode==='puzzle'?450:300);}
+    if(!over&&vsCPU()&&turn==='b'){if(quickSkipTake())return;setTimeout(cpuTurn,mode==='puzzle'?450:300);}
   }
   let endHook=null; const emit=(info)=>{try{endHook&&endHook(Object.assign({mode,level,stage,plies:history?history.length:0},info));}catch(e){console.error(e);}};
   function redMoves(){return Math.ceil(mlog.length/2);}   // 초 ('r') moves first
@@ -417,6 +417,22 @@ const Janggi=(function(){
   }
   function banner(t){const b=document.getElementById('janggiWin');b.textContent=t;b.style.display='block';}
   function hideBanner(){document.getElementById('janggiWin').style.display='none';}
+  // ---- 칼퇴 찬스 '결재 반려' (부장님 출장 중!) — CPU의 한 턴을 그냥 넘긴다 ----
+  let quickSkipArm=false;
+  function quickPassBanner(){
+    banner('👔 부장님 출장 중! 이번 턴은 그냥 넘어갑니다');
+    try{if(SFX.select)SFX.select();}catch(e){}
+    setTimeout(()=>{if(!over)hideBanner();},1800);
+  }
+  function quickSkipTake(){                       // 수를 둔 직후 CPU 차례가 됐을 때 한 번만
+    if(!quickSkipArm||replaying)return false;
+    quickSkipArm=false;turn='r';sel=null;legal=[];draw();status();quickPassBanner();return true;
+  }
+  function quickPass(){                          // 찬스 버튼에서 부른다
+    if(over||!board||!vsCPU()||mode==='puzzle'||mode==='mail')return false;
+    if(turn==='b'){turn='r';sel=null;legal=[];draw();status();quickPassBanner();return true;}
+    quickSkipArm=true;return true;
+  }
   function openSetup(){document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';openStages();}
   function chooseCPU(){document.getElementById('janggiDiff').classList.remove('hidden');}
   function openStages(){
@@ -487,7 +503,7 @@ const Janggi=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintMove=null;badMove=null;review=null;draw();}
   function markHint(w){if(w<0)return;hintMove=[((w&127)/9)|0,(w&127)%9,((w>>7)/9)|0,(w>>7)%9];draw();}
-  return {markHint,startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,
+  return {markHint,startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,quickPass,
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn==='b')return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;click(r,c);},
     board:()=>board&&ENCB(board),
     onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),ensure,openSetup,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("janggi2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("janggi2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v)};

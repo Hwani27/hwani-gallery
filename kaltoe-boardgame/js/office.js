@@ -93,7 +93,12 @@
   }
   function closeTop() {
     var cut = document.getElementById('ofCut'), sheet = document.getElementById('ofSheet');
-    if (cut && cut.classList.contains('show')) { cut.classList.remove('show'); hold(false); return true; }
+    if (cut && cut.classList.contains('show')) {
+      // 적발 카드는 열릴 때마다 캔버스를 새로 만든다 — 닫을 때 캐릭터의 컨텍스트를 돌려주지 않으면
+      // 적발될 때마다 하나씩 쌓여 보드가 쓸 컨텍스트가 밀려난다 (화면 전체 하얗게)
+      if (window.Cast3D) { try { Cast3D.clear(cut.querySelector('canvas')); } catch (e) {} }
+      cut.classList.remove('show'); hold(false); return true;
+    }
     if (sheet && sheet.classList.contains('show')) { sheet.classList.remove('show'); sheetWhy = ''; hold(false); return true; }
     return false;
   }
@@ -139,8 +144,11 @@
     fig.style.display = on ? 'block' : 'none';
     var cv = fig.querySelector('canvas');
     if (!on) { if (window.Cast3D) Cast3D.clear(cv); return; }
-    if (window.Cast3D) Cast3D.draw2d(cv, 7);
-    if (window.Cast3D && !Cast3D.lowEnd()) requestAnimationFrame(function () {
+    // 이 캔버스는 지금부터 3D(WebGL)를 그린다. 먼저 2D로 한 번 그리면 같은 캔버스에는 WebGL 컨텍스트를
+    // 만들 수 없어(한 캔버스 = 한 컨텍스트) 매번 '컨텍스트 생성 실패'만 남고 3D가 안 나온다.
+    if (!window.Cast3D) return;
+    if (Cast3D.lowEnd()) { Cast3D.draw2d(cv, 7); return; }
+    requestAnimationFrame(function () {
       if (fig.style.display === 'none') return;
       Cast3D.show(cv, { rank: 7, office: false, walk: true, close: true });
     });

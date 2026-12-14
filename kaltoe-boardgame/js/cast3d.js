@@ -136,15 +136,28 @@
   function release(renderer) {
     if (!renderer || renderer.__castDead) return;
     renderer.__castDead = true;
+    // 그 자리의 그림 루프도 같이 세운다 — 놓아준 렌더러를 계속 그리면 lost 컨텍스트에 매 프레임 렌더를 시도한다
+    try { var stopper = renderer.__castStopFn; if (stopper) { renderer.__castStopFn = null; stopper(); } } catch (e) {}
     try { renderer.dispose(); } catch (e) {}
     try { if (renderer.forceContextLoss) renderer.forceContextLoss(); } catch (e) {}
     forget(renderer);
   }
   function trimLive() { while (live.length > MAX_LIVE) release(live[0]); }
+  /* 화면에서 이미 사라진 캐릭터의 컨텍스트를 돌려준다.
+     결과 카드·적발창·시나리오처럼 무대를 통째로 다시 그리는 자리는 예전 캔버스가 DOM 밖으로 나가는데,
+     그때 컨텍스트를 놓아주지 않으면 재도전·대사 한 줄마다 하나씩 쌓여 보드의 컨텍스트까지 밀려난다. */
+  function sweep() {
+    if (!live.length) return;
+    for (var k = live.length - 1; k >= 0; k--) {
+      var r = live[k];
+      if (!r.domElement || !r.domElement.isConnected) release(r);
+    }
+  }
 
   function show(canvas, opts) {
     opts = opts || {};
     if (opts.flat || !wants3d(opts)) { try { draw2d(canvas, opts.rank || 1); } catch (e) { console.error('[cast]', e); } return Promise.resolve(false); }
+    sweep();
     // 같은 자리에 다시 그린다(장면 다음 대사): 이전 화면은 멈추되 컨텍스트는 남겨 다음 그림이 이어 쓴다
     if (canvas.__castStop) { try { canvas.__castStop(false); } catch (e) {} canvas.__castStop = null; }
     var token = {};
@@ -215,6 +228,22 @@
     var rig = buildBody(shop, L, plain);
     scene.add(rig.root);
     var t0 = Date.now(), raf = 0, alive = true;
+    /* 컨텍스트를 잃으면(lost) 그 캔버스는 흰 화면으로 남는다.
+       기기·WebView 의 컨텍스트 한도가 빠듯할 때 실제로 일어나는 일이고, 보드가 밀리면 화면 전체가 하얗게 된다.
+       잃은 자리는 바로 감추고 2D 스틸로 대체해서 흰 캔버스가 화면에 남지 않게 한다. */
+    function onLost(e) {
+      try { if (e) e.preventDefault(); } catch (err) {}
+      if (!alive) return;
+      alive = false; cancelAnimationFrame(raf);
+      try { if (ro) ro.disconnect(); } catch (err) {}
+      try { shop.dispose(); } catch (err) {}
+      try { view.style.visibility = 'hidden'; } catch (err) {}
+      if (canvas.__castStop === stop) canvas.__castStop = null;
+      if (jobs.get(canvas) === token) jobs.delete(canvas);
+      release(renderer);
+      try { draw2d(canvas, opts.rank || 1); } catch (err) {}
+    }
+    view.addEventListener('webglcontextlost', onLost, false);
     function frame() {
       if (!alive || jobs.get(canvas) !== token) return;
       var clock = (Date.now() - t0) / 1000;
@@ -270,6 +299,7 @@
     ready = true;
     function stop(releaseIt) {
       alive = false; cancelAnimationFrame(raf);
+      renderer.__castStopFn = null;
       try { if (ro) ro.disconnect(); shop.dispose(); } catch (e) {}
       if (releaseIt === false) {          // 다음 그림이 같은 자리에 그린다: 컨텍스트는 돌려주지 않고 화면만 감춘다
         try { renderer.dispose(); } catch (e) {}
@@ -285,6 +315,7 @@
       }
     }
     canvas.__castStop = stop;
+    renderer.__castStopFn = stop;
     return true;
   }
 
@@ -480,6 +511,7 @@
       node.__castView = null;
     }
     if (node.__cast2dRo) { try { node.__cast2dRo.disconnect(); } catch (e) {} node.__cast2dRo = null; }
+    sweep();
   }
 
   function paintQueued() {
@@ -487,6 +519,9 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintQueued);
   else paintQueued();
-  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length,
+  // 앱을 떠나거나 가려질 때 화면에서 사라진 캐릭터의 컨텍스트를 즉시 돌려준다 (돌아왔을 때 보드가 살아 있도록)
+  try { window.addEventListener('pagehide', sweep); } catch (e) {}
+  try { document.addEventListener('visibilitychange', function () { if (document.hidden) sweep(); }); } catch (e) {}
+  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length, sweep: sweep,
     live: function () { return live.length; }, maxLive: MAX_LIVE };
 })();
