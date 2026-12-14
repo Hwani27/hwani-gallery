@@ -91,7 +91,10 @@
     /* (v83) ending perks and the medal room: `end` means the finale (3-9) is
        down, which opens every mission and unlocks the golden gun; the rest are
        the lifetime bests the medal room reads */
-    end: 0, goldOn: 0, flaw: 0, maxCombo: 0, maxHeads: 0, maxAcc: 0, halls: 0 }; }
+    end: 0, goldOn: 0, flaw: 0, maxCombo: 0, maxHeads: 0, maxAcc: 0, halls: 0,
+    /* (v85) the base defence: the best wave ever stood to, and the two medals
+       that run can earn */
+    bestSurvival: { wave: 0, score: 0 }, svRuns: 0, svIron: 0, svLast: 0 }; }
   let D = blank();
   try { const raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && typeof raw === "object") D = Object.assign(blank(), raw); } catch (e) {}
   if (!DIFFS[D.diff]) D.diff = "normal";
@@ -103,6 +106,11 @@
   if (!D.skins) D.skins = ["base"];
   if (D.pts == null) D.pts = 0;
   ["end", "goldOn", "flaw", "maxCombo", "maxHeads", "maxAcc", "halls"].forEach((k) => { const v = +D[k]; D[k] = isFinite(v) && v > 0 ? v : 0; });
+  /* (v85) an older save has no base defence record yet */
+  if (!D.bestSurvival || typeof D.bestSurvival !== "object") D.bestSurvival = { wave: 0, score: 0 };
+  D.bestSurvival.wave = Math.max(0, +D.bestSurvival.wave || 0);
+  D.bestSurvival.score = Math.max(0, +D.bestSurvival.score || 0);
+  ["svRuns", "svIron", "svLast"].forEach((k) => { const v = +D[k]; D[k] = isFinite(v) && v > 0 ? v : 0; });
 
   /* ---- (v26) the supply depot: points, the shop, lucky boxes, attendance ---- */
   const kst = (off) => { const t = new Date(Date.now() + 9 * 3600e3 + (off || 0) * 864e5); return t.toISOString().slice(0, 10); };
@@ -373,6 +381,45 @@
       rank: rk, end: !!D.end, endNew: endNew };
   }
 
+  /* (v85) a base defence run has no stars and no stage record: the wave it
+     stood to, the score and the two defence medals are the whole story. It
+     pays XP and supply points like any other run, from the score and the wave. */
+  function recordSurvival(r) {
+    const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
+    const before = D.xp, r0 = rankIdx(before);
+    const wave = Math.max(0, r.wave | 0), score = Math.max(0, r.score | 0);
+    const b0 = (D.bestSurvival && D.bestSurvival.wave) || 0;
+    if (r.practice) {
+      return { xp: 0, before: before, after: before, rank0: r0, rank1: r0, rankUp: false, newBest: false,
+        practice: true, pts: 0, box: 0, rank: "", bestWave: b0, wave: wave, starRw: [], mis: [], chal: null, endNew: false };
+    }
+    if (!D.bestSurvival || typeof D.bestSurvival !== "object") D.bestSurvival = { wave: 0, score: 0 };
+    const b = D.bestSurvival;
+    const newBest = wave > b0 || (wave === b0 && score > (b.score || 0));
+    if (wave > b0) b.wave = wave;
+    if (score > (b.score || 0)) b.score = score;
+    D.svRuns = (D.svRuns || 0) + 1;
+    /* the two defence medals: a wall that was never touched up to wave 10, and
+       a last stand held with the wall nearly gone */
+    const wmax = r.wallMax || 100;
+    if (wave >= 10 && r.noBreach) D.svIron = 1;
+    if (wave >= 5 && wmax > 0 && (r.wall || 0) <= Math.max(1, Math.round(wmax * 0.12))) D.svLast = 1;
+    const gain = Math.round((score / 20 + wave * 45) * df.xp * (r.continues ? 1 / (1 + r.continues) : 1));
+    D.xp = before + gain;
+    const ptsGain = Math.round((score / 40 + wave * 12) * df.xp);
+    D.pts = (D.pts || 0) + ptsGain;
+    D.plays = (D.plays || 0) + 1;
+    if ((r.combo || 0) > (D.maxCombo || 0)) D.maxCombo = r.combo || 0;
+    if ((r.heads || 0) > (D.maxHeads || 0)) D.maxHeads = r.heads || 0;
+    let misDone = [];
+    try { misDone = misAdd({ cleared: false, kills: r.kills, heads: r.heads, bikes: r.bikes, combo: r.combo, acc: r.acc }); } catch (e) {}
+    save();
+    const r1 = rankIdx(D.xp);
+    return { xp: gain, pts: ptsGain, box: 0, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0,
+      perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
+      newBest: newBest, bestWave: Math.max(b0, wave), wave: wave, rank: "", starRw: [], chal: null, endNew: false };
+  }
+
   function rankName(i) { return ko ? RANKS[i][0] : RANKS[i][1]; }
   function xpBar(xp) {
     const i = rankIdx(xp);
@@ -410,7 +457,10 @@
       { id: "head30", ic: "🎯", got: (D.maxHeads || 0) >= 30, ko: "헤드샷 헌터", en: "Headhunter", d: "한 작전에서 헤드샷 30", dEn: "30 headshots in one mission" },
       { id: "acc70", ic: "📐", got: (D.maxAcc || 0) >= 70, ko: "명사수", en: "Marksman", d: "명중률 70%로 클리어", dEn: "Clear at 70% accuracy" },
       { id: "hard", ic: "💀", got: rows.some((r) => (D.best[r.id] || {}).diff === "hard"), ko: "정예 클리어", en: "Elite clear", d: "정예 난이도로 클리어", dEn: "Clear on Elite" },
-      { id: "gold", ic: "🔫", got: !!D.end, ko: "황금 총기", en: "Golden gun", d: "엔딩 특전 해금", dEn: "Ending perk unlocked" }
+      { id: "gold", ic: "🔫", got: !!D.end, ko: "황금 총기", en: "Golden gun", d: "엔딩 특전 해금", dEn: "Ending perk unlocked" },
+      /* (v85) the base defence's two medals */
+      { id: "svIron", ic: "🛡", got: !!D.svIron, ko: "철통 방어", en: "Iron wall", d: "방어벽 피해 없이 기지 방어 WAVE 10", dEn: "Reach wave 10 with the wall untouched" },
+      { id: "svLast", ic: "🏰", got: !!D.svLast, ko: "마지막 보루", en: "Last stand", d: "방어벽이 거의 무너진 체로 WAVE 5 사수", dEn: "Hold to wave 5 with the wall nearly gone" }
     ];
   }
   function setGold(on) { if (!D.end) return false; D.goldOn = on ? 1 : 0; save(); return true; }
@@ -430,6 +480,7 @@
       '<p>' + (ko ? "훈장" : "MEDALS") + '<b>' + got + '/' + mds.length + '</b></p>' +
       '<p>' + (ko ? "최고 콤보" : "BEST COMBO") + '<b>' + (D.maxCombo || 0) + '</b></p>' +
       '<p>' + (ko ? "최고 명중률" : "BEST ACC") + '<b>' + (D.maxAcc || 0) + '%</b></p></div>' +
+      '<p class="mSelNote">🛡 ' + (ko ? "기지 방어 최고 WAVE " : "BASE DEFENCE BEST WAVE ") + ((D.bestSurvival && D.bestSurvival.wave) || 0) + '</p>' +
       '<p class="mSelNote">' + (ko ? "랭크: 클리어 + 별 3개 + 명중률 40%(또는 노피격)면 S · 별 3개면 A · CONTINUE를 쓰면 A까지"
         : "Rank: clear + 3 stars + 40% accuracy (or untouched) = S · 3 stars = A · a CONTINUE caps at A") + '</p>';
     [1, 2, 3].forEach((c) => {
@@ -473,6 +524,9 @@
     uni: () => D.uni || "u-army", UNIS: UNIS,
     challenge: challenge, chArm: chArm, chDouble: chDouble, get chDone() { return !!dailyCh().done; }, STAR_RW: STAR_RW, starsTotal: () => starsTotal(),
     takeLoadout: takeLoadout, get skin() { return D.skin || "base"; }, get pts() { return D.pts || 0; }, SHOP: SHOP, SKINS: SKINS,
+    /* (v85) the base defence's records */
+    recordSurvival: recordSurvival, get bestSurvival() { return D.bestSurvival || { wave: 0, score: 0 }; },
+    get svMedals() { return { iron: !!D.svIron, last: !!D.svLast, runs: D.svRuns || 0 }; },
     reset: function () { D = blank(); save(); DC = null; try { localStorage.removeItem(DKEY); } catch (e) {} refresh(); }
   };
 
@@ -503,6 +557,16 @@
   .mGo .pl{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center}
   .mGo b{display:block;font-size:clamp(18px,5vw,22px);font-weight:900}
   .mGo small{display:block;margin-top:4px;font:700 11px/1 ui-monospace,monospace;letter-spacing:.2em;color:#e2dbb0}
+  /* (v85) 기지 방어 작전 — the endless mode has its own door on the title */
+  .mSurv{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;min-height:62px;padding:10px 14px;border:2px solid #5f9ec4;border-radius:16px;
+    background:linear-gradient(180deg,rgba(34,62,78,.96),rgba(12,22,30,.96));color:#fff;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;
+    box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+  .mSurv:active{transform:translateY(1px)}
+  .mSurv .ic{flex:none;font-size:26px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+  .mSurv .tx{flex:1;min-width:0}
+  .mSurv b{display:block;font-size:clamp(15px,4.2vw,17px);font-weight:900}
+  .mSurv small{display:block;margin-top:3px;font:700 10px/1.25 ui-monospace,monospace;letter-spacing:.12em;color:#a8d0e0}
+  .mSurv em{font-style:normal;font:900 12px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd54a;white-space:nowrap}
   .mRow{display:flex;gap:8px;margin:12px 0 0}
   .mSeg{flex:1;display:flex;padding:3px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
   .mSeg button{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;color:#a9b098;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer;touch-action:manipulation;letter-spacing:.02em}
@@ -918,6 +982,14 @@
         '<button id="mgGfx" class="mIco" type="button" aria-label="graphics" title="">' + SVG.gfx + '<span class="tGfxTxt" hidden></span></button></div></div>' +
       '<div class="mHead"><p class="tKicker">' + L.kicker + "</p><h1>" + (ko ? "지금 바로 <em>쏴!</em>" : "Shoot <em>Right Now</em>") + '</h1><p class="tSub">' + L.sub + "</p></div>" +
       '<button class="mGo" id="mgGo" type="button"><span class="pl">' + SVG.play + "</span><span><b>" + (ns ? L.go : L.goAll) + "</b><small>STAGE " + st.lab + " · " + (ko ? st.ko : st.en) + "</small></span></button>" +
+      /* (v85) 기지 방어 작전 — endless base defence, its own door */
+      (() => {
+        const bw = (D.bestSurvival && D.bestSurvival.wave) || 0;
+        return '<button class="mSurv" id="mgSurv" type="button"><span class="ic">🛡️</span><span class="tx"><b>' +
+          (ko ? "기지 방어 작전 · 무한 디펜스" : "BASE DEFENCE · ENDLESS") + "</b><small>" +
+          (ko ? "방어벽을 지켜라 · 웨이브는 끝이 없다" : "HOLD THE WALL · THE WAVES NEVER END") + "</small></span><em>" +
+          (bw > 0 ? "WAVE " + bw : (ko ? "출격" : "GO")) + "</em></button>";
+      })() +
       '<div class="mRow"><div class="mSeg mode">' + ["op", "practice"].map((v) => '<button type="button" data-k="mode" data-v="' + v + '"' + (D.mode === v ? ' class="on"' : "") + ">" + L.mode[v] + "</button>").join("") + "</div>" +
       '<div class="mSeg diff">' + Object.keys(DIFFS).map((v) => '<button type="button" data-k="diff" data-v="' + v + '"' + (D.diff === v ? ' class="on"' : "") + ">" + (ko ? DIFFS[v].ko : DIFFS[v].en) + "</button>").join("") + "</div></div>" +
       '<p class="mNote">' + (D.mode === "practice" ? L.notePr : L.noteOp) + "</p>" +
@@ -1017,6 +1089,15 @@
     });
     const g = document.getElementById("mgGo");
     if (g) g.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); go(goStage); });
+    /* (v85) the base defence leaves the campaign menu behind: no daily-op arm,
+       no stage unlock check — the only thing it needs is the click */
+    const sv = document.getElementById("mgSurv");
+    if (sv) sv.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      chArm(false);
+      if (window.MG && window.MG.playSurvival) window.MG.playSurvival();
+      else toast(ko ? "지금은 기지 방어를 열 수 없어요" : "Can't open the base defence right now", 2200);
+    });
   }
   function refresh() {
     /* the sound and graphics switches are re-made with the menu: hand them

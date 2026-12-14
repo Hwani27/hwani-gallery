@@ -468,6 +468,9 @@
     ctx: ctx,
     play: play,
     playStage: play,
+    /* (v85) 기지 방어 작전 — the endless base defence is not a mission id, it is
+       a stage built beside the campaign (rail.js setStage("sv")) */
+    playSurvival: function () { play("sv"); },
     playAgain: function () { play(window.RAIL && window.RAIL.stage ? window.RAIL.stage : 1); },
     toTitle: toTitle,
     snap: snap

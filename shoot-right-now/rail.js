@@ -440,6 +440,12 @@
         #railResult .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#railResult .grid b{font-size:15px}
         #railResult .btns{margin-top:8px}#railResult .btns button{min-height:40px;font-size:14px;flex:1 1 90px}}
       #railResult .stars{font-size:32px;letter-spacing:6px;color:#ffd54a}
+      /* (v85) the base defence's result card shows the wave it stood to */
+      #railResult .svWave{margin:4px 0 8px;font:900 38px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd54a;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+      #railResult .svWave small{display:block;margin-top:7px;font:800 11px/1.2 ui-monospace,monospace;letter-spacing:.14em;color:#9aa58a}
+      #railResult .svWall{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 2px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.1em;color:#c8d0bd}
+      #railResult .svWall i{display:block;width:min(190px,46vw);height:10px;border-radius:5px;background:#2a0f0c;overflow:hidden}
+      #railResult .svWall i b{display:block;height:100%;background:linear-gradient(90deg,#ffb34a,#ffe14a)}
       #railResult .btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
       #railResult .btns button{flex:1 1 130px;min-height:52px;border-radius:12px;border:2px solid #6d7a52;background:#222b1c;color:#eef1e6;font:900 16px/1 Pretendard,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;touch-action:manipulation}
       #railResult .btns button.primary{background:#3d4a22;border-color:#d8c98a;color:#fff}
@@ -618,7 +624,8 @@
     return [hud._score | 0, Math.ceil(clock), hp, armor, lives, weapon,
             weapon === "pistol" ? bullets : wAmmo, grenades, combo, phase,
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
-            DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0].join("|");
+            DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
+            SURV ? survWave : 0, SURV ? survWall : -1].join("|");
   }
 
   function drawHud() {
@@ -657,8 +664,15 @@
     blit(g, score, m, m + 8 * sc + 4, sc, "#f4fbff", "#062033");
     const time = String(Math.max(0, Math.ceil(clock))).padStart(2, "0");
     const tw = textW(time, sc * 2);
-    blit(g, "TIME", (w - textW("TIME", sc)) / 2, m, sc, "#ffe14a", "#2a2204");
-    blit(g, time, (w - tw) / 2, m + 10 * sc, sc * 2, "#ffe14a", "#1a1402");
+    if (SURV) {
+      /* (v85) the base defence counts waves, not minutes */
+      const wv = String(survWave).padStart(2, "0");
+      blit(g, "WAVE", (w - textW("WAVE", sc)) / 2, m, sc, "#ffe14a", "#2a2204");
+      blit(g, wv, (w - textW(wv, sc * 2)) / 2, m + 10 * sc, sc * 2, "#ffe14a", "#1a1402");
+    } else {
+      blit(g, "TIME", (w - textW("TIME", sc)) / 2, m, sc, "#ffe14a", "#2a2204");
+      blit(g, time, (w - tw) / 2, m + 10 * sc, sc * 2, "#ffe14a", "#1a1402");
+    }
     const stage = (STAGE && STAGE.label) || "STAGE 1-1";
     blit(g, stage, w - m - textW(stage, sc), m, sc, "#f7f7f7", "#111");
     const zone = (wave && wave.def && wave.def.zone) || "";
@@ -681,9 +695,25 @@
       blit(g, pct, bx + bw - textW(pct, sc * 0.8), by + bh + 5 * sc, sc * 0.8, "#ffd6c8", "#2a0c0c");
     }
     blit(g, "HP " + hp, m, m + 20 * sc, sc, "#ff8a7a", "#2a0c0c");
+    /* (v85) the base defence's wall: a second bar under the squad's own
+       health, so the thing the run is lost on is always in view */
+    if (SURV) {
+      const kw = Math.max(0, Math.min(1, survWall / SURV_WALLMAX));
+      const lb = "WALL ";   /* the HUD font is a 5×7 bitmap: no Hangul here */
+      const bx2 = m, by2 = m + 32 * sc, bw2 = Math.min(120, w * 0.26), bh2 = Math.max(7, 9 * sc);
+      const lx = bx2 + textW(lb, sc * 0.76);
+      blit(g, lb, bx2, by2, sc * 0.76, kw > 0.3 ? "#d8e8b8" : "#ff9a8a", "#101808");
+      g.fillStyle = "rgba(6,10,8,.82)";
+      g.fillRect(lx - 1, by2 - 1, bw2 + 2, bh2 + 2);
+      g.fillStyle = kw > 0.5 ? "#8ad06a" : kw > 0.25 ? "#ffb84a" : "#ff5a3c";
+      g.fillRect(lx, by2, bw2 * kw, bh2);
+      g.fillStyle = "rgba(255,255,255,.22)";
+      g.fillRect(lx, by2, bw2 * kw, Math.max(1, bh2 * 0.3));
+      blit(g, String(Math.round(survWall)), lx + bw2 + 6, by2 - 1, sc * 0.76, "#e8f0e0", "#101808");
+    }
     /* (v81) ARMOR sat 6*sc below COMBO while the glyphs are ~8*sc tall, so
        the two lines touched. */
-    if (armor > 0) blit(g, "ARMOR " + armor, m, m + 42 * sc, sc * 0.8, "#8ad0ff", "#0a1a2a");
+    if (armor > 0) blit(g, "ARMOR " + armor, m, m + (SURV ? 46 : 42) * sc, sc * 0.8, "#8ad0ff", "#0a1a2a");
     blit(g, "X" + lives, m + textW("HP " + Math.max(100, HPMAX) + " ", sc), m + 20 * sc, sc, "#fff", "#111");
     const by = h - m - 12 * sc;
     if (weapon === "pistol") {
@@ -704,7 +734,7 @@
     const cred = practice ? "PRACTICE" : continues ? "CONTINUE " + continues : (DIFF.en || "NORMAL");
     const edge = m + 172;
     blit(g, cred, w - edge - textW(cred, sc), h - m - 12 * sc, sc, "#f7f7f7", "#111");
-    if (combo > 1) blit(g, "COMBO " + combo, m, m + 32 * sc, sc, "#ffe14a", "#2a2204");
+    if (combo > 1) blit(g, "COMBO " + combo, m, m + (SURV ? 56 : 32) * sc, sc, "#ffe14a", "#2a2204");
     /* (v52) a refugee has walked into the shot: say so before the round goes */
     if (civWarn > 0 && phase !== "result") {
       const msg = KO ? "민간인 통행 중 · 오발 주의" : "CIVILIANS CROSSING · HOLD FIRE";
@@ -7900,6 +7930,241 @@
     });
   })();
 
+  /* ============================================================
+     (v85) 기지 방어 작전 — ENDLESS BASE DEFENCE (survival)
+     A mode of its own beside the campaign: the run never reaches an ending,
+     it reaches a wall. The player holds one firing line in front of the base
+     while waves keep coming; the sandbag wall in front of him is a second
+     health bar, and the run ends when the wall or the squad gives out.
+     Everything is built out of the campaign's own parts, so the dressing,
+     covers, bosses and effects are the tested ones:
+       · nine wave slots that all stand on the same line, so the camera never
+         moves and the covers are built once (see prebuildCovers);
+       · slot 5 and 9 are boss slots — a boss is the next wave here, not the
+         end of the mission (see finish/survBossDown);
+       · 돌격병 (breachers) run at the wall and blow a hole in it if they
+         are not dropped on the way in (see survBreach).
+     ============================================================ */
+  const SURV_ID = "sv";
+  const SURV_HOLD = [0, 5.6];
+  const SURV_WALLMAX = 100;
+  let SURV = false;
+  let survWave = 1;          /* the wave being fought; keeps counting up */
+  let survCycle = 0;         /* how many times the nine slots have come round */
+  let survWall = SURV_WALLMAX;
+  let survHurtWall = 0;      /* the wall has been hit at least once this run */
+  let survWallG = null;      /* the sandbag wall itself */
+  let survWallSmokeT = 0;
+  let survWallHitT = 0;
+
+  const SVR = (ko, en, ms) => radio(KO ? ko : en, ms || 2600);
+
+  /* the four firing positions every slot shares. Covers are built once, for
+     slot 0, and every later slot leans on the same sandbags: eight waves of
+     sandbags stacked in the same six metres of street would be a maze. */
+  const SURV_POS = [[-5.2, 9.0, "sandbag"], [-1.8, 11.2, "crate"], [2.2, 9.4, "barrier"], [5.4, 10.8, "crates"]];
+
+  /* the line the base is held from, and the wall just in front of it */
+  function survWaves() {
+    const HX = SURV_HOLD[0], HZ = SURV_HOLD[1];
+    const look = [HX, 1.9, HZ + 14];
+    const gnd = (roles) => roles.map((role, i) => ({ role: role, lat: SURV_POS[i][0], dep: SURV_POS[i][1], cover: SURV_POS[i][2] }));
+    /* men who run the open ground at the wall: one hit drops them, and every
+       one that arrives takes a bite out of the wall */
+    const rush = (n, dur) => {
+      const out = [];
+      for (let k = 0; k < n; k++) {
+        const lat = (k - (n - 1) / 2) * 2.9;
+        out.push({ role: "weak", breach: true, lat: lat, dep: 3.4,
+          run: { from: [HX + lat * 1.7, HZ + 19], dur: dur || 3.9, delay: 0.5 + k * 0.45 } });
+      }
+      return out;
+    };
+    const heli = (lat) => ({ air: "heli", lat: lat || 0, dep: 22, y: 9.4, orbit: 6 });
+    const apc = (hp) => ({ air: "apc", role: "convoy", tank: false, lat: 0, dep: 16, hp: hp || 18 });
+    const slot = (i, ko, en, o) => ({
+      id: i + 1, zone: KO ? "기지 " + ko : en, hold: [HX, HZ], yaw: 0, look: look, time: 34,
+      picks: o.picks || [], members: o.members, drones: o.drones || 0, bossWave: o.boss || null,
+      radio: o.radio || null, radioEn: o.radioEn || null
+    });
+    return [
+      slot(0, "1선 방어", "BASE LINE 1", {
+        members: gnd(["weak", "weak", "tough", "weak"]).concat(rush(1)),
+        picks: [[-2.6, 6.4, "ammo"], [3.0, 6.8, "grenade"]],
+        radio: "적 보병이 기지로 몰려온다! 방어벽 앞에서 막아라!",
+        radioEn: "Enemy infantry pushing on the base — stop them at the wall!"
+      }),
+      slot(1, "2선 방어", "BASE LINE 2", {
+        members: gnd(["tough", "weak", "throw", "weak"]).concat(rush(2)),
+        radio: "돌격조다! 벽까지 들이닥치기 전에 쏴라!",
+        radioEn: "Storm troops! Drop them before they reach the wall!"
+      }),
+      slot(2, "3선 방어", "BASE LINE 3", {
+        members: gnd(["weak", "weak", "tough", "weak"]).concat(rush(1)), drones: 2,
+        radio: "적 드론 편대! 날아오는 드론부터 요격해!",
+        radioEn: "Drone flight inbound — take the drones out first!"
+      }),
+      slot(3, "기지 정문", "BASE GATE", {
+        members: gnd(["weak", "tough", "weak"]).concat([apc(18)], rush(1)),
+        radio: "장갑차 접근! 측면 흡기구를 노려라!",
+        radioEn: "Armour rolling in — hit the side intake!"
+      }),
+      slot(4, "보스", "BOSS", { members: [], boss: { kind: "apc", tank: true, hp: 62 } }),
+      slot(5, "기지 후방", "BASE REAR", {
+        members: gnd(["weak", "weak", "weak", "tough"]).concat([heli(0)], rush(1)),
+        radio: "상공에 적 헬기! 내려오기 전에 격추하라!",
+        radioEn: "Enemy gunship above — bring it down before it settles!"
+      }),
+      slot(6, "최후 방어선", "LAST LINE", {
+        members: gnd(["tough", "weak", "throw"]).concat(rush(3, 3.4)),
+        radio: "전원 돌격! 벽이 뚫리면 끝이다!",
+        radioEn: "They're all charging! If the wall goes, we go with it!"
+      }),
+      slot(7, "기지 포위", "ENCIRCLED", {
+        members: gnd(["weak", "tough", "weak"]).concat([apc(22)], rush(1)), drones: 2,
+        radio: "드론에 장갑차까지! 벽과 하늘을 같이 봐라!",
+        radioEn: "Drones and armour together — watch the sky and the road!"
+      }),
+      slot(8, "보스", "BOSS", { members: [], boss: { kind: "heli", hp: 56 } })
+    ];
+  }
+
+  /* the survival stage is the opening street of 1-1 (the burning city) with
+     its own wave list, its own boss arena on the same line, and no clock */
+  function survStage() {
+    const base = STAGES[6] || STAGES[1];
+    const st = Object.assign({}, base);
+    st.id = SURV_ID;
+    st.label = KO ? "기지 방어" : "BASE DEFENSE";
+    st.clock = 359999;
+    st.waves = survWaves();
+    st.boss = { hold: [SURV_HOLD[0], SURV_HOLD[1]], look: [SURV_HOLD[0], 2.3, SURV_HOLD[1] + 15],
+      spots: [[-8.4, 8.2], [8.4, 8.2], [0, 14.2]], yaw: 0 };
+    st.bossKind = "apc"; st.bossTank = true; st.bossHp = 62;
+    st.bossPhase2 = false; st.bossNight = false; st.bossEscort = null; st.artKind = null;
+    st.bossRadio = null; st.bossRadioEn = null;
+    st.introDur = 3.4;
+    st.introCam = [[10.5, 13.2, -26.0, 0, 6.0, 16.0], [0, 1.68, -10.0, 0, 1.55, 4.0]];
+    st.introLines = [
+      { t: 0.3, text: "기지 방어 작전. 여기가 마지막 선이다.", textEn: "Base defence. This is the last line." },
+      { t: 1.9, text: "웨이브는 끝이 없다. 방어벽이 버티는 한 계속 간다!", textEn: "The waves never stop. Hold the wall as long as it stands!" }
+    ];
+    delete st.armorWave; delete st.armorTank; delete st.armorHp;
+    delete st.chase; delete st.raft; delete st.walls;
+    st.refugees = false;
+    st.music = "fall";
+    return st;
+  }
+
+  /* the sandbag wall in front of the line: every bag is a box, all of them are
+     merged into one geometry with one plain material, so a hundred bags cost a
+     single draw and a shader with nothing exotic in it. It is scenery, not a
+     collider: it must not enter wallList, or the player could not shoot over
+     his own wall. */
+  function buildSurvWall(ctx) {
+    if (survWallG) { if (survWallG.parent) survWallG.parent.remove(survWallG); disposeGeo(survWallG); survWallG = null; }
+    if (!ctx || !ctx.scene) return;
+    makeSol();
+    const g = new T.Group();
+    g.name = "survWall";
+    const HX = SURV_HOLD[0], HZ = SURV_HOLD[1] + 3.0;
+    const cols = 21, rows = 3, bw = 0.62, bh = 0.27, bd = 0.42;
+    const geos = [];
+    const put = (x, y, z, sx, sy, sz, ry) => {
+      const q = worldUV(new T.BoxGeometry(sx, sy, sz), 0.9);
+      if (ry) q.rotateY(ry);
+      q.translate(x, y, z);
+      geos.push(q);
+    };
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = HX - (cols * bw) / 2 + bw * 0.5 + c * bw + (r % 2 ? bw * 0.5 : 0);
+      put(x, 0.28 + bh * (0.5 + r * 0.94), HZ, bw * 0.95, bh, bd, (Math.random() - 0.5) * 0.12);
+    }
+    [-1, 1].forEach((sx) => put(HX + sx * (cols * bw) / 2, 0.95, HZ, 0.16, 1.3, 0.16, 0));
+    const merged = mergeGeos(geos);
+    geos.forEach((q) => { try { q.dispose(); } catch (e) {} });
+    if (!merged) return;
+    const mat = new T.MeshStandardMaterial({ color: new T.Color(0xbfb391).convertSRGBToLinear(), roughness: 0.96, metalness: 0 });
+    if (SOL.sand && SOL.sand.map) { mat.map = SOL.sand.map; mat.needsUpdate = true; }
+    const wall = new T.Mesh(merged, mat);
+    wall.castShadow = false;
+    wall.receiveShadow = true;
+    wall.userData.noBlock = 1;
+    g.add(wall);
+    ctx.scene.add(g);
+    survWallG = g;
+  }
+
+  /* the wall taking a hit: a bang on the line, a puff of sand, and the bar in
+     the HUD drops. At zero the base is overrun and the run is over. */
+  function survWallHurt(ctx, dmg, at) {
+    if (!SURV || survWall <= 0 || ended) return 0;
+    const before = survWall;
+    survWall = Math.max(0, survWall - Math.max(1, Math.round(dmg)));
+    if (survWall < before) survHurtWall = 1;
+    const px = at && at.x != null ? at.x : SURV_HOLD[0] + (Math.random() - 0.5) * 9;
+    const pz = SURV_HOLD[1] + 3.0;
+    try { flashScreen(0.3, "radial-gradient(circle at 50% 62%,rgba(255,196,120,.55),rgba(160,90,30,.22) 55%,rgba(0,0,0,0) 80%)"); } catch (e2) {}
+    try { smokeAt(ctx, px, 0.95, pz, 0xb8a888); smokeAt(ctx, px + 0.5, 0.6, pz, 0xa89878); } catch (e2) {}
+    try { burst(ctx.scene, px, 1.0, pz, false); } catch (e2) {}
+    shake = Math.max(shake, 0.5);
+    window.__survWall = survWall;
+    window.__survWallHits = (window.__survWallHits || 0) + 1;
+    try { drawHud(); } catch (e2) {}
+    if (survWall <= 0) survBaseFalls(ctx);
+    return before - survWall;
+  }
+
+  function survBaseFalls(ctx) {
+    if (ended) return;
+    survWall = 0;
+    SVR("방어벽이 무너졌다! 기지 함락 — 작전 종료!", "The wall is down — the base is overrun!", 4200);
+    try { flashScreen(0.8); } catch (e) {}
+    try { window.GunSFX && window.GunSFX.boom && window.GunSFX.boom(); } catch (e) {}
+    shake = 1.8;
+    try { finish(ctx, false); } catch (e) { window.__survErr = String(e && e.stack || e); }
+  }
+
+  /* the wall's own life: smoke and grit while it is being worn down, and the
+     dust settling on a wall that has already been repaired */
+  function stepSurvWall(ctx, dt) {
+    if (!SURV || !survWallG) return;
+    const k = survWall / SURV_WALLMAX;
+    survWallSmokeT -= dt;
+    if (k < 0.45 && survWallSmokeT <= 0) {
+      survWallSmokeT = k < 0.2 ? 0.45 : 1.1;
+      const x = SURV_HOLD[0] + (Math.random() - 0.5) * 9;
+      try { smokeAt(ctx, x, 1.0, SURV_HOLD[1] + 3.0, k < 0.2 ? 0x3a3630 : 0x8a8578); } catch (e) {}
+    }
+    survWallHitT = Math.max(0, survWallHitT - dt);
+  }
+
+  /* a breacher reaches the line: he detonates against the wall. The wall pays,
+     the player is rattled, and the man is gone — the wave goes on */
+  function survBreach(ctx, p) {
+    if (!p || p.breachDone) return;
+    p.breachDone = true;
+    p.breach = false;
+    p.live = false;
+    if (p.e) p.e.alive = false;
+    const px = p.x, pz = p.z;
+    if (p.mesh) {
+      /* (v85) a breacher goes up against the wall, not in the player's face:
+         the burst is the light and the grit, not the full-screen fireball that
+         a drum barrel in the middle of the street makes */
+      try { boomFlash(ctx, px, Math.min(p.y + 0.5, 1.1), pz, 0.9); } catch (e) {}
+      p.mesh.parent && p.mesh.parent.remove(p.mesh);
+    }
+    try { burst(ctx.scene, px, 1.0, pz, true); } catch (e) {}
+    try { smokeAt(ctx, px, 1.0, pz, 0x9a8a6a); smokeAt(ctx, px - 0.6, 0.7, pz, 0x8a7a5c); } catch (e) {}
+    shake = Math.max(shake, 0.85);
+    try { hurtPlayer(ctx, 5); } catch (e) {}
+    const lost = survWallHurt(ctx, 8, { x: px });
+    window.__survBreaches = (window.__survBreaches || 0) + 1;
+    if (lost && !ended) SVR("돌격병이 방어벽에 붙었다! 벽 −" + lost + " · 벽을 지켜라!", "A breacher got to the wall! Wall −" + lost + " — hold the line!", 2600);
+    if (SURV && p.breach) delete p.breach;
+  }
+
   let STAGE = STAGES[1];
   let stageId = 1;
   let PATH_PTS = STAGE.path;
@@ -7907,6 +8172,25 @@
   let BOSS_DEF = STAGE.boss;
 
   function setStage(n) {
+    /* (v85) "sv" is the base defence: a stage built beside the campaign, on
+       the same opening street, with its own endless wave list */
+    if (n === SURV_ID) {
+      SURV = true;
+      stageId = SURV_ID;
+      STAGE = survStage();
+      PATH_PTS = STAGE.path;
+      WAVE_DEFS = STAGE.waves;
+      BOSS_DEF = STAGE.boss;
+      CLOCK0 = STAGE.clock;
+      curve = null;
+      waves.length = 0;
+      bossPost = null;
+      bossStage = null;
+      pathU = 0;
+      bossU = 0;
+      return;
+    }
+    SURV = false;
     stageId = STAGES[n] ? n : 1;
     STAGE = STAGES[stageId];
     PATH_PTS = STAGE.path;
@@ -9800,13 +10084,18 @@
      appear when his wave starts */
   function prebuildCovers() {
     coverGroups = [];
+    /* (v85) the base defence stands every slot on the same line, so the
+       covers of slot 0 are the covers of all of them: built once, shared, and
+       the far-slot culling in the frame keeps a single set of props alive. */
+    const S0 = SURV ? waves[0] : null;
     waves.forEach((w) => {
+      if (S0 && w !== S0) { w.coverGroup = S0.coverGroup; w.covers = S0.covers; return; }
       w.coverGroup = new T.Group();
       w.coverGroup.name = "covers-w" + w.i;
       coverRoot.add(w.coverGroup);
       coverTarget = w.coverGroup;
       w.covers = w.def.members.map((m, i) => {
-        if (roleOf(m.role) === "hostage" || !m.cover || m.car) return null;
+        if (roleOf(m.role) === "hostage" || !m.cover || m.car || m.breach) return null;
         let g = null;
         try { g = buildCover(coverPlace(w, m, i), w); } catch (e) { window.__coverErr = String(e && e.stack || e); }
         return g;
@@ -9958,6 +10247,8 @@
     pickups.forEach((p) => { if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); } });
     pickups = [];
     if (coverRoot) { coverRoot.parent && coverRoot.parent.remove(coverRoot); disposeGeo(coverRoot); coverRoot = null; }
+    /* (v85) the base defence wall belongs to the stage, not the save */
+    if (survWallG) { survWallG.parent && survWallG.parent.remove(survWallG); disposeGeo(survWallG); survWallG = null; }
     if (bossPost) { tagOff(bossPost); bossPost = null; }
     sparks.forEach((s) => s.parent && s.parent.remove(s));
     clearFx2();
@@ -10117,6 +10408,8 @@
     { const sh = document.getElementById("railShield"); if (sh) sh.remove(); const pm = document.getElementById("railPauseMenu"); if (pm) pm.remove(); }
     if (CHX && CHX.fx.clock) CLOCK0 = Math.round(CLOCK0 * CHX.fx.clock);
     clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false;
+    /* (v85) the base defence starts with a whole wall and wave 1 */
+    if (SURV) { survWave = 1; survCycle = 0; survWall = SURV_WALLMAX; survHurtWall = 0; survWallSmokeT = 0; survWallHitT = 0; }
     /* (v51) every stage starts with its ad slots unused */
     adReviveUsed = false; adRevivePending = false; adSupplyUsed = false; adSupplyPending = false; adSupplyOffered = false;
     adRewardedOnResult = false; tutThisRun = false; interPending = false;
@@ -10451,6 +10744,10 @@
       sanitizeIntro(ctx);
     } catch (err) { window.__clearErr = String(err && err.stack || err); }
     try { addMoodMotes(ctx); } catch (err) { window.__moteErr = String(err && err.stack || err); }
+    /* (v85) the base defence raises its own sandbag line, after the rail
+       corridor has been cleared and after the wall boxes were built, so the
+       wall never lands in wallList and never blocks the player's own fire */
+    if (SURV) { try { buildSurvWall(ctx); } catch (err) { window.__survWallErr = String(err && err.stack || err); } }
     /* (v67) the shadow pass only draws what can be read, before the first
        frame of the stage */
     try { trimShadowProps(); } catch (err) { window.__shadowTrimErr = String(err && err.stack || err); }
@@ -10657,10 +10954,14 @@
     posts.push(post);
     if (role === "hostage") {
       post.expose = 1;
-    } else if (post.runner) {
+    } else if (post.runner || m.breach) {
       post.expose = 1;
       roleTag(post.e);
       if (post.e._tag) post.e._tag.style.display = "none";
+      /* (v85) a breacher has no sandbags of his own: he is out in the open
+         from the moment he starts running at the wall, and the fallback
+         cover build must not plant one under him */
+      if (m.breach) { post.coverG = null; post.coverTop = undefined; post.breach = true; }
     } else {
       post.coverG = w && w.covers ? w.covers[i] : null;
       if (!post.coverG) {
@@ -10744,7 +11045,7 @@
     w.staged = w.def.members.map((m, i) => makePost(w, m, i));
     /* (v69) a stack of wooden crates in front of two of this zone's men:
        three rounds and it bursts, and whoever was behind it is exposed */
-    try { if (window.__railCtx) addWaveCrates(window.__railCtx, w); } catch (err) { window.__crateErr = String(err && err.stack || err); }
+    try { if (window.__railCtx && !SURV) addWaveCrates(window.__railCtx, w); } catch (err) { window.__crateErr = String(err && err.stack || err); }
     /* (v52) the armour is part of the wave, so it is standing there before
        the fight starts and the wave cannot end until it is wrecked */
     if (STAGE.armorWave && STAGE.armorWave === w.def.id && !w.armorPost) {
@@ -10839,9 +11140,35 @@
       p.burstN = 0;
       p.recoil = 0;
     });
-    if (w.def && w.def.radio) radio(KO ? w.def.radio : (w.def.radioEn || w.def.radio), 4600);
+    if (w.def && w.def.radio) {
+      /* (v85) in the base defence the wave call waits a beat so the supply
+         report of the wave just cleared is not wiped off the radio */
+      if (SURV) {
+        const sid = stageId, wi = waveI;
+        setTimeout(() => {
+          try { if (SURV && !ended && active && stageId === sid && waveI === wi && w.def.radio) radio(KO ? w.def.radio : (w.def.radioEn || w.def.radio), 3000); } catch (e) {}
+        }, 2700);
+      } else radio(KO ? w.def.radio : (w.def.radioEn || w.def.radio), 4600);
+    }
     if (w.armorPost && w.armorPost.e.alive !== false) {
       try { radio(KO ? (w.armorPost.tank ? "적 전차가 도로를 막고 다가온다! 엔진 흡기구를 노려라!" : "적 장갑차 증원! 측면 흡기구를 노려라!") : "Enemy armour rolling up the road — hit the vent!", 3600); } catch (e) {}
+    }
+    /* (v85) the base defence adds what the campaign's wave lists never had to:
+       a drone flight that spawns with the wave, and ground troops that get
+       tougher every time the nine slots come round again */
+    if (SURV) {
+      try {
+        if (w.def && w.def.drones) {
+          const n = w.def.drones | 0;
+          for (let k = 0; k < n; k++) {
+            makeDroneUnit(window.__railCtx, { x: w.hold.x + (k - (n - 1) / 2) * 2.8, y: 0.8, z: w.hold.z + 15 }, k, n);
+          }
+        }
+        const extra = Math.min(3, survCycle);
+        if (extra > 0) posts.forEach((p) => { if (p && !p.air && p.e && p.e.alive !== false) p.e.hp = (p.e.hp || 1) + extra; });
+        window.__survWave = survWave;
+        window.__survCycle = survCycle;
+      } catch (err) { window.__survErr = String(err && err.stack || err); }
     }
     window.__railPhase = "fight";
   }
@@ -11123,6 +11450,8 @@
       shake = 1.2;
       try { hurtPlayer(ctx, 12); } catch (e) {}
       window.__droneHits = (window.__droneHits || 0) + 1;
+      /* (v85) a drone that gets through also takes a bite out of the base wall */
+      if (SURV) { try { survWallHurt(ctx, 4, { x: p.x }); } catch (e) {} }
     } else {
       try { addPts(ctx, 250); } catch (e) {}
       /* (v79) a downed drone chips the operator's boss gauge: drones are
@@ -12197,8 +12526,101 @@
   }
   const _losRay = new T.Raycaster(), _losDir = new T.Vector3();
 
+  /* (v85) BASE DEFENCE — clearing a wave never ends the run. The field is
+     swept, the squad is patched up, the wall is shored back up, the next slot
+     walks on, and the wave counter keeps climbing. A boss is routed through
+     the same door (see survBossDown). */
+  function survWaveClear(ctx) {
+    if (ended || finishing) return;
+    const cleared = survWave;
+    survWave++;
+    if (survWave > 1 && (survWave - 1) % 5 === 0) survCycle++;
+    /* scoring and the field's own resupply */
+    const bonus = 300 + cleared * 60;
+    try { addPts(ctx, bonus); } catch (e) {}
+    if (hp > 0 && hp < HPMAX) hp = Math.min(HPMAX, hp + 12);
+    bullets = clipMax;
+    reloading = false;
+    grenades = Math.min(9, grenades + 1);
+    const repair = Math.min(SURV_WALLMAX - survWall, 8);
+    if (repair > 0) survWall += repair;
+    /* the street is swept for the next wave */
+    posts.forEach((p) => {
+      if (p.extraFx) p.extraFx.forEach((m) => { if (m && m.parent) m.parent.remove(m); });
+      if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); }
+      tagOff(p);
+    });
+    posts.length = 0;
+    bossPost = null;
+    bossStage = null;
+    bossSpawned = false;
+    shots3.forEach((s) => s.mesh && s.mesh.parent && s.mesh.parent.remove(s.mesh));
+    shots3 = [];
+    tracers.forEach((s) => s.mesh && s.mesh.parent && s.mesh.parent.remove(s.mesh));
+    tracers = [];
+    try { clearBossShots(); } catch (e) {}
+    /* (v85) the boss-fight dressing has to come off with the boss: the combat
+       tone darkens the street, and the entrance cut-in leaves its slow motion
+       and its tag behind. finish() does all this for a campaign mission; the
+       base defence never reaches finish() on a clear. */
+    try {
+      setCombatTone(false);
+      slowmo = 0; slowK = 1;
+      bossCamT = 0; bossCamK = 0; bossCamPost = null;
+      const bt = document.getElementById("railBossTag");
+      if (bt) bt.classList.remove("on");
+      updFeverDom && updFeverDom();
+    } catch (e) { window.__survToneErr = String(e && e.stack || e); }
+    wave = null;
+    /* next slot; the ninth wraps back to the first with a harder field */
+    waveI++;
+    if (waveI >= waves.length) waveI = 0;
+    phase = "move";
+    try { stageWave(waves[waveI]); } catch (err) { window.__stageErr = String(err && err.stack || err); }
+    try {
+      hitMark("kill", innerWidth / 2, innerHeight * 0.3, true, (KO ? "WAVE " : "WAVE ") + cleared + (KO ? " 클리어 +" : " CLEAR +") + bonus);
+    } catch (e) {}
+    SVR("웨이브 " + cleared + " 클리어! 탄약·수류탄·방어벽 보급 완료! 다음 웨이브 온다!",
+      "Wave " + cleared + " clear! Ammo, grenades and the wall are patched up — next wave incoming!", 3200);
+    window.__survWave = survWave;
+    window.__survWall = survWall;
+    try { drawHud(); } catch (e) {}
+  }
+
+  /* (v85) a boss in the base defence is a wave with a bigger head: pay it
+     out, then call the next one instead of ending the run */
+  function survBossDown(ctx) {
+    if (ended) return;
+    try { addPts(ctx, 1200 + survWave * 100); } catch (e) {}
+    SVR("보스 격파! 기지가 버텼다 — 다음 웨이브!", "Boss down! The base holds — next wave!", 3000);
+    try { survWaveClear(ctx); } catch (e) { window.__survErr = String(e && e.stack || e); }
+  }
+
+  /* (v85) the boss slot: the same arena the campaign uses, retargeted onto the
+     base's own line and scaled by how many rounds the slots have come round */
+  function survBossStart(ctx) {
+    const def = (waves[waveI] && waves[waveI].def) || {};
+    const spec = def.bossWave || { kind: "apc", tank: true, hp: 62 };
+    STAGE.bossKind = spec.kind || "apc";
+    STAGE.bossTank = !!spec.tank;
+    STAGE.bossHp = Math.round((spec.hp || 60) * (1 + survCycle * 0.14));
+    STAGE.bossEscort = null;
+    STAGE.bossPhase2 = false;
+    STAGE.bossRadio = null;
+    STAGE.bossRadioEn = null;
+    BOSS_DEF = STAGE.boss;
+    bossU = waves[waveI] ? waves[waveI].u : bossU;
+    bossHold = { x: waves[waveI].hold.x, z: waves[waveI].hold.z };
+    bossYaw = 0;
+    SVR("보스 접근! 방어선을 뚫으려 한다!", "Boss incoming — it means to break the line!", 3600);
+    try { startBoss(ctx); } catch (e) { window.__survBossErr = String(e && e.stack || e); }
+    window.__survBoss = STAGE.bossKind;
+  }
+
   function endWave(ctx) {
     if (ended || finishing) return;
+    /* (v85) the base defence never leaves the line: it calls the next wave */
+    if (SURV) { survWaveClear(ctx); return; }
     if (waveClean) addPts(ctx, 500);
     /* (v81) there was no in-stage HP recovery at all — `life` pickups add a
        life, not HP — so chip damage accumulated across 7–8 waves with no
@@ -13606,6 +14028,10 @@
   }
   function finish(ctx, cleared) {
     if (ended) return;
+    /* (v85) in the base defence a boss is the next wave, not the ending. Every
+       way a boss can die funnels through finish(), so this is the one place
+       that has to know it. */
+    if (SURV && cleared) { try { survBossDown(ctx); } catch (e) { window.__survErr = String(e && e.stack || e); } return; }
     if (cleared && !finishing && !finishNow && !window.__railFastEnd) {
       /* the last shot lands in slow motion before the card comes up */
       finishing = true;
@@ -13643,12 +14069,17 @@
     const s1 = !!cleared;
     const s2 = tot === 0 || got / tot >= 0.6;
     const s3 = continues === 0 && lives >= LIVES0;
-    const nStars = s1 ? [s1, s2, s3].filter(Boolean).length : 0;
-    const stars = "★".repeat(nStars) + "☆".repeat(3 - nStars);
+    /* (v85) the base defence has no stars: it has a wave number */
+    const nStars = SURV ? 0 : s1 ? [s1, s2, s3].filter(Boolean).length : 0;
+    const stars = SURV ? "" : "★".repeat(nStars) + "☆".repeat(3 - nStars);
     const score = (ctx.G && ctx.G.score) || 0;
     /* (v20) rank XP and the stage record, then a still for the share card */
     let rec = null;
-    try { rec = window.MGProfile ? window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0 }) : null; } catch (e) { window.__recErr = String(e); }
+    try {
+      rec = !window.MGProfile ? null
+        : SURV ? window.MGProfile.recordSurvival({ wave: survWave, score: score, wall: survWall, wallMax: SURV_WALLMAX, noBreach: !survHurtWall, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 })
+        : window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0 });
+    } catch (e) { window.__recErr = String(e); }
     let shot = null;
     try { shot = window.MG && window.MG.snap ? window.MG.snap(1280) : null; } catch (e) {}
     const ko = (document.documentElement.lang || "").startsWith("ko");
@@ -13663,8 +14094,10 @@
     const nextB = nx ? "<button class=primary data-act=next data-stage=" + nx[0] + ">" + (ko ? nx[1] : nx[2]) + "</button>" : "";
     adRewardedOnResult = false;
     /* (v51) a failed run offers one sponsored revive, once per stage */
-    const adB = (!cleared && canOfferReviveAd()) ? "<button class=ad data-act=adrev type=button>🎬 <b>" + (ko ? "광고 보고 이어하기" : "WATCH AD TO CONTINUE") + "</b></button>" : "";
-    const head = cleared
+    const adB = (!cleared && !SURV && canOfferReviveAd()) ? "<button class=ad data-act=adrev type=button>🎬 <b>" + (ko ? "광고 보고 이어하기" : "WATCH AD TO CONTINUE") + "</b></button>" : "";
+    /* (v85) the base defence ends on a wave, not on a stage ending */
+    const svHead = (ko ? "기지 방어 종료 · WAVE " : "BASE DEFENCE OVER · WAVE ") + survWave;
+    const head = SURV ? svHead : cleared
       ? ({ 6: ko ? "철수 성공 · 시민 대피 완료" : "WITHDRAWAL COMPLETE", 7: ko ? "지연전 성공 · 대전" : "DAEJEON HELD", 8: ko ? "방어 성공 · 대구" : "DAEGU HELD", 9: ko ? "방어 성공 · 광주" : "GWANGJU HELD",
           10: ko ? "방어 성공 · 경주" : "GYEONGJU HELD", 17: ko ? "제철소 확보 · 울산·포항" : "ULSAN & POHANG SECURED", 19: ko ? "해변 확보 · 원산" : "WONSAN SECURED", 18: ko ? "산악 도로 확보 · 의정부" : "THE MOUNTAIN ROAD HELD", 20: ko ? "서해갑문 확보 · 남포" : "NAMPO LOCK HELD", 21: ko ? "해안 확보 · 강릉" : "GANGNEUNG SECURED", 22: ko ? "평야 확보 · 철원" : "CHEORWON PLAIN SECURED", 23: ko ? "국경 확보 · 신의주" : "SINUIJU SECURED", 11: ko ? "최후 방어선 사수 · 부산" : "THE PERIMETER HOLDS", 12: ko ? "상륙 성공 · 인천 탈환" : "INCHEON RETAKEN", 13: ko ? "개성공단 탈환 · 관리위원회 확보" : "KAESONG RETAKEN", 14: ko ? "한강 도하 성공 · 용산 진입" : "THE HAN IS CROSSED", 15: ko ? "흥남 확보 · 부두 장악" : "HEUNGNAM SECURED", 16: ko ? "수원 화성 탈환 · 남북 연결" : "HWASEONG RETAKEN · LINK-UP" }[stageId]) || (stageId === 2 ? (ko ? "작전 성공 · JSA 확보" : "MISSION CLEAR · JSA SECURED") : stageId === 3 ? (ko ? "작전 성공 · 판문각 확보" : "MISSION CLEAR · PANMUNGAK SECURED") : stageId === 4 ? (ko ? "작전 성공 · 평양 광장 확보" : "MISSION CLEAR · SQUARE SECURED") : stageId === 5 ? (ko ? "최종 작전 성공 · 총사령관 제압" : "FINAL MISSION · LEADER DOWN")  : (ko ? "서울 수복 · 숭례문 탈환" : "SEOUL RETAKEN"))
       : (ko ? "작전 실패" : "MISSION FAILED");
@@ -13692,7 +14125,21 @@
     /* (v75) the three star goals, met or not, right under the stars */
     const sg = practice ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
     const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
-    box.innerHTML = "<div class=card><h2>" + head +
+    if (SURV) {
+      /* (v85) the base defence card: the wave it stood to, the wall it held
+         with, and the best wave ever — no stars, no next mission */
+      const wl = Math.max(0, Math.min(SURV_WALLMAX, survWall));
+      box.innerHTML = "<div class=card><h2>" + head + "</h2>" +
+        "<div class=svWave>WAVE " + survWave + "<small>" + (ko ? "최고 기록 WAVE " : "BEST WAVE ") + ((rec && rec.bestWave) || survWave) + "</small></div>" +
+        "<div class=svWall>" + (ko ? "방어벽" : "WALL") + "<i><b style=\"width:" + Math.round((wl / SURV_WALLMAX) * 100) + "%\"></b></i>" + wl + "/" + SURV_WALLMAX + "</div>" +
+        "<p class=meta>" + (ko ? "기지 방어 작전" : "BASE DEFENSE") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") + "</p>" +
+        "<div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
+        "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "처치" : "KILLS") + "</span><b>" + (MS.kills || 0) +
+        "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + rankHtml +
+        "<div class=btns><button class=primary data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
+        "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
+        "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
+    } else box.innerHTML = "<div class=card><h2>" + head +
       "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
@@ -15050,6 +15497,12 @@
     }
 
     /* ---- running to a new firing position across the open ---- */
+    /* (v85) a breacher who got through does not take cover: he goes up against
+       the wall and takes a bite out of it (see survBreach) */
+    if (SURV && p.breach && p.e && p.e.alive !== false && p.run && p.run.from && p.runT >= p.run.dur) {
+      try { survBreach(ctx, p); } catch (e) { window.__survErr = String(e && e.stack || e); }
+      return;
+    }
     if (p.run && p.run.from && p.runT < p.run.dur) {
       p.runT += dt;
       if (p.runT < 0 && p.bikeMesh) {
@@ -15970,8 +16423,16 @@
           /* (v81) endWave wraps its startWave/startBoss the same way; an
              exception here used to stop the frame loop with no recovery. */
           try {
-            if (phase === "move") { if (chase) endChase(ctx); startWave(waves[waveI]); }
-            else if (phase === "toBoss") { startBoss(ctx); }
+            if (phase === "move") {
+              if (chase) endChase(ctx);
+              /* (v85) the base defence's fifth and ninth slots are bosses */
+              if (SURV && waves[waveI] && waves[waveI].def.bossWave) survBossStart(ctx);
+              else startWave(waves[waveI]);
+            }
+            else if (phase === "toBoss") {
+              if (SURV && waves[waveI] && waves[waveI].def.bossWave) survBossStart(ctx);
+              else startBoss(ctx);
+            }
           } catch (e) { window.__stageErr = String(e && e.stack || e); }
         }
       } else {
@@ -16059,6 +16520,9 @@
     cam.updateMatrixWorld(true);
     if (ctx.player) ctx.player.visible = false;
     try { stepThreatArrows(ctx); } catch (e) {}
+    /* (v85) a battered base wall smokes and spits grit, so the bar in the HUD
+       has something in the world to belong to */
+    if (SURV && !ended) { try { stepSurvWall(ctx, dt); } catch (e) {} }
 
     // ---- enemies ----
     if (phase === "fight" || phase === "boss") {
@@ -16081,7 +16545,18 @@
          delete the enemies left standing. The timeout still ends the wave
          (safety valve for unreachable enemies) but pays nothing. */
       if (!falling && left === 0) endWave(ctx);
-      else if (!falling && waveT <= 0 && phase !== "boss") { waveClean = false; endWave(ctx); }
+      else if (!falling && waveT <= 0 && phase !== "boss") {
+        waveClean = false;
+        /* (v85) a wave that is never cleared overruns the base line: the wall
+           takes the damage instead of the mission simply moving on */
+        if (SURV) {
+          try {
+            const lost = survWallHurt(ctx, 15, null);
+            if (lost && !ended) SVR("웨이브를 못 막았다! 적이 방어선을 밀어붙였다 — 벽 −" + lost, "The wave overran the line — wall −" + lost, 2800);
+          } catch (e) { window.__survErr = String(e && e.stack || e); }
+        }
+        endWave(ctx);
+      }
     } else if (phase === "move" || phase === "toBoss") {
       if (chase) stepChase(ctx, dt);
       if (allyRides.length) stepAllyRides(ctx, dt);
@@ -23230,6 +23705,13 @@
     get staged() { return staged; },
     get posts() { return posts; },
     get stage() { return stageId; },
+    /* (v85) the base defence's own numbers, for the menu and the checks */
+    get survival() { return SURV ? { wave: survWave, cycle: survCycle, wall: survWall, wallMax: SURV_WALLMAX, hurt: !!survHurtWall, boss: STAGE.bossKind } : null; },
+    survivalInfo: () => ({ on: SURV, wave: survWave, cycle: survCycle, wall: survWall, wallMax: SURV_WALLMAX, slot: waveI, slots: waves.length, phase: phase, wallHp: survWall }),
+    /* (v85) checks only: take a bite out of the wall, and say how many
+       breachers are on the street */
+    wallHit: (n) => { const ctx = window.__railCtx; return ctx ? survWallHurt(ctx, n || 15, null) : -1; },
+    breachers: () => posts.filter((p) => p.breach && p.e && p.e.alive !== false).map((p) => ({ i: p.i, x: +p.x.toFixed(1), z: +p.z.toFixed(1), runT: +(p.runT || 0).toFixed(2), dur: p.run ? p.run.dur : 0 })),
     get combo() { return combo; }, get bestCombo() { return bestCombo; }, get lives() { return lives; }, get clock() { return clock; },
     /* (v70) the layout of the stage now loaded: the bent path, every zone's
        hold, the boss arena and the path length, for the headless checks */
