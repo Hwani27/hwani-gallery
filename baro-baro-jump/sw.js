@@ -1,5 +1,5 @@
 /* 지금 바로 점프 오프라인 서비스 워커. BUILD는 index.html 의 <meta name="ba-version"> 과 같은 값이어야 합니다. */
-const BUILD = 'v6.8.0';
+const BUILD = 'v6.9.0';
 const CACHE = 'baro-jump-' + BUILD;
 // index/en 두 페이지를 모두 선받지 않습니다. three.js 는 두 페이지가 함께 쓰므로 한 번만,
 // en.html 은 영어 사용자가 처음 열 때 navigate 핸들러가 캐시합니다(설치 용량 5.4MB → 3.4MB).
@@ -46,6 +46,10 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.open(CACHE).then(c => c.match(req).then(hit => hit || c.match('./index.html')))));
     return;
   }
-  e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
-    if (r.ok && r.type === 'basic') c.put(req, r.clone()); return r; }))));
+  // 정적 파일은 캐시를 먼저 주되, 뒤에서 새 파일을 받아 둔다(다음 방문에 최신). BUILD 가 바뀌면 통째로 새로 받는다.
+  e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => {
+    const net = fetch(req).then(r => { if (r && r.ok && r.type === 'basic') c.put(req, r.clone()); return r; }).catch(() => null);
+    if (hit) return hit;
+    return net.then(r => r || new Response('', { status: 504 }));
+  })));
 });
