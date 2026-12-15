@@ -1538,11 +1538,11 @@
   }
 
   /* ---------------- 게이지 · 과열(키보드 소음) ---------------- */
-  function addGauge(v) {
+  function addGauge(v, fromAct) {
     if (!v) return;
     var g = v;
-    /* 소음 페널티: 연타 후 1.2초간 딴짓 효율 급감 */
-    if (g > 0 && S.noiseT > 0) g *= 0.3;
+    /* 소음 페널티: 연타 후 1.3초간 딴짓 효율 급감 (actGain 이 이미 반영한 값은 건너뛴다) */
+    if (g > 0 && S.noiseT > 0 && !fromAct) g *= 0.3;
     S.gauge = clamp(S.gauge + g, 0, 100);
     if (S.gauge >= 100) winStage();
   }
@@ -1575,8 +1575,13 @@
     }
     return on ? 1 + Math.min(0.3, S.rhythmStreak * 0.05) : 1;
   }
-  /* 플레이어 행동이 만든 게이지에만 박자 보너스를 곱한다 */
-  function actGain(v) { return v * rhythmBonus(); }
+  /* 플레이어 행동이 만든 게이지에만 박자 보너스·소음 페널티를 곱한다.
+     표시되는 +수치와 실제 상승량이 같도록 addGauge 에 '이미 반영됨'을 알린다. */
+  function actGain(v) {
+    var g = v * rhythmBonus();
+    if (g > 0 && S.noiseT > 0) g *= 0.3;
+    return g;
+  }
   function mashLocked() { return S.t < S.mashLockUntil; }
   /* 광클릭 방지: 손이 너무 빨라지면 브레이크 — 0.8초간 게이지·거래가 잠기고 의심도가 오른다 */
   function mashBreak() {
@@ -1644,7 +1649,7 @@
       var perfect = e.k === 'jumpPerfect';
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
       g = actGain((perfect ? 6.6 : 5.1) * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += perfect ? 150 : 100;
       try { perfect ? SFX.coinWin() : SFX.earn(); } catch (err) {}
@@ -1664,7 +1669,7 @@
     } else if (e.k === 'chatGood') {
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++; S.answers++;
       g = actGain((3.8 + Math.min(S.combo, 10) * 0.06) * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 90;
       try { SFX.earn(); } catch (err) {}
@@ -1686,7 +1691,7 @@
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
       if (sp) S.perfectN++;
       g = actGain((sp ? 5.4 : 3.6) * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += sp ? 140 : 90;
       try { sp ? SFX.coinWin() : SFX.earn(); } catch (err) {}
@@ -1708,7 +1713,7 @@
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
       if (tb || e.center) S.perfectN++;
       g = actGain((tb ? 6.6 : e.center ? 3.4 : 2.6) * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += tb ? 170 : e.center ? 80 : 60;
       try { tb ? SFX.coinWin() : SFX.earn(); } catch (err) {}
@@ -1736,7 +1741,7 @@
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
       if (fp) S.perfectN++;
       g = actGain((fp ? 7.2 : 4.8) * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += fp ? 180 : 110;
       try { fp ? SFX.coinWin() : SFX.earn(); } catch (err) {}
@@ -1780,7 +1785,7 @@
       /* 결재·부장님 메시지 카드를 참고 넘겼다 */
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
       g = actGain(3.4 * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 120;
       try { SFX.earn(); } catch (err) {}
@@ -1820,7 +1825,7 @@
     S.comboAt = S.t;
     S.bestCombo = Math.max(S.bestCombo, S.combo);
     var gain = actGain((0.9 + Math.min(S.combo, 15) * 0.06) * gainMul());
-    addGauge(gain);
+    addGauge(gain, true);
     if (S.mode !== 'playing') return;
     S.score += 8 + Math.min(S.combo, 15) * 2;
     S.taps++;
@@ -1899,7 +1904,7 @@
     if (q === 'perfect') {
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo);
       S.perfectN++; S.taps++;
-      g = actGain(5.6 * mul); addGauge(g);
+      g = actGain(5.6 * mul); addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 170;
       try { SFX.coinWin(); } catch (e) {}
@@ -1909,7 +1914,7 @@
     } else if (q === 'good') {
       S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo);
       S.goodN++; S.taps++;
-      g = actGain(2.8 * mul); addGauge(g);
+      g = actGain(2.8 * mul); addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 80;
       try { SFX.earn(); } catch (e) {}
@@ -1958,7 +1963,7 @@
       if (band <= 0.32) {
         /* 바닥권 매수: 지금 오르는 중이면 보너스 */
         var bg = actGain(1.6 * mul);
-        addGauge(bg);
+        addGauge(bg, true);
         if (S.mode !== 'playing') return;
         S.tradeGood++;
         S.score += 40;
@@ -1990,7 +1995,7 @@
       if (q === 'tp') S.tradeGood++;
     } else if (q === 'loss' || q === 'fast') S.combo = 0;
     else S.comboAt = S.t;
-    addGauge(gain);
+    addGauge(gain, true);
     if (S.mode !== 'playing') return;
     S.score += add + Math.min(S.combo, 15) * 4;
     S.taps++;
@@ -2070,7 +2075,7 @@
     if (r.seqLeft > 0) {
       /* 연속 스와이프 1단계: 카드가 화면에 남아 다음 방향을 기다린다 */
       g = actGain(1.5 * mul);
-      addGauge(g);
+      addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 35;
       try { SFX.swipe(); } catch (e) {}
@@ -2081,7 +2086,7 @@
       return;
     }
     if (r.act === 'dodge') {
-      g = actGain(5.6 * mul); addGauge(g);
+      g = actGain(5.6 * mul); addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 180;
       try { SFX.coinWin(); } catch (e) {}
@@ -2089,15 +2094,15 @@
       floatText('⬇ 긴급 회피 +' + g.toFixed(1), 0.5, 0.3);
       toast('😱 부장님 등장! 아래로 싹 내려 숨었다 · +' + g.toFixed(1), 1400);
     } else if (r.act === 'trapClear') {
-      g = actGain(4.2 * mul); addGauge(g);
+      g = actGain(4.2 * mul); addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 150;
       try { SFX.earn(); } catch (e) {}
       floatText('참았다 +' + g.toFixed(1), 0.5, 0.3);
-    } else if (r.mission === 'up') { g = actGain(2.9 * mul); S.score += 70; floatText('▲ 다음 +' + g.toFixed(1), 0.5, 0.3); addGauge(g); }
-    else if (r.mission === 'right') { g = actGain(3.5 * mul); S.score += 130; floatText('❤️ 좋아요 +' + g.toFixed(1), 0.5, 0.3); addGauge(g); }
-    else if (r.mission === 'down') { g = actGain(4.6 * mul); S.score += 160; floatText('🔖 저장 +' + g.toFixed(1), 0.5, 0.3); addGauge(g); }
-    else { g = actGain(4.0 * mul); S.score += 150; floatText('⏭ 광고 스킵 +' + g.toFixed(1), 0.5, 0.3); addGauge(g); }
+    } else if (r.mission === 'up') { g = actGain(2.9 * mul); S.score += 70; floatText('▲ 다음 +' + g.toFixed(1), 0.5, 0.3); addGauge(g, true); }
+    else if (r.mission === 'right') { g = actGain(3.5 * mul); S.score += 130; floatText('❤️ 좋아요 +' + g.toFixed(1), 0.5, 0.3); addGauge(g, true); }
+    else if (r.mission === 'down') { g = actGain(4.6 * mul); S.score += 160; floatText('🔖 저장 +' + g.toFixed(1), 0.5, 0.3); addGauge(g, true); }
+    else { g = actGain(4.0 * mul); S.score += 150; floatText('⏭ 광고 스킵 +' + g.toFixed(1), 0.5, 0.3); addGauge(g, true); }
     if (S.mode !== 'playing') return;
     try { SFX.swipe(); } catch (e) {}
     if (S.combo >= 6) toast('⚡ 콤보 ' + S.combo + ' · 손이 미끄러진다', 900);
@@ -2437,14 +2442,14 @@
     S.combo++; S.comboAt = S.t; S.bestCombo = Math.max(S.bestCombo, S.combo); S.taps++;
     if (q === 'perfect') {
       S.perfectN++;
-      g = (4.6 + Math.min(S.combo, 12) * 0.08) * mul; addGauge(g);
+      g = actGain((4.6 + Math.min(S.combo, 12) * 0.08) * mul); addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 140;
       try { SFX.coinWin(); } catch (e) {}
       floatText('깊은 잠 +' + g.toFixed(1), 0.5, 0.34);
     } else {
       S.goodN++;
-      g = 2.6 * mul; addGauge(g);
+      g = actGain(2.6 * mul); addGauge(g, true);
       if (S.mode !== 'playing') return;
       S.score += 70;
       try { SFX.earn(); } catch (e) {}
