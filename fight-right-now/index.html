@@ -1066,14 +1066,15 @@ const BFX = (function () {
    const f = G.f || [];
    for (let i = 0; i < 2; i++) {
     const F = f[i];
-    const bar = el("bfxGd" + i);
-    if (!F || !bar) continue;
+    const wrap = el("bfxGdW" + i),
+     bar = el("bfxGd" + i);
+    if (!F || !wrap || !bar) continue;
     const w = Math.round(Math.max(0, Math.min(1, (F.gd || 0) / GD_MAX)) * 100);
     if (bar._w !== w) {
      bar._w = w;
      bar.style.width = w + "%";
-     bar.parentNode.classList.toggle("bfx-gd-on", w > 2);
-     bar.classList.toggle("bfx-hot", w > 72)
+     wrap.classList.toggle("on", w > 1);
+     wrap.classList.toggle("hot", w > 72)
     }
    }
    const mt = E.querySelector("#bfP0 .mt b");
@@ -1310,11 +1311,12 @@ const BFX = (function () {
   const css = D.createElement("style");
   css.id = "bfx-css";
   css.textContent = [
-   "#bfHud .hp .bfx-gd{position:absolute;top:auto;left:0;bottom:0;height:4px;width:0;background:linear-gradient(90deg,#ffc44d,#ff8a3d);opacity:0;transition:width .12s linear,opacity .2s;box-shadow:0 0 6px rgba(255,170,60,.8)}",
-   "#bfHud .r .hp .bfx-gd{left:auto;right:0;background:linear-gradient(270deg,#ffc44d,#ff8a3d)}",
-   "#bfHud .hp.bfx-gd-on .bfx-gd{opacity:1}",
-   "#bfHud .hp .bfx-gd.bfx-hot{background:linear-gradient(90deg,#ff5a4d,#ff2740);animation:bfxGdP .45s infinite alternate}",
-   "@keyframes bfxGdP{to{filter:brightness(1.5)}}",
+   "#bfHud .bfx-gdw{position:relative;height:5px;margin:3px 0 2px;border-radius:3px;background:rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);overflow:hidden;opacity:0;transition:opacity .25s}",
+   "#bfHud .bfx-gdw.on{opacity:1}",
+   "#bfHud .bfx-gdw i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffc44d,#ff8a3d);box-shadow:0 0 6px rgba(255,170,60,.85);transition:width .1s linear}",
+   "#bfHud .r .bfx-gdw i{left:auto;right:0;background:linear-gradient(270deg,#ffc44d,#ff8a3d)}",
+   "#bfHud .bfx-gdw.hot i{background:linear-gradient(90deg,#ff4b3d,#ff2030);animation:bfxGdP .45s infinite alternate}",
+   "@keyframes bfxGdP{to{filter:brightness(1.6)}}",
    "#bfHud .mt b{letter-spacing:0;font-weight:900}",
    "#bfxGoal{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(94px + env(safe-area-inset-top));transform:translateY(-6px);display:none;align-items:center;gap:6px;max-width:min(72%,320px);padding:5px 11px;border-radius:999px;background:rgba(12,10,20,.62);border:1px solid rgba(255,214,120,.35);color:#ffe9b8;font:800 11px/1.25 var(--ux-font,system-ui);box-shadow:0 4px 14px rgba(0,0,0,.35);backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;z-index:9;pointer-events:none}",
    "#bfxGoal.show{display:flex;animation:bfxGoalIn .32s cubic-bezier(.2,1.4,.4,1) both}",
@@ -1336,7 +1338,7 @@ const BFX = (function () {
    ".bfx-tot i.gS{background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08}",
    ".bfx-tot i.gA{background:linear-gradient(180deg,#b8f0ff,#4aa8d8);color:#06222e}",
    ".bfx-tot i.gB{background:rgba(255,255,255,.18)}",
-   "@media (max-height:520px){#bfxGoal{top:calc(70px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));font-size:10px;padding:3px 9px}.bfx-rows{grid-template-columns:1fr 1fr}.bfx-card{margin:6px auto 0;padding:8px 10px}}",
+   "@media (max-height:520px){#bfxGoal{top:calc(82px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));font-size:10px;padding:3px 9px}.bfx-rows{grid-template-columns:1fr 1fr}.bfx-card{margin:6px auto 0;padding:8px 10px}}",
    "@media (orientation:portrait){#bfxGoal{top:calc(96px + env(safe-area-inset-top))}}"
   ].join("\n");
   D.head.appendChild(css);
@@ -1384,11 +1386,15 @@ const BFX = (function () {
   if (!hud) return;
   [0, 1].forEach(i => {
    const hp = hud.querySelector("#bfP" + i + " .hp");
-   if (hp && !el("bfxGd" + i)) {
+   if (hp && !el("bfxGdW" + i)) {
+    const w = D.createElement("div");
+    w.className = "bfx-gdw";
+    w.id = "bfxGdW" + i;
+    w.title = EN ? "Guard" : "가드 게이지";
     const b = D.createElement("i");
-    b.className = "bfx-gd";
     b.id = "bfxGd" + i;
-    hp.appendChild(b)
+    w.appendChild(b);
+    hp.parentNode.insertBefore(w, hp.nextSibling)
    }
   });
   if (!el("bfxGoal")) {
