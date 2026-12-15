@@ -1071,7 +1071,7 @@ const BFX = (function () {
    for (let i = 0; i < f.length; i++) {
     const F = f[i];
     if (!F) continue;
-    if (F.gd > 0) F.gd = Math.max(0, F.gd - (F.st === "guard" ? 2 : 9));
+    if (F.gd > 0) F.gd = Math.max(0, F.gd - (F.st === "guard" ? .2 : .6));
     if (F.gbT > 0) F.gbT--;
    }
    if (k === 0) this.hud();
