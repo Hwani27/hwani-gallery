@@ -2865,6 +2865,8 @@ var Slack3D = (function () {
       if (!c.out && i === 0 && c.waitNeed > 0) {
         /* 벽시계 기준 — 프레임이 느린 기기에서도 기다리는 시간은 같다 */
         var nowS = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+        /* 위장(일하는 척) 중에는 화면을 못 보므로 카드 타이머도 멈춘다 */
+        if (this.frozen) c.waitAt = (c.waitAt || nowS) + dt;
         c.waitT = Math.max(c.waitT, nowS - (c.waitAt || nowS));
         if (c.badge && c.waitNeed > 0) {
           var left = Math.max(0, c.waitNeed - c.waitT);
