@@ -1,0 +1,2 @@
+const r="https://hwani27.github.io/hwani-gallery/adult-suneung-math/";function a(t){try{return`${location.origin}${location.pathname}${t?`?${t}`:""}`}catch{return`${r}${t?`?${t}`:""}`}}async function i(t){try{if(navigator.share)return await navigator.share({text:t}),"native"}catch{}try{return await navigator.clipboard.writeText(t),"copied"}catch{return"failed"}}const e={kind:"web",ads:!1,async init(){},link(t){return Promise.resolve(a(t))},share(t,n){return i(`${t}
+${a(n)}`)},onBack(){return()=>{}},close(){}};export{e as webPlatform};
