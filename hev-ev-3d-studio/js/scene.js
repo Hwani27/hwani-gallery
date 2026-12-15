@@ -1455,6 +1455,8 @@
 
   Studio.prototype.camGoal = function (x, y, theta, phi, radius, instant) {
     if (this.walking) return;
+    this._baseY = y;
+    this._baseR = radius;
     this.cam.goal.set(x, y, 0);
     this.cam.gTheta = theta; this.cam.gPhi = phi; this.cam.gRadius = radius;
     if (instant) {
@@ -1501,6 +1503,8 @@
     var dist = Math.max(p.focus.dist * aspMul * (aspMul > 1 ? 1.35 : 1), size * 0.9);
     var f = p.focus;
     this.cam.goal.copy(c);
+    this._baseY = c.y;
+    this._baseR = dist;
     this.cam.gTheta = f.theta;
     this.cam.gPhi = f.phi;
     this.cam.gRadius = dist;
@@ -1538,6 +1542,10 @@
       }
     }
     if (this.selected && this.helper && this.helper.visible) this.updateHelperBox();
+    if (!this.walking && this._baseY !== undefined && !this.selected) {
+      this.cam.goal.y = this._baseY + 0.55 * t;
+      this.cam.gRadius = this._baseR * (1 + 0.14 * t);
+    }
   };
 
   /* ============================== FLOW =================================== */
