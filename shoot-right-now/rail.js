@@ -126,6 +126,8 @@
   function readProfile() {
     const P = window.MGProfile;
     try { applySkin((P && P.skin) || "base"); } catch (e) {}
+    /* (v87) the armory: the two modules fitted in the depot */
+    try { readParts(); } catch (e) { window.__partsErr = String(e); }
     /* (v83) the ending perk: gold finish, gold light, faster reload */
     try { GOLD = !!(P && P.gold && P.gold.on); } catch (e) { GOLD = false; }
     if (GOLD) { try { applySkin("gold"); } catch (e) {} }
@@ -633,7 +635,8 @@
             weapon === "pistol" ? bullets : wAmmo, grenades, combo, phase,
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
-            SURV ? survWave : 0, SURV ? survWall : -1].join("|");
+            SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
+            SURV ? survUpN : 0, turretG ? 1 : 0].join("|");
   }
 
   function drawHud() {
@@ -718,6 +721,8 @@
       g.fillStyle = "rgba(255,255,255,.22)";
       g.fillRect(lx, by2, bw2 * kw, Math.max(1, bh2 * 0.3));
       blit(g, String(Math.round(survWall)), lx + bw2 + 6, by2 - 1, sc * 0.76, "#e8f0e0", "#101808");
+      /* (v87) how many wave upgrades this run has taken, right under the wall */
+      if (survUpN > 0) blit(g, "UPG " + survUpN, m, by2 + bh2 + 5 * sc, sc * 0.7, "#9fd8ff", "#0d1a22");
     }
     /* (v81) ARMOR sat 6*sc below COMBO while the glyphs are ~8*sc tall, so
        the two lines touched. */
@@ -8120,6 +8125,9 @@
     window.__survWallHits = (window.__survWallHits || 0) + 1;
     try { drawHud(); } catch (e2) {}
     if (survWall <= 0) survBaseFalls(ctx);
+    /* (v87) the wall is nearly gone: one sponsored drop is offered while the
+       fight goes on (the card never blocks the shooting) */
+    else { try { if (canOfferSurvSupply()) offerSurvSupply(ctx); } catch (e3) { window.__survAdErr = String(e3 && e3.stack || e3); } }
     return before - survWall;
   }
 
@@ -8137,7 +8145,7 @@
      dust settling on a wall that has already been repaired */
   function stepSurvWall(ctx, dt) {
     if (!SURV || !survWallG) return;
-    const k = survWall / SURV_WALLMAX;
+    const k = survWall / Math.max(1, survWallMax);
     survWallSmokeT -= dt;
     if (k < 0.45 && survWallSmokeT <= 0) {
       survWallSmokeT = k < 0.2 ? 0.45 : 1.1;
@@ -10305,6 +10313,11 @@
     if (nb) nb.style.display = on ? "" : "none";
     const pb = document.getElementById("railPause");
     if (pb) pb.style.display = on ? "" : "none";
+    /* (v87) the tactical support only exists in the base defence */
+    const tb = document.getElementById("railTurret");
+    if (tb) tb.style.display = on && SURV ? "grid" : "none";
+    const sb = document.getElementById("railStrike");
+    if (sb) sb.style.display = on && SURV ? "grid" : "none";
   }
 
   /* (v26) pause menu: the button top right (or Esc / P, or the app going to
@@ -10417,7 +10430,21 @@
     if (CHX && CHX.fx.clock) CLOCK0 = Math.round(CLOCK0 * CHX.fx.clock);
     clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false;
     /* (v85) the base defence starts with a whole wall and wave 1 */
-    if (SURV) { survWave = 1; survCycle = 0; survWall = SURV_WALLMAX; survHurtWall = 0; survWallSmokeT = 0; survWallHitT = 0; }
+    if (SURV) { survWave = 1; survCycle = 0; survWallMax = SURV_WALLMAX; survWall = survWallMax; survHurtWall = 0; survWallSmokeT = 0; survWallHitT = 0; }
+    /* (v87) a run starts with no upgrades, no support left on the clock and no
+       sponsored help spent */
+    survUpLv = {}; survUpN = 0;
+    upRateK = 1; upReloadK = 1; upDmgAdd = 0; upBossAdd = 0; upTacK = 1; upBlastK = 1;
+    upgOpen = false; upgOffer = [];
+    TAC.turret.cd = 0; TAC.turret.life = 0; TAC.turret.fire = 0;
+    TAC.strike.cd = 0; TAC.strike.pend = 0; TAC.strike.at = null;
+    adSurvSupplyUsed = false; adSurvSupplyOffered = false; adSurvSupplyPending = false;
+    svAdReviveUsed = false; svAdRevivePending = false;
+    closeSurvAd();
+    { const ub = document.getElementById("railUpg"); if (ub) ub.remove(); }
+    if (turretG) { if (turretG.parent) turretG.parent.remove(turretG); turretG = null; turretMuzzle = null; turretYawG = null; }
+    try { readParts(); } catch (e) { window.__partsErr = String(e); }
+    try { updateTacDom(); } catch (e) {}
     /* (v51) every stage starts with its ad slots unused */
     adReviveUsed = false; adRevivePending = false; adSupplyUsed = false; adSupplyPending = false; adSupplyOffered = false;
     adRewardedOnResult = false; tutThisRun = false; interPending = false;
@@ -10493,6 +10520,7 @@
     if (ctx.scene && ctx.camera && !ctx.camera.parent) ctx.scene.add(ctx.camera);
     const rig = makePistol(ctx.camera);
     try { upgradeInitDom(); } catch (e) { window.__upDomErr = String(e); }
+    try { depthCss(); tacInitDom(); } catch (e) { window.__tacDomErr = String(e && e.stack || e); }
     try { applyArmUni(); } catch (e) {}
     pistol = rig.g;
     pistolAim = rig.aim;
@@ -12550,8 +12578,11 @@
     bullets = clipMax;
     reloading = false;
     grenades = Math.min(9, grenades + 1);
-    const repair = Math.min(SURV_WALLMAX - survWall, 8);
+    const repair = Math.min(survWallMax - survWall, 8);
     if (repair > 0) survWall += repair;
+    /* (v87) was the wave that just fell a boss wave? A boss and every third
+       wave leave a choice of three cards (see offerSurvUpgrade) */
+    const clearedDef = (waves[waveI] && waves[waveI].def) || {};
     /* the street is swept for the next wave */
     posts.forEach((p) => {
       if (p.extraFx) p.extraFx.forEach((m) => { if (m && m.parent) m.parent.remove(m); });
@@ -12593,6 +12624,10 @@
     window.__survWave = survWave;
     window.__survWall = survWall;
     try { drawHud(); } catch (e) {}
+    /* (v87) the reward for holding the line: three cards, one taken */
+    if (!!clearedDef.bossWave || cleared % 3 === 0) {
+      try { offerSurvUpgrade(); } catch (e) { window.__survUpErr = String(e && e.stack || e); }
+    }
   }
 
   /* (v85) a boss in the base defence is a wave with a bigger head: pay it
@@ -12623,6 +12658,518 @@
     SVR("보스 접근! 방어선을 뚫으려 한다!", "Boss incoming — it means to break the line!", 3600);
     try { startBoss(ctx); } catch (e) { window.__survBossErr = String(e && e.stack || e); }
     window.__survBoss = STAGE.bossKind;
+  }
+
+  /* ============================================================
+     (v87) DEPTH — four systems laid on top of the base defence.
+       · wave upgrades: every third wave, and every boss, leaves three cards
+         in the street and one of them is taken for the rest of the run
+         (offerSurvUpgrade / survUpApply);
+       · tactical support: a wall-mounted auto turret and a call for fire,
+         each on its own cooldown (useTac / stepTac);
+       · the armory: permanent weapon modules bought in the depot and read at
+         the start of a mission (readParts, PART_*);
+       · emergency supply: one rewarded ad when the wall is nearly gone and
+         one refit revive when the base falls (offerSurvSupply / survRefit).
+     Nothing here replaces a campaign rule: the armory modules are the only
+     part a campaign mission ever meets.
+     ============================================================ */
+
+  /* ---- the armory modules a run may carry (bought with points, gated by
+     rank in profile.js) ---- */
+  let PART = [];
+  let PART_INC = false, PART_COOL = false, PART_FUSE = false, PART_AP = false;
+  function readParts() {
+    let ids = null;
+    try { ids = (window.MGProfile && window.MGProfile.parts) ? window.MGProfile.parts() : null; } catch (e) { ids = null; }
+    PART = Array.isArray(ids) ? ids.slice() : [];
+    PART_INC = PART.indexOf("incendiary") >= 0;
+    PART_COOL = PART.indexOf("cooling") >= 0;
+    PART_FUSE = PART.indexOf("fuse") >= 0;
+    PART_AP = PART.indexOf("ap") >= 0;
+    window.__parts = PART.slice();
+  }
+  const partReloadK = () => (PART_COOL ? 0.78 : 1);
+  const partRecoilK = () => (PART_COOL ? 0.7 : 1);
+
+  /* ---- wave upgrades. Each card can be taken up to `max` times; the numbers
+     say what one more level is worth, not what the run has already got. ---- */
+  const SURV_UPG = [
+    { id: "rapid", ic: "⚡", max: 6, ko: "연사력·재장전 +15%", en: "FIRE & RELOAD +15%", d: "사격 간격과 재장전이 15% 짧아진다", dEn: "15% shorter shot cycle and reload" },
+    { id: "power", ic: "🎯", max: 6, ko: "관통·피해 증가", en: "POWER & PENETRATION", d: "몸통 피해 +1 · 보스·장갑 +0.5", dEn: "+1 body damage · +0.5 vs armour" },
+    { id: "wall", ic: "🧱", max: 6, ko: "방어벽 보강", en: "WALL REINFORCED", d: "방어벽 최대치 +20 · 지금 20 수리", dEn: "Wall max +20 · 20 repaired now" },
+    { id: "ammo", ic: "📦", max: 6, ko: "탄약·수류탄", en: "AMMO & GRENADES", d: "탄창 +6 · 수류탄 +1", dEn: "Clip +6 · grenade +1" },
+    { id: "tac", ic: "🛰", max: 4, ko: "전술 지원 단축", en: "FASTER SUPPORT", d: "포탑·포격 쿨타임 −25%", dEn: "Turret & strike cooldown −25%" },
+    { id: "blast", ic: "💣", max: 4, ko: "폭발 위력", en: "BLAST POWER", d: "수류탄·포격 반경 +20%", dEn: "Grenade & strike radius +20%" }
+  ];
+  let survUpLv = {};
+  let survUpN = 0;
+  let upRateK = 1, upReloadK = 1, upDmgAdd = 0, upBossAdd = 0, upTacK = 1, upBlastK = 1;
+  let upgOpen = false, upgPausedAt = 0, upgOffer = [];
+  /* the wall's own ceiling: a wave upgrade can raise it, so nothing may keep
+     comparing against the old constant */
+  let survWallMax = SURV_WALLMAX;
+
+  const survUpPool = () => SURV_UPG.filter((u) => (survUpLv[u.id] || 0) < u.max);
+  const survBlastR = () => 6.5 * upBlastK * (PART_FUSE ? 1.4 : 1);
+
+  function offerSurvUpgrade() {
+    if (!SURV || ended || finishing || upgOpen || contOpen) return false;
+    const pool = survUpPool();
+    if (!pool.length) return false;
+    const pick = pool.slice();
+    for (let i = pick.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = pick[i]; pick[i] = pick[j]; pick[j] = t; }
+    upgOffer = pick.slice(0, Math.min(3, pick.length));
+    upgOpen = true;
+    upgPausedAt = performance.now();
+    active = false;
+    posts.forEach((p) => tagOff(p));
+    if (pistol) pistol.visible = false;
+    showHud(false);
+    try { window.GunSFX && window.GunSFX.stopLoops && window.GunSFX.stopLoops(); window.GunSFX && window.GunSFX.bgm(false); } catch (e) {}
+    const ko = KO;
+    const box = document.createElement("div");
+    box.id = "railUpg";
+    box.innerHTML = '<div class="uc"><p class="k">' + (ko ? "야전 보급 선택" : "FIELD UPGRADE") + '</p><h2>' + (ko ? "업그레이드" : "UPGRADE") + '</h2>' +
+      '<p class="s">' + (ko ? "카드 한 장을 골라 이번 판을 강화하세요 · 웨이브 " + (survWave - 1) + " 클리어" : "Pick one card to strengthen this run · wave " + (survWave - 1) + " clear") + '</p>' +
+      '<div class="cards">' + upgOffer.map((u, i) => {
+        const lv = survUpLv[u.id] || 0;
+        return '<button class="cd" type="button" data-i="' + i + '"><span class="ic">' + u.ic + '</span><span class="tx"><b>' + (ko ? u.ko : u.en) + '</b><small>' + (ko ? u.d : u.dEn) + '</small></span><em>Lv ' + lv + '→' + (lv + 1) + '</em></button>';
+      }).join("") + '</div></div>';
+    document.body.appendChild(box);
+    window.__survUpOffers = (window.__survUpOffers | 0) + 1;
+    window.__survUpg = { open: true, offer: upgOffer.map((u) => u.id) };
+    box.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest("button[data-i]") : null;
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      survUpTake(+b.getAttribute("data-i") || 0);
+    });
+    return true;
+  }
+
+  function survUpApply(u) {
+    survUpLv[u.id] = (survUpLv[u.id] || 0) + 1;
+    survUpN++;
+    if (u.id === "rapid") { upRateK *= 0.85; upReloadK *= 0.85; }
+    else if (u.id === "power") { upDmgAdd += 1; upBossAdd += 0.5; }
+    else if (u.id === "wall") { survWallMax += 20; survWall = Math.min(survWallMax, survWall + 20); }
+    else if (u.id === "ammo") { clipMax += 6; bullets = Math.min(clipMax, bullets + 6); grenades = Math.min(9, grenades + 1); }
+    else if (u.id === "tac") { upTacK *= 0.75; }
+    else if (u.id === "blast") { upBlastK *= 1.2; }
+    window.__survWall = survWall;
+  }
+
+  function survUpTake(i) {
+    if (!upgOpen) return false;
+    const u = upgOffer[i];
+    if (!u) return false;
+    try { survUpApply(u); } catch (e) { window.__survUpErr = String(e && e.stack || e); }
+    upgOpen = false;
+    const box = document.getElementById("railUpg");
+    if (box) box.remove();
+    upgOffer = [];
+    window.__survUpg = { open: false, n: survUpN, lv: Object.assign({}, survUpLv) };
+    const now = performance.now();
+    t0 += now - upgPausedAt;
+    frame._t = now;
+    active = true;
+    if (pistol) pistol.visible = true;
+    showHud(true);
+    try { flashScreen(0.35, "radial-gradient(circle,rgba(150,220,255,.5),rgba(40,120,200,0) 70%)"); } catch (e) {}
+    try { window.GunSFX && window.GunSFX.bgm(true, phase === "boss"); } catch (e) {}
+    SVR("업그레이드 적용 · " + u.ko, "Upgrade fitted · " + u.en, 2400);
+    try { drawHud(); } catch (e) {}
+    window.__upApplied = (window.__upApplied | 0) + 1;
+    return true;
+  }
+
+  /* ---- tactical support: an auto turret mounted on the wall and a call for
+     fire, each on a cooldown that only the base defence shows ---- */
+  const TAC_DEF = { turret: { cd: 38, life: 15 }, strike: { cd: 52 } };
+  const TAC = { turret: { cd: 0, life: 0, fire: 0 }, strike: { cd: 0, pend: 0, at: null } };
+  /* (v87) the turret stands on the sandbags just left of the player's own
+     firing step: the portrait lens only sees about a metre and a half of the
+     wall either side, so it is placed from the camera, not from the middle of
+     the street, and still reads as mounted on the line */
+  const TUR_POS = { x: SURV_HOLD[0] - 0.95, y: 0.9, z: SURV_HOLD[1] + 2.85 };
+  let turretG = null, turretMuzzle = null, turretYawG = null;
+
+  function buildTurret(ctx) {
+    if (!ctx || !ctx.scene) return null;
+    if (turretG) { if (turretG.parent) turretG.parent.remove(turretG); turretG = null; }
+    const g = new T.Group();
+    g.name = "survTurret";
+    const dark = new T.MeshStandardMaterial({ color: new T.Color(0x33382c).convertSRGBToLinear(), roughness: 0.78, metalness: 0.35 });
+    const olive = new T.MeshStandardMaterial({ color: new T.Color(0x55603c).convertSRGBToLinear(), roughness: 0.86, metalness: 0.08 });
+    const add = (parent, w, h, d, x, y, z, m) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m || olive); q.position.set(x, y, z); q.userData.noBlock = 1; q.castShadow = false; q.receiveShadow = true; parent.add(q); return q; };
+    add(g, 0.66, 0.14, 0.52, 0, 0.07, 0, dark);
+    add(g, 0.16, 0.16, 0.16, 0, 0.22, 0, dark);
+    const head = new T.Group();
+    head.position.set(0, 0.42, 0);
+    add(head, 0.34, 0.28, 0.3, 0, 0, 0, olive);
+    add(head, 0.32, 0.24, 0.05, 0, -0.02, -0.2, olive);
+    add(head, 0.07, 0.07, 0.62, 0, 0.05, -0.42, dark);
+    add(head, 0.12, 0.12, 0.12, -0.24, -0.1, 0.06, dark);
+    const mz = new T.Object3D();
+    mz.position.set(0, 0.05, -0.74);
+    head.add(mz);
+    g.add(head);
+    const camX = (ctx.camera && ctx.camera.position) ? ctx.camera.position.x : SURV_HOLD[0];
+    g.position.set(camX - 0.7, TUR_POS.y, TUR_POS.z);
+    g.rotation.y = -0.1;
+    ctx.scene.add(g);
+    turretG = g; turretMuzzle = mz; turretYawG = head;
+    window.__turret = { x: +g.position.x.toFixed(2), y: +g.position.y.toFixed(2), z: +g.position.z.toFixed(2) };
+    return g;
+  }
+
+  function tacTracer(ctx, from, to) {
+    if (!fxRoom(tracers, FX_CAP.tracers)) return;
+    const M = tracerMats();
+    const dir = to.clone().sub(from);
+    const len = dir.length();
+    if (len < 0.6) return;
+    const mid = from.clone().addScaledVector(dir, 0.5);
+    const core = new T.Mesh(M.geo, M.core);
+    core.scale.set(0.03, 0.03, len * 0.92);
+    core.position.copy(mid);
+    core.lookAt(to);
+    core.userData.noBlock = 1;
+    ctx.scene.add(core);
+    tracers.push({ mesh: core, life: 0.08, fade: "tracer", shared: 1 });
+  }
+
+  /* the turret picks the nearest man in front of the wall and spends one round
+     on him every half second: enough to finish a breacher or wear a tough man
+     down, not enough to hold the line on its own */
+  function turretShoot(ctx) {
+    if (!turretG || !turretMuzzle) return false;
+    const from = new T.Vector3();
+    turretMuzzle.getWorldPosition(from);
+    let best = null, bd = 1e9;
+    posts.forEach((p) => {
+      if (!p || p.live === false || !p.e || p.e.alive === false) return;
+      if (p.role === "hostage" || p.role === "boss" || p.isBoss || p.air || p.commander) return;
+      if (p.z < from.z + 1.2) return;
+      const d = Math.hypot(p.x - from.x, p.z - from.z);
+      if (d < 30 && d < bd) { bd = d; best = p; }
+    });
+    if (!best) return false;
+    const to = new T.Vector3(best.x, (best.y || 0) + 0.95, best.z);
+    try { tacTracer(ctx, from, to); } catch (e) {}
+    if (turretYawG) { try { turretYawG.rotation.y = Math.atan2(best.x - from.x, best.z - from.z) + Math.PI; } catch (e) {} }
+    window.__turretShots = (window.__turretShots | 0) + 1;
+    best.hitFlash = 0.08;
+    best.e.hp = (best.e.hp || 1) - 1;
+    try { impactBurst(ctx.scene, to, "flesh"); } catch (e) {}
+    if (best.e.hp <= 0) { try { killPost(ctx, best, 120); } catch (e) { window.__turretKillErr = String(e); } }
+    return true;
+  }
+
+  function tacAimPoint(ctx, maxD) {
+    const cam = ctx.camera;
+    cam.updateMatrixWorld(true);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(aimN.x, aimN.y), cam);
+    const o = ray.ray.origin, d = ray.ray.direction;
+    let tx, tz;
+    if (d.y < -0.02) { const t = (0.3 - o.y) / d.y; tx = o.x + d.x * t; tz = o.z + d.z * t; }
+    else { tx = cam.position.x + d.x * 20; tz = cam.position.z + d.z * 20; }
+    const dx = tx - cam.position.x, dz = tz - cam.position.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    const want = Math.max(7, Math.min(maxD || 28, dist));
+    return [cam.position.x + (dx / dist) * want, cam.position.z + (dz / dist) * want];
+  }
+
+  function strikeBoom(ctx) {
+    const at = TAC.strike.at || [SURV_HOLD[0], SURV_HOLD[1] + 18];
+    const R = 8 * upBlastK * (PART_FUSE ? 1.15 : 1);
+    TAC.strike.at = null;
+    if (ended) return;
+    for (let k = 0; k < 2; k++) {
+      const px = at[0] + (k ? 1.6 : 0), pz = at[1] + (k ? 3.2 : 0);
+      setTimeout(() => {
+        if (!SURV || ended) return;
+        try { boomBarrel(ctx, { x: px, y: 0.0, z: pz, dead: false, mesh: null }, R); } catch (e) { window.__strikeErr = String(e && e.stack || e); }
+        window.__strikeBlasts = (window.__strikeBlasts | 0) + 1;
+      }, k * 240);
+    }
+    shake = 1.5;
+    try { flashScreen(0.4); } catch (e) {}
+  }
+
+  function useTac(kind) {
+    const ctx = window.__railCtx;
+    if (!SURV || !ctx || ended || !active || contOpen || upgOpen || pauseOpen || finishing || STORY.on) return false;
+    if (kind === "turret") {
+      if (TAC.turret.cd > 0) return false;
+      TAC.turret.cd = TAC_DEF.turret.cd * upTacK;
+      TAC.turret.life = TAC_DEF.turret.life;
+      TAC.turret.fire = 0.25;
+      try { buildTurret(ctx); } catch (e) { window.__turretErr = String(e && e.stack || e); }
+      SVR("자동 포탑 전개! 방어벽을 옆에서 엄호한다.", "Auto turret deployed — it covers the wall.", 2600);
+      try { gun("reload"); } catch (e) {}
+      window.__tacUsed = (window.__tacUsed | 0) + 1;
+      updateTacDom();
+      return true;
+    }
+    if (kind === "strike") {
+      if (TAC.strike.cd > 0) return false;
+      TAC.strike.cd = TAC_DEF.strike.cd * upTacK;
+      TAC.strike.pend = 1.15;
+      try { TAC.strike.at = tacAimPoint(ctx, 34); } catch (e) { TAC.strike.at = [SURV_HOLD[0], SURV_HOLD[1] + 18]; }
+      SVR("지원 포격 요청! 조준점에 포탄이 떨어진다 — 엎드려!", "Fire mission called — shells on the mark, get down!", 2800);
+      try { gun("dry"); } catch (e) {}
+      window.__tacUsed = (window.__tacUsed | 0) + 1;
+      updateTacDom();
+      return true;
+    }
+    return false;
+  }
+
+  function stepTac(ctx, dt) {
+    if (!SURV) return;
+    if (TAC.turret.cd > 0) TAC.turret.cd = Math.max(0, TAC.turret.cd - dt);
+    if (TAC.strike.cd > 0) TAC.strike.cd = Math.max(0, TAC.strike.cd - dt);
+    if (TAC.strike.pend > 0) {
+      TAC.strike.pend -= dt;
+      if (TAC.strike.pend <= 0) { TAC.strike.pend = 0; try { strikeBoom(ctx); } catch (e) { window.__strikeErr = String(e && e.stack || e); } }
+    }
+    if (turretG) {
+      TAC.turret.life -= dt;
+      if (TAC.turret.life <= 0) {
+        if (turretG.parent) turretG.parent.remove(turretG);
+        turretG = null; turretMuzzle = null; turretYawG = null;
+        window.__turret = null;
+      } else {
+        TAC.turret.fire -= dt;
+        if (TAC.turret.fire <= 0) { TAC.turret.fire = 0.5; try { turretShoot(ctx); } catch (e) { window.__turretErr = String(e && e.stack || e); } }
+      }
+    }
+    updateTacDom();
+  }
+
+  function updateTacDom() {
+    const t = document.getElementById("railTurret"), s = document.getElementById("railStrike");
+    const set = (el, cd) => {
+      if (!el) return;
+      const k = Math.max(0, Math.ceil(cd));
+      const b = el.querySelector("s");
+      const txt = k > 0 ? String(k) : "";
+      if (b && b.textContent !== txt) b.textContent = txt;
+      el.classList.toggle("off", k > 0 || !SURV || ended || !active);
+    };
+    set(t, TAC.turret.cd);
+    set(s, TAC.strike.cd);
+    if (t && turretG) t.classList.remove("off");
+  }
+
+  function tacInitDom() {
+    const ko = KO;
+    if (!document.getElementById("railTurret")) {
+      const mk = (id, ic, label, kind) => {
+        const b = document.createElement("button");
+        b.id = id;
+        b.type = "button";
+        b.setAttribute("aria-label", kind);
+        b.innerHTML = '<span class="ic">' + ic + '</span><b>' + label + '</b><s></s>';
+        b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); useTac(kind); });
+        b.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+        b.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
+        document.body.appendChild(b);
+        return b;
+      };
+      mk("railTurret", "🛰", ko ? "포탑" : "TURRET", "turret");
+      mk("railStrike", "🎯", ko ? "포격" : "STRIKE", "strike");
+    }
+    updateTacDom();
+  }
+
+  /* ---- incendiary rounds: a man who is hit keeps burning for a moment, so a
+     body shot becomes a kill if he stays in the open ---- */
+  let burnTick = 0;
+  function stepBurns(ctx, dt) {
+    if (!PART_INC) return;
+    burnTick -= dt;
+    const tick = burnTick <= 0;
+    if (tick) burnTick = 0.45;
+    for (let i = posts.length - 1; i >= 0; i--) {
+      const p = posts[i];
+      if (!p || !p.burnT || p.burnT <= 0) continue;
+      if (!p.e || p.e.alive === false || p.role === "hostage") { p.burnT = 0; continue; }
+      p.burnT -= dt;
+      if (!tick) continue;
+      if (p.air) { p.burnT = 0; continue; }
+      p.e.hp = (p.e.hp || 1) - 0.5;
+      try { if (fxRoom(sparks, FX_CAP.sparks)) impactBurst(ctx.scene, new T.Vector3(p.x, (p.y || 0) + 1.0, p.z), "flesh"); } catch (e) {}
+      if (p.e.hp <= 0) { try { killPost(ctx, p, 150); } catch (e) { window.__burnKillErr = String(e); } }
+    }
+  }
+
+  /* ---- emergency supply: the wall is nearly gone and a sponsored drop puts
+     half of it back, once a run ---- */
+  let adSurvSupplyUsed = false, adSurvSupplyOffered = false, adSurvSupplyPending = false;
+  let svAdReviveUsed = false, svAdRevivePending = false;
+  let survAdTimer = 0;
+  function closeSurvAd() {
+    clearTimeout(survAdTimer);
+    const el = document.getElementById("railAdGrab");
+    if (el) el.remove();
+  }
+  function canOfferSurvSupply() {
+    if (!SURV || ended || finishing || contOpen || upgOpen || pauseOpen || STORY.on) return false;
+    if (adSurvSupplyUsed || adSurvSupplyOffered || !active) return false;
+    if (!(window.MGAds && window.MGAds.available())) return false;
+    return survWall > 0 && survWall <= survWallMax * 0.2;
+  }
+  function offerSurvSupply(ctx) {
+    if (!canOfferSurvSupply()) return false;
+    closeSurvAd();
+    adSurvSupplyOffered = true;
+    const ko = KO;
+    const el = document.createElement("div");
+    el.id = "railAdGrab";
+    el.innerHTML = '<span class="nb">🛡</span><div class="hd"><i>🎬</i><span>' + (ko ? "긴급 공수" : "EMERGENCY DROP") + '</span>' +
+      '<button class="x" type="button" data-x="1" aria-label="close">✕</button></div>' +
+      '<p class="sub">' + (ko ? "방어벽 +50% · 수류탄 +2" : "Wall +50% · grenades +2") + '</p>' +
+      '<button class="cta" type="button" data-go="1">' + (ko ? "🎬 광고 보고 받기" : "🎬 WATCH AD") + '</button>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("show"));
+    survAdTimer = setTimeout(closeSurvAd, Number(window.__adGrabHold) > 0 ? Number(window.__adGrabHold) * 1000 : 13000);
+    window.__survAdGrabOffers = (window.__survAdGrabOffers | 0) + 1;
+    el.addEventListener("click", (e) => {
+      const t = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (!t) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (t.getAttribute("data-x")) { closeSurvAd(); return; }
+      if (adSurvSupplyPending) return;
+      adSurvSupplyPending = true;
+      clearTimeout(survAdTimer);
+      const resume = pauseForAd();
+      t.disabled = true;
+      t.textContent = ko ? "🎬 광고 불러오는 중…" : "🎬 LOADING AD…";
+      showRewardedAd("supply").then((ok) => {
+        adSurvSupplyPending = false;
+        resume();
+        if (!ok) {
+          const s = el.querySelector(".sub");
+          if (s) s.textContent = ko ? "광고를 불러오지 못했습니다." : "The ad did not load.";
+          t.disabled = false;
+          t.textContent = ko ? "🎬 다시 시도" : "🎬 RETRY";
+          survAdTimer = setTimeout(closeSurvAd, 6000);
+          return;
+        }
+        adSurvSupplyUsed = true;
+        const add = Math.round(survWallMax * 0.5);
+        survWall = Math.min(survWallMax, survWall + add);
+        grenades = Math.min(9, grenades + 2);
+        window.__survWall = survWall;
+        window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades };
+        closeSurvAd();
+        hitMark("pickup", innerWidth / 2, innerHeight * 0.42, false, ko ? "긴급 공수 · 벽 +" + add : "DROP · WALL +" + add);
+        try { gun("reload"); } catch (e) {}
+        SVR("긴급 공수 도착 — 방어벽 " + survWall + " · 수류탄 +2", "Emergency drop in — wall " + survWall + " · grenades +2", 2800);
+        try { drawHud(); } catch (e) {}
+        window.__survAdGrabRewards = (window.__survAdGrabRewards | 0) + 1;
+      });
+    });
+    return true;
+  }
+
+  /* the base has fallen: one sponsored refit puts half a wall back, a fresh
+     squad and two grenades, and the wave the run stopped on comes again */
+  function survRefitFromResult(ctx) {
+    if (svAdRevivePending || svAdReviveUsed || !SURV) return;
+    const box = document.getElementById("railResult");
+    const btn = box && box.querySelector("button[data-act=svrev]");
+    if (!btn) return;
+    svAdRevivePending = true;
+    const ko = KO;
+    const was = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = ko ? "🎬 광고 불러오는 중…" : "🎬 LOADING AD…";
+    showRewardedAd("revive").then((ok) => {
+      svAdRevivePending = false;
+      if (!ok) {
+        btn.disabled = false;
+        btn.innerHTML = ko ? "🎬 광고를 불러오지 못했습니다 · 다시 시도" : "🎬 AD DID NOT LOAD · RETRY";
+        void was;
+        return;
+      }
+      svAdReviveUsed = true;
+      survWall = Math.max(1, Math.round(survWallMax * 0.5));
+      window.__survWall = survWall;
+      grenades = Math.min(9, grenades + 2);
+      const b2 = document.getElementById("railResult");
+      if (b2) b2.remove();
+      try { reviveMission(ctx, { pausedAt: endedAt, viaAd: true, phase: resumePhase }); } catch (e) { window.__svReviveErr = String(e && e.stack || e); }
+      try { drawHud(); } catch (e) {}
+      SVR("재정비 완료 — 벽 " + survWall + " · 다시 버텨라!", "Refitted — wall " + survWall + " · hold again!", 3000);
+      window.__svRefits = (window.__svRefits | 0) + 1;
+    });
+  }
+
+  function depthCss() {
+    if (document.getElementById("railCss3")) return;
+    const st = document.createElement("style");
+    st.id = "railCss3";
+    st.textContent = `
+      /* (v87) the wave upgrade cards */
+      #railUpg{position:fixed;inset:0;z-index:54;display:flex;align-items:center;justify-content:center;padding:16px;
+        background:radial-gradient(circle at 50% 38%,rgba(18,40,60,.74),rgba(2,6,10,.92));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+        color:#fff;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:center}
+      #railUpg .uc{width:min(430px,100%);max-height:calc(100vh - 24px);overflow:auto}
+      #railUpg .k{margin:0;font:900 11px/1 ui-monospace,monospace;letter-spacing:.32em;color:#7fd0ff}
+      #railUpg h2{margin:8px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:900;letter-spacing:.01em;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+      #railUpg .s{margin:0 0 14px;font-size:13px;font-weight:700;line-height:1.4;color:#bfd0dd;word-break:keep-all}
+      #railUpg .cards{display:grid;gap:9px}
+      #railUpg .cd{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 12px;border:2px solid rgba(127,208,255,.5);border-radius:15px;
+        background:linear-gradient(180deg,rgba(20,38,52,.96),rgba(8,18,26,.97));color:#fff;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;
+        box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+      #railUpg .cd:active{transform:translateY(1px);filter:brightness(1.14)}
+      #railUpg .cd .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:23px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.14)}
+      #railUpg .cd .tx{flex:1;min-width:0}
+      #railUpg .cd b{display:block;font-size:15px;font-weight:900;word-break:keep-all}
+      #railUpg .cd small{display:block;margin-top:3px;font-size:12px;font-weight:700;line-height:1.35;color:#b7cbd8;word-break:keep-all}
+      #railUpg .cd em{flex:none;font-style:normal;font:900 11px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd54a}
+      /* (v87) tactical support — base defence only */
+      #railTurret,#railStrike{position:fixed;left:max(14px,env(safe-area-inset-left,0px),var(--native-inset-left,0px));z-index:42;width:62px;height:62px;padding:0;border-radius:18px;display:none;
+        place-items:center;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+        border:2px solid rgba(255,255,255,.26);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -6px 12px rgba(0,0,0,.3);
+        color:#fff;font-family:ui-monospace,monospace}
+      #railTurret{bottom:max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px));background:radial-gradient(circle at 50% 30%,rgba(64,102,74,.94),rgba(12,26,18,.94))}
+      #railStrike{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 70px);background:radial-gradient(circle at 50% 30%,rgba(110,74,44,.94),rgba(34,18,8,.94))}
+      @media (orientation:landscape){#railTurret,#railStrike{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 70px)}#railTurret{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 70px)}#railStrike{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 140px)}}
+      #railTurret *,#railStrike *{pointer-events:none}
+      #railTurret .ic,#railStrike .ic{display:block;font-size:21px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+      #railTurret b,#railStrike b{display:block;margin-top:2px;font:900 9px/1 ui-monospace,monospace;letter-spacing:.06em;opacity:.92}
+      #railTurret s,#railStrike s{position:absolute;right:-3px;top:-5px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:#0d1622;color:#9fd8ff;
+        font:900 12px/22px ui-monospace,monospace;text-align:center;text-decoration:none;border:2px solid rgba(127,208,255,.6);box-sizing:border-box}
+      #railTurret s:empty,#railStrike s:empty{display:none}
+      #railTurret.off,#railStrike.off{filter:grayscale(.72) brightness(.74)}
+      #railTurret.off s,#railStrike.off s{color:#ffd36a;border-color:rgba(255,211,106,.5)}
+      /* (v87) emergency supply card (wall under 20%) */
+      #railAdGrab{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 140px);transform:translateX(-50%) translateY(14px);
+        z-index:46;width:min(340px,calc(100% - 24px));opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;
+        border:2px solid #ffcf6a;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(44,32,10,.96),rgba(24,15,4,.97));
+        box-shadow:0 12px 30px rgba(0,0,0,.55);color:#ffefd2;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:left}
+      #railAdGrab.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+      #railAdGrab .hd{display:flex;align-items:center;gap:8px;font:900 14px/1.2 inherit}
+      #railAdGrab .hd i{font-style:normal;font-size:17px}
+      #railAdGrab .hd span{flex:1;min-width:0}
+      #railAdGrab .x{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#eddbbe;font:900 14px/1 inherit;cursor:pointer;padding:0}
+      #railAdGrab .sub{margin:4px 0 8px;font:700 11px/1.35 ui-monospace,monospace;color:#e0c48e}
+      #railAdGrab button.cta{width:100%;min-height:42px;border-radius:10px;border:2px solid #ffe08a;background:linear-gradient(180deg,#e8c65a,#b58a22);color:#1e1606;font:900 14px/1 inherit;cursor:pointer;touch-action:manipulation}
+      #railAdGrab button.cta[disabled]{opacity:.6;filter:grayscale(.4)}
+      #railAdGrab .nb{position:absolute;right:-4px;top:-10px;padding:3px 8px;border-radius:9px;background:#ffe14a;color:#1b1406;font:900 10px/1.2 ui-monospace,monospace;letter-spacing:.1em}
+      #railResult .btns button.ad.svrev{background:linear-gradient(180deg,#3d3010,#1e1706);border-color:#ffcf6a;color:#ffeccf}
+      #railResult .btns button.ad.svrev b{color:#ffe14a}
+      #railResult .adh{margin:6px 0 0;font:700 11px/1.4 ui-monospace,monospace;color:#c8ab7a}
+    `;
+    document.head.appendChild(st);
   }
 
   function endWave(ctx) {
@@ -14085,7 +14632,7 @@
     let rec = null;
     try {
       rec = !window.MGProfile ? null
-        : SURV ? window.MGProfile.recordSurvival({ wave: survWave, score: score, wall: survWall, wallMax: SURV_WALLMAX, noBreach: !survHurtWall, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 })
+        : SURV ? window.MGProfile.recordSurvival({ wave: survWave, score: score, wall: survWall, wallMax: survWallMax, noBreach: !survHurtWall, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 })
         : window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0 });
     } catch (e) { window.__recErr = String(e); }
     let shot = null;
@@ -14103,6 +14650,12 @@
     adRewardedOnResult = false;
     /* (v51) a failed run offers one sponsored revive, once per stage */
     const adB = (!cleared && !SURV && canOfferReviveAd()) ? "<button class=ad data-act=adrev type=button>🎬 <b>" + (ko ? "광고 보고 이어하기" : "WATCH AD TO CONTINUE") + "</b></button>" : "";
+    /* (v87) the base defence gets its own sponsored refit: half a wall, a fresh
+       squad and two grenades, once a run. Where no ad can play (plain web with
+       the bridge off) the card says so instead of hiding the offer silently. */
+    const svAdOn = !!(window.MGAds && window.MGAds.available());
+    const svAdB = (SURV && !cleared && !svAdReviveUsed && svAdOn) ? "<button class=\"ad svrev\" data-act=svrev type=button>🎬 <b>" + (ko ? "광고 보고 재정비 부활" : "WATCH AD · REFIT & FIGHT ON") + "</b></button>" : "";
+    const svAdHint = (SURV && !cleared && !svAdReviveUsed && !svAdOn) ? "<p class=adh>" + (ko ? "이 환경에서는 광고를 볼 수 없어 재정비 부활을 쓸 수 없습니다." : "Ads are not available here, so the refit revive cannot be used.") + "</p>" : "";
     /* (v85) the base defence ends on a wave, not on a stage ending (the wave
        itself is the number right under the title, so the title need not repeat it) */
     const svHead = ko ? "기지 방어 종료" : "BASE DEFENCE OVER";
@@ -14137,16 +14690,16 @@
     if (SURV) {
       /* (v85) the base defence card: the wave it stood to, the wall it held
          with, and the best wave ever — no stars, no next mission */
-      const wl = Math.max(0, Math.min(SURV_WALLMAX, survWall));
+      const wl = Math.max(0, Math.min(survWallMax, survWall));
       box.innerHTML = "<div class=card><h2>" + head + "</h2>" +
         "<div class=svWave>WAVE " + survWave + "<small>" + (ko ? "최고 기록 WAVE " : "BEST WAVE ") + ((rec && rec.bestWave) || survWave) + "</small></div>" +
-        "<div class=svWall>" + (ko ? "방어벽" : "WALL") + "<i><b style=\"width:" + Math.round((wl / SURV_WALLMAX) * 100) + "%\"></b></i>" + wl + "/" + SURV_WALLMAX + "</div>" +
-        "<p class=meta>" + (ko ? "기지 방어 작전" : "BASE DEFENSE") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") + "</p>" +
+        "<div class=svWall>" + (ko ? "방어벽" : "WALL") + "<i><b style=\"width:" + Math.round((wl / Math.max(1, survWallMax)) * 100) + "%\"></b></i>" + wl + "/" + survWallMax + "</div>" +
+        "<p class=meta>" + (ko ? "기지 방어 작전" : "BASE DEFENSE") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") + (survUpN ? " · UPG " + survUpN : "") + "</p>" +
         "<div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
         "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "처치" : "KILLS") + "</span><b>" + (MS.kills || 0) +
         "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + rankHtml +
-        "<div class=btns><button class=primary data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
-        "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
+        "<div class=btns>" + svAdB + "<button class=primary data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
+        "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
       "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
@@ -14171,6 +14724,7 @@
       const act = b.getAttribute("data-act");
       if (act === "again") { try { window.MG && window.MG.playAgain(); } catch (err) {} }
       else if (act === "adrev") { try { reviveFromResult(ctx); } catch (err) { window.__adReviveErr = String(err); } }
+      else if (act === "svrev") { try { survRefitFromResult(ctx); } catch (err) { window.__svReviveErr = String(err && err.stack || err); } }
       else if (act === "chdbl") {
         /* (v81) a failed load used to silently re-enable the button, so the
            player had no idea the ad had failed — the revive button already
@@ -14695,10 +15249,14 @@
     if (p.role === "boss") { try { finish(ctx, true); } catch (e) { window.__stageErr = String(e); } }
   }
 
-  function boomBarrel(ctx, b) {
+  function boomBarrel(ctx, b, rad) {
     if (!b || b.dead) return;
     b.dead = true;
     if (b.mesh) b.mesh.visible = false;
+    /* (v87) a grenade with the wide-fuse module (or a blast upgrade) reaches
+       further: the radius is passed in, and the drums chain at its edge */
+    const R = rad || 6.5;
+    const RB = rad ? rad * 0.7 : 4.6;
     const px = b.x, py = b.y + 0.55, pz = b.z;
     try { boomFlash(ctx, px, py, pz, 1.2); boomFx(ctx, px, py, pz); smokeColumn(ctx, px, py - 0.3, pz, 1.25); } catch (e) {}
     for (let i = 0; i < 18 && fxRoom(sparks, FX_CAP.sparks); i++) {
@@ -14743,10 +15301,10 @@
       p.e.hp = (p.e.hp || 1) - 3;
       if (p.e.hp <= 0) killPost(ctx, p, 200 + 150);
     };
-    posts.forEach((p) => { if (Math.hypot(p.x - px, p.z - pz) < 6.5) hurt(p); });
+    posts.forEach((p) => { if (Math.hypot(p.x - px, p.z - pz) < R) hurt(p); });
     if (dress) {
       dress.barrels.forEach((o) => {
-        if (!o.dead && o !== b && Math.hypot(o.x - px, o.z - pz) < 4.6) {
+        if (!o.dead && o !== b && Math.hypot(o.x - px, o.z - pz) < RB) {
           setTimeout(() => boomBarrel(ctx, o), 170);
         }
       });
@@ -14801,7 +15359,7 @@
           const p = n.mesh.position;
           n.mesh.parent && n.mesh.parent.remove(n.mesh);
           nades.splice(i, 1);
-          boomBarrel(ctx, { x: p.x, y: 0.0, z: p.z, dead: false, mesh: null });
+          boomBarrel(ctx, { x: p.x, y: 0.0, z: p.z, dead: false, mesh: null }, survBlastR());
           voxBreak(ctx.scene, p.x, 0.4, p.z, [0x5a4a36, 0x7a6448, 0x3a3226, 0x8a8a80], 22, 1.5);
           breakables.forEach((b) => {
             if (b.broken || !b.mesh.visible) return;
@@ -14980,7 +15538,7 @@
     const now = performance.now();
     const W = WEAPONS[weapon];
     /* (v69) fever shortens the cycle and costs no ammo */
-    const rate = W.rate * (feverT > 0 ? 0.62 : 1);
+    const rate = W.rate * (feverT > 0 ? 0.62 : 1) * upRateK;
     if (now - lastShot < rate) return;
     if (weapon === "pistol") {
       if (bullets <= 0) { gun("dry"); lastShot = now; return; }
@@ -14994,7 +15552,7 @@
     }
     lastShot = now;
     shotsFired++;
-    recoil = W.kick;
+    recoil = W.kick * partRecoilK();
     if (weapon === "rpg") {
       shake = Math.max(shake, 0.8);
       haptic("shot");
@@ -15319,7 +15877,13 @@
     let dmg = head ? (p.role === "boss" ? 3 : 2) : 1;
     if (feverT > 0) dmg *= 2;
     if (GOLD && p.role === "boss") dmg = Math.round(dmg * GOLD_DMG * 100) / 100;
-    window.__lastDmg = { role: p.role, head: head, dmg: dmg, fever: feverT > 0 };    p.e.hp = (p.e.hp || 1) - dmg;
+    /* (v87) the run's own upgrades (관통·피해) and the armory's AP core */
+    if (upDmgAdd) dmg += upDmgAdd;
+    if (p.role === "boss" && upBossAdd) dmg += upBossAdd;
+    if (PART_AP && p.role === "boss") dmg = Math.round(dmg * 1.4 * 100) / 100;
+    /* (v87) incendiary rounds leave him burning for a moment */
+    if (PART_INC && p.role !== "boss" && !p.air) p.burnT = 1.8;
+    window.__lastDmg = { role: p.role, head: head, dmg: dmg, fever: feverT > 0, up: upDmgAdd, part: PART.slice() };    p.e.hp = (p.e.hp || 1) - dmg;
     if (p.commander && p.e.hp > 0) bossPhaseCheck(ctx, p);
     if (p.e.hp > 0) {
       // suppressed: he drops back behind cover instead of standing there
@@ -16532,6 +17096,10 @@
     /* (v85) a battered base wall smokes and spits grit, so the bar in the HUD
        has something in the world to belong to */
     if (SURV && !ended) { try { stepSurvWall(ctx, dt); } catch (e) {} }
+    /* (v87) the turret, the fire mission's clock and the two cooldowns */
+    if (SURV && !ended) { try { stepTac(ctx, dt); } catch (e) { window.__tacErr = String(e && e.stack || e); } }
+    /* (v87) incendiary rounds burn on the same frame clock */
+    if (PART_INC && (phase === "fight" || phase === "boss")) { try { stepBurns(ctx, dt); } catch (e) { window.__burnErr = String(e && e.stack || e); } }
 
     // ---- enemies ----
     if (phase === "fight" || phase === "boss") {
@@ -16663,7 +17231,7 @@
     const since = performance.now() - lastShot;
     const kick = Math.max(0, recoil);
     recoil = Math.max(0, recoil - 0.08);
-    if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1)));
+    if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
     if (pistol && pistolBase) {
       { const want = phase !== "intro" && phase !== "result"; if (pistol.visible !== want) pistol.visible = want; }
       const asp = innerWidth / Math.max(1, innerHeight);
@@ -23715,8 +24283,18 @@
     get posts() { return posts; },
     get stage() { return stageId; },
     /* (v85) the base defence's own numbers, for the menu and the checks */
-    get survival() { return SURV ? { wave: survWave, cycle: survCycle, wall: survWall, wallMax: SURV_WALLMAX, hurt: !!survHurtWall, boss: STAGE.bossKind } : null; },
-    survivalInfo: () => ({ on: SURV, wave: survWave, cycle: survCycle, wall: survWall, wallMax: SURV_WALLMAX, slot: waveI, slots: waves.length, phase: phase, wallHp: survWall }),
+    get survival() { return SURV ? { wave: survWave, cycle: survCycle, wall: survWall, wallMax: survWallMax, hurt: !!survHurtWall, boss: STAGE.bossKind } : null; },
+    survivalInfo: () => ({ on: SURV, wave: survWave, cycle: survCycle, wall: survWall, wallMax: survWallMax, slot: waveI, slots: waves.length, phase: phase, wallHp: survWall, upg: survUpN }),
+    /* (v87) wave upgrades · tactical support · the armory, for the menu and
+       the headless checks */
+    upgradeCards: () => ({ open: upgOpen, offer: upgOffer.map((u) => u.id), n: survUpN, lv: Object.assign({}, survUpLv), rate: +upRateK.toFixed(3), dmg: upDmgAdd, blast: +upBlastK.toFixed(3) }),
+    upgradePick: (i) => survUpTake(i || 0),
+    upgradeForce: () => { try { return offerSurvUpgrade(); } catch (e) { window.__survUpErr = String(e); return false; } },
+    tac: () => ({ turret: { cd: +TAC.turret.cd.toFixed(1), life: +TAC.turret.life.toFixed(1) }, strike: { cd: +TAC.strike.cd.toFixed(1), pend: +TAC.strike.pend.toFixed(2) }, turretOn: !!turretG, mul: upTacK, shots: window.__turretShots || 0, blasts: window.__strikeBlasts || 0 }),
+    tacUse: (k) => useTac(k || "turret"),
+    parts: () => ({ equipped: PART.slice(), inc: PART_INC, cool: PART_COOL, fuse: PART_FUSE, ap: PART_AP, reloadK: +(upReloadK * partReloadK()).toFixed(3), rateK: +upRateK.toFixed(3), blastR: +survBlastR().toFixed(2) }),
+    survAd: () => ({ grabs: window.__survAdGrabOffers || 0, grabRewards: window.__survAdGrabRewards || 0, grabUsed: adSurvSupplyUsed, grabOffered: adSurvSupplyOffered, refits: window.__svRefits || 0, refitUsed: svAdReviveUsed }),
+    survAdOffer: () => { const c = window.__railCtx; return c ? offerSurvSupply(c) : false; },
     /* (v85) checks only: take a bite out of the wall, and say how many
        breachers are on the street */
     wallHit: (n) => { const ctx = window.__railCtx; return ctx ? survWallHurt(ctx, n || 15, null) : -1; },
@@ -24004,7 +24582,7 @@
       /* (v83) the refill follows the same clock as the reload animation, so the
          rank perk and the golden gun actually shorten it instead of only
          speeding up the picture */
-      setTimeout(() => { bullets = clipMax; reloading = false; }, Math.round(440 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1)));
+      setTimeout(() => { bullets = clipMax; reloading = false; }, Math.round(440 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
     }
   };
 })();

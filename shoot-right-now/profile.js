@@ -88,6 +88,9 @@
   };
 
   function blank() { return { xp: 0, best: {}, diff: "normal", mode: "op", plays: 0, clears: 0, pts: 0, inv: {}, skins: ["base"], skin: "base", att: { n: 0, last: "" }, chest: { pending: 0, day: "", earned: 0 }, seen: "", uni: "u-army", unis: ["u-army"],
+    /* (v87) the armory: modules bought with supply points and fitted two at a
+       time; `own` is what has been unlocked, `eq` what is on the gun now */
+    parts: { own: [], eq: [] },
     /* (v83) ending perks and the medal room: `end` means the finale (3-9) is
        down, which opens every mission and unlocks the golden gun; the rest are
        the lifetime bests the medal room reads */
@@ -105,6 +108,11 @@
   if (!D.best || typeof D.best !== "object") D.best = {};
   if (!D.skins) D.skins = ["base"];
   if (D.pts == null) D.pts = 0;
+  /* (v87) an older save has no armory yet, and a half-written one keeps only
+     ids that still exist */
+  if (!D.parts || typeof D.parts !== "object") D.parts = { own: [], eq: [] };
+  if (!Array.isArray(D.parts.own)) D.parts.own = [];
+  if (!Array.isArray(D.parts.eq)) D.parts.eq = [];
   ["end", "goldOn", "flaw", "maxCombo", "maxHeads", "maxAcc", "halls"].forEach((k) => { const v = +D[k]; D[k] = isFinite(v) && v > 0 ? v : 0; });
   /* (v85) an older save has no base defence record yet */
   if (!D.bestSurvival || typeof D.bestSurvival !== "object") D.bestSurvival = { wave: 0, score: 0 };
@@ -152,6 +160,28 @@
     { r: 0.1, rar: ["전설", "LEGENDARY"], cls: "l", roll: () => { const left = SKINS.filter((k) => k.p > 0 && D.skins.indexOf(k.id) < 0); return left.length ? { skin: left[(Math.random() * left.length) | 0].id } : { pts: 300 }; } }
   ];
   const ATT = [30, 40, 50, 60, 80, 100, 0];
+  /* (v87) the armory — weapon modules that stay with the player between runs.
+     Points buy them, rank (XP) gates the strong ones, and two are fitted at a
+     time. rail.js reads the fitted pair with MGProfile.parts() at the start of
+     a mission and applies them itself. */
+  const PARTS = [
+    { id: "cooling", ic: "❄", ko: "냉각 총열", en: "Cooling barrel", p: 300, rk: 1,
+      d: "재장전 22% 빠르게 · 반동 30% 감소", dEn: "22% faster reload · 30% less recoil" },
+    { id: "incendiary", ic: "🔥", ko: "소이탄", en: "Incendiary", p: 360, rk: 3,
+      d: "맞힌 적이 1.8초 더 타 들어간다", dEn: "A hit keeps the man burning for 1.8 s" },
+    { id: "fuse", ic: "💥", ko: "확산 신관", en: "Wide fuse", p: 420, rk: 5,
+      d: "수류탄 폭발 반경 +40%", dEn: "Grenade blast radius +40%" },
+    { id: "ap", ic: "🔩", ko: "철갑 탄심", en: "AP core", p: 500, rk: 7,
+      d: "보스·장갑 피해 +40%", dEn: "+40% damage to bosses and armour" }
+  ];
+  const PART_SLOTS = 2;
+  const partById = (id) => PARTS.find((k) => k.id === id) || null;
+  const partOwned = (id) => D.parts.own.indexOf(id) >= 0;
+  const partEq = (id) => D.parts.eq.indexOf(id) >= 0;
+  function partsFitted() {
+    if (!D.parts || !Array.isArray(D.parts.eq)) return [];
+    return D.parts.eq.filter((id) => partById(id) && partOwned(id)).slice(0, PART_SLOTS);
+  }
   function starsTotal() { let n = 0; Object.keys(D.best || {}).forEach((k) => { n += (D.best[k] && D.best[k].stars) || 0; }); return n; }
   function addPts(n) { D.pts = Math.max(0, (D.pts || 0) + n); save(); }
   function grantChest(n) { D.chest.pending = (D.chest.pending || 0) + (n || 1); save(); }
@@ -524,6 +554,12 @@
     uni: () => D.uni || "u-army", UNIS: UNIS,
     challenge: challenge, chArm: chArm, chDouble: chDouble, get chDone() { return !!dailyCh().done; }, STAR_RW: STAR_RW, starsTotal: () => starsTotal(),
     takeLoadout: takeLoadout, get skin() { return D.skin || "base"; }, get pts() { return D.pts || 0; }, SHOP: SHOP, SKINS: SKINS,
+    /* (v87) the armory: what is unlocked, what is fitted, and the pair rail.js
+       reads at the start of a mission */
+    PARTS: PARTS, PART_SLOTS: PART_SLOTS,
+    parts: () => partsFitted(),
+    partsState: () => ({ own: D.parts.own.slice(), eq: D.parts.eq.slice(), fits: partsFitted(), slots: PART_SLOTS, rank: rankIdx(D.xp) }),
+    openArmory: () => openShop("part"),
     /* (v85) the base defence's records */
     recordSurvival: recordSurvival, get bestSurvival() { return D.bestSurvival || { wave: 0, score: 0 }; },
     get svMedals() { return { iron: !!D.svIron, last: !!D.svLast, runs: D.svRuns || 0 }; },
@@ -864,18 +900,56 @@
   function openShop(tab) {
     tab = tab || "sup";
     const stars = starsTotal();
+    const rankOf = rankIdx(D.xp);
     const items = tab === "uni"
       ? UNIS.map((k) => { const own = D.unis.indexOf(k.id) >= 0; const lock = k.st && stars < k.st; const lab = own ? (D.uni === k.id ? (ko ? "착용 중" : "Wearing") : (ko ? "착용" : "Wear")) : k.st ? "★ " + k.st + (ko ? " (보유 " : " (have ") + stars + ")" : k.p + "P";
           return '<button class="it' + (D.uni === k.id ? " on" : "") + '" type="button" data-uni="' + k.id + '"><span class="av" data-av="' + k.id + '">' + avatar(k.id) + "</span><b>" + (ko ? k.ko : k.en) + "</b><em" + (own ? ' class="own"' : (lock || D.pts < k.p) ? ' class="no"' : "") + ">" + lab + "</em></button>"; }).join("")
       : tab === "sup"
       ? SHOP.map((it) => '<button class="it" type="button" data-buy="' + it.id + '"><span class="ic">' + it.ic + "</span><b>" + (ko ? it.ko : it.en) + "</b><small>" + (ko ? it.d : it.dEn) + "</small><em" + (D.pts < it.p ? ' class="no"' : "") + ">" + it.p + "P · " + (ko ? "보유 " : "own ") + (D.inv[it.id] || 0) + "</em></button>").join("")
+      : tab === "part"
+      ? PARTS.map((k) => {
+          const own = partOwned(k.id), eq = partEq(k.id);
+          const rkOk = rankOf >= k.rk;
+          const lab = eq ? (ko ? "장착 중" : "Fitted") : own ? (ko ? "장착" : "Fit")
+            : !rkOk ? (ko ? "계급 " : "") + RANKS[k.rk][ko ? 0 : 1] + (ko ? " 필요" : " needed")
+            : k.p + "P";
+          return '<button class="it' + (eq ? " on" : "") + '" type="button" data-part="' + k.id + '"><span class="ic">' + k.ic + "</span><b>" + (ko ? k.ko : k.en) + "</b><small>" + (ko ? k.d : k.dEn) + "</small><em" + (eq ? ' class="own"' : (!own && (!rkOk || D.pts < k.p)) ? ' class="no"' : "") + ">" + lab + "</em></button>";
+        }).join("")
       : SKINS.map((k) => { const own = D.skins.indexOf(k.id) >= 0; const lock = k.st && stars < k.st; const lab = own ? (D.skin === k.id ? (ko ? "장착 중" : "Equipped") : (ko ? "장착" : "Equip")) : k.st ? "★ " + k.st + (ko ? " (보유 " : " (have ") + stars + ")" : k.p + "P";
           return '<button class="it' + (D.skin === k.id ? " on" : "") + '" type="button" data-skin="' + k.id + '"><span class="sw"><i style="background:' + k.c[0] + '"></i><i style="background:' + k.c[1] + '"></i></span><b>' + (ko ? k.ko : k.en) + "</b><small>" + (k.st ? (ko ? "별 " + k.st + "개 모으면 해금" : "Unlocks at " + k.st + " stars") : (ko ? "권총 외장" : "Pistol finish")) + "</small><em" + (own ? ' class="own"' : (lock || D.pts < k.p) ? ' class="no"' : "") + ">" + lab + "</em></button>"; }).join("");
-    modal('<span class="bal">' + (D.pts || 0).toLocaleString() + "P</span><h3>" + (ko ? "🛒 보급소" : "🛒 Supply depot") + '</h3><div class="tabs"><button data-t="sup" type="button"' + (tab === "sup" ? ' class="on"' : "") + ">" + (ko ? "보급품" : "Supplies") + '</button><button data-t="skin" type="button"' + (tab === "skin" ? ' class="on"' : "") + ">" + (ko ? "권총 스킨" : "Pistol finishes") + '</button><button data-t="uni" type="button"' + (tab === "uni" ? ' class="on"' : "") + ">" + (ko ? "군복" : "Uniforms") + "</button></div>" +
-      '<div class="grid">' + items + '</div><p style="font-size:12px;color:#a9b098;margin:10px 2px 0">' + (ko ? "보급품은 다음 작전(연습 제외)에 종류별로 1개씩 자동 투입돼요. 포인트는 작전 점수·클리어·별로 쌓여요." : "Supplies go into your next real mission, one of each kind. Points come from score, clears and stars.") +
+    modal('<span class="bal">' + (D.pts || 0).toLocaleString() + "P</span><h3>" + (tab === "part" ? (ko ? "🔧 보급고 · 무기 모듈" : "🔧 Armory · weapon modules") : (ko ? "🛒 보급소" : "🛒 Supply depot")) + '</h3><div class="tabs"><button data-t="sup" type="button"' + (tab === "sup" ? ' class="on"' : "") + ">" + (ko ? "보급품" : "Supplies") + '</button><button data-t="skin" type="button"' + (tab === "skin" ? ' class="on"' : "") + ">" + (ko ? "권총 스킨" : "Finishes") + '</button><button data-t="uni" type="button"' + (tab === "uni" ? ' class="on"' : "") + ">" + (ko ? "군복" : "Uniforms") + '</button><button data-t="part" type="button"' + (tab === "part" ? ' class="on"' : "") + ">" + (ko ? "🔧 모듈" : "🔧 Mods") + "</button></div>" +
+      '<div class="grid">' + items + '</div><p style="font-size:12px;color:#a9b098;margin:10px 2px 0">' + (tab === "part"
+        ? (ko ? "모듈은 두 개까지 장착되고 모든 작전에 계속 따라갑니다. 해금은 보급 포인트, 상위 모듈은 계급(XP)이 필요해요 — 장착 " + partsFitted().length + "/" + PART_SLOTS
+              : "Two modules fit at a time and stay with you in every mission. Points unlock them, rank (XP) opens the better ones — fitted " + partsFitted().length + "/" + PART_SLOTS)
+        : (ko ? "보급품은 다음 작전(연습 제외)에 종류별로 1개씩 자동 투입돼요. 포인트는 작전 점수·클리어·별로 쌓여요." : "Supplies go into your next real mission, one of each kind. Points come from score, clears and stars.")) +
       '</p><div class="foot"><button data-a="close" type="button">' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => {
       m.querySelector('[data-a="close"]').addEventListener("click", close);
       m.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { m.remove(); openShop(b.getAttribute("data-t")); }));
+      /* (v87) buy an armory module, then fit or stow it */
+      m.querySelectorAll("[data-part]").forEach((b) => b.addEventListener("click", () => {
+        const k = partById(b.getAttribute("data-part"));
+        if (!k) return;
+        if (!partOwned(k.id)) {
+          if (rankIdx(D.xp) < k.rk) { toast((ko ? "계급 " : "Needs ") + RANKS[k.rk][ko ? 0 : 1] + (ko ? " 이상 해금" : " to unlock")); return; }
+          if (D.pts < k.p) { toast(ko ? "포인트가 부족해요" : "Not enough points"); return; }
+          D.pts -= k.p;
+          D.parts.own.push(k.id);
+          if (partsFitted().length < PART_SLOTS) D.parts.eq.push(k.id);
+          toast((ko ? "해금 · " : "Unlocked · ") + k.ic + " " + (ko ? k.ko : k.en));
+        } else if (partEq(k.id)) {
+          D.parts.eq = D.parts.eq.filter((x) => x !== k.id);
+          toast((ko ? "장착 해제 · " : "Stowed · ") + (ko ? k.ko : k.en));
+        } else if (partsFitted().length >= PART_SLOTS) {
+          toast(ko ? "장착은 " + PART_SLOTS + "개까지 — 먼저 하나를 빼세요" : "Only " + PART_SLOTS + " fit — stow one first");
+          return;
+        } else {
+          D.parts.eq.push(k.id);
+          toast((ko ? "장착 · " : "Fitted · ") + k.ic + " " + (ko ? k.ko : k.en));
+        }
+        save();
+        m.remove();
+        openShop("part");
+      }));
       m.querySelectorAll("[data-buy]").forEach((b) => b.addEventListener("click", () => {
         const it = SHOP.find((k) => k.id === b.getAttribute("data-buy"));
         if (D.pts < it.p) { toast(ko ? "포인트가 부족해요" : "Not enough points"); return; }
