@@ -13037,7 +13037,7 @@
       '<button class="cta" type="button" data-go="1">' + (ko ? "🎬 광고 보고 받기" : "🎬 WATCH AD") + '</button>';
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add("show"));
-    survAdTimer = setTimeout(closeSurvAd, 13000);
+    survAdTimer = setTimeout(closeSurvAd, Number(window.__adGrabHold) > 0 ? Number(window.__adGrabHold) * 1000 : 13000);
     window.__survAdGrabOffers = (window.__survAdGrabOffers | 0) + 1;
     el.addEventListener("click", (e) => {
       const t = e.target && e.target.closest ? e.target.closest("button") : null;
