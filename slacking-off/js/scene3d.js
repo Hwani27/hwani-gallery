@@ -56,6 +56,9 @@ var Slack3D = (function () {
     this.burst = new VX.Burst(this.scene);
     this.chars = {};
     this.makeChars();
+    this.gait = 1;
+    this.gazeDeg = 70;
+    this.buildGaze();
 
     this.ok = true;
     this.resize();
@@ -338,6 +341,56 @@ var Slack3D = (function () {
     if (this.chars.jamdaeri && this.chars.jamdaeri.chicken) this.chars.jamdaeri.chicken.visible = (kind === 'chart');
   };
 
+  /* 부장님 시선(감시 부채꼴) — 요일마다 각도가 넓어진다(52°→100°) */
+  OfficeScene.prototype.buildGaze = function () {
+    if (!this.scene) return;
+    if (this.gazeMesh) {
+      try { this.scene.remove(this.gazeMesh); this.gazeMesh.geometry.dispose(); } catch (e) {}
+      this.gazeMesh = null;
+    }
+    var half = (this.gazeDeg || 70) * Math.PI / 360;
+    var geo = new THREE.RingGeometry(0.28, 3.2, 28, 1, -Math.PI / 2 - half, half * 2);
+    var mat = new THREE.MeshBasicMaterial({
+      color: 0xff6a74, transparent: true, opacity: 0.22,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    var m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.028;
+    m.visible = false;
+    this.scene.add(m);
+    this.gazeMesh = m;
+  };
+
+  OfficeScene.prototype.setPace = function (gait, gaze) {
+    if (!this.ok) return;
+    this.gait = Math.max(0.6, Math.min(1.6, Number(gait) || 1));
+    var deg = Math.max(30, Math.min(130, Number(gaze) || 70));
+    if (Math.abs(deg - (this.gazeDeg || 70)) > 0.5) {
+      this.gazeDeg = deg;
+      this.buildGaze();
+    }
+  };
+
+  /* 연출: 위기 경보 · 들킴 · 칼퇴 때 카메라가 반응한다 */
+  OfficeScene.prototype.drama = function (kind) {
+    if (!this.ok) return;
+    this.dramaKind = kind;
+    this.dramaT = 0;
+    this.dramaDur = kind === 'caught' ? 1.5 : kind === 'clear' ? 1.7 : 1.0;
+    if (kind === 'caught') this.shake = Math.max(this.shake, 0.36);
+    else if (kind === 'crisis' || kind === 'hush') this.shake = Math.max(this.shake, 0.16);
+    if (kind === 'clear' && this.burst) {
+      var cols = [0xffd24a, 0x7fe3aa, 0x8fd0ff, 0xff9b3d, 0xff6f9b];
+      for (var i = 0; i < 5; i++) {
+        try {
+          this.burst.spawn((Math.random() - 0.5) * 2.6, 2.3 + Math.random() * 0.7, -0.5,
+            cols[i % cols.length], 12, { size: 0.06, speed: 3.0, life: 1.5 });
+        } catch (e) {}
+      }
+    }
+  };
+
   OfficeScene.prototype.reset = function () {
     this.zoom = 0; this.zoomTarget = 0; this.shake = 0;
     this.mode = 'idle';
@@ -437,6 +490,8 @@ var Slack3D = (function () {
       return;
     }
     b.target = tg;
+    /* 순찰 속도(gait)는 이동 단계에만 적용 — 경고 창 시간은 그대로 둔다 */
+    if (pos === 'far' || pos === 'leave' || pos === 'coffee' || pos === 'near') speed *= (this.gait || 1);
     b.moveSpeed = speed;
     b.mode = pos;
   };
@@ -838,6 +893,45 @@ var Slack3D = (function () {
           }
         }
         if (bj && bj.root.visible) bj.ud.head.rotation.y = Math.sin(this.t * 1.2) * 0.35;
+      }
+    }
+    /* 시선 부채꼴: 경고 중인 상사 발밑에 표시 */
+    if (this.gazeMesh) {
+      var bz = this.chars[this.checker];
+      var show = bz && bz.root.visible &&
+        (bz.mode === 'warn' || bz.mode === 'peek' || bz.mode === 'rush' || bz.mode === 'sneak' || bz.mode === 'caught');
+      this.gazeMesh.visible = !!show;
+      if (show) {
+        this.gazeMesh.position.x += (bz.root.position.x - this.gazeMesh.position.x) * Math.min(1, dt * 12);
+        this.gazeMesh.position.z += (bz.root.position.z - this.gazeMesh.position.z) * Math.min(1, dt * 12);
+        var pulse = 0.2 + 0.12 * (0.5 + 0.5 * Math.sin(this.t * 5));
+        if (this.gazeMesh.material) this.gazeMesh.material.opacity = pulse;
+      }
+    }
+
+    /* 연출 카메라: 경보·발각·칼퇴 순간의 푸시/풀백 */
+    if (this.dramaKind) {
+      this.dramaT += dt;
+      var dp = this.dramaT / (this.dramaDur || 1);
+      if (dp >= 1) { this.dramaKind = null; }
+      else {
+        var e = Math.sin(Math.min(1, dp) * Math.PI);
+        var dc = this.camera;
+        if (this.dramaKind === 'crisis' || this.dramaKind === 'hush') {
+          dc.position.z -= 0.55 * e;
+          dc.position.y += 0.05 * e;
+        } else if (this.dramaKind === 'caught') {
+          dc.position.z += 0.55 * e;
+          dc.position.x += Math.sin(dp * 22) * 0.045 * e;
+          dc.fov += 5 * e;
+        } else if (this.dramaKind === 'clear') {
+          dc.fov -= 7 * e;
+          dc.position.y += 0.2 * e;
+          dc.position.z -= 0.3 * e;
+        } else {
+          dc.position.z += 0.16 * e;
+        }
+        dc.updateProjectionMatrix();
       }
     }
     this.burst.update(dt);
@@ -1911,7 +2005,7 @@ var Slack3D = (function () {
     this.entryLine.visible = false;
 
     this.coin = {
-      price: 1.0, entry: 0, pos: false, hold: 0, v: 0,
+      price: 1.0, entry: 0, pos: false, hold: 0, v: 0, base: 1.0,
       hist: [], sampleT: 0.55, spikeIn: 2.6, spikeT: 0,
       last: null, peak: 1.0
     };
@@ -1946,6 +2040,8 @@ var Slack3D = (function () {
       c.v += (1.0 - c.price) * 3.0 * dt;
       c.v *= Math.max(0, 1 - 2.2 * dt);
       c.price += c.v * dt;
+      /* 기준가(EMA): 몇 초 흐름의 평균 — 현재가가 기준가보다 얼마나 위/아래인지로 바닥·고점을 판단 */
+      c.base += (c.price - c.base) * Math.min(1, dt * 0.55);
       if (c.spikeT <= 0) {
         /* 급등이 아닐 땐 기준가 근처에서만 논다 → 매수 타이밍을 읽기 쉽게 */
         if (c.price > 1.021) { c.price = 1.021; c.v = Math.min(c.v, 0); }
@@ -2040,6 +2136,10 @@ var Slack3D = (function () {
         this.tpZone.material.opacity = hot ? 0.2 : 0.1;
       }
     }
+    /* 차트 읽기용: 기준가(EMA) 대비 현재가 위치 — ±0.6%를 0~1로 사상 (0=바닥, 1=고점) */
+    var dev = c.base ? (c.price / c.base - 1) : 0;
+    c.band = Math.max(0, Math.min(1, 0.5 + dev / 0.012));
+    c.mom = c.v;
     this.state.price = c.price;
   };
 
@@ -2076,6 +2176,8 @@ var Slack3D = (function () {
     return {
       price: c.price, entry: c.pos ? c.entry : 0, pos: c.pos, hold: c.hold,
       ret: c.pos ? c.price / c.entry - 1 : 0, frozen: !!this.frozen,
+      band: c.band == null ? 0.5 : +c.band.toFixed(3),
+      mom: +(c.mom || 0).toFixed(4), peak: c.peak || c.price,
       last: c.last, buys: (this.state && this.state.buys) || 0,
       sells: (this.state && this.state.sells) || 0, tpHits: (this.state && this.state.tpHits) || 0
     };
@@ -2508,8 +2610,12 @@ var Slack3D = (function () {
   var MISSION_UI = {
     up: { ic: '▲', label: '다음 영상', hint: '위로 스와이프' },
     right: { ic: '♥', label: '좋아요', hint: '오른쪽 스와이프' },
-    left: { ic: '↥', label: '광고 스킵', hint: '왼쪽 스와이프' }
+    left: { ic: '↥', label: '광고 스킵', hint: '왼쪽 스와이프' },
+    down: { ic: '▼', label: '저장', hint: '아래로 스와이프' },
+    trap: { ic: '✋', label: '기다리기', hint: '넘기지 말고 기다려' },
+    dodge: { ic: '▼', label: '숨기', hint: '아래로 급히!' }
   };
+  var SEQ_POOL = [['right', 'up'], ['left', 'up'], ['down', 'right'], ['up', 'down']];
 
   function shortSprite(text, accent, kind) {
     var ad = kind === 7;
@@ -2596,21 +2702,67 @@ var Slack3D = (function () {
     this.state = { swipes: 0, right: 0, left: 0 };
   };
 
+  /* 검증용: 다음 카드의 미션을 강제한다 */
+  MiniScene.prototype.forceNext = function (o) {
+    if (!o) { this.forced = null; return; }
+    var d = o.dir || (o.trap ? 'trap' : o.dodge ? 'dodge' : 'up');
+    this.forced = { dir: d, seq: o.seq ? o.seq.slice() : null, trap: !!o.trap, dodge: !!o.dodge };
+  };
+  /* 검증용: 지금 앞 카드를 강제 미션으로 갈아 끼운다 */
+  MiniScene.prototype.forceNow = function (o) {
+    if (!this.cards || !this.ok) return false;
+    this.forceNext(o);
+    for (var i = 0; i < this.cards.length; i++) {
+      try { this.root.remove(this.cards[i].g); } catch (e) {}
+    }
+    var c = this.makeShort(1.95);
+    this.cards = [c];
+    var nc = this.makeShort(-4.6);
+    nc.targetY = -4.6;
+    nc.g.visible = false;
+    this.cards.push(nc);
+    this.anim = null;
+    return true;
+  };
+
   MiniScene.prototype.nextMission = function () {
-    /* 미션 순환: 위주 + 좋아요/광고 섞기 (연속 광고 금지) */
+    /* 미션 구성: 위주 + 좋아요/광고/저장 · 연속 패턴 · 트랩(결재) · 긴급 회피를 섞는다. */
+    var st = this.state || { swipes: 0 };
+    if (this.forced) {
+      var ff = this.forced;
+      this.forced = null;
+      var outF = { dir: ff.dir || 'up', seq: ff.seq || null, trap: !!ff.trap, dodge: !!ff.dodge };
+      if (outF.seq && outF.seq.length) outF.dir = outF.seq[0];
+      this.lastMission = outF.dir;
+      return outF;
+    }
+    var n = st.swipes || 0;
+    var last = this.lastMission || '';
     var roll = Math.random();
-    var m = roll < 0.52 ? 'up' : roll < 0.78 ? 'right' : 'left';
-    if (m === 'left' && this.lastMission === 'left') m = 'up';
-    if (m === 'right' && this.lastMission === 'right') m = 'up';
-    this.lastMission = m;
-    return m;
+    var out = { dir: 'up', seq: null, trap: false, dodge: false };
+    if (n >= 2 && last !== 'trap' && roll < 0.13) { out.trap = true; out.dir = 'trap'; }
+    else if (n >= 3 && last !== 'dodge' && roll > 0.13 && roll < 0.25) { out.dodge = true; out.dir = 'dodge'; }
+    else if (n >= 3 && roll >= 0.25 && roll < 0.43) {
+      var sq = SEQ_POOL[(Math.random() * SEQ_POOL.length) | 0];
+      out.seq = sq.slice();
+      out.dir = sq[0];
+    } else {
+      var r2 = Math.random();
+      out.dir = r2 < 0.4 ? 'up' : r2 < 0.58 ? 'right' : r2 < 0.74 ? 'left' : 'down';
+      if (out.dir === last) out.dir = 'up';
+    }
+    this.lastMission = out.dir;
+    return out;
   };
 
   MiniScene.prototype.makeShort = function (y) {
-    var mission = this.nextMission();
+    var miss = this.nextMission();
+    var mission = miss.dir;
     var ad = mission === 'left';
     var pool = ad ? SHORT_ADS : SHORT_LINES;
     var line = pool[this.cardIdx++ % pool.length];
+    if (miss.trap) line = { t: '결재 요청 · 긴급', c: 0xb8412f, e: 7 };
+    else if (miss.dodge) line = { t: '부장님 등장!', c: 0xd94f4f, e: 6 };
     var g = new THREE.Group();
     g.position.set(0, y, -1.52);
     // 영상 배경(색 그라데이션 3단) + 테두리
@@ -2625,7 +2777,15 @@ var Slack3D = (function () {
     prop.position.set(0, 0.35, 0.08);
     g.add(prop);
     var white = 0xf4f7ff, dark = 0x14161f;
-    if (ad) {                     // 광고: 상자 + AD
+    if (miss.trap) {              // 결재 요청 서류: 서류 더미 + 빨간 도장
+      VX.box(prop, 0.72, 0.5, 0.14, white, 0, 0, 0, { cast: false });
+      VX.box(prop, 0.62, 0.07, 0.16, 0xc9d4e4, 0, 0.12, 0.02, { cast: false });
+      VX.box(prop, 0.2, 0.2, 0.16, 0xd93a3a, 0.24, -0.14, 0.06, { cast: false, emissive: 0x6a0a0a, emissiveIntensity: 0.4 });
+    } else if (miss.dodge) {      // 부장님 등장: 붉은 경고판
+      VX.box(prop, 0.86, 0.56, 0.14, 0x2a0d10, 0, 0, 0, { cast: false, emissive: 0x6a0a12, emissiveIntensity: 0.55 });
+      VX.box(prop, 0.1, 0.34, 0.16, 0xff6b6b, 0, 0.04, 0.02, { cast: false, emissive: 0x8a1a1a, emissiveIntensity: 0.7 });
+      VX.box(prop, 0.1, 0.1, 0.16, 0xff6b6b, 0, -0.26, 0.02, { cast: false, emissive: 0x8a1a1a, emissiveIntensity: 0.7 });
+    } else if (ad) {                     // 광고: 상자 + AD
       VX.box(prop, 0.66, 0.66, 0.2, 0xd9a000, 0, 0, 0, { cast: false, emissive: 0x6b4a00, emissiveIntensity: 0.25 });
       VX.box(prop, 0.5, 0.14, 0.22, 0x2a1f08, 0, 0, 0.02, { cast: false });
       VX.box(prop, 0.14, 0.5, 0.22, 0x2a1f08, 0, 0, 0.02, { cast: false });
@@ -2657,34 +2817,70 @@ var Slack3D = (function () {
     var cap = shortSprite(line.t, line.c, ad ? 7 : line.e);
     cap.position.set(0, -1.28, 0.06);
     g.add(cap);
-    // 미션 배지 (카드 위쪽, 방향 아이콘)
-    var badgeTex = VX.canvasTex(256, 84, (function (ms) {
-      return function (gg, w, h) {
-        gg.clearRect(0, 0, w, h);
-        VX.roundRect(gg, 4, 4, w - 8, h - 8, 22);
-        var col = ms === 'right' ? 'rgba(64,16,40,.92)' : ms === 'left' ? 'rgba(52,38,8,.92)' : 'rgba(10,32,48,.92)';
-        var line2 = ms === 'right' ? '#ff9bd0' : ms === 'left' ? '#ffd24a' : '#8fd0ff';
-        gg.fillStyle = col; gg.fill();
-        gg.strokeStyle = line2; gg.lineWidth = 4; gg.stroke();
-        gg.fillStyle = line2;
-        gg.font = '900 40px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
-        gg.textAlign = 'center'; gg.textBaseline = 'middle';
-        var txt = ms === 'up' ? '▲ NEXT' : ms === 'right' ? '♥ 좋아요' : '⏭ AD SKIP';
-        gg.fillText(txt, w / 2, h / 2 + 2);
-      };
-    })(mission));
-    var badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthWrite: false }));
+    // 미션 배지 (카드 위쪽, 방향 아이콘) — 연속·트랩·회피는 문구와 색이 다르다
+    var badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.badgeTex(miss), transparent: true, depthWrite: false }));
     badge.scale.set(1.34, 0.44, 1);
     badge.position.set(0, 1.62, 0.12);
     g.add(badge);
     this.root.add(g);
-    return { g: g, targetY: y, c: line.c, cap: line.t, out: false, outDir: '', mission: mission, ad: ad, badge: badge };
+    return {
+      g: g, targetY: y, c: line.c, cap: line.t, out: false, outDir: '',
+      mission: mission, ad: ad, badge: badge,
+      seq: miss.seq ? miss.seq.slice() : null, trap: !!miss.trap, dodge: !!miss.dodge,
+      waitT: 0, waitAt: (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000,
+      waitNeed: miss.trap ? 1.4 : miss.dodge ? 1.15 : 0
+    };
+  };
+
+  /* 미션 배지 텍스처: 방향/연속/트랩/회피 */
+  MiniScene.prototype.badgeTex = function (miss) {
+    var txt, col, line2;
+    if (miss.trap) { txt = '✋ 기다려'; col = 'rgba(52,38,8,.94)'; line2 = '#ffd24a'; }
+    else if (miss.dodge) { txt = '▼ 숨기!'; col = 'rgba(64,10,16,.94)'; line2 = '#ff9aa1'; }
+    else if (miss.seq && miss.seq.length > 1) {
+      txt = miss.seq.map(function (d) { return d === 'up' ? '▲' : d === 'right' ? '♥' : d === 'left' ? '⏭' : '▼'; }).join(' ');
+      txt += ' 연속';
+      col = 'rgba(20,32,54,.94)'; line2 = '#8fd0ff';
+    } else if (miss.dir === 'right') { txt = '♥ 좋아요'; col = 'rgba(64,16,40,.94)'; line2 = '#ff9bd0'; }
+    else if (miss.dir === 'left') { txt = '⏭ AD SKIP'; col = 'rgba(52,38,8,.94)'; line2 = '#ffd24a'; }
+    else if (miss.dir === 'down') { txt = '▼ 저장'; col = 'rgba(10,32,48,.94)'; line2 = '#8fd0ff'; }
+    else { txt = '▲ NEXT'; col = 'rgba(10,32,48,.94)'; line2 = '#8fd0ff'; }
+    return VX.canvasTex(256, 84, function (gg, w, h) {
+      gg.clearRect(0, 0, w, h);
+      VX.roundRect(gg, 4, 4, w - 8, h - 8, 22);
+      gg.fillStyle = col; gg.fill();
+      gg.strokeStyle = line2; gg.lineWidth = 4; gg.stroke();
+      gg.fillStyle = line2;
+      gg.font = '900 38px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+      gg.textAlign = 'center'; gg.textBaseline = 'middle';
+      gg.fillText(txt, w / 2, h / 2 + 2);
+    });
   };
 
   MiniScene.prototype.updateVideo = function (dt) {
     if (!this.cards) return;
     for (var i = 0; i < this.cards.length; i++) {
       var c = this.cards[i];
+      /* 트랩(결재 메시지)은 기다리면 안전 통과, 긴급 회피는 시간 안에 내리지 못하면 발각 */
+      if (!c.out && i === 0 && c.waitNeed > 0) {
+        /* 벽시계 기준 — 프레임이 느린 기기에서도 기다리는 시간은 같다 */
+        var nowS = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+        c.waitT = Math.max(c.waitT, nowS - (c.waitAt || nowS));
+        if (c.badge && c.waitNeed > 0) {
+          var left = Math.max(0, c.waitNeed - c.waitT);
+          if (c.badge.material && c.badge.material.color) {
+            c.badge.material.color.setRGB(1, 1 - left / c.waitNeed * 0.35, 1 - left / c.waitNeed * 0.35);
+          }
+        }
+        if (c.waitT >= c.waitNeed) {
+          c.out = true; c.outDir = 'up'; c.autoOut = true;
+          this.anim = { t: 0 };
+          if (this.cards[1]) this.cards[1].targetY = 1.95;
+          if (c.trap) this.burst.spawn(0, 1.2, -1.1, 0x7fe3aa, 10, { size: 0.06, speed: 2.2, life: 0.6 });
+          else this.burst.spawn(0, 1.0, -1.1, 0xff6b6b, 10, { size: 0.07, speed: 2.4, life: 0.6 });
+          this.emit({ k: c.trap ? 'videoTrapPass' : 'videoDodgeMiss' });
+        }
+      }
       if (c.out) {
         if (c.outDir === 'up') {
           c.g.position.y += dt * 10;
@@ -2693,10 +2889,14 @@ var Slack3D = (function () {
           c.g.position.x += dt * 5.0;
           c.g.position.y += dt * 0.9;
           c.g.rotation.z -= dt * 2.2;
-        } else {
+        } else if (c.outDir === 'left') {
           c.g.position.x -= dt * 5.0;
           c.g.position.y += dt * 0.6;
           c.g.rotation.z += dt * 2.2;
+        } else {
+          /* down: 화면 아래로 급히 내려 숨기기 */
+          c.g.position.y -= dt * 9.5;
+          c.g.scale.setScalar(Math.max(0.2, c.g.scale.x - dt * 1.4));
         }
       } else {
         c.g.position.y += (c.targetY - c.g.position.y) * Math.min(1, dt * 10);
@@ -2709,7 +2909,8 @@ var Slack3D = (function () {
     if (this.cards[0] && this.cards[0].out) {
       var d0 = this.cards[0];
       var far = d0.outDir === 'up' ? d0.g.position.y > 6.2
-        : Math.abs(d0.g.position.x) > 3.6;
+        : d0.outDir === 'down' ? d0.g.position.y < -5.6
+          : Math.abs(d0.g.position.x) > 3.6;
       if (far) {
         var done = this.cards.shift();
         this.root.remove(done.g);
@@ -2729,12 +2930,63 @@ var Slack3D = (function () {
     }
   };
 
-  /* 방향 스와이프 — 맞으면 카드가 그 방향으로 날아가고, 틀리면 흔들린다 */
+  /* 방향 스와이프 — 맞으면 카드가 그 방향으로 날아가고, 틀리면 흔들린다.
+     down = 저장 · trap(결재 메시지)은 넘기면 실패 · dodge(부장님)는 아래로 숨기기 · seq = 연속 패턴 */
   MiniScene.prototype.swipeDir = function (dir) {
     if (!this.cards) return { ok: false, busy: true };
     if (this.anim) return { ok: false, busy: true };
     var c = this.cards[0];
     if (!c) return { ok: false, busy: true };
+    /* 트랩 카드: 어떤 스와이프든 실패 — 참고 기다리는 게 정답 */
+    if (c.trap) {
+      c.out = true; c.outDir = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'up';
+      this.anim = { t: 0 };
+      if (this.cards[1]) this.cards[1].targetY = 1.95;
+      this.shake = 0.3;
+      this.burst.spawn(0, 1.2, -1.1, 0xff5c66, 12, { size: 0.08, speed: 2.6, life: 0.5 });
+      return { ok: false, reason: 'trap', want: 'wait' };
+    }
+    /* 긴급 회피 카드: 아래로만 */
+    if (c.dodge) {
+      if (dir !== 'down') {
+        this.shake = 0.24;
+        this.burst.spawn(0, 1.4, -1.2, 0xff7a86, 6, { size: 0.05, speed: 1.6, life: 0.35 });
+        return { ok: false, reason: 'wrong', want: 'down' };
+      }
+      c.out = true; c.outDir = 'down';
+      this.anim = { t: 0 };
+      if (this.cards[1]) this.cards[1].targetY = 1.95;
+      this.state.swipes++;
+      this.burst.spawn(0, 0.6, -1.1, 0x8fd0ff, 14, { size: 0.07, speed: 2.8, life: 0.6 });
+      return { ok: true, dir: 'down', mission: 'down', act: 'dodge' };
+    }
+    /* 연속 패턴: 순서대로 밀어야 카드가 넘어간다 */
+    if (c.seq && c.seq.length >= 1) {
+      if (dir !== c.seq[0]) {
+        this.shake = 0.2;
+        this.burst.spawn(0, 1.4, -1.2, 0xff7a86, 5, { size: 0.05, speed: 1.4, life: 0.35 });
+        return { ok: false, reason: 'seq', want: c.seq[0] };
+      }
+      c.seq.shift();
+      this.state.swipes++;
+      this.burst.spawn(dir === 'right' ? 1.0 : dir === 'left' ? -0.6 : 0, 1.3, -1.1, 0x8fd0ff, 8, { size: 0.06, speed: 2.2, life: 0.45 });
+      if (c.seq.length >= 1) {
+        if (c.badge) {
+          try {
+            c.badge.material.map.dispose();
+            c.badge.material.map = this.badgeTex({ dir: c.seq[0], seq: c.seq });
+            c.badge.material.needsUpdate = true;
+          } catch (e) {}
+        }
+        return { ok: true, mission: dir, dir: dir, seqLeft: c.seq.length, seq: c.seq.slice() };
+      }
+      /* 마지막 단계까지 완료 → 카드 넘김 */
+      c.out = true; c.outDir = dir;
+      this.anim = { t: 0 };
+      if (this.cards[1]) this.cards[1].targetY = 1.95;
+      this.burst.spawn(0, 1.4, -1.1, 0xffd24a, 14, { size: 0.07, speed: 2.8, life: 0.6 });
+      return { ok: true, mission: c.mission, dir: dir, seqLeft: 0, act: 'seqDone' };
+    }
     if (dir !== c.mission) {
       this.shake = 0.2;
       this.nudgeDir = dir;
@@ -2747,6 +2999,10 @@ var Slack3D = (function () {
     this.anim = { t: 0 };
     if (this.cards[1]) this.cards[1].targetY = 1.95;
     this.state.swipes++;
+    if (dir === 'down') {
+      this.state.down = (this.state.down || 0) + 1;
+      this.burst.spawn(0, 0.7, -1.1, 0x8fd0ff, 10, { size: 0.06, speed: 2.2, life: 0.5 });
+    }
     if (dir === 'right') {
       this.likeN++;
       this.state.right++;
@@ -2779,12 +3035,22 @@ var Slack3D = (function () {
   MiniScene.prototype.mission = function () {
     if (!this.cards || !this.cards[0]) return { dir: 'up', ad: false };
     var c = this.cards[0];
-    return { dir: c.mission, ad: !!c.ad, title: c.cap, ui: MISSION_UI[c.mission] };
+    var dir = c.seq && c.seq.length ? c.seq[0] : c.mission;
+    return {
+      dir: dir, ad: !!c.ad, title: c.cap, trap: !!c.trap, dodge: !!c.dodge,
+      seq: c.seq ? c.seq.slice() : null, step: c.seq ? c.seq.length : 0,
+      left: c.waitNeed > 0 ? +Math.max(0, c.waitNeed - c.waitT).toFixed(2) : null,
+      ui: MISSION_UI[c.trap ? 'trap' : c.dodge ? 'dodge' : dir]
+    };
   };
 
   MiniScene.prototype.videoState = function () {
     if (!this.cards) return null;
-    return { mission: this.mission(), swipes: this.state.swipes, right: this.state.right, left: this.state.left, like: this.likeN };
+    return {
+      mission: this.mission(), swipes: this.state.swipes, right: this.state.right,
+      left: this.state.left, down: this.state.down || 0, like: this.likeN,
+      trapsSeen: this.state.traps || 0
+    };
   };
 
   /* =========================================================
@@ -2878,6 +3144,9 @@ var Slack3D = (function () {
   }
   function pollEvents() { return (mini && mini.ok) ? mini.poll() : []; }
   function setIntensity(v) { if (mini && mini.ok) mini.intensity = Math.max(0, Math.min(1, Number(v) || 0)); }
+  function setPace(gait, gaze) { if (office && office.ok) office.setPace(gait, gaze); }
+  function drama(kind) { if (office && office.ok) office.drama(kind); }
+  function gazeState() { return (office && office.ok) ? { deg: office.gazeDeg, gait: office.gait, on: !!(office.gazeMesh && office.gazeMesh.visible) } : null; }
   function tapJump() { return (mini && mini.ok && mini.kind === 'jump') ? mini.tapJump() : { act: 'none' }; }
   function tapChat(nx, ny) { return (mini && mini.ok && mini.kind === 'chat') ? mini.tapChatAt(nx, ny) : { act: 'none' }; }
   function smash(q) { return (mini && mini.ok && mini.kind === 'shop') ? mini.smash(q) : null; }
@@ -2907,7 +3176,7 @@ var Slack3D = (function () {
     swipe: swipe, coinTap: coinTap, coinState: coinState, coinDebug: coinDebug, setFrozen: setFrozen,
     cine: cine, cineOff: cineOff, cineShot: cineShot, secondMark: secondMark,
     cineMount: cineMount, cineUnmount: cineUnmount, anchor: anchor, cineResize: cineResize, cineProgress: cineProgress, cineFreeze: cineFreeze,
-    pollEvents: pollEvents, setIntensity: setIntensity,
+    pollEvents: pollEvents, setIntensity: setIntensity, setPace: setPace, drama: drama, gazeState: gazeState,
     tapJump: tapJump, tapChat: tapChat, smash: smash, swipeDir: swipeDir, mission: mission,
     napHit: napHit, tapSnack: tapSnack, tapFish: tapFish, fishState: fishState, tapToon: tapToon, toonState: toonState,
     jumpState: jumpState, chatState: chatState, videoState: videoState,
