@@ -139,7 +139,7 @@ const Monetize = (function () {
       const more = adsOK() ? '광고 보고 ' : '';
       const acts = [{ label: '🎬 ' + more + LABEL[k] + ' ' + BONUS[k] + '개 더 받기', fn: async () => { if (await reward(k)) { s.bonus[k] = (s.bonus[k] || 0) + BONUS[k]; s.used[k] = (s.used[k] || 0) + 1; Meta.save(); resolve(true); } else resolve(false); } }];
       if (!adsOK()) acts[0].label = '✨ ' + LABEL[k] + ' ' + BONUS[k] + '개 더 받기';
-      acts.unshift({ label: '🪙 ' + COST[k] + '코인으로 ' + LABEL[k] + ' 1번 (보유 ' + Meta.data.points.toLocaleString() + ')', fn: () => { if (Meta.spend(COST[k], k)) { s.used[k] = (s.used[k] || 0) + 1; Meta.save(); resolve(true); } else resolve(false); } });
+      acts.unshift({ label: '🪙 ' + COST[k] + '코인으로 ' + LABEL[k] + ' 1번 (보유 ' + (Number(Meta.data && Meta.data.points) || 0).toLocaleString() + ')', fn: () => { if (Meta.spend(COST[k], k)) { s.used[k] = (s.used[k] || 0) + 1; Meta.save(); resolve(true); } else resolve(false); } });
       if (showShop()) acts.push({ label: '✨ 광고 제거하고 무제한으로', fn: () => { shop(); resolve(false); } });
       acts.push({ label: '닫기', fn: () => resolve(false) });
       Meta.modal({ icon: k === 'hint' ? '💡' : '🔍', kicker: '오늘 무료 ' + LABEL[k] + ' ' + FREE[k] + '개를 다 썼어요', title: LABEL[k] + ' 더 쓰기', sub: '내일 다시 ' + FREE[k] + '개가 채워져요.', actions: acts });
@@ -257,7 +257,7 @@ const Monetize = (function () {
     const s = state(); const box = document.createElement('div');
     const row = (ic, t, sub, price, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tg-row';
       b.innerHTML = `<span class="tg-sw tg-ic">${ic}</span><span class="t"><b>${t}</b><small>${sub}</small></span><span class="tg-pill">${price}</span>`; b.onclick = fn; box.appendChild(b); };
-    box.insertAdjacentHTML('beforeend', `<p class="tg-note">보유 🪙 <b>${Meta.data.points.toLocaleString()}</b> 코인 · 출석, 승리, 오늘의 문제, 퍼즐 러시, 행운 상자로 모여요</p>`);
+    box.insertAdjacentHTML('beforeend', `<p class="tg-note">보유 🪙 <b>${(Number(Meta.data && Meta.data.points) || 0).toLocaleString()}</b> 코인 · 출석, 승리, 오늘의 문제, 퍼즐 러시, 행운 상자로 모여요</p>`);
     row('💡', '힌트 3개', '오늘 남은 무료 힌트 ' + Math.max(0, left('hint')) + '개', '🪙 80', () => { if (Meta.spend(80, 'hint_pack')) { s.bonus.hint = (s.bonus.hint || 0) + 3; Meta.save(); Meta.toast('💡 오늘 힌트 +3'); Meta.closeSheet(); } });
     row('🔍', 'AI 복기 1번', '오늘 남은 무료 복기 ' + Math.max(0, left('review')) + '번', '🪙 ' + COST.review, () => { if (Meta.spend(COST.review, 'review_pack')) { s.bonus.review = (s.bonus.review || 0) + 1; Meta.save(); Meta.toast('🔍 오늘 AI 복기 +1'); Meta.closeSheet(); } });
     if (ID !== 'chess' && ID !== 'uno' && window.Progress && Progress.themeSheet) row('🎨', '판·돌 테마', '황금 카야 · 흑단 · 비취 · 왕실', '보기', () => { Meta.closeSheet(); setTimeout(Progress.themeSheet, 250); });
@@ -326,7 +326,7 @@ const Monetize = (function () {
     refreshBanner();
     Meta.renderHub();
   });
-  return { COST, coinSheet, ready, gate, reward, noAds, shop, maybeAskReview, log, left, adsOK };
+  return { COST, coinSheet, ready, gate, reward, noAds, shop, maybeAskReview, log, left, adsOK, adPath };
 })();
 
 window.Monetize = Monetize;

@@ -211,7 +211,7 @@ html[lang="en"] .scell.tg-ch small,html[lang="en"] .stage-cell.tg-ch small{font-
 .tg-seal{position:absolute;right:0;top:50%;width:52px;height:52px;margin-top:-26px;border:3px solid #c8322a;border-radius:8px;color:#c8322a;font-style:normal;font-weight:900;font-size:14px;line-height:1.1;display:grid;place-items:center;text-align:center;transform:rotate(-12deg) scale(3);opacity:0}
 #tgNotice.stamp .tg-seal{animation:tgSeal .35s .55s cubic-bezier(.3,1.6,.5,1) forwards}
 @keyframes tgSeal{to{transform:rotate(-12deg) scale(1);opacity:.88}}
-.tg-ntc-act{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:12px}
+.tg-ntc-act{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:8px;margin-top:12px}
 .tg-ntc-act button{min-height:50px;border-radius:14px;border:1px solid rgba(255,226,170,.25);background:rgba(255,255,255,.08);color:#f6eedb;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
 .tg-ntc-act .pri{border:0;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08}
 /* ===== 스토리 장면 ===== */

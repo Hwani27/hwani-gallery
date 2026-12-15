@@ -1,0 +1,21 @@
+/* ===== 사원증 · 명패 공유 카드 (shared/idcard.js) =====
+   승리·승진 카드를 1080×1350 그림으로 보여 주고 저장·링크 복사를 한다.
+   선택자는 kc- 로 시작해 다른 화면(qk-, tg-, of-)과 부딪히지 않는다. */
+.kc-ov{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:14px;
+  background:rgba(0,0,0,.78);opacity:0;transition:opacity .2s;font-family:inherit}
+.kc-ov.show{opacity:1}
+.kc-box{width:min(430px,100%);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;
+  padding:12px;border-radius:22px;color:#f6eedb;background:linear-gradient(180deg,rgba(58,45,30,.99),rgba(20,15,10,.99));
+  border:1px solid rgba(240,207,122,.4);box-shadow:0 26px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+.kc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.kc-head b{font-size:15.5px;font-weight:900;color:#ffe7a6;letter-spacing:-.01em}
+.kc-x{margin-left:auto;flex:0 0 34px;width:34px;height:34px;border:0;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.08);color:#e6dcc6;font-family:inherit;font-size:15px;font-weight:900}
+.kc-note{margin:0 0 8px;font-size:11.5px;font-weight:700;line-height:1.45;color:#b9ab8d}
+.kc-scroll{flex:1 1 auto;min-height:0;overflow:auto;border-radius:14px;background:#0b0805;display:flex;align-items:flex-start;justify-content:center}
+.kc-img{display:block;width:100%;height:auto;border-radius:14px}
+.kc-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kc-acts button{min-height:50px;border-radius:15px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:900;
+  border:1px solid rgba(255,226,170,.25);background:rgba(255,255,255,.06);color:#f6eedb}
+.kc-acts button.pri{border:0;color:#2a1d08;background:linear-gradient(180deg,#ffe39a,#d6a440);box-shadow:0 10px 24px rgba(214,164,64,.28)}
+.kc-acts button:active{transform:scale(.97)}

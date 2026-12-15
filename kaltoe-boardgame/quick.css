@@ -84,6 +84,10 @@ body.qk-setup .qk-hud,body.qk-res-on .qk-hud{opacity:0;pointer-events:none}
 .qk-skill em{font-style:normal;font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:99px;color:#2a1d08;background:#ffe39a}
 .qk-skill.used{opacity:.44}
 .qk-skill.used em{background:rgba(255,255,255,.3);color:#e6dcc6}
+/* 무료 1회까지 다 썼다 — 이제 광고로 충전하는 자리 */
+.qk-skill.full{opacity:1;border-color:rgba(120,190,255,.45);background:linear-gradient(180deg,rgba(70,120,190,.22),rgba(30,50,80,.24))}
+.qk-skill.full em{color:#0d2237;background:linear-gradient(180deg,#dff2ff,#8ec5f0)}
+.qk-skill.full i{background:rgba(140,200,255,.18)}
 .qk-skill:active{transform:scale(.98)}
 
 /* ---------- 직장인 팝업 ---------- */
@@ -98,6 +102,9 @@ body.qk-setup .qk-hud,body.qk-res-on .qk-hud{opacity:0;pointer-events:none}
 .qk-popic{width:64px;height:64px;margin:-46px auto 8px;border-radius:50%;display:grid;place-items:center;font-size:30px;
   background:radial-gradient(circle at 40% 30%,#fff3c4,#e8b84c 60%,#9a6a1c);box-shadow:0 12px 26px rgba(0,0,0,.45),0 0 0 5px rgba(240,207,122,.16)}
 .qk-pop.pass .qk-popic{background:radial-gradient(circle at 40% 30%,#e8f4ff,#a9c8e8 60%,#5d7f9e)}
+.qk-pop.ad .qk-popic{background:radial-gradient(circle at 40% 30%,#e6f6ff,#9fd2f4 60%,#3f6f96)}
+.qk-pop.ad .qk-pk{color:#8cc0e4}
+.qk-pop.ad .qk-pa .yes{background:linear-gradient(180deg,#dff2ff,#8ec5f0);box-shadow:0 10px 24px rgba(80,150,210,.3)}
 .qk-pk{margin:0;font-size:11.5px;letter-spacing:.08em;font-weight:900;color:#c39a3e}
 .qk-popbox h3{margin:4px 0 6px;font-size:24px;font-weight:900;color:#fff6da}
 .qk-ps{margin:0 0 18px;font-size:13px;line-height:1.5;color:#d9cba9}
@@ -164,8 +171,3 @@ body.qk-setup .qk-hud,body.qk-res-on .qk-hud{opacity:0;pointer-events:none}
 .qk-ra button.pri{grid-column:1/-1;border:0;min-height:56px;font-size:16px;color:#2a1d08;
   background:linear-gradient(180deg,#ffe39a,#d6a440);box-shadow:0 12px 26px rgba(214,164,64,.32)}
 .qk-ra button:active{transform:scale(.97)}
-.qk-cardbox{margin:0 0 12px}
-.qk-cardbox img{display:block;width:100%;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
-.qk-chint{margin:0 0 8px;font-size:11.5px;font-weight:800;color:#c9b993}
-.qk-dl{display:block;margin-top:8px;padding:11px;border-radius:14px;text-decoration:none;font-size:13px;font-weight:900;
-  color:#2a1d08;background:linear-gradient(180deg,#ffe39a,#d6a440)}

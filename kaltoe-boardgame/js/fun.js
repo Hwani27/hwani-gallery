@@ -39,7 +39,7 @@ const Fun = (function () {
       <tr><th>사유</th><td>${esc(o.reason)}</td></tr><tr><th>일자</th><td>${today}</td></tr></table>
       <p class="tg-ntc-body">위 사람을 ${o.title}${/[가-힣]/.test(o.title) && (o.title.charCodeAt(o.title.length - 1) - 0xac00) % 28 > 0 && (o.title.charCodeAt(o.title.length - 1) - 0xac00) % 28 !== 8 ? '으로' : '로'} 발령함.<br>앞으로도 칼퇴하며 승승장구하기 바랍니다.</p>
       <div class="tg-ntc-sign">보드게임 주식회사 대표이사 <b>잼사장</b><i class="tg-seal">잼<br>사장</i></div></div>
-      <div class="tg-ntc-act"><button type="button" class="pri" data-n="share">📣 자랑하기</button><button type="button" data-n="close">닫기</button></div></div>`;
+      <div class="tg-ntc-act"><button type="button" class="pri" data-n="share">📣 자랑하기</button><button type="button" data-n="card">🏅 명패 카드</button><button type="button" data-n="close">닫기</button></div></div>`;
     el.classList.add('show'); requestAnimationFrame(() => el.classList.add('stamp'));
     if (typeof SFX !== 'undefined' && SFX.levelup) setTimeout(() => SFX.levelup(), 650);
     const t = T(); if (t) t.haptic('success');
@@ -49,6 +49,10 @@ const Fun = (function () {
       saveNick();
       if (n === 'share') { log('notice_share', { title: o.title });
         await Meta.share(`📄 [인사 발령] ${g.nick ? g.nick + ' 님, ' : ''}오늘부로 보드게임 주식회사 ${o.title} 됐습니다 😎\n사유: ${o.reason}\n칼퇴 보드게임에서 너도 잼민이부터 시작해 봐 ㅋ`); }
+      if (n === 'card' && window.KaltoeCard) {      // 승진 사원증·명패 카드 (1080×1350)
+        log('notice_card', { title: o.title });
+        try { KaltoeCard.open({ kind: 'promote', title: o.title, kicker: '인 사 발 령', sub: '오늘부로 ' + o.title + ' 승진' }); } catch (err) { console.warn('[fun] card', err); }
+      }
       el.classList.remove('show', 'stamp');
     };
     log('notice_show', { title: o.title });
@@ -65,6 +69,12 @@ const Fun = (function () {
     }).join('') + '</div>';
     if (window.Story) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tg-row'; b.innerHTML = '<span class="t"><b>📔 회사 생활 앨범</b><small>다시 보는 장면과 엔딩</small></span><span class="tg-pill">열기</span>';
       b.onclick = () => { Meta.closeSheet(); setTimeout(() => Story.album(), 250); }; box.appendChild(b); }
+    if (window.KaltoeCard) {      // 언제든 내 직급 명패·전적을 그림 한 장으로
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tg-row';
+      b.innerHTML = '<span class="t"><b>🏅 승진 사원증 · 명패 카드</b><small>직급 · 전적 · 승률을 1080×1350 그림으로</small></span><span class="tg-pill">열기</span>';
+      b.onclick = () => { Meta.closeSheet(); setTimeout(() => KaltoeCard.open({ kind: 'card', kicker: '사 원 증', big: careerTitle(), sub: '보드게임 주식회사' }), 250); };
+      box.appendChild(b);
+    }
     Meta.sheet('📇 명함첩', box);
   }
 

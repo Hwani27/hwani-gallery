@@ -3,6 +3,16 @@
    re:   [regex, replacement] applied to text that isn't an exact match (numbers glued to Korean units, etc.). */
 window.I18N_EN = {
 re: [
+  ["🎬 (사원 찬스|결재 반려) 1회 충전!", "🎬 $1 refilled ×1!"],
+  ["🎬 광고가 없는 환경이라 (.+?) 1회를 채웠어요", "🎬 No ads here, so we filled $1 ×1"],
+  ["웹·미리보기 빌드에서는 광고를 재생하지 않아요\\. 토스 앱에서 열면 광고를 보고 충전할 수 있어요\\. 이번엔 (.+?) 1회를 그냥 채워 드릴게요\\.", "Web/preview builds don't play ads. In the Toss app you can watch an ad to refill. This time $1 ×1 is on the house."],
+  ["짧은 광고를 끝까지 보면 (.+?) 1회가 충전돼요\\. 이번 판에서 계속 쓸 수 있어요\\.", "Watch a short ad to the end and $1 ×1 will be refilled. It stays for this game."],
+  ["광고 설정을 확인하는 중이에요\\. 잠시 뒤 다시 시도해 주세요\\.", "We're checking the ad settings. Please try again in a moment."],
+  ["^AI 대국 (\\d+)승 (\\d+)패 · 승률 (\\d+)%$", "AI record $1W-$2L · win rate $3%"],
+  ["^(\\d+)승 (\\d+)패( (\\d+)무)?$", "$1W-$2L$3"],
+  ["^(\\d+)연승$", "$1-win streak"],
+  ["찬스 (\\d+)회 사용", "chances used: $1"],
+  ["걸린 시간 (\\d+):(\\d+)", "time $1:$2"],
   ["^(초|한|흑|백|은색|검은색) 승리!", "$1 wins!"], ["\\(초\\)", "(Cho)"], ["\\(한\\)", "(Han)"], ["\\(흑\\)", "(Black)"], ["\\(백\\)", "(White)"],
   ["^초 wins!", "Cho wins!"], ["^한 wins!", "Han wins!"], ["^흑 wins!", "Black wins!"], ["^백 wins!", "White wins!"],
   ["당신\\(흑\\)", "You (Black)"], ["당신\\(초\\)", "You (Cho)"], ["당신\\(백\\)", "You (White)"],
@@ -851,6 +861,23 @@ dict: {
 
 /* ---------- One Card (UNO-style, not in the current app build) ---------- */
 "영업팀": "Sales", "인사팀": "HR", "개발팀": "Dev", "기획팀": "Planning", "반차": "Half Day", "반려": "Rejected", "추가 업무": "Extra Work",
-"부서 이동": "Transfer", "야근 폭탄": "Overtime Bomb", "잼 원카드": "Jam One Card", "넘기기": "Pass", "카드 뽑기": "Draw a card", "내 차례": "My turn"
+"부서 이동": "Transfer", "야근 폭탄": "Overtime Bomb", "잼 원카드": "Jam One Card", "넘기기": "Pass", "카드 뽑기": "Draw a card", "내 차례": "My turn",
+/* ---------- 칼퇴 찬스 충전 · 승진 사원증 카드 (idcard.js · quick.js) ---------- */
+"사원증": "Employee ID", "명패": "Nameplate", "명 패": "NAMEPLATE", "사 원 증": "EMPLOYEE ID", "인 사 발 령": "APPOINTMENT",
+"직급": "Title", "소속": "Company", "사번": "Badge No.", "발급일": "Issued", "전적": "Record", "승률": "Win rate",
+"최고 연승": "Best streak", "칼퇴 성공": "Left on time", "오늘의 대국": "Today's match", "첫 판을 기다리는 중": "Waiting for the first game",
+"승진 사원증 · 명패 카드": "Promotion ID & Nameplate Card", "승진 사원증 카드": "Promotion ID Card", "사원증 카드": "Employee card",
+"1080×1350 그림 · 그림을 길게 눌러 저장할 수도 있어요": "1080×1350 image · You can also long-press the image to save it",
+"저장하기": "Save image", "링크 복사": "Copy link", "칼퇴 보드게임 · 토스에서 「칼퇴 보드게임」": "Left-on-time Board Games · Find it on Toss",
+"그림을 저장했어요 · 안 되면 그림을 길게 눌러 저장해 주세요": "Image saved · if not, long-press the image to save it",
+"그림을 길게 눌러 저장해 주세요": "Long-press the image to save it",
+"자랑 문구와 링크를 복사했어요": "Copied the brag text and link",
+"복사하지 못했어요 · 그림을 길게 눌러 저장해 주세요": "Couldn't copy · long-press the image to save it",
+"카드를 만들지 못했어요": "Couldn't build the card", "사원증 카드를 만들지 못했어요": "Couldn't build the employee card",
+"찬스 충전": "Refill skill", "사원 찬스": "Staff Chance", "결재 반려": "Approval Reject", "칼퇴 찬스": "Clock-out Chance", "① 사원 찬스": "① Staff Chance", "② 결재 반려": "② Approval Reject", "오늘의 칼퇴 찬스": "Today's clock-out chances", "사원 찬스 한 번 더": "One more Staff Chance", "결재 반려 한 번 더": "One more Approval Reject",
+"광고 보고 충전": "Watch ad & refill", "무료로 충전": "Refill for free", "지금은 광고를 볼 수 없어요": "Ads aren't available right now",
+"여기는 광고가 없는 환경이에요": "This build has no ads",
+"광고 설정을 확인하는 중이에요. 잠시 뒤 다시 시도해 주세요.": "We're checking the ad settings. Please try again in a moment.",
+"한 판 무료 1회 · 광고로 충전": "1 free per game · refill with an ad"
 }
 };

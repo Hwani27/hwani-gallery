@@ -4,6 +4,7 @@
    · 대국: 3분 자유 대국. 게임마다 딱 한 번씩 쓰는 직장인 특수 스킬 두 개
          ① 사원 찬스  — "잠깐만요!"  한 수 무르기
          ② 결재 반려  — "부장님 출장 중!"  상대 한 턴 쉬기
+         무료 1회를 다 쓰면 보상형 광고를 보고 한 번 더 충전한다 (광고가 없는 웹 빌드는 안내만).
    · 결과: 「칼퇴 성공」 사원증 카드 + 3D 명패 연출 (그림으로 저장/공유)
    판 규칙·AI·three.js 는 그대로 두고, 각 게임이 내어 준 start/undo/quickPass 만 쓴다. */
 (function () {
@@ -158,7 +159,11 @@
     var lv = levelParam();
     if (!lv || !GAMES[gid]) return;
     document.documentElement.classList.add('kaltoe-quick');
-    S = { gid: gid, lv: lv, left: MATCH_SEC, t0: 0, timer: null, over: false, bound: false, used: { undo: false, pass: false } };
+    S = { gid: gid, lv: lv, left: MATCH_SEC, t0: 0, timer: null, over: false, bound: false,
+      used: { undo: false, pass: false },      // 무료 1회를 이미 썼는가
+      extra: { undo: 0, pass: 0 },             // 광고로 충전한 횟수
+      uses: { undo: 0, pass: 0 },              // 이번 판에 실제로 쓴 횟수
+      pausedAt: 0 };                           // 광고·충전 중 시계 멈춤 시각
     hookStarts();
     var tries = 0;
     (function wait() {
@@ -175,7 +180,8 @@
   // 판을 새로 시작하면(스타트·다시) 3분 시계와 찬스도 같이 새로 준다
   function resetClock() {
     if (!S) return;
-    S.left = MATCH_SEC; S.t0 = Date.now(); S.over = false; S.used = { undo: false, pass: false };
+    S.left = MATCH_SEC; S.t0 = Date.now(); S.over = false; S.pausedAt = 0;
+    S.used = { undo: false, pass: false }; S.extra = { undo: 0, pass: 0 }; S.uses = { undo: 0, pass: 0 };
     startTimer(); refreshChance();
   }
   function hookStarts() {
@@ -201,7 +207,8 @@
     try { window.UIX && UIX.closeResult && UIX.closeResult(true); } catch (e) {}
     if (S.timer) { clearInterval(S.timer); S.timer = null; }
     try { G.start('cpu', S.lv); } catch (e) { console.warn('[quick] start', e); }
-    S.left = MATCH_SEC; S.t0 = Date.now(); S.over = false; S.used = { undo: false, pass: false };
+    S.left = MATCH_SEC; S.t0 = Date.now(); S.over = false; S.pausedAt = 0;
+    S.used = { undo: false, pass: false }; S.extra = { undo: 0, pass: 0 }; S.uses = { undo: 0, pass: 0 };
     buildHud();
     bindEnd();
     startTimer();
@@ -225,13 +232,16 @@
     stopTimer();
     paintClock();
     S.timer = setInterval(function () {
-      if (!S || S.over) return;
+      if (!S || S.over || S.pausedAt) return;                 // 광고·충전 창이 열려 있는 동안은 시계를 멈춘다
       S.left = Math.max(0, MATCH_SEC - Math.round((Date.now() - S.t0) / 1000));
       paintClock();
       if (S.left <= 0) { S.over = true; stopTimer(); showResult('timeup'); }
     }, 500);
   }
   function stopTimer() { if (S && S.timer) { clearInterval(S.timer); S.timer = null; } }
+  // 시계 멈춤/재개 — 보상형 광고는 30~60초라 그 사이 3분이 흘러가면 안 된다
+  function pauseClock() { if (S && !S.pausedAt) S.pausedAt = Date.now(); }
+  function resumeClock() { if (S && S.pausedAt) { S.t0 += Date.now() - S.pausedAt; S.pausedAt = 0; paintClock(); } }
   function paintClock() {
     var c = $('#qkClock', hudEl);
     if (!c) return;
@@ -258,7 +268,7 @@
       '<div class="qk-clock" id="qkClock"><span>⏳</span><b>3:00</b></div>' +
       '<div class="qk-chance" id="qkChance">' +
         '<div class="qk-panel" id="qkPanel" hidden>' +
-          '<p class="qk-ph">오늘의 칼퇴 찬스 <small>한 판에 한 번씩</small></p>' +
+          '<p class="qk-ph">오늘의 칼퇴 찬스 <small>한 판 무료 1회 · 광고로 충전</small></p>' +
           '<button type="button" class="qk-skill" data-k="undo">' +
             '<i>🙇</i><span><b>① 사원 찬스</b><small>"잠깐만요!" · 한 수 무르기</small></span><em>1회</em></button>' +
           '<button type="button" class="qk-skill" data-k="pass">' +
@@ -280,16 +290,70 @@
 
   function refreshChance() {
     if (!hudEl || !S) return;
-    var left = (S.used.undo ? 0 : 1) + (S.used.pass ? 0 : 1);
+    var left = chargeLeft('undo') + chargeLeft('pass');
     var n = $('#qkChBtn em', hudEl);
     if (n) { n.textContent = left; n.hidden = !left; }
     var b = $('#qkChBtn', hudEl);
     if (b) b.classList.toggle('spent', !left);
     hudEl.querySelectorAll('.qk-skill').forEach(function (x) {
-      var used = !!S.used[x.dataset.k];
-      x.classList.toggle('used', used);
+      var k = x.dataset.k, n2 = chargeLeft(k);
+      x.classList.toggle('used', !n2);
+      x.classList.toggle('full', !S.used[k] && !n2);       // 무료 1회까지 다 썼다 → 광고 충전 차례
       var em = x.querySelector('em');
-      if (em) em.textContent = used ? '사용함' : '1회';
+      if (em) em.textContent = n2 ? (S.used[k] ? '광고 ' + n2 + '회' : '1회') : '🎬 광고';
+      var sub = x.querySelector('small');
+      if (sub) sub.textContent = n2 ? (k === 'undo' ? '"잠깐만요!" · 한 수 무르기' : '"부장님 출장 중!" · 상대 한 턴 쉬기')
+        : (adsPath() === 'free' || adsPath() === 'toss-nogroup'
+          ? (k === 'undo' ? '한 수 무르기 · 여긴 광고가 없어요' : '상대 한 턴 쉬기 · 여긴 광고가 없어요')
+          : (k === 'undo' ? '한 수 무르기 · 광고 보고 1회 더' : '상대 한 턴 쉬기 · 광고 보고 1회 더'));
+    });
+  }
+
+  /* ---- 찬스 충전: 무료 1회를 다 쓴 뒤에는 보상형 광고로 채운다 ---- */
+  function adsPath() {
+    try {
+      if (window.Monetize && Monetize.adPath) return Monetize.adPath();
+      if (window.Monetize && Monetize.adsOK && Monetize.adsOK()) return 'ok';
+    } catch (e) {}
+    return 'free';
+  }
+  function chargeLeft(k) { return ((S.used[k] ? 0 : 1) + (S.extra[k] || 0)); }
+  function spendCharge(k) { if (!S.used[k]) S.used[k] = true; else if (S.extra[k] > 0) S.extra[k]--; }
+
+  function grantChance(k, via) {
+    S.extra[k] = (S.extra[k] || 0) + 1;
+    refreshChance(); sfx('reward'); haptic('tickWeak');
+    var name = k === 'undo' ? '사원 찬스' : '결재 반려';
+    toast(via === 'free' ? '🎬 광고가 없는 환경이라 ' + name + ' 1회를 채웠어요' : '🎬 ' + name + ' 1회 충전!');
+    try { var t = window.Toss; if (t && t.log) t.log('quick_chance_recharge', { skill: k, via: via || '' }); } catch (e) {}
+  }
+
+  function offerRecharge(k) {
+    var name = k === 'undo' ? '사원 찬스' : '결재 반려';
+    var p = adsPath();
+    if (p === 'toss-nogroup') {            // 토스인데 광고 그룹이 비어 있음 — 보상을 지어내지 않고 그대로 알린다
+      ask({ icon: '🎬', kicker: '찬스 충전', tone: 'ad', title: '지금은 광고를 볼 수 없어요',
+        sub: '광고 설정을 확인하는 중이에요. 잠시 뒤 다시 시도해 주세요.', ok: '확인', cancel: '닫기' }, function () {});
+      return;
+    }
+    if (p === 'free') {                    // 웹·미리보기처럼 광고가 없는 환경
+      pauseClock();
+      ask({ icon: '🎬', kicker: '찬스 충전', tone: 'ad', title: '여기는 광고가 없는 환경이에요',
+        sub: '웹·미리보기 빌드에서는 광고를 재생하지 않아요. 토스 앱에서 열면 광고를 보고 충전할 수 있어요. 이번엔 ' + name + ' 1회를 그냥 채워 드릴게요.',
+        ok: '무료로 충전', cancel: '닫기', onClose: resumeClock }, function () { grantChance(k, 'free'); });
+      return;
+    }
+    pauseClock();                          // 광고를 고르고 보는 동안에는 3분 시계를 멈춰 둔다
+    ask({ icon: '🎬', kicker: '찬스 충전', tone: 'ad', title: name + ' 한 번 더',
+      sub: '짧은 광고를 끝까지 보면 ' + name + ' 1회가 충전돼요. 이번 판에서 계속 쓸 수 있어요.',
+      ok: '광고 보고 충전', cancel: '닫기', onClose: resumeClock }, function () {
+      if (!window.Monetize || !Monetize.reward) { grantChance(k, 'noads'); return; }
+      pauseClock();                        // 창이 닫히며 흐른 시간은 다시 멈춘다 (광고 시간은 세지 않는다)
+      Monetize.reward('quick_chance_' + k).then(function (ok) {
+        resumeClock();
+        if (!ok) return;
+        grantChance(k, p === 'native' ? 'admob' : 'ad');
+      });
     });
   }
 
@@ -307,7 +371,8 @@
       '</div>';
     document.body.appendChild(back);
     requestAnimationFrame(function () { back.classList.add('show'); });
-    function close() { back.classList.remove('show'); setTimeout(function () { if (back.parentNode) back.parentNode.removeChild(back); }, 200); }
+    function close() { back.classList.remove('show'); setTimeout(function () { if (back.parentNode) back.parentNode.removeChild(back); }, 200);
+      if (o.onClose) { try { o.onClose(); } catch (e) {} } }
     $('.no', back).onclick = close;
     $('.yes', back).onclick = function () { close(); try { ok(); } catch (e) { console.warn('[quick] skill', e); } };
     back.onclick = function (e) { if (e.target === back) close(); };
@@ -323,7 +388,7 @@
   /* ---- ① 사원 찬스: 한 수 무르기 ---- */
   function useUndo() {
     if (!S || S.over) return toast('대국이 끝났어요');
-    if (S.used.undo) return toast('사원 찬스는 이번 판에 이미 썼어요');
+    if (chargeLeft('undo') <= 0) return offerRecharge('undo');     // 무료 1회를 썼다 → 광고로 충전
     ask({
       icon: '🙇', kicker: '① 사원 찬스', tone: 'undo',
       title: '부장님, 잠깐만요!',
@@ -338,7 +403,7 @@
         ok = (stateOf().plies | 0) < before;
       } catch (e) { console.warn('[quick] undo', e); }
       if (!ok) return toast('아직 물릴 수가 없어요');
-      S.used.undo = true; refreshChance(); sfx('select');
+      spendCharge('undo'); S.uses.undo++; refreshChance(); sfx('select');
       toast('🙇 "잠깐만요!" — 한 수 물렸어요');
       try { var t = window.Toss; if (t && t.log) t.log('quick_skill', { skill: 'undo', game: S.gid }); } catch (e) {}
     });
@@ -347,7 +412,7 @@
   /* ---- ② 결재 반려: 상대 한 턴 쉬기 ---- */
   function usePass() {
     if (!S || S.over) return toast('대국이 끝났어요');
-    if (S.used.pass) return toast('결재 반려는 이번 판에 이미 썼어요');
+    if (chargeLeft('pass') <= 0) return offerRecharge('pass');
     ask({
       icon: '📄', kicker: '② 결재 반려', tone: 'pass',
       title: '부장님 출장 중!',
@@ -357,7 +422,7 @@
       var G = mod(S.gid), ok = false;
       try { ok = !!(G && G.quickPass && G.quickPass()); } catch (e) { console.warn('[quick] pass', e); }
       if (!ok) return toast('지금은 결재를 반려할 수 없어요');
-      S.used.pass = true; refreshChance(); sfx('select');
+      spendCharge('pass'); S.uses.pass++; refreshChance(); sfx('select');
       try { var t = window.Toss; if (t && t.log) t.log('quick_skill', { skill: 'pass', game: S.gid }); } catch (e) {}
     });
   }
@@ -397,7 +462,7 @@
     var plies = st.plies | 0;
     var spent = (S ? (MATCH_SEC - S.left) : 0);
     var mm = Math.floor(spent / 60), ss = spent % 60;
-    var used = S ? ((S.used.undo ? 1 : 0) + (S.used.pass ? 1 : 0)) : 0;
+    var used = S ? ((S.uses.undo | 0) + (S.uses.pass | 0)) : 0;
     var when = new Date();
     var dateStr = when.getFullYear() + '.' + (when.getMonth() + 1) + '.' + when.getDate();
     var nk = nick(), rk = rankName();
@@ -419,12 +484,11 @@
         '<div class="qk-stats">' +
           '<span>' + plies + '수 진행</span>' +
           '<span>' + (kind === 'timeup' ? '3분 만료' : '걸린 시간 ' + mm + ':' + (ss < 10 ? '0' : '') + ss) + '</span>' +
-          '<span>찬스 ' + used + '/2 사용</span>' +
+          '<span>찬스 ' + used + '회 사용</span>' +
         '</div>' +
-        '<div class="qk-cardbox" id="qkCardBox"></div>' +
         '<div class="qk-ra">' +
           '<button type="button" class="pri" id="qkAgain">🔁 한 판 더</button>' +
-          '<button type="button" id="qkShot">📸 사원증 만들기</button>' +
+          '<button type="button" id="qkShot">🏅 승진 사원증 카드</button>' +
           '<button type="button" id="qkHome">🏠 홈으로</button>' +
         '</div>' +
       '</div>';
@@ -438,65 +502,18 @@
     $('#qkAgain', resEl).onclick = function () { closeResult(); try { window.UIX && UIX.closeResult && UIX.closeResult(true); } catch (e) {} startMatch(); };
     $('#qkHome', resEl).onclick = function () { location.href = '../index.html'; };
     $('#qkShot', resEl).onclick = function () {
-      var box = $('#qkCardBox', resEl);
-      if (box.querySelector('img')) { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-      try {
-        var url = buildCard(kind, g, L, plies, spent, used, dateStr);
-        box.innerHTML = '<p class="qk-chint">사원증이 나왔어요 · 그림을 꾹 눌러 저장하거나 친구에게 보내세요</p>' +
-          '<img alt="칼퇴 성공 사원증" src="' + url + '">' +
-          '<a class="qk-dl" download="kaltoe-' + (S ? S.gid : 'board') + '.png" href="' + url + '">⬇️ 저장하기</a>';
-      } catch (e) { console.warn('[quick] card', e); toast('사원증을 만들지 못했어요'); }
+      // 승리·승진을 1080×1350 사원증 카드로 — 저장·링크 복사는 카드 화면(idcard.js)에서
+      if (window.KaltoeCard && KaltoeCard.open) {
+        KaltoeCard.open({
+          kind: kind === 'win' ? 'win' : 'quick',
+          big: kind === 'win' ? '칼퇴 성공' : plateTitle(kind),
+          kicker: '☕ 휴게실 빠른 한판 · ' + g.name + ' ' + L.name,
+          sub: resultLine(kind)
+        });
+        return;
+      }
+      toast('사원증 카드를 만들지 못했어요');
     };
-  }
-
-  /* ---- 공유용 사원증 그림 (canvas) ---- */
-  function buildCard(kind, g, L, plies, spent, used, dateStr) {
-    var W = 720, H = 1020, c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    var x = c.getContext('2d');
-    var grd = x.createLinearGradient(0, 0, 0, H);
-    grd.addColorStop(0, '#241a10'); grd.addColorStop(.5, '#150f09'); grd.addColorStop(1, '#0b0805');
-    x.fillStyle = grd; x.fillRect(0, 0, W, H);
-    // gold frame
-    x.strokeStyle = 'rgba(240,207,122,.55)'; x.lineWidth = 6;
-    x.strokeRect(26, 26, W - 52, H - 52);
-    x.strokeStyle = 'rgba(240,207,122,.18)'; x.lineWidth = 2;
-    x.strokeRect(44, 44, W - 88, H - 88);
-    var F = function (size, weight) { return (weight || 900) + ' ' + size + 'px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif'; };
-    x.textAlign = 'center';
-    x.fillStyle = '#c39a3e'; x.font = F(22, 800);
-    x.fillText('B O A R D   G A M E   C O .', W / 2, 120);
-    x.fillStyle = '#f0cf7a'; x.font = F(96);
-    x.fillText(resultEmoji(kind) + ' ' + resultTitle(kind), W / 2, 250);
-    x.fillStyle = '#e6dcc6'; x.font = F(30, 700);
-    x.fillText(resultLine(kind), W / 2, 304);
-    // 사원증 판
-    var py = 380, ph = 330;
-    var pg = x.createLinearGradient(0, py, 0, py + ph);
-    pg.addColorStop(0, '#ffe9ae'); pg.addColorStop(.45, '#e0b352'); pg.addColorStop(1, '#a5771f');
-    x.fillStyle = pg;
-    roundRect(x, 78, py, W - 156, ph, 28); x.fill();
-    x.fillStyle = 'rgba(0,0,0,.10)';
-    roundRect(x, 92, py + 14, W - 184, ph - 28, 22); x.fill();
-    x.fillStyle = '#4a2f06'; x.font = F(24, 800);
-    x.fillText('보 드 게 임   주 식 회 사   ·   명 패', W / 2, py + 62);
-    x.font = F(64); x.fillText(plateTitle(kind), W / 2, py + 152);
-    x.font = F(40, 800); x.fillStyle = '#3b2405';
-    x.fillText(nick() + (rankName() ? ' · ' + rankName() : ''), W / 2, py + 216);
-    x.font = F(26, 700); x.fillStyle = 'rgba(59,36,5,.78)';
-    x.fillText(dateStr + '  ·  ' + g.ic + ' ' + g.name + ' ' + L.name, W / 2, py + 268);
-    // 기록
-    x.fillStyle = '#e6dcc6'; x.font = F(30, 800);
-    var mm = Math.floor(spent / 60), ss = spent % 60;
-    x.fillText(plies + '수 · ' + mm + ':' + (ss < 10 ? '0' : '') + ss + ' · 찬스 ' + used + '/2', W / 2, 792);
-    x.fillStyle = 'rgba(240,207,122,.75)'; x.font = F(24, 700);
-    x.fillText('☕ 휴게실 빠른 한판 · 칼퇴 보드게임', W / 2, 900);
-    return c.toDataURL('image/png');
-  }
-  function roundRect(x, l, t, w, h, r) {
-    x.beginPath();
-    x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r);
-    x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath();
   }
 
   /* ========================================================
@@ -504,7 +521,8 @@
      ======================================================== */
   Q.openSheet = openSheet;
   Q.start = startMatch;
-  Q.result = function (kind) { if (!S) S = { gid: window.GAME_ID || 'omok', lv: 2, left: MATCH_SEC, used: { undo: false, pass: false }, over: true }; showResult(kind || 'win'); };
+  Q.result = function (kind) { if (!S) S = { gid: window.GAME_ID || 'omok', lv: 2, left: MATCH_SEC, over: true,
+    used: { undo: false, pass: false }, extra: { undo: 0, pass: 0 }, uses: { undo: 0, pass: 0 } }; showResult(kind || 'win'); };
   Q.state = function () { return S; };
 
   if (document.getElementById('hGrid')) homeInit();

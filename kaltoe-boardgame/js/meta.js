@@ -12,13 +12,16 @@ const Meta = (function () {
   let G = null, d = null, daily = null; const endListeners = [], hubParts = [], resultBtns = [], resultStatFns = [];
   const T = () => window.Toss || null;
 
-  const blank = () => ({ points: 0, finished: 0, sinceAd: 0, cpu: { streak: {}, best: {}, wins: {} }, stageFirst: {}, daily: { last: '', streak: 0, best: 0, total: 0 }, practice: { idx: 0, solved: 0 } });
-  async function load() { const v = await Store.get(ID + '_' + KEY); d = Object.assign(blank(), v || {}); d.cpu = Object.assign(blank().cpu, d.cpu || {}); d.daily = Object.assign(blank().daily, d.daily || {}); d.practice = Object.assign(blank().practice, d.practice || {}); await loadWallet(); }
+  const blank = () => ({ points: 0, finished: 0, sinceAd: 0, rec: { w: 0, l: 0, d: 0 }, cpu: { streak: {}, best: {}, wins: {} }, stageFirst: {}, daily: { last: '', streak: 0, best: 0, total: 0 }, practice: { idx: 0, solved: 0 } });
+  async function load() { const v = await Store.get(ID + '_' + KEY); d = Object.assign(blank(), v || {}); d.points = Number(d.points) || 0; d.cpu = Object.assign(blank().cpu, d.cpu || {}); d.daily = Object.assign(blank().daily, d.daily || {}); d.practice = Object.assign(blank().practice, d.practice || {}); await loadWallet(); }
   // 합본 앱(APP_MODE): 코인·출석·초대는 모든 게임이 같은 지갑을 쓴다; 게임별 레이팅은 홈 화면과 종합 순위표용
   const APP = !!window.APP_MODE; let wallet = null;
   async function loadWallet() { if (!APP) return; wallet = (await Store.get('app_wallet')) || { points: 0, growth: null, games: {} };
-    d.points = wallet.points || 0; if (wallet.growth) d.growth = wallet.growth; }
+    d.points = Number(wallet.points) || 0; if (wallet.growth) d.growth = wallet.growth;
+    // 전적(승·패·무)도 게임들이 같은 지갑을 쓴다 — 사원증 카드가 한 숫자로 나온다
+    if (wallet.rec) d.rec = Object.assign({ w: 0, l: 0, d: 0 }, wallet.rec); }
   function saveWallet() { if (!APP || !wallet) return; wallet.points = d.points; wallet.growth = d.growth || wallet.growth; wallet.last = ID;
+    wallet.rec = d.rec || wallet.rec;
     const pr = d.prog; wallet.games = wallet.games || {};
     if (pr) wallet.games[ID] = { r: pr.r, best: pr.best, games: pr.games, rank: window.Progress && Progress.rankOf ? Progress.rankOf(pr.r).name : '' };
     Store.set('app_wallet', wallet); }
@@ -34,7 +37,7 @@ const Meta = (function () {
   function addPoints(n) { if (!n) return; if (n > 0 && typeof window.COIN_MULT === 'function') n = Math.round(n * (window.COIN_MULT() || 1)); d.points += n; save(); const t = T(); if (t && !window.Progress) t.submitScore(d.points); }
   // 🪙 코인: the points balance is a currency spent on hints, themes, continues
   function spend(n, what) {
-    if (d.points < n) { toast('🪙 코인이 부족해요 (보유 ' + d.points.toLocaleString() + ')'); return false; }
+    if (d.points < n) { toast('🪙 코인이 부족해요 (보유 ' + (Number(d.points) || 0).toLocaleString() + ')'); return false; }
     d.points -= n; save(); renderHub(); if (typeof SFX !== 'undefined' && SFX.pop) SFX.pop();
     const t = T(); if (t) t.log('coin_spend', { game: ID, what: what || '', n }); return true;
   }
@@ -82,6 +85,11 @@ const Meta = (function () {
   let lastResult = null;
   function onGameEnd(info) {
     const pBefore = progressN(); d.finished++; d.sinceAd++;
+    // 사원증 카드용 전적: 사람과의 한 화면 대국은 빼고 AI(CPU·스테이지) 대국만 센다
+    if (info.mode === 'cpu' || info.mode === 'arcade') {
+      d.rec = Object.assign({ w: 0, l: 0, d: 0 }, d.rec || {});
+      if (info.result === 'win') d.rec.w++; else if (info.result === 'lose') d.rec.l++; else d.rec.d++;
+    }
     let gained = 0, extra = [];
     if (info.mode === 'cpu') {
       const lv = info.level, s = d.cpu.streak;
@@ -204,7 +212,7 @@ const Meta = (function () {
     }
     hubParts.filter(p => !p.top).forEach(p => { h += part(p); });
     const nl = nextLock(); if (nl) h += `<div class="tg-lock">🔒 <b>${nl[2]}</b> · ${nl[0] - progressN()}판 더 두면 열려요</div>`;
-    if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${d.points.toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
+    if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${(Number(d.points) || 0).toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
     }
     hub.innerHTML = h; gateModeCards(setup);
     if (window.Cast3D) hub.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
@@ -359,7 +367,7 @@ const Meta = (function () {
     const t = T(); if (t) { t.setAdGroup(window.AD_GROUP_ID || null); t.onBack(onBack); t.userKey(); }
     renderHub();
   }
-  return { init, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, get data() { return d; }, renderHub, save: () => save() };
+  return { init, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), get data() { return d; }, renderHub, save: () => save() };
 })();
 
 window.Meta = Meta;
