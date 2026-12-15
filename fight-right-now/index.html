@@ -1244,6 +1244,8 @@ const BFX = (function () {
   },
 
   reset() {
+   const chip = el("bfxGoal");
+   if (chip) chip.classList.remove("show");
    S.crit = [0, 0];
    S.gb = [0, 0];
    S.superHit = [0, 0];
@@ -1262,6 +1264,7 @@ const BFX = (function () {
   card(w) {
    const E = el("bfRes");
    if (!E || !G.f || !G.f.length) return;
+   if ((M && M.mode) === "brawl") return;
    const st = (M && M.stats) || {
     dmg: [0, 0],
     maxCombo: [0, 0]
