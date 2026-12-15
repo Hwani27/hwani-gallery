@@ -49,7 +49,7 @@
 ## 성능
 
 - 장면: 54,514 삼각형·드로우콜 505(HEV+EV 나란히) / 29,198·278(HEV 단독) / 29,036·258(EV 단독),
-  텍스처 28, 프로그램 12. 지오메트리 502개.
+  텍스처 28, 프로그램 13, 지오메트리 506개.
 - 그림자 맵은 파츠 이동 시에만 다시 그립니다(`shadowMap.autoUpdate = false`).
 - 헤드리스 Chromium 1440×900 + SwiftShader(소프트웨어 래스터라이저)에서 20~33 FPS로 측정되었습니다.
   rAF가 화면 갱신 요청에 맞춰 도는 헤드리스 특성상 수치는 보수적이며, GPU가 있는 실제 브라우저에서는
@@ -60,7 +60,7 @@
 ```
 index.html          화면 구조 (한/영 마크업)
 css/studio.css      스튜디오 UI · 반응형(≤860px 모바일 시트)
-js/three.min.js     Three.js r128 (로컬 번들)
+js/three.min.js     Three.js r128 (MIT License, 로컬 번들)
 js/data.js          부품 16종 제원·설명·실차 비교, 동력 흐름 4종, UI 문구
 js/scene.js         스튜디오·모델·재질·카메라·워크·동력 흐름 엔진
 js/app.js           UI 상태·상세 패널·라벨·조이스틱·촬영/PNG·i18n
