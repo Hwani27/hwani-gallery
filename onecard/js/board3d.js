@@ -2,6 +2,15 @@
 // Single WebGL context for every 3D board (omok, janggi). Only the active instance renders.
 let _R=null;            // shared renderer
 let _activeInst=null;   // currently visible instance
+// 모바일 기본값은 칼퇴와 같게: 그림자 맵 1024에서 시작(데스크톱 2048), 비등방성 4.
+// quality.js가 화질 단계로 다시 스케일하므로 보이는 화질 단계는 그대로다.
+const _MOBILE_ENV=(function(){try{
+  if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)return true;
+  const touch=(navigator.maxTouchPoints>0)||('ontouchstart' in window);
+  return touch&&Math.min(screen.width||0,screen.height||0)<900;
+}catch(e){return false;}})();
+const _ANISO=_MOBILE_ENV?4:8;
+const _SHADOW_SIZE=_MOBILE_ENV?1024:2048;
 // Soft "photo studio" lighting baked into an environment map: gives metal and lacquer real
 // reflections (a gradient dome plus a few bright softbox panels, prefiltered with PMREM).
 function makeStudioEnv(renderer,o){
@@ -76,33 +85,52 @@ function animatePlace(mesh){
 const _keep=new WeakSet();                       // shared geometries/materials that clearPieces must not dispose
 function _lin(h){return new THREE.Color(h).convertSRGBToLinear();}
 function _cvTex(w,h,draw,srgb){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
-  const t=new THREE.CanvasTexture(c);if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}
+  const t=new THREE.CanvasTexture(c);if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=_ANISO;return t;}
 function _rnd(a,b){return a+Math.random()*(b-a);}
 // fine straight-grain (masame) wood: colour map + matching bump map
 function _woodMaps(size,base,dark,light,o){
+  // 칼퇴와 같은 목재 질감: 색·범프·러프니스 맵이 같은 결·기공·옹이를 공유한다
   o=o||{};const lines=[];const n=o.lines||260;
   for(let i=0;i<n;i++)lines.push({y:Math.random()*size,w:_rnd(.4,o.wide?3.2:2),a:_rnd(.05,.22),dark:Math.random()<.62,f:_rnd(.002,.012),p:Math.random()*9,amp:_rnd(1,o.wavy||5)});
+  const fine=[];for(let i=0;i<Math.round(n*1.6);i++)fine.push({y:Math.random()*size,w:_rnd(.3,.7),a:_rnd(.03,.09),dark:Math.random()<.7,f:_rnd(.004,.016),p:Math.random()*9,amp:_rnd(.5,2.5)});
   const knots=[];for(let i=0;i<(o.knots||0);i++)knots.push([Math.random()*size,Math.random()*size,_rnd(8,26)]);
+  const bands=[];for(let i=0;i<14;i++)bands.push({y:Math.random()*size,h:_rnd(10,50),dark:Math.random()<.5,a:_rnd(.12,.3)});
+  const pores=[];for(let i=0;i<1100;i++)pores.push({x:Math.random()*size,y:Math.random()*size,len:_rnd(6,42),w:_rnd(.5,1.3),a:_rnd(.05,.16),dark:Math.random()<.72});
+  const speck=[];for(let i=0;i<1600;i++)speck.push({x:Math.random()*size,y:Math.random()*size,w:_rnd(1,6),dark:Math.random()<.5});
+  const grain=(g,L,style,alpha)=>{g.strokeStyle=style;g.globalAlpha=alpha;g.lineWidth=L.w;g.beginPath();
+    for(let x=0;x<=size;x+=8){const yy=L.y+Math.sin(x*L.f+L.p)*L.amp;x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();};
   const paint=(g,bump)=>{
     if(bump){g.fillStyle='#808080';g.fillRect(0,0,size,size);}
     else{const bg=g.createLinearGradient(0,0,0,size);bg.addColorStop(0,base);bg.addColorStop(.5,light);bg.addColorStop(1,base);g.fillStyle=bg;g.fillRect(0,0,size,size);}
-    // broad figure bands
-    for(let i=0;i<14;i++){const y=Math.random()*size,h=_rnd(10,50);const gr=g.createLinearGradient(0,y-h,0,y+h);
-      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,bump?'rgba(0,0,0,.08)':(Math.random()<.5?dark:light));gr.addColorStop(1,'rgba(0,0,0,0)');
-      g.globalAlpha=bump?1:_rnd(.12,.3);g.fillStyle=gr;g.fillRect(0,y-h,size,h*2);}
+    bands.forEach(b=>{const gr=g.createLinearGradient(0,b.y-b.h,0,b.y+b.h);
+      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,bump?'rgba(0,0,0,.08)':(b.dark?dark:light));gr.addColorStop(1,'rgba(0,0,0,0)');
+      g.globalAlpha=bump?1:b.a;g.fillStyle=gr;g.fillRect(0,b.y-b.h,size,b.h*2);});
     g.globalAlpha=1;
-    lines.forEach(L=>{g.strokeStyle=bump?(L.dark?'rgba(0,0,0,'+(L.a*1.6)+')':'rgba(255,255,255,'+(L.a)+')'):(L.dark?dark:light);
-      g.globalAlpha=bump?1:L.a;g.lineWidth=L.w;g.beginPath();
-      for(let x=0;x<=size;x+=8){const yy=L.y+Math.sin(x*L.f+L.p)*L.amp;x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();});
+    fine.forEach(L=>grain(g,L,bump?(L.dark?'rgba(0,0,0,.18)':'rgba(255,255,255,.12)'):(L.dark?dark:light),bump?1:L.a));
+    lines.forEach(L=>grain(g,L,bump?(L.dark?'rgba(0,0,0,'+(L.a*1.6)+')':'rgba(255,255,255,'+(L.a)+')'):(L.dark?dark:light),bump?1:L.a));
+    pores.forEach(q=>{g.strokeStyle=bump?'rgba(0,0,0,.5)':(q.dark?dark:light);g.globalAlpha=bump?q.a*2.2:q.a;
+      g.lineWidth=q.w;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+q.len,q.y+Math.sin(q.x*.01)*1.2);g.stroke();});
     g.globalAlpha=1;
-    knots.forEach(([kx,ky,kr])=>{for(let k=6;k>0;k--){g.strokeStyle=bump?'rgba(0,0,0,.25)':dark;g.globalAlpha=bump?1:.18;g.lineWidth=1.4;
-      g.beginPath();g.ellipse(kx,ky,kr*k/6*2.2,kr*k/6*.6,0,0,7);g.stroke();}});
+    knots.forEach(([kx,ky,kr])=>{for(let k=6;k>0;k--){g.strokeStyle=bump?'rgba(0,0,0,.3)':dark;g.globalAlpha=bump?1:.18;g.lineWidth=1.4;
+      g.beginPath();g.ellipse(kx,ky,kr*k/6*2.2,kr*k/6*.6,0,0,7);g.stroke();}
+      g.fillStyle=bump?'rgba(0,0,0,.55)':dark;g.globalAlpha=bump?1:.35;
+      g.beginPath();g.ellipse(kx,ky,kr*.22,kr*.1,0,0,7);g.fill();});
     g.globalAlpha=1;
-    if(!bump){for(let i=0;i<1600;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(Math.random()*size,Math.random()*size,_rnd(1,6),1);}}
+    if(!bump)speck.forEach(q=>{g.fillStyle=q.dark?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(q.x,q.y,q.w,1);});
   };
   const map=_cvTex(size,size,g=>paint(g,false));const bump=_cvTex(size,size,g=>paint(g,true),false);
-  map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
-  return {map,bump};
+  const rough=_cvTex(size,size,g=>{
+    g.fillStyle='#8c8c8c';g.fillRect(0,0,size,size);
+    bands.forEach(b=>{const gr=g.createLinearGradient(0,b.y-b.h,0,b.y+b.h);
+      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(40,40,40,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=gr;g.fillRect(0,b.y-b.h,size,b.h*2);});
+    lines.forEach(L=>grain(g,L,'rgba(235,235,235,.5)',L.a*1.8));
+    pores.forEach(q=>{g.strokeStyle='rgba(240,240,240,.55)';g.globalAlpha=q.a*2.4;g.lineWidth=q.w;
+      g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+q.len,q.y);g.stroke();});
+    g.globalAlpha=1;
+  },false);
+  map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=rough.wrapS=rough.wrapT=THREE.RepeatWrapping;
+  return {map,bump,rough};
 }
 function _ringTex(){ if(_ringTex.t)return _ringTex.t;
   return _ringTex.t=_cvTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
@@ -151,7 +179,7 @@ function makeBoard3D(opts){
     // lighting: warm key (shadows), cool fill, cool rim from behind, soft sky/ground bounce
     scene.add(new THREE.HemisphereLight(0xfff0dc,0x2a1d14,0.25));
     const key=new THREE.DirectionalLight(0xffe0bc,1.45);key.position.set(5.5,15,7);key.castShadow=true;
-    key.shadow.mapSize.set(2048,2048);
+    key.shadow.mapSize.set(_SHADOW_SIZE,_SHADOW_SIZE);
     const sh=span*0.5+1.2;key.shadow.camera.left=-sh;key.shadow.camera.right=sh;key.shadow.camera.top=sh;key.shadow.camera.bottom=-sh;
     key.shadow.camera.near=2;key.shadow.camera.far=40;key.shadow.bias=-0.0004;key.shadow.normalBias=0.015;key.shadow.radius=4;
     scene.add(key);
@@ -160,8 +188,8 @@ function makeBoard3D(opts){
     // table: walnut with a soft light pool baked in (fades to black at the edges)
     const T=span*4.2;
     const tw=_woodMaps(1024,'#3a2416','rgba(20,10,4,1)','rgba(120,78,44,1)',{lines:340,wavy:9,knots:2,wide:true});
-    tw.map.repeat.set(3,3);tw.bump.repeat.set(3,3);
-    const table=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshStandardMaterial({color:0xffffff,map:tw.map,bumpMap:tw.bump,bumpScale:0.02,roughness:.55,metalness:0,envMapIntensity:.5}));
+    tw.map.repeat.set(3,3);tw.bump.repeat.set(3,3);tw.rough.repeat.set(3,3);
+    const table=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshStandardMaterial({color:0xffffff,map:tw.map,bumpMap:tw.bump,bumpScale:0.028,roughnessMap:tw.rough,roughness:1,metalness:0,envMapIntensity:.5}));
     table.material.userData._lin=1;
     table.rotation.x=-Math.PI/2;table.position.y=-0.6;table.receiveShadow=true;scene.add(table);
     const pool=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,
@@ -198,8 +226,8 @@ function makeBoard3D(opts){
     const depth=0.62, bev=0.05;
     const geo=new THREE.ExtrudeGeometry(roundedRect(baseW-bev*2,baseH-bev*2,0.12),{depth:depth-bev*2,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:6});
     geo.rotateX(-Math.PI/2);geo.translate(0,TOPY-depth+bev,0);
-    wm.map.repeat.set(1/baseW,1/baseH);wm.bump.repeat.set(1/baseW,1/baseH);wm.map.offset.set(.5,.5);wm.bump.offset.set(.5,.5);
-    const slabMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.006,roughness:.42,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
+    wm.map.repeat.set(1/baseW,1/baseH);wm.bump.repeat.set(1/baseW,1/baseH);wm.rough.repeat.set(1/baseW,1/baseH);wm.map.offset.set(.5,.5);wm.bump.offset.set(.5,.5);wm.rough.offset.set(.5,.5);
+    const slabMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.011,roughnessMap:wm.rough,roughness:.78,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
     slabMat.userData._lin=1;
     const slab=new THREE.Mesh(geo,slabMat);slab.castShadow=true;slab.receiveShadow=true;boardGroup.add(slab);
     // dark lacquered skirt + feet so the board reads as a heavy object

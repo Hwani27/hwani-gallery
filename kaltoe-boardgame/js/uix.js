@@ -161,12 +161,15 @@ var btnObs=new MutationObserver(function(muts){if(decorating)return;var seen=[];
 function watchBtn(b){decorate(b);btnObs.observe(b,{childList:true,characterData:true,subtree:true});}
 
 /* ================= HUD per screen ================= */
+/* 툴바 정리: 도크에는 대국 중 자주 누르는 것만 남긴다(힌트·무르기·보기 + 바둑 패스/집계산,
+   체스 기보). 다시 시작·기권·규칙·소리·모드·색상·금수는 '더보기' 시트 한 곳으로 모은다 —
+   화면 크기와 상관없이 같은 배치라, 넓은 화면에서 버튼이 11개까지 늘어나지 않는다. */
 var LAYOUT={
- omok:{pri:['hint','undo','restart','view'],sec:['renju','resign','sound','mode']},
- janggi:{pri:['hint','undo','restart','view'],sec:['rules','resign','sound','mode']},
+ omok:{pri:['hint','undo','view'],sec:['restart','renju','resign','sound','mode']},
+ janggi:{pri:['hint','undo','view'],sec:['restart','rules','resign','sound','mode']},
  baduk:{pri:['hint','pass','score','undo'],sec:['restart','view','rules','resign','sound','mode']},
  uno:{pri:['hint','undo','view'],sec:['restart','rules','sound','mode']},
- chess:{pri:['hint','undo','view','log'],sec:['theme','resign','sound','mode']}
+ chess:{pri:['hint','undo','view','log'],sec:['restart','theme','resign','sound','mode']}
 };
 var HUD={};
 function avClass(g,side){return g==='chess'?(side==='a'?'king-w':'king-b'):g==='janggi'?(side==='a'?'jg-b':'jg-r'):(side==='a'?'stone-b':'stone-w');}
@@ -190,10 +193,11 @@ var buildHud=safe(function(g){
   H.byK=byK;var lay=LAYOUT[g];
   lay.pri.forEach(function(k){var b=byK[k];if(k==='log'&&g==='chess'){b=el('button','uix-db');b.type='button';b.dataset.uixK='log';b.innerHTML=ic('log')+'<span class="uix-lb">기보</span>';b.onclick=function(){scr.classList.toggle('uix-log-open');b.classList.toggle('uix-onstate',scr.classList.contains('uix-log-open'));};}
     if(b){dock.appendChild(b);if(k!=='log')watchBtn(b);}});
-  dock.appendChild(el('span','uix-sep uix-sec'));
+  /* 보조 버튼은 도크에 펼치지 않는다. 시트 프록시가 눌러 줄 수 있게 DOM에만 숨겨 둔다(uix-sec).
+     도크는 주요 버튼 + 더보기 + 설정(톱니)만 — 모바일·데스크톱 같은 배치다. */
   lay.sec.forEach(function(k){var b=byK[k];if(b){b.classList.add('uix-sec');dock.appendChild(b);watchBtn(b);}});
-  var more=el('button','uix-db uix-more-sec');more.type='button';more.dataset.uixK='more';more.innerHTML=ic('more')+'<span class="uix-lb">더보기</span>';more.onclick=function(){openSheet(g);};dock.appendChild(more);
-  var gear=el('button','uix-db uix-sec');gear.type='button';gear.dataset.uixK='gear';gear.innerHTML=ic('gear')+'<span class="uix-lb">설정</span>';gear.onclick=function(){if(window.SettingsUI&&SettingsUI.open){SettingsUI.open();return;}openSheet(g);};dock.appendChild(gear);
+  var more=el('button','uix-db uix-more-sec');more.type='button';more.dataset.uixK='more';more.innerHTML=ic('more')+'<span class="uix-lb">더보기</span>';more.setAttribute('aria-label','더보기 메뉴');more.onclick=function(){openSheet(g);};dock.appendChild(more);
+  var gear=el('button','uix-db');gear.type='button';gear.dataset.uixK='gear';gear.innerHTML=ic('gear')+'<span class="uix-lb">설정</span>';gear.setAttribute('aria-label','설정');gear.onclick=function(){if(window.SettingsUI&&SettingsUI.open){SettingsUI.open();return;}openSheet(g);};dock.appendChild(gear);
   hud.appendChild(dock);
   if(g==='uno'){var ua=el('div','uix-unoact');var cb=$('#unoCallBtn'),db=$('#unoDrawBtn');if(db){ua.appendChild(db);watchBtn(db);}if(cb){ua.appendChild(cb);watchBtn(cb);}hud.appendChild(ua);H.unoact=ua;}
   // leftovers (any unknown toolbar buttons) go to sheet via proxies

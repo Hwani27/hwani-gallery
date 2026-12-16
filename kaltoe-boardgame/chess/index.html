@@ -134,38 +134,49 @@
 </div>
 
 <script>window.APP_MODE=true;window.APP_PLATFORM="web";window.GAME_ID="chess";window.APP_NAME="kaltoe-boardgame";window.AD_GROUP_ID="ait.v2.live.0e05728cf6304647";window.BANNER_AD_GROUP_ID="ait.v2.live.094d2907f14849b3";window.REWARD_AD_GROUP_ID="ait.v2.live.02a26293252949fe";window.NOADS_SKU="";window.ENABLE_IAP=false;window.ADMOB_REWARD_UNIT="";window.ADMOB_INTERSTITIAL_UNIT="";window.ADMOB_BANNER_UNIT="";window.ADMOB_PUBLISHER="";window.ADMOB_APP_ID="";window.TURN_API="";window.TURN_AGREEMENT="";window.PROMO={"attend":{"code":"","amount":1},"firstGame":{"code":"","amount":1},"invite":{"code":"","amount":1}};window.VIRAL_MODULE="";window.KALTOE_QUICK_LV=(function(){var m=/[?&]quick=(\d)/.exec(location.search),v=m?+m[1]:0;return v>=1&&v<=3?v:0;})();if(window.KALTOE_QUICK_LV)document.documentElement.classList.add('kaltoe-quick');</script>
-<script src="../js/toss-bridge.js"></script>
-<script src="../js/play-admob-ads.js"></script>
-<script src="../js/launcher.js"></script>
-<script src="../js/core.js"></script>
-<script src="../js/three-loader.js"></script>
-<script src="../js/sfx-pack.js"></script>
-<script src="../js/board3d.js"></script>
-<script src="../js/ai-host.js"></script>
-<script src="../js/game-chess.js"></script>
-<script src="../js/quality.js"></script>
-<script src="../js/uix.js"></script>
-<script src="../js/touch-guard.js"></script>
-<script src="../js/meta.js"></script>
-<script src="../js/social.js"></script>
-<script src="../js/app-shell.js"></script>
-<script src="../js/puzzles-chess.js"></script>
-<script src="../js/daily-puzzle.js"></script>
-<script src="../js/review.js"></script>
-<script src="../js/monetize.js"></script>
-<script src="../js/progress.js"></script>
-<script src="../js/rush.js"></script>
-<script src="../js/characters.js"></script>
-<script src="../js/chest.js"></script>
-<script src="../js/growth.js"></script>
-<script src="../js/story.js"></script>
-<script src="../js/quick.js"></script>
-<script src="../js/fun.js"></script>
-<script src="../js/idcard.js"></script>
-<script src="../js/settings-ui.js"></script>
-<script src="../js/resume.js"></script>
-<script src="../js/cast3d.js"></script>
-<script src="../js/rules.js"></script>
-<script src="../js/office.js"></script>
+<script defer src="../js/toss-bridge.js"></script>
+<script defer src="../js/play-admob-ads.js"></script>
+<script defer src="../js/launcher.js"></script>
+<script defer src="../js/core.js"></script>
+<script defer src="../js/three-loader.js"></script>
+<script defer src="../js/sfx-pack.js"></script>
+<script defer src="../js/board3d.js"></script>
+<script defer src="../js/ai-host.js"></script>
+<script defer src="../js/game-chess.js"></script>
+<script defer src="../js/quality.js"></script>
+<script defer src="../js/uix.js"></script>
+<script defer src="../js/touch-guard.js"></script>
+<script defer src="../js/meta.js"></script>
+<script defer src="../js/social.js"></script>
+
+
+
+<script defer src="../js/monetize.js"></script>
+<script defer src="../js/progress.js"></script>
+
+<script defer src="../js/characters.js"></script>
+<script defer src="../js/chest.js"></script>
+<script defer src="../js/growth.js"></script>
+<script defer src="../js/story.js"></script>
+<script defer src="../js/quick.js"></script>
+<script defer src="../js/fun.js"></script>
+
+<script defer src="../js/settings-ui.js"></script>
+<script defer src="../js/resume.js"></script>
+<script defer src="../js/cast3d.js"></script>
+
+<script defer src="../js/office.js"></script>
+<script defer src="../js/app-shell.js"></script>
+<script>/* 첫 로딩 경량화: 오늘의 문제·퍼즐 데이터·복기·러시·사원증·규칙은 첫 화면에
+   필요하지 않다. 화면이 먼저 뜬 뒤 유휴 시간에 순서대로 불러온다(순서 = 원래 script 순서).
+   해상도·화질 설정은 건드리지 않는다. */
+(function(){var files=["../js/puzzles-chess.js","../js/daily-puzzle.js","../js/review.js","../js/rush.js","../js/idcard.js","../js/rules.js"],done=false;
+function load(i){if(i>=files.length)return;var el=document.createElement('script');
+el.src=files[i];el.async=false;try{el.fetchPriority='low';}catch(e){}
+el.onload=el.onerror=function(){load(i+1);};document.head.appendChild(el);}
+function go(){if(done)return;done=true;load(0);}
+if(window.requestIdleCallback){addEventListener('load',function(){requestIdleCallback(go,{timeout:1500});});}
+else{addEventListener('load',function(){setTimeout(go,600);});}
+addEventListener('pointerdown',go,{once:true,passive:true});})();</script>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){});});}</script>
 </body></html>

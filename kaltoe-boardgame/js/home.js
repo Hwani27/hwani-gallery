@@ -11,6 +11,24 @@
   async function get(key) {
     try { const t = T(); const raw = t && t.storage ? await t.storage.get(PREFIX + key) : localStorage.getItem(PREFIX + key); return raw == null ? null : JSON.parse(raw); } catch (e) { return null; }
   }
+  async function set(key, val) {
+    try { const t = T(); if (t && t.storage) await t.storage.set(PREFIX + key, JSON.stringify(val)); else localStorage.setItem(PREFIX + key, JSON.stringify(val)); } catch (e) {}
+  }
+  // 이어하기는 게임별 키(resume_game_<id>)에 따로 저장된다. 예전 공용 키는 해당 게임 키로 옮긴다.
+  async function loadResumes() {
+    const fresh = r => r && r.v === 1 && r.at && (Date.now() - r.at) < 7 * 864e5 && Array.isArray(r.moves) && r.moves.length;
+    const legacy = await get('resume_game');
+    if (legacy) {
+      if (fresh(legacy) && GAMES.some(g => g.id === legacy.g)) {
+        const cur = await get('resume_game_' + legacy.g);
+        if (!fresh(cur) || (legacy.at || 0) > (cur.at || 0)) await set('resume_game_' + legacy.g, legacy);
+      }
+      await set('resume_game', null);
+    }
+    const out = {};
+    for (const g of GAMES) { const r = await get('resume_game_' + g.id); if (fresh(r) && r.g === g.id) out[g.id] = r; }
+    return out;
+  }
   const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const $ = s => document.querySelector(s);
   function go(id, from, q) {
@@ -36,10 +54,11 @@
     const total = played.reduce((a, g) => a + games[g.id].r, 0);
     $('#hTotal').textContent = total ? total.toLocaleString() : '—';
     if (window.Office) Office.paintHome(w, games);
-    // 이어서 두기: 저장된 진행 중 대국이 있으면 그 게임을 가장 먼저 보여준다 (resume.js 가 남긴 스냅샷)
-    const rs = await get('resume_game');
-    const rsOk = rs && rs.v === 1 && rs.at && (Date.now() - rs.at) < 7 * 864e5 && Array.isArray(rs.moves) && rs.moves.length;
-    const rsGame = rsOk ? GAMES.find(g => g.id === rs.g) : null;
+    // 이어서 두기: 게임별로 저장된 대국 중 가장 최근 것을 가장 먼저 보여준다 (resume.js 가 남긴 스냅샷).
+    // 다른 게임의 대국은 아래 게임 카드의 '이어하기' 배지로 함께 보인다.
+    const resumes = await loadResumes();
+    const rs = Object.values(resumes).sort((a, b) => (b.at || 0) - (a.at || 0))[0] || null;
+    const rsGame = rs ? GAMES.find(g => g.id === rs.g) : null;
     // 이어서 하기: the last game you played
     const last = GAMES.find(g => g.id === w.last);
     let promo = document.getElementById('hPromo');
@@ -70,8 +89,9 @@
     }
     $('#hGrid').innerHTML = GAMES.map(g => {
       const s = games[g.id];
-      const sub = s && s.games > 0 ? `${s.rank || ''} · 연봉 ${((s.r || 0) + 2000).toLocaleString()}만원` : g.tag;
-      return `<button type="button" class="hg" data-g="${g.id}" style="--ac:${g.ac}">${g.isNew ? '<i class="nw">NEW</i>' : ''}<span class="gi">${g.ic}</span><b>${g.name}</b><small>${sub}</small></button>`;
+      const r = resumes[g.id];
+      const sub = r ? `이어서 두기 · ${r.moves.length}수 진행` : (s && s.games > 0 ? `${s.rank || ''} · 연봉 ${((s.r || 0) + 2000).toLocaleString()}만원` : g.tag);
+      return `<button type="button" class="hg" data-g="${g.id}" style="--ac:${g.ac}">${g.isNew ? '<i class="nw">NEW</i>' : ''}${r ? '<i class="rs">이어하기</i>' : ''}<span class="gi">${g.ic}</span><b>${g.name}</b><small>${sub}</small></button>`;
     }).join('');
     document.querySelectorAll('.hg').forEach(b => { b.onclick = () => go(b.dataset.g, 'grid'); });
   }

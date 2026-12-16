@@ -1,7 +1,9 @@
 /* Voxel 잼 cast for story, ID card, and results.
-   Quality bar: 별자국 surfaceCharacter office skin (cloth pattern, face, hair).
-   잼부장 is built here at that same level — 별자국 has no enhanced 부장, and this file
-   does not modify 별자국. One rig, no binary meshes. Low quality uses a 2D still. */
+   Quality bar: 별자국 캐릭터 (NestScreen surfaceCharacter) — MeshStandardMaterial
+   (roughness .85 · metalness .05), 쿨 앰비언트 + 웜 키 + 블루 림 3점 조명,
+   픽셀비율 최대 2, ACES 톤매핑. 복장은 오피스룩이다: 정장 재킷·라펠, 셔츠 칼라,
+   넥타이 매듭, 벨트, 광택 구두, 사원증. 별자국 파일은 건드리지 않는다.
+   One rig, no binary meshes. Low quality uses a 2D still. */
 (function () {
   'use strict';
   if (window.Cast3D) return;
@@ -57,6 +59,20 @@
     var cx = cv.getContext('2d'); if (!cx) return false; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, w, h);
     function box(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(x, y, bw, bh); }
+    // 위에서 빛이 떨어지는 느낌: 세로 그라데이션 + 오른쪽 그늘 + 바닥 접지 그림자
+    function shade(x, y, bw, bh, col) {
+      var gr = cx.createLinearGradient(x, y, x + bw, y + bh);
+      gr.addColorStop(0, col); gr.addColorStop(0.55, col); gr.addColorStop(1, 'rgba(20,12,6,0.28)');
+      cx.fillStyle = col; cx.fillRect(x, y, bw, bh);
+      cx.fillStyle = gr; cx.fillRect(x, y, bw, bh);
+      cx.fillStyle = 'rgba(255,244,220,0.20)'; cx.fillRect(x, y, Math.max(1, bw * 0.16), bh);
+    }
+    function groundShadow(cx0, cy0, rw) {
+      cx.save(); cx.translate(cx0, cy0); cx.scale(1, 0.32);
+      var rg = cx.createRadialGradient(0, 0, rw * 0.1, 0, 0, rw);
+      rg.addColorStop(0, 'rgba(0,0,0,0.42)'); rg.addColorStop(0.7, 'rgba(0,0,0,0.20)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = rg; cx.beginPath(); cx.arc(0, 0, rw, 0, Math.PI * 2); cx.fill(); cx.restore();
+    }
     var hex = function (n) { return '#' + n.toString(16).padStart(6, '0'); };
     var s = hex(L.suit), sh = hex(L.shirt), sk = '#f0c49b', hr = hex(L.hair);
     if (L.kid) {
@@ -79,18 +95,30 @@
     }
     var u = Math.min(w, h) / 28;
     var ox = (w - 16 * u) / 2, oy = h - 26 * u;
-    box(ox + 4 * u, oy + 16 * u, 3.2 * u, 8 * u, s);
-    box(ox + 8.8 * u, oy + 16 * u, 3.2 * u, 8 * u, s);
-    box(ox + 3.6 * u, oy + 23 * u, 4 * u, 1.6 * u, hex(L.shoe));
+    groundShadow(ox + 8 * u, oy + 25.2 * u, 6.4 * u);
+    shade(ox + 4 * u, oy + 16 * u, 3.2 * u, 8 * u, s);          // 정장 바지
+    shade(ox + 8.8 * u, oy + 16 * u, 3.2 * u, 8 * u, s);
+    box(ox + 3.2 * u, oy + 15.2 * u, 9.6 * u, 1.1 * u, '#241a12');   // 벨트
+    box(ox + 7.3 * u, oy + 15.35 * u, 1.4 * u, 0.8 * u, '#d6a440');  // 버클
+    box(ox + 3.6 * u, oy + 23 * u, 4 * u, 1.6 * u, hex(L.shoe));    // 구두
     box(ox + 8.4 * u, oy + 23 * u, 4 * u, 1.6 * u, hex(L.shoe));
-    box(ox + 3.2 * u, oy + 8 * u, 9.6 * u, 8.5 * u, s);
-    box(ox + 6.2 * u, oy + 9 * u, 3.2 * u, 6 * u, sh);
-    if (L.tie) box(ox + 7.3 * u, oy + 9.2 * u, 1.3 * u, 4.2 * u, hex(L.tie));
+    box(ox + 3.9 * u, oy + 23.15 * u, 1.6 * u, 0.4 * u, 'rgba(255,255,255,0.35)');  // 구두 광택
+    box(ox + 8.7 * u, oy + 23.15 * u, 1.6 * u, 0.4 * u, 'rgba(255,255,255,0.35)');
+    shade(ox + 3.2 * u, oy + 8 * u, 9.6 * u, 8.5 * u, s);       // 재킷
+    box(ox + 6.2 * u, oy + 9 * u, 3.2 * u, 6 * u, sh);          // 셔츠
+    box(ox + 6.2 * u, oy + 8.6 * u, 3.2 * u, 0.7 * u, sh);      // 셔츠 칼라
+    box(ox + 5.7 * u, oy + 8.4 * u, 0.9 * u, 2.6 * u, s);       // 라펠
+    box(ox + 9.4 * u, oy + 8.4 * u, 0.9 * u, 2.6 * u, s);
+    if (L.tie) { box(ox + 7.45 * u, oy + 8.9 * u, 1.0 * u, 0.9 * u, hex(L.tie));   // 넥타이 매듭
+      box(ox + 7.3 * u, oy + 9.7 * u, 1.3 * u, 3.8 * u, hex(L.tie)); }
     if (L.badge) { box(ox + 9.2 * u, oy + 10 * u, 2.2 * u, 2.8 * u, '#f4f1ea'); box(ox + 9.2 * u, oy + 10 * u, 2.2 * u, 0.6 * u, '#f0cf7a'); }
     box(ox + 1.2 * u, oy + 8.4 * u, 2.2 * u, 7 * u, s);
     box(ox + 12.6 * u, oy + 8.4 * u, 2.2 * u, 7 * u, s);
-    box(ox + 4 * u, oy + 1.2 * u, 8 * u, 7.2 * u, sk);
+    shade(ox + 4 * u, oy + 1.2 * u, 8 * u, 7.2 * u, sk);
+    box(ox + 4.5 * u, oy + 5.4 * u, 1.3 * u, 0.7 * u, 'rgba(255,143,163,0.45)');   // 볼터치
+    box(ox + 10.2 * u, oy + 5.4 * u, 1.3 * u, 0.7 * u, 'rgba(255,143,163,0.45)');
     box(ox + 3.6 * u, oy + 0.4 * u, 8.8 * u, 2.4 * u, hr);
+    box(ox + 4.4 * u, oy + 0.7 * u, 3.4 * u, 0.5 * u, 'rgba(255,255,255,0.22)');   // 머리 윤기
     box(ox + 3.6 * u, oy + 2.2 * u, 0.7 * u, 3 * u, hr);
     box(ox + 11.7 * u, oy + 2.2 * u, 0.7 * u, 3 * u, hr);
     cx.fillStyle = '#24201c';
@@ -185,16 +213,39 @@
     var stale = canvas.querySelector ? canvas.querySelector('canvas.cast-still') : null;
     if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
     var renderer;
-    try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true }); }
+    try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'low-power', stencil: false }); }
     catch (e) { console.error('[cast] context', e); try { draw2d(canvas, opts.rank || 1); } catch (e2) {} return false; }
     live.push(renderer); trimLive();
-    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    // 별자국과 같은 상한(2). 화질(GQ) 설정이 기기별로 다시 캡을 씌운다 — 해상도를 낮추는 경량화가 아니다.
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     var scene = new T.Scene();
-    scene.background = new T.Color(opts.office === false ? 0x243044 : roomColor(opts.rank, opts.room));
-    scene.add(new T.AmbientLight(0xffffff, 0.55));
-    var dir = new T.DirectionalLight(0xfff4e0, 0.9);
-    dir.position.set(2, 4, 3);
+    var bgTex = backdropTex(T, opts.office === false ? 0x243044 : roomColor(opts.rank, opts.room));
+    scene.background = bgTex;
+    var envTex = null;
+    try { envTex = studioEnv(T, renderer); scene.environment = envTex; } catch (e) { envTex = null; }
+    // 별자국 3점 조명: 쿨 앰비언트/하늘빛 + 웜 키(그림자) + 블루 림
+    scene.add(new T.HemisphereLight(0xdfe9ff, 0x3a2c20, 0.55));
+    scene.add(new T.AmbientLight(0xdfe9ff, 0.35));
+    var dir = new T.DirectionalLight(0xfff2d8, 1.35);
+    dir.position.set(2.6, 4.2, 3.2);
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(1024, 1024);                 // quality.js가 화질 단계로 스케일한다
+    dir.shadow.camera.left = -1.7; dir.shadow.camera.right = 1.7;
+    dir.shadow.camera.top = 2.6; dir.shadow.camera.bottom = -0.4;
+    dir.shadow.camera.near = 0.5; dir.shadow.camera.far = 12;
+    dir.shadow.bias = -0.0005; dir.shadow.normalBias = 0.02; dir.shadow.radius = 4;
     scene.add(dir);
+    var rim = new T.DirectionalLight(0x86b4ff, 0.75);
+    rim.position.set(-3.2, 2.4, -2.6);
+    scene.add(rim);
+    var bounce = new T.DirectionalLight(0xffd9a8, 0.28);
+    bounce.position.set(-1.5, 0.8, 3.5);
+    scene.add(bounce);
     var camera = new T.PerspectiveCamera(32, 1, 0.4, 14);
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var wide = opts.office !== false && !opts.close && !opts.walk && opts.pose !== 'tattle';
@@ -210,7 +261,7 @@
     function fit() {
       var w = box.clientWidth, h = box.clientHeight;
       if (w < 2 || h < 2) return;
-      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       if (wide) frameWide();
@@ -222,11 +273,21 @@
     var ro = null;
     if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
     var shop = workshop(T);
+    shop.own(bgTex); if (envTex) shop.own(envTex);
     if (opts.office !== false) buildOffice(shop, T, scene, opts.rank);
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
     var rig = buildBody(shop, L, plain);
+    var baseY = opts.office === false ? 0 : (L.kid ? 0.048 : 0.115);
+    rig.root.position.y = baseY;
     scene.add(rig.root);
+    var contact = new T.Mesh(new T.PlaneGeometry(1.35, 0.9),
+      new T.MeshBasicMaterial({ map: contactTex(T), transparent: true, depthWrite: false, opacity: 0.85 }));
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.set(0, opts.office === false ? 0.012 : 0.066, 0.04);
+    contact.renderOrder = 1;
+    scene.add(contact);
+    shop.own(contact.geometry); shop.own(contact.material); shop.own(contact.material.map);
     var t0 = Date.now(), raf = 0, alive = true;
     /* 컨텍스트를 잃으면(lost) 그 캔버스는 흰 화면으로 남는다.
        기기·WebView 의 컨텍스트 한도가 빠듯할 때 실제로 일어나는 일이고, 보드가 밀리면 화면 전체가 하얗게 된다.
@@ -253,7 +314,7 @@
       var kid = !!L.kid;
       if (opts.pose === 'tattle') {
         var hop = Math.pow(Math.abs(Math.sin(clock * 6.5)), 1.35);
-        rig.root.position.y = hop * (kid ? 0.1 : 0.06);
+        rig.root.position.y = baseY + hop * (kid ? 0.1 : 0.06);
         rig.legL.rotation.x = -0.1 - hop * 0.9;
         rig.legR.rotation.x = 0.18;
         rig.armR.rotation.x = -1.5;
@@ -319,6 +380,58 @@
     return true;
   }
 
+  // 배경: 단색 대신 위가 밝고 아래가 어두운 그라데이션 + 캐릭터 뒤 빛 웅덩이
+  function backdropTex(T, hex) {
+    var c = new T.Color(hex), cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    var g = cv.getContext('2d');
+    var top = c.clone().offsetHSL(0, 0, 0.10), bot = c.clone().offsetHSL(0, 0, -0.05);
+    var css = function (col) { return '#' + col.getHexString(); };
+    var gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, css(top)); gr.addColorStop(0.55, css(c)); gr.addColorStop(1, css(bot));
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    var rg = g.createRadialGradient(128, 104, 8, 128, 104, 150);
+    rg.addColorStop(0, 'rgba(255,238,205,0.30)'); rg.addColorStop(0.6, 'rgba(255,238,205,0.08)'); rg.addColorStop(1, 'rgba(255,238,205,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+    var vg = g.createRadialGradient(128, 128, 90, 128, 128, 190);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.34)');
+    g.fillStyle = vg; g.fillRect(0, 0, 256, 256);
+    var tex = new T.CanvasTexture(cv);
+    tex.encoding = T.sRGBEncoding;
+    return tex;
+  }
+
+  // 보드(board3d makeStudioEnv)와 같은 방식의 작은 스튜디오 환경맵 — 구두·안경·넥타이핀 반사용
+  function studioEnv(T, renderer) {
+    var sc = new T.Scene();
+    var cv = document.createElement('canvas'); cv.width = 16; cv.height = 256;
+    var x = cv.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#e9eef6'); g.addColorStop(0.48, '#7d8797'); g.addColorStop(0.52, '#4a4440'); g.addColorStop(1, '#1c1816');
+    x.fillStyle = g; x.fillRect(0, 0, 16, 256);
+    sc.add(new T.Mesh(new T.SphereGeometry(50, 32, 16),
+      new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), side: T.BackSide })));
+    var panel = function (w, h, px, py, pz, k) {
+      var m = new T.Mesh(new T.PlaneGeometry(w, h),
+        new T.MeshBasicMaterial({ color: new T.Color(k, k, k), side: T.DoubleSide }));
+      m.position.set(px, py, pz); m.lookAt(0, 0, 0); sc.add(m);
+    };
+    panel(34, 14, 0, 42, 4, 2.6); panel(12, 22, -38, 14, 14, 1.6); panel(12, 22, 36, 12, -16, 1.1);
+    var pm = new T.PMREMGenerator(renderer);
+    var env = pm.fromScene(sc, 0.035).texture;
+    pm.dispose();
+    return env;
+  }
+
+  function contactTex(T) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    var g = cv.getContext('2d');
+    var rg = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    rg.addColorStop(0, 'rgba(0,0,0,0.50)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.32)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+    return new T.CanvasTexture(cv);
+  }
+
   function roomColor(rank, room) {
     if (room === 'boss' || rank >= 10) return 0x1a1208;
     if (room === 'night' || rank >= 7) return 0x141820;
@@ -330,24 +443,42 @@
     var m = {}; m[L.shoe] = 5; m[L.hair] = 3; return m;
   }
 
+  /* 옷감 텍스처 128px: 직조(씨실·날실) + 패턴별 질감.
+     1=오피스 정장 직조, 2=핀스트라이프 체크, 3=머리카락 결, 5=구두 가죽 결 */
   function clothTex(T, color, pattern) {
     var c = new T.Color(color), cv = document.createElement('canvas');
-    cv.width = cv.height = 64;
-    var g = cv.getContext('2d'), img = g.createImageData(64, 64), d = img.data;
+    var S = 128;
+    cv.width = cv.height = S;
+    var g = cv.getContext('2d'), img = g.createImageData(S, S), d = img.data;
     var r = Math.round(c.r * 255), gc = Math.round(c.g * 255), b = Math.round(c.b * 255);
-    for (var y = 0; y < 64; y++) for (var x = 0; x < 64; x++) {
+    for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
       var n = ((x * 13 + y * 7) % 17) - 8, k = 1;
-      if (pattern === 2) k = (x % 16 < 2 || y % 16 < 2) ? 0.82 : 1;
-      else if (pattern === 3) k = 0.85 + ((y / 3 | 0) % 3) * 0.08;
-      else if (pattern === 5) k = 0.9 + ((x / 4 + y / 4 | 0) % 2) * 0.12;
-      else k = 1 + n * 0.012;
-      var i = (y * 64 + x) * 4;
+      var weave = (((x >> 1) + (y >> 1)) % 2) ? 0.965 : 1.035;      // 직조 요철
+      if (pattern === 2) {                                          // 핀스트라이프 + 옅은 체크
+        k = weave;
+        if (x % 32 < 2) k *= 1.22;
+        else if (x % 32 === 16) k *= 0.92;
+        if (y % 32 < 1) k *= 0.94;
+      } else if (pattern === 3) {                                   // 머리카락: 세로 결 + 윤기 띠
+        k = 0.88 + ((x * 7 + ((y * y) >> 4)) % 11) * 0.022;
+        if (x % 23 < 3) k *= 1.13;
+      } else if (pattern === 5) {                                   // 가죽: 셀 단위 결 + 주름
+        var cell = ((x >> 2) * 31 + (y >> 2) * 17) % 13;
+        k = 0.92 + cell * 0.012;
+        if (((x + y * 2) % 41) < 1) k *= 0.9;
+      } else {                                                      // 정장 직조 + 슬럽(굵기 변화)
+        k = weave * (1 + n * 0.008);
+        if (y % 19 === 0) k *= 0.97;
+      }
+      var i = (y * S + x) * 4;
       d[i] = Math.max(0, Math.min(255, r * k)); d[i + 1] = Math.max(0, Math.min(255, gc * k)); d[i + 2] = Math.max(0, Math.min(255, b * k)); d[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     var tex = new T.CanvasTexture(cv);
     tex.wrapS = tex.wrapT = T.RepeatWrapping;
     tex.repeat.set(2, 2);
+    tex.encoding = T.sRGBEncoding;
+    tex.anisotropy = 4;
     return tex;
   }
   function workshop(T) {
@@ -357,12 +488,26 @@
       if (!geos[k]) { geos[k] = new T.BoxGeometry(w, h, d); bin.push(geos[k]); }
       return geos[k];
     }
+    // 표면별 거칠기: 옷감은 별자국 기본값(.85/.05), 피부·머리·구두·눈은 더 매끈하게 반사한다
+    function finish(color, pattern) {
+      if (color === EYE) return { roughness: 0.22, metalness: 0.05, envMapIntensity: 0.9 };
+      if (color === SKIN) return { roughness: 0.58, metalness: 0.0, envMapIntensity: 0.35 };
+      if (color === MOUTH) return { roughness: 0.5, metalness: 0.0, envMapIntensity: 0.4 };
+      if (pattern === 3) return { roughness: 0.42, metalness: 0.05, envMapIntensity: 0.7 };   // 머리
+      if (pattern === 5) return { roughness: 0.32, metalness: 0.08, envMapIntensity: 0.9 };   // 구두 광택
+      if (pattern === 2) return { roughness: 0.78, metalness: 0.05, envMapIntensity: 0.55 };  // 체크 정장
+      return { roughness: 0.85, metalness: 0.05, envMapIntensity: 0.5 };
+    }
     function mat(color, pattern) {
       var c = new T.Color(color);
       var k = c.getHexString() + ':' + (pattern || 0);
       if (mats[k]) return mats[k];
-      var m = new T.MeshLambertMaterial({ color: 0xffffff, map: pattern ? clothTex(T, color, pattern) : null });
-      if (!pattern) m.color.copy(c);
+      var f = finish(color, pattern);
+      var m = new T.MeshStandardMaterial({
+        color: 0xffffff, map: pattern ? clothTex(T, color, pattern) : null,
+        roughness: f.roughness, metalness: f.metalness, envMapIntensity: f.envMapIntensity
+      });
+      if (!pattern) m.color.copy(c.convertSRGBToLinear());
       mats[k] = m; bin.push(m); if (m.map) bin.push(m.map); return m;
     }
     var pattern = 0, byColor = {};
@@ -375,12 +520,21 @@
     }
     function box(parent, w, h, d, color, x, y, z) {
       var mesh = new T.Mesh(geo(w, h, d), mat(color, patOf(color, w, h, d)));
-      mesh.position.set(x || 0, y || 0, z || 0); parent.add(mesh); return mesh;
+      mesh.position.set(x || 0, y || 0, z || 0);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      parent.add(mesh); return mesh;
+    }
+    function sphere(parent, r, color, x, y, z) {
+      var g = new T.SphereGeometry(r, 20, 14); bin.push(g);
+      var mesh = new T.Mesh(g, mat(color, 0));
+      mesh.position.set(x || 0, y || 0, z || 0);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      parent.add(mesh); return mesh;
     }
     function decalMat(color) {
       var c = new T.Color(color), k = 'decal:' + c.getHexString();
       if (mats[k]) return mats[k];
-      var m = new T.MeshLambertMaterial({ color: c, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 });
+      var m = new T.MeshStandardMaterial({ color: c.convertSRGBToLinear(), roughness: 0.45, metalness: 0.05, envMapIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 });
       mats[k] = m; bin.push(m); return m;
     }
     function decal(parent, w, h, d, color, x, y, z) {
@@ -391,7 +545,7 @@
       var g = new T.Group(); g.position.set(x, y, z); parent.add(g); box(g, w, h, d, color, 0, -h / 2, 0); return g;
     }
     function pivot(parent, x, y, z) { var g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; }
-    return { box: box, decal: decal, limb: limb, pivot: pivot, usePattern: usePattern, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
+    return { box: box, sphere: sphere, decal: decal, limb: limb, pivot: pivot, usePattern: usePattern, own: function (o) { if (o) bin.push(o); }, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
   }
 
   /* 잼민이 is 60% of an adult (hair top 1.96 → 1.18). Head is a near-cube. */
@@ -449,10 +603,23 @@
     var legR = shop.limb(model, 0.2, 0.66, 0.24, L.suit, 0.13, 0.76, 0);
     shop.box(legL, 0.26, 0.16, 0.38, L.shoe, 0, -0.70, 0.07);
     shop.box(legR, 0.26, 0.16, 0.38, L.shoe, 0, -0.70, 0.07);
+    shop.box(legL, 0.27, 0.035, 0.40, 0x14100c, 0, -0.795, 0.07);             // 구두 밑창
+    shop.box(legR, 0.27, 0.035, 0.40, 0x14100c, 0, -0.795, 0.07);
     var torso = shop.pivot(model, 0, 0.76, 0);
     shop.box(torso, 0.54, 0.62, 0.32, L.suit, 0, 0.31, 0);
+    shop.box(torso, 0.56, 0.07, 0.34, 0x241a12, 0, 0.035, 0);                 // 벨트
+    shop.decal(torso, 0.09, 0.045, 0.03, 0xd6a440, 0, 0.035, 0.19);           // 버클
     shop.box(torso, 0.14, 0.36, 0.045, L.shirt, 0, 0.42, 0.200);
-    if (L.tie) shop.box(torso, 0.055, L.boss ? 0.34 : 0.28, 0.04, L.tie, 0, 0.36, 0.256);
+    shop.box(torso, 0.20, 0.055, 0.05, L.shirt, 0, 0.615, 0.185);             // 셔츠 칼라
+    if (L.tie) {
+      shop.box(torso, 0.075, 0.07, 0.045, L.tie, 0, 0.575, 0.235);            // 넥타이 매듭
+      shop.box(torso, 0.055, L.boss ? 0.34 : 0.28, 0.04, L.tie, 0, 0.36, 0.256);
+      shop.decal(torso, 0.07, 0.018, 0.03, 0xd6a440, 0, 0.42, 0.30);          // 타이핀
+    }
+    shop.decal(torso, 0.028, 0.028, 0.03, 0x1c1611, -0.10, 0.16, 0.19);       // 재킷 단추
+    shop.decal(torso, 0.028, 0.028, 0.03, 0x1c1611, 0.10, 0.16, 0.19);
+    shop.box(torso, 0.10, 0.025, 0.03, L.suit, -0.17, 0.10, 0.185);           // 주머니 덮개
+    shop.box(torso, 0.10, 0.025, 0.03, L.suit, 0.17, 0.10, 0.185);
     shop.box(torso, 0.07, 0.30, 0.045, L.suit, -0.145, 0.42, 0.200);
     shop.box(torso, 0.07, 0.30, 0.045, L.suit, 0.145, 0.42, 0.200);
     if (L.badge) {
@@ -467,7 +634,13 @@
     shop.box(armR, 0.15, 0.56, 0.18, L.suit, 0, -0.27, 0);
     shop.box(armR, 0.19, 0.16, 0.22, SKIN, 0, -0.58, 0);
     var head = shop.pivot(torso, 0, 0.66, 0);
+    shop.box(head, 0.16, 0.12, 0.16, SKIN, 0, -0.02, 0);                      // 목
     shop.box(head, 0.46, 0.46, 0.42, SKIN, 0, 0.23, 0);
+    shop.box(head, 0.05, 0.11, 0.09, SKIN, -0.255, 0.23, 0);                  // 귀
+    shop.box(head, 0.05, 0.11, 0.09, SKIN, 0.255, 0.23, 0);
+    shop.decal(head, 0.045, 0.07, 0.035, 0xe2a87e, 0, 0.185, 0.248);          // 코
+    shop.decal(head, 0.07, 0.04, 0.03, 0xff8fa3, -0.155, 0.14, 0.248);        // 볼터치
+    shop.decal(head, 0.07, 0.04, 0.03, 0xff8fa3, 0.155, 0.14, 0.248);
     var eyeL = shop.decal(head, 0.07, 0.08, 0.04, EYE, -0.10, 0.26, 0.248);
     var eyeR = shop.decal(head, 0.07, 0.08, 0.04, EYE, 0.10, 0.26, 0.248);
     shop.decal(head, 0.024, 0.024, 0.025, 0xf7f4ee, -0.112, 0.278, 0.292);
@@ -490,13 +663,25 @@
   function buildOffice(shop, T, scene, rank) {
     shop.usePattern(0, {});
     var g = new T.Group();
-    shop.box(g, 3.2, 0.08, 2.4, 0x3a3228, 0, 0, 0.2);
-    shop.box(g, 1.3, 0.08, 0.62, 0x6b5340, 0, 0.72, -0.55);
-    shop.box(g, 1.15, 0.56, 0.06, 0x4a3b30, 0, 1.06, -0.91);
-    shop.box(g, 0.38, 0.24, 0.045, 0x1a2430, 0, 1.16, -0.838);
-    shop.box(g, 0.46, 0.7, 0.46, 0x2a241c, -0.98, 0.40, -0.15);
-    shop.box(g, 1.1, 0.70, 0.06, 0xc9d4e0, 0.7, 1.35, -0.9);
-    shop.box(g, 0.86, 0.46, 0.04, 0x8eb4d4, 0.7, 1.35, -0.83);
+    shop.box(g, 3.2, 0.08, 2.4, 0x3a3228, 0, 0, 0.2);                        // 바닥
+    shop.box(g, 1.7, 0.025, 1.25, 0x27435f, 0, 0.045, 0.25);                  // 러그
+    shop.box(g, 1.5, 0.028, 1.05, 0x2f5073, 0, 0.048, 0.25);
+    shop.box(g, 1.3, 0.08, 0.62, 0x6b5340, 0, 0.72, -0.55);                   // 책상
+    shop.box(g, 0.07, 0.68, 0.07, 0x4a3b30, -0.58, 0.36, -0.55);
+    shop.box(g, 0.07, 0.68, 0.07, 0x4a3b30, 0.58, 0.36, -0.55);
+    shop.box(g, 1.15, 0.56, 0.06, 0x4a3b30, 0, 1.06, -0.91);                  // 파티션
+    shop.box(g, 0.44, 0.30, 0.04, 0x14181f, -0.28, 1.02, -0.72);              // 모니터
+    shop.box(g, 0.38, 0.24, 0.045, 0x9fd0e8, -0.28, 1.02, -0.695);            // 화면 빛
+    shop.box(g, 0.34, 0.025, 0.13, 0x2a2e36, -0.28, 0.775, -0.48);            // 키보드
+    shop.box(g, 0.09, 0.12, 0.09, 0xd9473a, 0.34, 0.82, -0.52);               // 머그컵
+    shop.box(g, 0.30, 0.04, 0.22, 0xf4f1ea, 0.30, 0.78, -0.38);               // 서류
+    shop.box(g, 0.46, 0.7, 0.46, 0x2a241c, -0.98, 0.40, -0.15);               // 캐비닛
+    shop.box(g, 1.1, 0.70, 0.06, 0xc9d4e0, 0.7, 1.35, -0.9);                  // 창틀
+    shop.box(g, 0.86, 0.46, 0.04, 0x8eb4d4, 0.7, 1.35, -0.83);                // 창밖 하늘
+    shop.box(g, 0.05, 0.46, 0.045, 0xc9d4e0, 0.7, 1.35, -0.825);
+    shop.box(g, 0.22, 0.26, 0.22, 0x9a5a3a, 1.05, 0.17, -0.35);               // 화분
+    shop.sphere(g, 0.21, 0x3e7d4a, 1.05, 0.48, -0.35);
+    shop.sphere(g, 0.15, 0x4c9459, 0.92, 0.60, -0.30);
     scene.add(g);
   }
 

@@ -1,6 +1,9 @@
 /* 칼퇴 보드게임 웹/PWA 서비스 워커 (빌드 2026-12-15T07:08:09.677Z) */
-const CACHE = "kaltoe-web-mxod0ua5";
-const FILES = ["./home.css","./idcard.css","./index.html","./main.css","./manifest.webmanifest","./meta.css","./nosel.css","./quick.css","./uix.css","./baduk/index.html","./chess/index.html","./fonts/Pretendard-Bold.subset.woff2","./fonts/Pretendard-Medium.subset.woff2","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./janggi/index.html","./js/ai-host.js","./js/app-shell.js","./js/board3d.js","./js/cast3d.js","./js/characters.js","./js/chest.js","./js/core.js","./js/daily-puzzle.js","./js/fun.js","./js/game-baduk.js","./js/game-chess.js","./js/game-janggi.js","./js/game-omok.js","./js/go-tactics.js","./js/growth.js","./js/home.js","./js/i18n-en.js","./js/i18n.js","./js/idcard.js","./js/launcher.js","./js/meta.js","./js/monetize.js","./js/office.js","./js/play-admob-ads.js","./js/progress.js","./js/puzzles-baduk.js","./js/puzzles-chess.js","./js/puzzles-janggi.js","./js/puzzles-omok.js","./js/quality.js","./js/quick.js","./js/resume.js","./js/review.js","./js/rules.js","./js/rush.js","./js/settings-ui.js","./js/sfx-pack.js","./js/social.js","./js/story.js","./js/three-loader.js","./js/three.min.js","./js/toss-bridge.js","./js/touch-guard.js","./js/uix.js","./omok/index.html","./sfx/achieve.mp3","./sfx/check.mp3","./sfx/draw.mp3","./sfx/hint.mp3","./sfx/levelup.mp3","./sfx/lose.mp3","./sfx/pop.mp3","./sfx/reward.mp3","./sfx/select.mp3","./sfx/solve.mp3","./sfx/tap.mp3","./sfx/tok1.mp3","./sfx/tok2.mp3","./sfx/tok3.mp3","./sfx/tok_cap.mp3","./sfx/win.mp3"];
+const CACHE = "kaltoe-web-20261217-slim";
+/* 첫 설치 때 전부 내려받지 않는다: 홈 화면에 필요한 것만 미리 캐시하고,
+   게임·퍼즐·three.min.js·폰트·효과음은 처음 쓸 때 아래 fetch 핸들러가 런타임 캐시에 넣는다.
+   (예전에는 네 게임 전체 + 589KB three + 폰트 539KB까지 첫 방문에 받았다) */
+const FILES = ["./index.html","./home.css","./quick.css","./manifest.webmanifest","./icons/icon-192.png","./js/i18n.js","./js/toss-bridge.js","./js/three-loader.js","./js/cast3d.js","./js/office.js","./js/settings-ui.js","./js/quick.js","./js/home.js"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

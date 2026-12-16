@@ -82,7 +82,12 @@ const Uno=(function(){
     scene.add(new THREE.HemisphereLight(0xdfeaff,0x2a1e14,.35));
     // warm lamp over the table: a soft pool of light that falls off toward the rim
     const lamp=new THREE.SpotLight(0xfff0d8,1.6,40,0.62,0.55,1.2);lamp.position.set(1.5,15,3);lamp.target.position.set(0,0,0);
-    lamp.castShadow=true;lamp.shadow.mapSize.set(2048,2048);lamp.shadow.bias=-0.0004;lamp.shadow.radius=4;
+    // 그림자 해상도는 그대로 2048(화질 설정이 단계별로 스케일). 대신 그림자 패스를
+    // 매 프레임 다시 그리지 않는다: 카드가 움직일 때만 needsUpdate로 한 번씩 갱신한다.
+    // 정지 화면에서는 그림자 렌더 비용이 0이 되고, 보이는 그림자는 완전히 같다.
+    lamp.castShadow=true;lamp.shadow.mapSize.set(2048,2048);lamp.shadow.bias=-0.0004;lamp.shadow.normalBias=0.02;lamp.shadow.radius=4;
+    lamp.shadow.camera.near=8;lamp.shadow.camera.far=26;   // 테이블까지의 거리로 좁혀 깊이 정밀도를 높인다
+    if(_R&&_R.shadowMap){_R.shadowMap.autoUpdate=false;_R.shadowMap.needsUpdate=true;}
     scene.add(lamp);scene.add(lamp.target);
     const fill=new THREE.DirectionalLight(0xcfe0ff,.3);fill.position.set(-6,7,-5);scene.add(fill);
     const pad=new THREE.Mesh(new THREE.CircleGeometry(30,48),new THREE.MeshStandardMaterial({color:0x14110e,roughness:1}));
@@ -95,7 +100,8 @@ const Uno=(function(){
     inited=true;
     window.addEventListener('resize',onResize);
   }
-  function makeFeltTexture(){
+  let feltMaps=null;
+  function makeFeltTexture(){ if(feltMaps)return feltMaps;
     // one texture over the whole round top (cylinder caps map radially), so the vignette is centered
     const S=1024,cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d');
     const g=cx.createRadialGradient(S/2,S/2,40,S/2,S/2,S/2);
@@ -104,6 +110,13 @@ const Uno=(function(){
     // woven nap: thousands of tiny light/dark fibres
     for(let i=0;i<26000;i++){const x=Math.random()*S,y=Math.random()*S;
       cx.fillStyle=Math.random()>0.5?'rgba(0,0,0,0.16)':'rgba(160,190,230,0.06)';cx.fillRect(x,y,1.4,1.4);}
+    // 직조 패턴(씨실·날실 교차)을 패턴 타일로 얹어 가까이서 천으로 읽히게 한다
+    const tile=document.createElement('canvas');tile.width=tile.height=8;
+    const tg=tile.getContext('2d');
+    for(let ty=0;ty<8;ty++)for(let tx=0;tx<8;tx++){
+      tg.fillStyle=((tx>>1)+(ty>>1))%2?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.07)';
+      tg.fillRect(tx,ty,1,1);}
+    cx.fillStyle=cx.createPattern(tile,'repeat');cx.fillRect(0,0,S,S);
     // printed play ring + faint wordmark, like a real game table
     cx.strokeStyle='rgba(230,214,160,0.32)';cx.lineWidth=5;cx.beginPath();cx.arc(S/2,S/2,S*0.215,0,Math.PI*2);cx.stroke();
     cx.lineWidth=2;cx.beginPath();cx.arc(S/2,S/2,S*0.235,0,Math.PI*2);cx.stroke();
@@ -112,27 +125,53 @@ const Uno=(function(){
     ['잼 원카드','잼 원카드','잼 원카드','잼 원카드'].forEach((t,k)=>{cx.save();cx.rotate(k*Math.PI/2);cx.fillText(t,0,-S*0.33);cx.restore();});
     cx.restore();
     const tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;
-    return tex;
+    // 펠트 범프: 같은 직조 타일 + 섬유 노이즈 (빛이 천 결을 따라 흩어진다)
+    const bcv=document.createElement('canvas');bcv.width=bcv.height=512;
+    const bx2=bcv.getContext('2d');bx2.fillStyle='#808080';bx2.fillRect(0,0,512,512);
+    const btile=document.createElement('canvas');btile.width=btile.height=8;
+    const btg=btile.getContext('2d');
+    for(let ty=0;ty<8;ty++)for(let tx=0;tx<8;tx++){
+      btg.fillStyle=((tx>>1)+(ty>>1))%2?'rgba(255,255,255,0.20)':'rgba(0,0,0,0.20)';
+      btg.fillRect(tx,ty,1,1);}
+    bx2.fillStyle=bx2.createPattern(btile,'repeat');bx2.fillRect(0,0,512,512);
+    for(let i=0;i<9000;i++){bx2.fillStyle=Math.random()>0.5?'rgba(0,0,0,0.18)':'rgba(255,255,255,0.14)';
+      bx2.fillRect(Math.random()*512,Math.random()*512,1.3,1.3);}
+    const bump=new THREE.CanvasTexture(bcv);bump.anisotropy=8;
+    return feltMaps={map:tex,bump};
   }
-  function makeRimWoodTexture(){
+  let rimMaps=null;
+  function makeRimWoodTexture(){ if(rimMaps)return rimMaps;
     const cv=document.createElement('canvas');cv.width=1024;cv.height=64;const cx=cv.getContext('2d');
     cx.fillStyle='#4a2c1a';cx.fillRect(0,0,1024,64);
+    // 세로 줄무늬(기존) + 결 방향 긴 streak와 기공 — 광택 레일이 나무로 읽히게
+    const streaks=[];
     for(let i=0;i<220;i++){const x=Math.random()*1024,w=0.6+Math.random()*2.6;
       cx.fillStyle=Math.random()>0.5?'rgba(20,10,4,0.5)':'rgba(140,90,55,0.35)';cx.globalAlpha=0.3+Math.random()*0.5;cx.fillRect(x,0,w,64);}
     cx.globalAlpha=1;
+    for(let i=0;i<260;i++){const q={x:Math.random()*1024,y:Math.random()*64,len:40+Math.random()*220,a:.08+Math.random()*.2,dark:Math.random()<.65};
+      streaks.push(q);
+      cx.strokeStyle=q.dark?'rgba(18,9,3,'+q.a+')':'rgba(190,130,80,'+q.a+')';cx.lineWidth=.8+Math.random();
+      cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(q.x+q.len,q.y+Math.sin(q.x*.01)*1.5);cx.stroke();}
     const tex=new THREE.CanvasTexture(cv);
     tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(8,1);tex.anisotropy=8;
-    return tex;
+    const bcv=document.createElement('canvas');bcv.width=1024;bcv.height=64;const bx2=bcv.getContext('2d');
+    bx2.fillStyle='#808080';bx2.fillRect(0,0,1024,64);
+    streaks.forEach(q=>{bx2.strokeStyle=q.dark?'rgba(0,0,0,.5)':'rgba(255,255,255,.35)';bx2.globalAlpha=q.a*2.2;bx2.lineWidth=1;
+      bx2.beginPath();bx2.moveTo(q.x,q.y);bx2.lineTo(q.x+q.len,q.y);bx2.stroke();});
+    bx2.globalAlpha=1;
+    const bump=new THREE.CanvasTexture(bcv);
+    bump.wrapS=THREE.RepeatWrapping;bump.repeat.set(8,1);bump.anisotropy=8;
+    return rimMaps={map:tex,bump};
   }
   function buildTable(){
     const felt=new THREE.Mesh(new THREE.CylinderGeometry(6.2,6.2,0.3,96),
       [new THREE.MeshStandardMaterial({color:0x123d26,roughness:1}),
-       new THREE.MeshStandardMaterial({map:makeFeltTexture(),roughness:.95,metalness:0,envMapIntensity:.25}),
+       new THREE.MeshStandardMaterial({map:makeFeltTexture().map,bumpMap:makeFeltTexture().bump,bumpScale:.018,roughness:.95,metalness:0,envMapIntensity:.25}),
        new THREE.MeshStandardMaterial({color:0x123d26,roughness:1})]);
     felt.position.y=-0.15;felt.receiveShadow=true;tableGroup.add(felt);
     // padded walnut rail
     const rim=new THREE.Mesh(new THREE.TorusGeometry(6.32,0.3,24,128),
-      new THREE.MeshStandardMaterial({map:makeRimWoodTexture(),roughness:.32,metalness:0,envMapIntensity:.9}));
+      new THREE.MeshStandardMaterial({map:makeRimWoodTexture().map,bumpMap:makeRimWoodTexture().bump,bumpScale:.012,roughness:.32,metalness:0,envMapIntensity:.9}));
     rim.rotation.x=Math.PI/2;rim.position.y=-0.06;rim.scale.z=0.72;rim.castShadow=true;rim.receiveShadow=true;tableGroup.add(rim);
     // brass bead where the felt meets the rail
     const bead=new THREE.Mesh(new THREE.TorusGeometry(6.02,0.035,10,128),
@@ -172,18 +211,32 @@ const Uno=(function(){
     const isWild=card.color==='wild';
     const hex=isWild?'#2b2a33':COLOR_CSS[card.color];
     const sp=SPECIAL[card.type];
-    // paper
+    // paper: 린넨 직조 패턴 + 종이 섬유 반점 (인쇄물 질감)
     cx.fillStyle=isWild?'#2b2a33':'#f7f1e3';roundRectPath(cx,0,0,W,H,40);cx.fill();
+    cx.save();roundRectPath(cx,0,0,W,H,40);cx.clip();
+    const ptile=document.createElement('canvas');ptile.width=ptile.height=6;
+    const ptg=ptile.getContext('2d');
+    for(let ty=0;ty<6;ty++)for(let tx=0;tx<6;tx++){
+      ptg.fillStyle=((tx>>1)+(ty>>1))%2?'rgba(255,255,255,0.045)':'rgba(60,45,20,0.045)';
+      ptg.fillRect(tx,ty,1,1);}
+    cx.fillStyle=cx.createPattern(ptile,'repeat');cx.fillRect(0,0,W,H);
+    for(let i=0;i<900;i++){const px=(i*197)%W,py=(i*311)%H;
+      cx.fillStyle=i%2?'rgba(90,70,40,0.05)':'rgba(255,255,255,0.06)';cx.fillRect(px,py,1.6,1.1);}
+    cx.restore();
     if(!isWild){ cx.strokeStyle='rgba(60,45,20,.18)';cx.lineWidth=6;roundRectPath(cx,10,10,W-20,H-20,32);cx.stroke(); }
     // department band (top) — wild cards get four small department chips instead
     if(isWild){
       ['red','yellow','green','blue'].forEach((c,i)=>{cx.fillStyle=COLOR_CSS[c];roundRectPath(cx,48+i*108,46,92,40,12);cx.fill();});
     } else {
-      cx.save();roundRectPath(cx,10,10,W-20,H-20,32);cx.clip();cx.fillStyle=hex;cx.fillRect(10,10,W-20,128);cx.restore();
+      cx.save();roundRectPath(cx,10,10,W-20,H-20,32);cx.clip();
+      const band=cx.createLinearGradient(0,10,0,138);band.addColorStop(0,hex);band.addColorStop(1,'rgba(0,0,0,0.22)');
+      cx.fillStyle=hex;cx.fillRect(10,10,W-20,128);cx.fillStyle=band;cx.fillRect(10,10,W-20,128);
+      cx.fillStyle='rgba(255,255,255,0.16)';cx.fillRect(10,10,W-20,3);cx.restore();
       cx.fillStyle='#fff';cx.font='800 52px '+FONT;cx.textAlign='left';cx.textBaseline='middle';
       cx.fillText(DEPT_IC[card.color]+' '+DEPT[card.color],44,76);
     }
     cx.textAlign='center';cx.textBaseline='middle';
+    cx.shadowColor='rgba(40,26,8,0.20)';cx.shadowOffsetY=5;cx.shadowBlur=0;   // 인쇄 잉크의 얇은 그림자
     if(card.type==='num'){
       cx.fillStyle=hex;cx.font='900 330px '+FONT;cx.fillText(String(card.value),W/2,H/2+50);
       // underline so 6/9 read correctly
@@ -193,6 +246,7 @@ const Uno=(function(){
       cx.fillStyle=isWild?'#f7f1e3':hex;cx.font='900 '+(sp.t.length>3?74:88)+'px '+FONT;cx.fillText(sp.t,W/2,H/2+180);
       if(card.type==='draw2'||card.type==='wild4'){cx.font='900 96px '+FONT;cx.fillStyle=isWild?'#ffd76a':hex;cx.fillText(card.type==='draw2'?'+2':'+4',W/2,H/2-170);}
     }
+    cx.shadowColor='transparent';cx.shadowOffsetY=0;
     // corner index (bottom-right, rotated) like a real card
     const lab=cardLabel(card);
     cx.save();cx.translate(W-48,H-40);cx.rotate(Math.PI);cx.fillStyle=isWild?'#f7f1e3':hex;cx.font='900 '+(lab.length>1?60:84)+'px '+FONT;cx.textAlign='left';cx.textBaseline='top';cx.fillText(lab,0,0);cx.restore();
@@ -203,12 +257,25 @@ const Uno=(function(){
     if(backTex)return backTex;
     const {cv,cx,W,H}=newCardCanvas();
     cx.fillStyle='#1d2742';roundRectPath(cx,0,0,W,H,40);cx.fill();
+    // 서류철 표지 질감: 대각 핀스트라이프 + 종이 반점
+    cx.save();roundRectPath(cx,0,0,W,H,40);cx.clip();
+    cx.strokeStyle='rgba(255,255,255,0.045)';cx.lineWidth=5;
+    for(let d=-H;d<W+H;d+=26){cx.beginPath();cx.moveTo(d,0);cx.lineTo(d+H,H);cx.stroke();}
+    for(let i=0;i<700;i++){const px=(i*173)%W,py=(i*293)%H;
+      cx.fillStyle=i%2?'rgba(0,0,0,0.10)':'rgba(255,255,255,0.05)';cx.fillRect(px,py,1.6,1.1);}
+    cx.restore();
     cx.strokeStyle='rgba(255,215,120,.55)';cx.lineWidth=8;roundRectPath(cx,26,26,W-52,H-52,28);cx.stroke();
+    cx.strokeStyle='rgba(255,215,120,.22)';cx.lineWidth=2;roundRectPath(cx,42,42,W-84,H-84,22);cx.stroke();
     cx.strokeStyle='rgba(255,255,255,.05)';cx.lineWidth=3;for(let y=60;y<H-40;y+=34){cx.beginPath();cx.moveTo(44,y);cx.lineTo(W-44,y);cx.stroke();}
     cx.save();cx.translate(W/2,H/2);cx.rotate(-0.18);
     cx.strokeStyle='#e0604f';cx.lineWidth=12;cx.beginPath();cx.arc(0,0,150,0,Math.PI*2);cx.stroke();
     cx.fillStyle='#e0604f';cx.textAlign='center';cx.textBaseline='middle';
     cx.font='900 120px '+FONT;cx.fillText('잼',0,-28);cx.font='900 54px '+FONT;cx.fillText('원카드',0,62);
+    // 도장 잉크가 고르게 안 묻은 느낌: 스탬프 원 안에서 작은 점을 지운다
+    cx.globalCompositeOperation='destination-out';
+    for(let i=0;i<320;i++){const a=(i*2.399)%(Math.PI*2),rr=140*Math.sqrt((i*37%100)/100);
+      cx.fillStyle='rgba(0,0,0,0.55)';cx.fillRect(Math.cos(a)*rr,Math.sin(a)*rr,2.2,2.2);}
+    cx.globalCompositeOperation='source-over';
     cx.restore();
     return backTex=finishTexture(cv);
   }
@@ -287,8 +354,10 @@ const Uno=(function(){
     sp.scale.set(2.6,0.65,1);sp.renderOrder=10;
     return sp;
   }
+  function shadowDirty(){ if(_R&&_R.shadowMap)_R.shadowMap.needsUpdate=true; }
   function draw(){
     if(!inited||!hands.length)return;
+    shadowDirty();                                       // 카드 배치가 바뀌었다
     while(cardGroup.children.length)cardGroup.remove(cardGroup.children[0]);
     while(markGroup.children.length){const o=markGroup.children[0];markGroup.remove(o);if(o.material&&o.material.dispose&&o.isSprite)o.material.dispose();}
     animated.length=0;
@@ -356,6 +425,7 @@ const Uno=(function(){
     return k<1;
   }
   function animateFrame(){
+    if(animated.length)shadowDirty();                    // 날아가는 카드의 그림자만 따라간다
     const now=performance.now();
     for(let i=animated.length-1;i>=0;i--){if(!applyAnim(animated[i],now))animated.splice(i,1);}
     const pulse=0.65+0.3*Math.sin(now*0.004);
@@ -428,6 +498,7 @@ const Uno=(function(){
   function activate(){
     if(!inited)setupScene();
     _activeInst=api;
+    shadowDirty();                                       // 다시 들어오면 그림자를 한 번 새로 굽는다
     if(_R.domElement.parentNode!==document.getElementById('unoMount'))document.getElementById('unoMount').appendChild(_R.domElement);
     onResize();
     requestAnimationFrame(onResize);

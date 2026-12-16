@@ -23,11 +23,12 @@
   }
   GQ._apply=apply;
   function applyShadows(sc){
-    sc.__gqv=GQ.ver;const f=LEVELS[GQ.level].sh;
+    sc.__gqv=GQ.ver;const f=LEVELS[GQ.level].sh;let resized=false;
     sc.traverse(o=>{if(!o.isLight||!o.shadow||!o.shadow.mapSize)return;
       const ud=o.userData;if(ud.gqBase===undefined)ud.gqBase=o.shadow.mapSize.x;
       const sz=Math.max(256,Math.round(ud.gqBase*f));
-      if(o.shadow.mapSize.x!==sz){o.shadow.mapSize.set(sz,sz);if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}}});
+      if(o.shadow.mapSize.x!==sz){o.shadow.mapSize.set(sz,sz);resized=true;if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}}});
+    return resized;
   }
   // wrap the renderer constructor (app-side; library untouched) so every renderer follows the quality level
   const Orig=THREE.WebGLRenderer;
@@ -36,7 +37,7 @@
     const spr=r.setPixelRatio.bind(r);
     r.setPixelRatio=function(v){r.__gqReq=v;const L=LEVELS[GQ.level],d=window.devicePixelRatio||1;spr(L.ss?Math.min(L.pr,Math.max(v,d*L.ss)):Math.min(v,L.pr,d));};
     const rnd=r.render.bind(r);let cnt=0;
-    r.render=function(sc,cam){if(sc&&(sc.__gqv!==GQ.ver||(++cnt%90)===0))applyShadows(sc);return rnd(sc,cam);};
+    r.render=function(sc,cam){if(sc&&(sc.__gqv!==GQ.ver||(++cnt%90)===0)){if(applyShadows(sc)&&r.shadowMap)r.shadowMap.needsUpdate=true;}return rnd(sc,cam);};
     GQ.renderers.push(r);
     return r;
   }
