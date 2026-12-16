@@ -1,0 +1,60 @@
+/* 주행 시뮬레이터 — 5종 파워트레인 동력 분담·연비·합성 사운드 */
+.dsim{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(1100px 620px at 50% -10%,rgba(56,189,248,.16),transparent 60%),rgba(4,6,10,.72);backdrop-filter:blur(10px)}
+.dsim[hidden]{display:none}
+.dsim-shell{width:min(1180px,100%);max-height:calc(100dvh - 36px);overflow:auto;border-radius:22px;border:1px solid rgba(148,197,255,.22);background:linear-gradient(165deg,rgba(20,28,42,.97),rgba(9,13,22,.98) 55%,rgba(13,18,30,.97));box-shadow:0 34px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);color:#e8eef7;font-family:inherit}
+.dsim-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:20px 22px 6px}
+.dsim-kicker{font-size:11px;letter-spacing:.22em;color:#7dd3fc;font-weight:700}
+.dsim-title{word-break:keep-all;margin:4px 0 4px;font-size:clamp(22px,3.4vw,32px);line-height:1.12;letter-spacing:-.02em}
+.dsim-sub{margin:0;color:#a9b8cc;font-size:13.5px;line-height:1.55;max-width:760px}
+.dsim-close{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e8eef7;font-size:16px;cursor:pointer}
+.dsim-close:hover{background:rgba(255,255,255,.11)}
+.dsim-types{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;padding:16px 22px 4px}
+.dsim-type{position:relative;text-align:left;border:1px solid rgba(255,255,255,.1);background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:#dbe7f5;border-radius:15px;padding:12px 13px;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}
+.dsim-type:hover{transform:translateY(-1px)}
+.dsim-type b{display:block;font-size:15px;letter-spacing:-.01em}
+.dsim-type span{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:#93a7bf}
+.dsim-type i{position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--tc,#7dd3fc);box-shadow:0 0 12px var(--tc,#7dd3fc)}
+.dsim-type.is-on{border-color:var(--tc,#7dd3fc);background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 22%,transparent),rgba(255,255,255,.03));box-shadow:0 10px 28px rgba(0,0,0,.32),inset 0 0 0 1px color-mix(in srgb,var(--tc) 45%,transparent)}
+.dsim-main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;padding:16px 22px 22px}
+.dsim-stage{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#0a101c;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.dsim-canvas{display:block;width:100%;aspect-ratio:16/8.4}
+.dsim-chart{display:block;width:100%;height:104px;border-top:1px solid rgba(255,255,255,.08);background:rgba(5,9,16,.72)}
+.dsim-split{padding:13px 15px 15px;background:linear-gradient(180deg,rgba(255,255,255,.035),transparent)}
+.dsim-split-top{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:#a9b8cc;margin-bottom:8px}
+.dsim-split-top b{color:#fff;font-size:13.5px}
+.dsim-bar{display:flex;height:17px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 4px rgba(0,0,0,.5)}
+.dsim-bar i{display:block;height:100%;width:0;transition:width .18s ease}
+.dsim-bar .b-eng{background:linear-gradient(90deg,#f97316,#fbbf24)}
+.dsim-bar .b-mot{background:linear-gradient(90deg,#0284c7,#38bdf8)}
+.dsim-bar .b-fc{background:linear-gradient(90deg,#059669,#34d399)}
+.dsim-bar .b-reg{background:repeating-linear-gradient(45deg,#a78bfa 0 7px,#7c3aed 7px 14px)}
+.dsim-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:9px;font-size:12px;color:#b7c6da}
+.dsim-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.dsim-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dsim-card{border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:14px 15px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.016))}
+.dsim-card h3{margin:0 0 11px;font-size:12px;letter-spacing:.14em;color:#8fb8dd}
+.dsim-cycles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:13px}
+.dsim-cycle{border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.04);color:#dbe7f5;border-radius:11px;padding:8px 4px;font-size:12.5px;cursor:pointer}
+.dsim-cycle.is-on{border-color:#38bdf8;background:rgba(56,189,248,.16);color:#fff}
+.dsim-ctl{margin:11px 0}
+.dsim-ctl-top{display:flex;justify-content:space-between;font-size:12.5px;color:#a9b8cc;margin-bottom:6px}
+.dsim-ctl-top output{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.dsim input[type=range]{width:100%;accent-color:#38bdf8;height:22px;cursor:pointer}
+.dsim-actions{display:flex;gap:8px;margin-top:12px}
+.dsim-play{flex:1;border:0;border-radius:12px;padding:11px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(14,165,233,.28)}
+.dsim-ghost{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.045);color:#e8eef7;border-radius:12px;padding:11px 13px;cursor:pointer}
+.dsim-ghost[aria-pressed=true]{border-color:#34d399;background:rgba(52,211,153,.14)}
+.dsim-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dsim-stat{border-radius:13px;padding:11px 12px;background:rgba(3,7,14,.42);border:1px solid rgba(255,255,255,.06)}
+.dsim-stat span{display:block;font-size:11px;color:#8fa5bd;letter-spacing:.04em}
+.dsim-stat b{display:block;margin-top:3px;font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dsim-stat em{font-style:normal;font-size:11.5px;color:#9db2ca}
+.dsim-mode{font-size:13.5px;line-height:1.6;color:#c8d7ea}
+.dsim-mode b{color:#fff}
+.dsim-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dsim-prices label{font-size:11px;color:#8fa5bd}
+.dsim-prices input{width:100%;box-sizing:border-box;margin-top:4px;border:1px solid rgba(255,255,255,.13);border-radius:9px;background:rgba(0,0,0,.3);color:#fff;padding:8px;font:inherit;font-size:13px}
+.dsim-note{padding:0 22px 20px;color:#7e93ad;font-size:11.5px;line-height:1.65}
+@media(max-width:900px){.dsim-main{grid-template-columns:1fr}.dsim-types{grid-template-columns:repeat(2,1fr)}.dsim-type:last-child{grid-column:span 2}}
+@media(max-width:560px){.dsim{padding:0}.dsim-shell{max-height:100dvh;border-radius:0}.dsim-head,.dsim-types,.dsim-main{padding-left:14px;padding-right:14px}.dsim-canvas{aspect-ratio:16/10}.dsim-grid{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.dsim-type,.dsim-bar i{transition:none}}
