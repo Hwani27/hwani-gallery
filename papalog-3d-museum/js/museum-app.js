@@ -130,6 +130,8 @@
     splitBtn: $('splitBtn'),
     splitHint: $('splitHint'),
     panelClose: $('panelClose'),
+    panelToggle: $('panelToggle'),
+    panelToggleText: $('panelToggleText'),
     overlay: $('overlay'),
     overlayGrid: $('overlayGrid'),
     overlayClose: $('overlayClose'),
@@ -291,10 +293,10 @@
     const h = window.innerHeight;
     const open = ui.panel.classList.contains('is-open') && !S.photo;
     if (open && w > 820) {
-      camera.setViewOffset(w, h, 196, 0, w, h);
+      camera.setViewOffset(w, h, ui.panel.classList.contains('is-collapsed') ? 178 : 196, 0, w, h);
     } else if (open) {
       // 모바일 하단 시트: 확대 없이 시야만 위로 올려 전시물을 시트 위에 둔다
-      camera.setViewOffset(w, h, 0, Math.round(h * 0.1), w, h);
+      camera.setViewOffset(w, h, 0, Math.round(h * (ui.panel.classList.contains('is-collapsed') ? 0.035 : 0.14)), w, h);
     } else {
       camera.clearViewOffset();
       camera.aspect = w / h;
@@ -302,6 +304,12 @@
     }
   }
 
+  function setPanelCollapsed(collapsed) {
+    ui.panel.classList.toggle('is-collapsed', !!collapsed);
+    ui.panelToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    ui.panelToggleText.textContent = collapsed ? '자세히' : '접기';
+    updateViewOffset();
+  }
   function openPanel(ex) {
     const zdef = D.zones[zoneIndexOf(ex.zoneId)];
     const def = ex.def;
@@ -328,7 +336,8 @@
     ui.pLinks.innerHTML = links;
     ui.panel.classList.add('is-open');
     ui.panel.setAttribute('aria-hidden', 'false');
-    updateViewOffset();
+    ui.panel.querySelector('.panel-inner').scrollTop = 0;
+    setPanelCollapsed(window.innerWidth <= 820);
     refreshGoalDist();
     ui.photoName.textContent = def.name;
     ui.photoMeta.textContent = zdef.no + ' · ' + zdef.en + ' · 2026';
@@ -1164,9 +1173,11 @@
     if (e.target === ui.helpOverlay) closeHelp();
   });
   ui.panelClose.addEventListener('click', () => closeFocus());
+  ui.panelToggle.addEventListener('click', () => setPanelCollapsed(!ui.panel.classList.contains('is-collapsed')));
   ui.walkExit.addEventListener('click', () => setWalk(false));
   ui.splitRange.addEventListener('input', (e) => {
     if (!S.focused) return;
+    if (window.innerWidth <= 820 && !ui.panel.classList.contains('is-collapsed')) setPanelCollapsed(true);
     const v = +e.target.value / 100;
     e.target.style.setProperty('--fill', e.target.value + '%');
     ui.splitVal.textContent = e.target.value + '%';
@@ -1174,6 +1185,7 @@
   });
   ui.splitBtn.addEventListener('click', () => {
     if (!S.focused) return;
+    if (window.innerWidth <= 820) setPanelCollapsed(true);
     const on = S.focused.explodeTarget > 0.5;
     setExplode(S.focused, on ? 0 : 1);
   });
