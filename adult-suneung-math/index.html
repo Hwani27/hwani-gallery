@@ -31,8 +31,317 @@
     </style>
     <script type="module" crossorigin src="./assets/index-CcSLldWg.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-J_frFb_G.css">
+    <!--
+      Touch / polish overrides.
+      The hashed bundle is a build artifact, so these rules live here instead
+      of editing assets/index-*.css. This block must stay AFTER the bundle
+      stylesheet link above: at equal specificity the later rule wins.
+      When the app is rebuilt, fold these values into the source CSS and
+      drop this block.
+    -->
+    <style>
+      :root {
+        /* Slightly deeper neutrals: small grey text (--ink-3) and hairlines
+           (--rule) were low-contrast on the paper background. */
+        --ink-3: #6f695a;
+        --rule: #cfc6ae;
+      }
+      body {
+        background:
+          radial-gradient(120% 60% at 50% -10%, #fffaf0 0%, rgba(255, 250, 240, 0) 60%),
+          #f5f1e8;
+      }
+      #root {
+        /* Bundle paints #root opaque paper; let the body gradient show. */
+        background: transparent;
+      }
+      button {
+        touch-action: manipulation;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid rgba(31, 79, 184, 0.55);
+        outline-offset: 2px;
+      }
+
+      /* --- OMR sheet: bubbles 20px -> 30px, question-number button
+             20px -> 38px (the bubble itself is a decorative span; the
+             number button is the actual tap target that jumps to a
+             question). Rows grow taller and the sheet already scrolls. --- */
+      .omr {
+        box-shadow: 0 1px 2px rgba(60, 40, 0, 0.05), 0 10px 24px -18px rgba(60, 40, 0, 0.35);
+      }
+      .omr-rows {
+        gap: 6px;
+      }
+      .omr-row {
+        gap: 8px;
+        padding: 4px 6px;
+      }
+      .omr-no {
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+        font-size: 12.5px;
+      }
+      .omr-bubbles {
+        gap: 6px;
+      }
+      .omr-bubble {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+      }
+      .omr-toggle {
+        min-height: 44px;
+        padding: 6px 2px;
+        align-items: center;
+      }
+      .omr-warn {
+        min-height: 36px;
+        padding: 6px 12px;
+      }
+      .omr-close-period {
+        min-height: 48px;
+      }
+
+      /* --- Subject tabs: 46px -> 56px tall, roomier gaps --- */
+      .subject-tabs {
+        gap: 6px;
+      }
+      .subject-tab {
+        min-height: 56px;
+        padding: 8px 2px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        box-shadow: 0 1px 2px rgba(60, 40, 0, 0.04);
+      }
+      .subject-tab-no {
+        font-size: 10px;
+      }
+      .subject-tab.is-on {
+        box-shadow: 0 6px 14px -8px rgba(29, 27, 23, 0.55);
+      }
+      .tabs {
+        gap: 8px;
+      }
+      .tab {
+        min-height: 48px;
+      }
+
+      /* --- Other small tap targets --- */
+      .rank-btn,
+      .sound-toggle {
+        min-height: 36px;
+        padding: 6px 14px;
+      }
+      .hint-toggle,
+      .pad-toggle {
+        min-height: 40px;
+        padding: 8px 16px;
+      }
+      .scratch-tools button {
+        min-height: 40px;
+        padding: 8px 14px;
+      }
+      .choices {
+        gap: 8px;
+      }
+      .choice-text {
+        min-height: 60px;
+      }
+
+      /* --- Surface polish: warm layered shadows, gentle press feedback --- */
+      .card,
+      .period-card {
+        box-shadow: 0 1px 2px rgba(60, 40, 0, 0.05), 0 12px 28px -20px rgba(60, 40, 0, 0.4);
+      }
+      .paper {
+        box-shadow: 0 1px 2px rgba(60, 40, 0, 0.06), 0 16px 32px -22px rgba(60, 40, 0, 0.45);
+      }
+      .sheet-body {
+        box-shadow: 0 24px 48px -24px rgba(20, 18, 14, 0.55);
+      }
+      .choice {
+        box-shadow: 0 1px 2px rgba(60, 40, 0, 0.04);
+      }
+      .choice.is-picked {
+        box-shadow: inset 0 0 0 1px var(--blue), 0 4px 10px -8px rgba(31, 79, 184, 0.6);
+      }
+      .btn.primary {
+        box-shadow: 0 8px 18px -10px rgba(29, 27, 23, 0.6);
+      }
+      .btn:active,
+      .choice:active,
+      .subject-tab:active,
+      .tab:active,
+      .key:active {
+        transform: translateY(1px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .btn:active,
+        .choice:active,
+        .subject-tab:active,
+        .tab:active,
+        .key:active {
+          transform: none;
+        }
+      }
+
+      /* --- Paper texture: fine fibre grain over the sheet surfaces,
+             same layout and colours, just not flat. SVG turbulence tile,
+             multiply-blended at very low strength so text contrast and
+             OMR bubble legibility are untouched. --- */
+      body {
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      .paper,
+      .card,
+      .period-card,
+      .omr {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+        background-size: 180px 180px;
+        background-blend-mode: multiply;
+      }
+      .paper,
+      .card,
+      .period-card {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+          0 1px 2px rgba(60, 40, 0, 0.05), 0 12px 28px -20px rgba(60, 40, 0, 0.4);
+      }
+      img {
+        image-rendering: auto;
+      }
+
+      /* --- Boot / failure fallback (replaced once the app mounts) --- */
+      .boot-fallback {
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 96px 24px 40px;
+        text-align: center;
+        font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+        color: #4a463d;
+      }
+      .boot-fallback .boot-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1d1b17;
+        margin: 0 0 10px;
+      }
+      .boot-fallback p {
+        margin: 0 0 8px;
+        font-size: 15px;
+        line-height: 1.65;
+        word-break: keep-all;
+      }
+      .boot-spinner {
+        width: 34px;
+        height: 34px;
+        margin: 0 auto 18px;
+        border-radius: 50%;
+        border: 3px solid #d9d2c2;
+        border-top-color: #1d1b17;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .boot-error {
+        margin-top: 20px;
+        padding: 18px 16px;
+        border: 1px solid #cfc6ae;
+        border-radius: 14px;
+        background: #fffdf8;
+        box-shadow: 0 12px 28px -20px rgba(60, 40, 0, 0.4);
+      }
+      .boot-error[hidden] {
+        display: none;
+      }
+      .boot-reload {
+        min-height: 48px;
+        margin-top: 12px;
+        padding: 10px 26px;
+        border: none;
+        border-radius: 12px;
+        background: #1d1b17;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-fallback" data-boot-fallback>
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <p class="boot-title">어른들의 수능</p>
+        <p>시험지를 펼치는 중입니다. 잠시만 기다려 주세요.</p>
+        <div class="boot-error" data-boot-error hidden role="alert">
+          <p>시험지를 불러오지 못했습니다.</p>
+          <p>네트워크 연결을 확인하신 뒤 다시 시도해 주세요. 계속 안 되면 브라우저 캐시를 지우고 새로고침해 보세요.</p>
+          <button type="button" class="boot-reload" data-boot-reload>다시 불러오기</button>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <style>
+        [data-boot-fallback] {
+          display: none;
+        }
+      </style>
+      <div class="boot-fallback">
+        <p class="boot-title">어른들의 수능</p>
+        <p>이 시험은 JavaScript가 켜져 있어야 풀 수 있습니다. 브라우저 설정에서 JavaScript를 허용한 뒤 새로고침해 주세요.</p>
+      </div>
+    </noscript>
+    <script>
+      // Boot watchdog: if the module bundle fails to load, or the app has
+      // not mounted within 12s, swap the loading note for a retry message.
+      // Once the app mounts it replaces #root's children, so the fallback
+      // node disappears and this becomes a no-op.
+      (function () {
+        function showBootError() {
+          var fallback = document.querySelector("[data-boot-fallback]");
+          if (!fallback) return;
+          var spinner = fallback.querySelector(".boot-spinner");
+          if (spinner) spinner.style.display = "none";
+          var error = fallback.querySelector("[data-boot-error]");
+          if (error) error.hidden = false;
+        }
+        var reload = document.querySelector("[data-boot-reload]");
+        if (reload) {
+          reload.addEventListener("click", function () {
+            window.location.reload();
+          });
+        }
+        window.addEventListener(
+          "error",
+          function (event) {
+            var target = event && event.target;
+            if (
+              target &&
+              target.tagName === "SCRIPT" &&
+              typeof target.src === "string" &&
+              target.src.indexOf("/assets/index-") !== -1
+            ) {
+              showBootError();
+            }
+          },
+          true
+        );
+        window.setTimeout(showBootError, 12000);
+      })();
+    </script>
   </body>
 </html>
