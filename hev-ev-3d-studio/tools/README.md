@@ -1,4 +1,29 @@
-# tools — 숏폼(9:16) · 블로그 스틸 자동 캡처
+# tools — 숏폼(9:16) · 블로그 스틸 · 실시간 모션 자동 캡처
+
+## 실시간 모션 캡처 `capture-motion.mjs` (v2)
+
+v1(`capture-short.mjs`)은 스틸 키프레임을 붙여 만든 슬라이드에 가까웠다. `capture-motion.mjs` 는
+**화면을 실시간으로 녹화**한다 — 스틸 프레임을 모아 합성하지 않는다.
+
+- 스튜디오의 자체 rAF 루프(계속 도는 실시간 렌더)는 그대로 두고, 페이지 안에서 스토리보드에 따라
+  카메라·분해·동력 흐름을 매 프레임 갱신한다. 카메라는 선형 보간 + 미세 드리프트로 컷 직전까지 계속 움직인다.
+- 캡처는 `canvas.captureStream(0)` + `MediaRecorder`(VP9 WebM) — 캔버스에 실제로 그려진 프레임을 그때그때 받는다.
+- CPU(SwiftShader) 렌더러가 초당 1프레임 남짓이라, 시뮬레이션 시계를 30fps 고정 스텝으로 두고(≈27배 슬로모션)
+  한 프레임도 건너뛰지 않고 녹화한 뒤 `setpts=N/(30*TB)` 로 30fps CFR 로 되감는다.
+- 캡션은 1080×1920 알파 PNG 로 미리 렌더해 ffmpeg overlay 로 얹는다(글씨 확대·이동 없음).
+
+```bash
+# 전체 스토리보드 (6샷 · 19.4초)
+node tools/capture-motion.mjs motion --serve . \
+  --out downloads/hev-ev-3d-content/2026-12-16-v2/hev-ev-3d-short-v2.mp4 \
+  --music downloads/hev-ev-3d-content/2026-12-16/audio/627926-thehorsevalse.mp3 --music-start 6
+
+# 한 번의 녹화가 셸 시간 제한을 넘으면 샷 단위로 나눠 녹화하고 이어 붙인다(샷 경계 = 컷)
+node tools/capture-motion.mjs motion --serve . --only 0 --out chunks/shot-00.mp4 --no-inspect
+node tools/capture-motion.mjs assemble --chunks chunks --out final.mp4 --music bgm.mp3 --reencode 26
+```
+
+---
 
 `capture-short.mjs` 는 **HEV vs EV 구동계 3D 분해 스튜디오**를 Playwright(Chromium)로 열어
 `window.__studio` API 로 상태를 바꿔 가며 9:16 프레임(1080×1920)을 모으고, ffmpeg 로
