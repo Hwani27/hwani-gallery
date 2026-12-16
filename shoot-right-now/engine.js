@@ -127,7 +127,7 @@
      and the shadows under the barriers, cars and men go deep without the
      asphalt turning to soup */
   if (T.ACESFilmicToneMapping !== undefined) renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.15; /* v90 */
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   /* (v83) the shadow pass redraws every caster in the street. At 60 Hz that is
@@ -150,9 +150,11 @@
      taps per shadowed fragment, which a phone pays for on every lit pixel of
      the street. Only a desktop `high` keeps the soft filter. */
   const SHADOWS = {
-    high: { map: 2048, soft: true, span: [46, 52, -40], far: 190, bias: -0.0004, normalBias: 0.03 },
-    mid: { map: 1024, soft: false, span: [30, 36, -28], far: 150, bias: -0.00035, normalBias: 0.03 },
-    low: { map: 1024, soft: false, span: [22, 28, -22], far: 120, bias: -0.0005, normalBias: 0.04 }
+    /* v90: tighter boxes = more shadow texels per metre on the fight at the
+       same map size; radius softens the PCF edge on mid/low */
+    high: { map: 2048, soft: true, span: [42, 48, -38], far: 190, bias: -0.00035, normalBias: 0.025, radius: 2 },
+    mid: { map: 1024, soft: false, span: [27, 33, -25], far: 150, bias: -0.0003, normalBias: 0.025, radius: 2.5 },
+    low: { map: 1024, soft: false, span: [20, 26, -20], far: 120, bias: -0.00045, normalBias: 0.035, radius: 3 }
   };
   let shadowLevel = null;
   function pickShadow() {
@@ -183,6 +185,7 @@
     key.shadow.camera.bottom = t.span[2];
     key.shadow.bias = t.bias;
     if ("normalBias" in key.shadow) key.shadow.normalBias = t.normalBias;
+    if ("radius" in key.shadow) key.shadow.radius = t.radius || 1; /* v90 */
     key.shadow.camera.updateProjectionMatrix();
     /* a new mapSize only takes effect once the old depth target is dropped */
     if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
@@ -211,8 +214,8 @@
 
   /* (v88) less flat ambient wash, more sky/ground bounce and warm rim:
      faces and barriers model instead of flattening, shadows stay deep */
-  const hemi = new T.HemisphereLight(0xdcefff, 0x7d7154, 0.66);
-  const amb = new T.AmbientLight(0xb9d2e8, 0.13);
+  const hemi = new T.HemisphereLight(0xdcefff, 0x7d7154, 0.7); /* v90 sky/ground bounce up */
+  const amb = new T.AmbientLight(0xb9d2e8, 0.11); /* v90 flat wash down */
   const key = new T.DirectionalLight(0xfff2d0, 2.05);
   key.position.set(32, 22, 14);
   key.castShadow = true;
@@ -235,7 +238,7 @@
   const SUN = [32, 22, 14];
   const moon = new T.DirectionalLight(0xa8c4e6, 0.18);
   moon.position.set(-18, 22, -20);
-  const rim = new T.DirectionalLight(0xffc79a, 0.62);
+  const rim = new T.DirectionalLight(0xffc79a, 0.7); /* v90 stronger warm rim */
   rim.position.set(-8, 10, -26);
   scene.add(hemi, amb, key, key.target, moon, rim);
 

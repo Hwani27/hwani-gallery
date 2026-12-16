@@ -833,7 +833,10 @@
   })();
   function lowRelief() {
     if (RELIEF_Q >= 0) return RELIEF_Q === 0;
-    if (MOBILE) return true;
+    /* v90: a phone no longer starts flat. Normal/roughness relief and the
+       CC0 photo maps run on mobile too; if the frame budget is missed the
+       post pass sheds to low first (and later stages then build flat) —
+       the resolution is never the thing that gives. */
     try { return !!(window.MGPost && window.MGPost.quality === "low"); } catch (e) { return false; }
   }
 
@@ -970,7 +973,7 @@
       if (facade && V.blu[k] > 0.07) r = 0.1 + (1 - V.lum[k]) * 0.12;
       if (wet) {
         const n = Math.sin(x * 0.37 + Math.sin(y * 0.21) * 2.1) * Math.sin(y * 0.29 + Math.cos(x * 0.17) * 1.7);
-        r = n > 0.82 ? 0.16 : n > 0.7 ? 0.5 : 0.84 + (V.lum[k] - 0.5) * 0.2;
+        r = n > 0.74 ? 0.08 : n > 0.58 ? 0.34 : 0.84 + (V.lum[k] - 0.5) * 0.2; /* v90 larger, glossier wet patches */
       }
       const v = Math.max(0, Math.min(255, r * 255));
       o[k * 4] = v; o[k * 4 + 1] = v; o[k * 4 + 2] = v; o[k * 4 + 3] = 255;
@@ -1012,7 +1015,7 @@
           /* (v47) a pane that mirrors the sky flashes as the camera moves.
              Facades keep their relief but lose the mirror: every window used
              to be a polished specular cell, which is what shimmered. */
-          m.envMapIntensity = rf.facade ? 0.3 : Math.max(m.envMapIntensity || 0, 0.5);
+          m.envMapIntensity = rf.facade ? 0.3 : Math.max(m.envMapIntensity || 0, 0.95); /* v90 wet street mirrors the mood sky */
           if (rf.facade) {
             m.metalness = Math.min(m.metalness == null ? 0 : m.metalness, 0.08);
             m.normalScale = new T.Vector2(0.16, 0.16);
@@ -1191,7 +1194,12 @@
         }
         if (rt) {
           m.roughnessMap = rt;
-          m.roughness = Math.min(1, Math.max(0.55, m.roughness || 0.9));
+          /* v90: asphalt keeps a wet sheen (low multiplier over the photo
+             roughness map + a real sky reflection), concrete a damp floor,
+             the rest stay matte */
+          if (cfg.set === "asphalt") { m.roughness = 0.6; m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.85); }
+          else if (cfg.set === "concrete" || cfg.set === "wall") { m.roughness = Math.min(1, Math.max(0.6, m.roughness || 0.9)); m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.35); }
+          else { m.roughness = Math.min(1, Math.max(0.55, m.roughness || 0.9)); m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.25); }
         }
         m.needsUpdate = true;
         m.__ph = cfg.set;
@@ -1213,8 +1221,10 @@
       (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
         if (!m || m.__phM) return;
         m.__phM = 1;
-        if (nt) { m.normalMap = nt; m.normalScale = new T.Vector2(0.42, 0.42); }
-        if (rt) { m.roughnessMap = rt; m.metalness = Math.max(m.metalness || 0, 0.16); }
+        if (nt) { m.normalMap = nt; m.normalScale = new T.Vector2(0.52, 0.52); }
+        if (rt) { m.roughnessMap = rt; m.metalness = Math.max(m.metalness || 0, 0.38);
+          m.roughness = Math.min(m.roughness || 0.72, 0.72);
+          m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.6); } /* v90 painted-steel PBR on tank/heli */
         m.needsUpdate = true;
         n++;
       });
@@ -5578,18 +5588,28 @@
     for (let i = 0; i < N; i++) { pos[i * 3] = (R() - 0.5) * BX; pos[i * 3 + 1] = R() * BY; pos[i * 3 + 2] = (R() - 0.5) * BZ; }
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.BufferAttribute(pos, 3));
-    const tex = ctex("wx-" + kind, 8, 8, (g, w, h) => {
+    /* v90 soft weather sprites: rain is a tapered streak, snow/motes a
+       radial puff — no more hard 8px squares at arm's length */
+    const tex = ctex("wx-" + kind, kind === "rain" ? 16 : 32, kind === "rain" ? 64 : 32, (g, w, h) => {
       g.clearRect(0, 0, w, h);
-      g.fillStyle = kind === "snow" ? "#ffffff" : kind === "rain" ? "#d8e8ff" : "#ffe6a8";
-      if (kind === "rain") { g.fillRect(3, 0, 2, 8); g.fillStyle = "rgba(200,222,255,.45)"; g.fillRect(2, 1, 4, 6); }
-      else { g.fillRect(1, 1, 6, 6); }
-      if (kind !== "rain") {
-        g.fillStyle = kind === "snow" ? "rgba(255,255,255,.5)" : "rgba(255,200,120,.5)";
-        g.fillRect(0, 2, 8, 4); g.fillRect(2, 0, 4, 8);
+      if (kind === "rain") {
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, "rgba(200,222,255,0)");
+        gr.addColorStop(0.55, "rgba(216,232,255,.55)");
+        gr.addColorStop(1, "rgba(235,245,255,.95)");
+        g.fillStyle = gr;
+        g.fillRect(w / 2 - 1.5, 0, 3, h);
+      } else {
+        const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+        const col = kind === "snow" ? "255,255,255" : "255,230,168";
+        gr.addColorStop(0, "rgba(" + col + ",1)");
+        gr.addColorStop(0.45, "rgba(" + col + ",.55)");
+        gr.addColorStop(1, "rgba(" + col + ",0)");
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
       }
     }, { smooth: true });
-    tex.magFilter = T.NearestFilter;
-    const mat = new T.PointsMaterial({ map: tex, size: kind === "snow" ? 0.09 : kind === "rain" ? 0.2 : 0.06, sizeAttenuation: true, transparent: true, opacity: kind === "snow" ? 0.95 : kind === "rain" ? 0.66 : 0.8, depthWrite: false, fog: true,
+    tex.magFilter = T.LinearFilter;
+    const mat = new T.PointsMaterial({ map: tex, size: kind === "snow" ? 0.13 : kind === "rain" ? 0.42 : 0.09, sizeAttenuation: true, transparent: true, opacity: kind === "snow" ? 0.9 : kind === "rain" ? 0.6 : 0.75, depthWrite: false, fog: true, /* v90 */
       blending: kind === "snow" ? T.NormalBlending : T.AdditiveBlending });
     const pts = new T.Points(geo, mat);
     pts.frustumCulled = false;
@@ -8944,7 +8964,7 @@
         if (col != null) { nm.color = new T.Color(col); nm.color.convertSRGBToLinear(); }
         nm.metalness = O.metal != null ? O.metal : 0.08;
         nm.roughness = O.rough != null ? O.rough : 0.84;
-        nm.envMapIntensity = 0.2;
+        nm.envMapIntensity = 0.5; /* v90 GLB hulls reflect the mood sky */
         nm.flatShading = O.flat !== false;
         nm.needsUpdate = true;
         seen.set(m, nm);
@@ -9724,7 +9744,7 @@
     if (ctx.renderer) ctx.renderer.toneMappingExposure = 1.12;
     try {
       const caps = ctx.renderer && ctx.renderer.capabilities;
-      if (caps && caps.getMaxAnisotropy) MAXANISO = MOBILE ? 4 : Math.min(8, caps.getMaxAnisotropy() || 4);
+      if (caps && caps.getMaxAnisotropy) MAXANISO = Math.min(MOBILE ? 8 : 16, caps.getMaxAnisotropy() || 4); /* v90 */
       applyAniso();
     } catch (e) {}
 
@@ -10751,7 +10771,7 @@
     // pick the GPU's anisotropic limit before any texture is painted
     try {
       const caps = ctx.renderer && ctx.renderer.capabilities;
-      if (caps && caps.getMaxAnisotropy) MAXANISO = MOBILE ? 4 : Math.min(8, caps.getMaxAnisotropy() || 4);
+      if (caps && caps.getMaxAnisotropy) MAXANISO = Math.min(MOBILE ? 8 : 16, caps.getMaxAnisotropy() || 4); /* v90 */
       applyAniso();
     } catch (e) {}
     if (!booted) boot(ctx);
@@ -14844,7 +14864,7 @@
     const n = big ? 12 : 8;
     if (fxRoom(sparks, FX_CAP.sparks)) {
     for (let i = 0; i < n; i++) {
-      const m = fxSharedMesh(fxUnitBox(), fxMat(i % 3 ? 0xfff2a8 : 0xffa424));
+      const m = fxSharedMesh(fxUnitBox(), fxMat(i % 3 ? 0xfff2a8 : 0xffa424, { transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); /* v90 hot sparks glow into the bloom */
       m.scale.setScalar(0.07);
       m.position.set(x, y, z);
       m.userData.v = new T.Vector3((Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4);
@@ -24279,6 +24299,10 @@
   function aimFov() {
     let f = viewFov();
     if (bossCamK > 0.02) f *= 1 - 0.2 * bossCamK;
+    /* v90 FOV punch: each shot widens the lens a hair (pistol ~0.7°,
+       shotgun/RPG more), decaying with the recoil — firing feel without
+       moving the aim point */
+    if (recoil > 0.01) f *= 1 + Math.min(recoil, 1.8) * 0.012;
     return f;
   }
   function upgradeReset() {
