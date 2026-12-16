@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/studio.css?v=1">
+<link rel="stylesheet" href="css/tco.css?v=1">
 </head>
 <body>
 <div id="app" class="app" data-mode="compare" data-lang="ko">
@@ -52,6 +53,10 @@
       <button class="icon-btn" id="shotBtn" type="button" title="촬영 모드 (C)">
         <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="6.5" width="18" height="13" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 6.5 10 4.2h4L15.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
         <span class="btn-txt" data-i18n="shot">촬영</span>
+      </button>
+      <button class="icon-btn" id="tcoBtn" type="button" title="유지비 시뮬레이터 (T)" aria-label="유지비 시뮬레이터" aria-haspopup="dialog" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3.5 20.4h17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="4.9" y="11.2" width="3.5" height="6.2" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10.25" y="6.9" width="3.5" height="10.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="15.6" y="13.4" width="3.5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span class="btn-txt">유지비</span>
       </button>
       <button class="icon-btn only-icon" id="fsBtn" type="button" title="전체화면 (F)">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -241,6 +246,29 @@
     </div>
   </div>
 
+  <!-- ─────────── 유지비(TCO) 시뮬레이터 ─────────── -->
+  <div class="modal tco-modal" id="tcoModal" hidden>
+    <div class="tco-card" role="dialog" aria-modal="true" aria-labelledby="tcoTitle">
+      <header class="tco-head">
+        <div>
+          <span class="tco-kicker" id="tcoKicker">TCO CALCULATOR · 5-YEAR OWNERSHIP</span>
+          <h2 id="tcoTitle">유지비 시뮬레이터 — HEV vs EV 5년 총소유비용</h2>
+          <p class="tco-sub" id="tcoSub">차종과 조건을 바꾸면 연간 비용·5년 누적·손익분기가 바로 갱신됩니다.</p>
+        </div>
+        <div class="tco-hact">
+          <button class="tco-reset" id="tcoReset" type="button">초기화</button>
+          <button class="detail-close" id="tcoClose" type="button" aria-label="닫기">✕</button>
+        </div>
+      </header>
+      <div class="tco-body" id="tcoBody">
+        <div class="tco-grid">
+          <div class="tco-in-col" id="tcoInputs"></div>
+          <div class="tco-out-col" id="tcoOut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ─────────── 도움말 ─────────── -->
   <div class="modal" id="helpModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -284,5 +312,7 @@
 <script src="js/models.js?v=1"></script>
 <script src="js/scene.js?v=2"></script>
 <script src="js/app.js?v=2"></script>
+<script src="js/tco-data.js?v=1"></script>
+<script src="js/tco.js?v=1"></script>
 </body>
 </html>
