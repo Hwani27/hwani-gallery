@@ -5837,7 +5837,7 @@
   function voxSkyline(S, list) {
     makeSol();
     const mats = [SOL.facA, SOL.facB, SOL.facC];
-    list.forEach(([x, z, w, d, h, k]) => {
+    list.forEach(([x, z, w, d, h, k], idx) => {
       const mat = repMat(mats[k % 3], Math.max(w, d) / 6, h / 6.4);
       const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
       b.position.set(x, h / 2 - 0.5, z);
@@ -5847,6 +5847,8 @@
       const c = new T.Mesh(new T.BoxGeometry(w * 0.5, 2.2, d * 0.5), SOL.concrete || mat);
       c.position.set(x, h + 0.6, z);
       S.add(c);
+      /* (v92) some of the taller skyline blocks become CC0 skyscrapers */
+      if (h >= 34 && idx % 3 === 0) towerSwap(S, [b, c], x, z, w, d, h, (idx / 3 | 0) % 2, (k % 4) * Math.PI / 2, [0xffffff, 0xdfe8f2, 0xf2e8dc][k % 3]);
     });
   }
 
@@ -8924,6 +8926,60 @@
   const GLB_BASE = "models/";
   const GLB_HELI_URL = "https://cdn.3dassets.dev/assets/28246/v1/model.glb";
   const GLB_RIFLE_URL = "https://cdn.3dassets.dev/assets/28220/v1/model.glb";
+  /* (v92) high-rise towers: two Mint CC0 skyscrapers (Modern Office
+     Skyscraper 19,700 tris / Glass Skyscraper Tower 19,172 tris, free,
+     no attribution, commercial use allowed) loaded from the source CDN
+     like the heli/rifle above. They replace only some of the glass
+     towers and skyline blocks; the rest keep the curtain-wall boxes,
+     which also stay as the placeholder/fallback until a model arrives
+     (and forever if the CDN is unreachable). */
+  const GLB_TOWER_URLS = [
+    "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f",
+    "https://cdn.mint.gg/owned-artifacts/344966f3f7e93949ec04f2784ab0794af65a7be9d2b60511ea62427061bbccae"
+  ];
+  const towerGlbSrc = [null, null], towerGlbWait = [[], []], towerGlbDead = [false, false];
+  function towerGlbGet(kind, cb) {
+    if (towerGlbSrc[kind]) { cb(towerGlbSrc[kind].clone(true)); return; }
+    if (towerGlbDead[kind]) return;
+    towerGlbWait[kind].push(cb);
+    if (towerGlbWait[kind].length > 1) return;
+    glbLoad("tower" + kind, (gltf) => {
+      towerGlbSrc[kind] = gltf.scene;
+      towerGlbWait[kind].splice(0).forEach((f) => { try { f(gltf.scene.clone(true)); } catch (e) { /* placeholder stays */ } });
+    }, () => { towerGlbDead[kind] = true; towerGlbWait[kind].length = 0; }, GLB_TOWER_URLS[kind]);
+  }
+  /* swap a placeholder tower (box + crown) for a CC0 skyscraper clone
+     fitted to the same plot: footprint a little wider than the box so
+     the shaft reads at distance, height matched but capped so the
+     window texture never stretches past ~1.85x */
+  function towerSwap(S, holders, x, z, w, d, h, kind, rotY, tint) {
+    towerGlbGet(kind, (model) => {
+      const bb = new T.Box3().setFromObject(model);
+      const size = new T.Vector3(); bb.getSize(size);
+      if (!(size.x > 0 && size.y > 0 && size.z > 0)) return;
+      const foot = Math.max(w, d) * 1.25;
+      const sx = foot / size.x, sz = foot / size.z;
+      const sy = Math.min(h / size.y, sx * 1.85);
+      model.scale.set(sx, sy, sz);
+      model.position.set(x, 0.3 - bb.min.y * sy, z);
+      model.rotation.y = rotY || 0;
+      model.traverse((o) => {
+        o.userData.noBlock = 1;
+        if (!o.isMesh) return;
+        o.castShadow = false; o.receiveShadow = false;
+        const one = (m) => {
+          if (!m) return m;
+          const nm = m.clone();
+          if (tint && nm.color) nm.color.multiply(new T.Color(tint));
+          nm.envMapIntensity = 0.7;
+          return nm;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      });
+      holders.forEach((m) => { m.visible = false; });
+      S.add(model);
+    });
+  }
   const GLB_STATE = {};
   const glbMixers = [];
   window.__glbState = GLB_STATE;
@@ -20051,12 +20107,15 @@
        now carry a real curtain wall: glass panes, mullions and a spandrel per
        floor, so the office blocks read as glass instead of paint. */
     const mats = [curtainMat("blue"), curtainMat("stone"), curtainMat("blue")];
-    list.forEach(([x, z, w, d, h, k]) => {
+    list.forEach(([x, z, w, d, h, k], idx) => {
       const mat = mats[(k || 0) % 3];
       const m = new T.Mesh(worldUV(new T.BoxGeometry(w, h, d), 6.5), mat);
       m.position.set(x, 0.3 + h / 2, z); m.castShadow = true; m.receiveShadow = true;
       S.add(m); m.userData.noBlock = 1;
-      bx(S, w * 0.6, 1.6, d * 0.6, x, 0.3 + h + 0.8, z, cmat(0xc8ccd0, 0.6));
+      const crown = bx(S, w * 0.6, 1.6, d * 0.6, x, 0.3 + h + 0.8, z, cmat(0xc8ccd0, 0.6));
+      /* (v92) every other glass tower becomes a CC0 skyscraper model
+         (office / spire alternating); the rest keep the curtain wall */
+      if (idx % 2 === 0) towerSwap(S, [m, crown], x, z, w, d, h, (idx / 2 | 0) % 2, ((k || 0) % 4) * Math.PI / 2, [0xffffff, 0xdfe8f2, 0xf2e8dc][(k || 0) % 3]);
     });
   }
   /* a tapering four-sided tower with the top cut on a slant */
