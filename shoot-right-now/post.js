@@ -267,13 +267,43 @@
                   typeof m.roughness === "number" && m.roughness > 0.5) {
                 m.roughness = 0.5;
               }
+              /* surface relief: slightly deeper normal/bump where the
+                 stage already supplied those maps at a default-ish
+                 scale; a scale tuned above 1 is left as chosen */
+              if (m.normalMap && m.normalScale &&
+                  typeof m.normalScale.x === "number" && m.normalScale.x > 0 && m.normalScale.x <= 1 &&
+                  typeof m.normalScale.y === "number" && m.normalScale.y > 0 && m.normalScale.y <= 1) {
+                m.normalScale.x = Math.min(1.3, m.normalScale.x * 1.25);
+                m.normalScale.y = Math.min(1.3, m.normalScale.y * 1.25);
+              }
+              if (m.bumpMap && typeof m.bumpScale === "number" &&
+                  m.bumpScale > 0 && m.bumpScale <= 1) {
+                m.bumpScale = Math.min(1.25, m.bumpScale * 1.25);
+              }
+              if (m.aoMap && typeof m.aoMapIntensity === "number" && m.aoMapIntensity === 1) {
+                m.aoMapIntensity = 1.15;
+              }
             }
-            ["map", "bumpMap", "roughnessMap", "metalnessMap", "normalMap"].forEach((slot) => {
+            ["map", "bumpMap", "roughnessMap", "metalnessMap", "normalMap",
+             "emissiveMap", "aoMap", "lightMap", "alphaMap"].forEach((slot) => {
               const tex = m[slot];
               if (!tex || (_seenTex && _seenTex.has(tex))) return;
               if (_seenTex) _seenTex.add(tex);
               if (typeof tex.anisotropy === "number" && tex.anisotropy < maxAniso) {
                 tex.anisotropy = maxAniso;
+                tex.needsUpdate = true;
+              }
+              /* trilinear mip sampling where safe: power-of-two image,
+                 mipmaps not disabled, min filter not already blending
+                 mip levels (1003/1006/1007 -> 1008 LinearMipmapLinear),
+                 so distant asphalt/concrete detail stops shimmering */
+              const img = tex.image;
+              const pot = img && img.width > 0 && img.height > 0 &&
+                (img.width & (img.width - 1)) === 0 &&
+                (img.height & (img.height - 1)) === 0;
+              if (pot && tex.generateMipmaps !== false &&
+                  (tex.minFilter === 1003 || tex.minFilter === 1006 || tex.minFilter === 1007)) {
+                tex.minFilter = 1008;
                 tex.needsUpdate = true;
               }
             });
