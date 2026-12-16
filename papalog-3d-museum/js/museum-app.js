@@ -306,8 +306,8 @@
 
   function setPanelCollapsed(collapsed) {
     ui.panel.classList.toggle('is-collapsed', !!collapsed);
-    ui.panelToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    ui.panelToggleText.textContent = collapsed ? '자세히' : '접기';
+    if (ui.panelToggle) ui.panelToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (ui.panelToggleText) ui.panelToggleText.textContent = collapsed ? '자세히' : '접기';
     updateViewOffset();
   }
   function openPanel(ex) {
@@ -1173,7 +1173,7 @@
     if (e.target === ui.helpOverlay) closeHelp();
   });
   ui.panelClose.addEventListener('click', () => closeFocus());
-  ui.panelToggle.addEventListener('click', () => setPanelCollapsed(!ui.panel.classList.contains('is-collapsed')));
+  if (ui.panelToggle) ui.panelToggle.addEventListener('click', () => setPanelCollapsed(!ui.panel.classList.contains('is-collapsed')));
   ui.walkExit.addEventListener('click', () => setWalk(false));
   ui.splitRange.addEventListener('input', (e) => {
     if (!S.focused) return;
