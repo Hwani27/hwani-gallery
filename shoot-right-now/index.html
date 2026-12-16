@@ -76,6 +76,14 @@
   #mgSplash .spBar{width:min(280px,70vw);height:8px;margin:30px auto 10px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;border:1px solid rgba(201,184,113,.35)}
   #mgSplash .spBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f9f55,#e0cf86);transition:width .12s linear}
   #mgSplash .spPct{margin:0;font:800 12px/1 ui-monospace,monospace;letter-spacing:.18em;color:#b9c2ab}
+  /* (v88) title finish: focus ring, hover lift, splash glow */
+  .tStart{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+  .tStart:hover{filter:brightness(1.08);box-shadow:0 16px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+  .tStart:focus-visible,.tSound:focus-visible{outline:2px solid var(--khaki);outline-offset:3px}
+  .tSound{transition:background .12s ease,border-color .12s ease}
+  .tSound:hover{background:rgba(255,255,255,.1);border-color:rgba(201,184,113,.8)}
+  #mgSplash .spBar i{background:linear-gradient(90deg,#8f9f55,#e0cf86);box-shadow:0 0 12px rgba(224,207,134,.65)}
+  @media (prefers-reduced-motion:reduce){.tStart,.tSound{transition:none}}
 </style>
 </head>
 <body>
@@ -89,15 +97,15 @@
 <div id="mgErr" hidden></div>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0;background:#0b0f08;color:#eef1e6">자바스크립트를 켜면 작전을 시작할 수 있습니다.</p></noscript>
 
-<script src="platform.js?v=87"></script>
+<script src="platform.js?v=88"></script>
 <script src="three.min.js"></script>
 <script src="vendor/GLTFLoader.js?v=1"></script>
-<script src="post.js?v=87"></script>
-<script src="story.js?v=87"></script>
-<script src="profile.js?v=87"></script>
-<script src="engine.js?v=87"></script>
-<script src="gun-sfx.js?v=87"></script>
-<script src="ads.js?v=87"></script>
-<script src="rail.js?v=87"></script>
+<script src="post.js?v=88"></script>
+<script src="story.js?v=88"></script>
+<script src="profile.js?v=88"></script>
+<script src="engine.js?v=88"></script>
+<script src="gun-sfx.js?v=88"></script>
+<script src="ads.js?v=88"></script>
+<script src="rail.js?v=88"></script>
 </body>
 </html>
