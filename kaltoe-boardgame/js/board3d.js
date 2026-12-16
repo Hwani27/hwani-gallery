@@ -197,8 +197,8 @@ function _woodMaps(size,base,dark,light,o){
   const key=[S,base,dark,light,o.lines||260,o.wavy||5,o.knots||0,o.wide?1:0,rp[0],rp[1],of[0],of[1]].join('|');
   const hit=_woodCache.get(key);if(hit)return hit;
   const out=_woodBuild(S,base,dark,light,o,sc);
-  out.map.repeat.set(rp[0],rp[1]);out.bump.repeat.set(rp[0],rp[1]);
-  out.map.offset.set(of[0],of[1]);out.bump.offset.set(of[0],of[1]);
+  out.map.repeat.set(rp[0],rp[1]);out.bump.repeat.set(rp[0],rp[1]);out.rough.repeat.set(rp[0],rp[1]);
+  out.map.offset.set(of[0],of[1]);out.bump.offset.set(of[0],of[1]);out.rough.offset.set(of[0],of[1]);
   if(_woodCache.size>48)_woodCache.clear();
   _woodCache.set(key,out);return out;
 }
@@ -207,27 +207,52 @@ function _woodBuild(size,base,dark,light,o,sc){
   o=o||{};const lines=[];const n=Math.max(24,Math.round((o.lines||260)*(sc||1)));
   const K=sc||1;
   for(let i=0;i<n;i++)lines.push({y:Math.random()*size,w:_rnd(.4,o.wide?3.2:2)*K,a:_rnd(.05,.22),dark:Math.random()<.62,f:_rnd(.002,.012)/K,p:Math.random()*9,amp:_rnd(1,o.wavy||5)*K});
+  // 가는 보조 결: 굵은 결 사이를 채우는 실결
+  const fine=[];const nf=Math.round(n*1.6);
+  for(let i=0;i<nf;i++)fine.push({y:Math.random()*size,w:_rnd(.3,.7)*K,a:_rnd(.03,.09),dark:Math.random()<.7,f:_rnd(.004,.016)/K,p:Math.random()*9,amp:_rnd(.5,2.5)*K});
   const knots=[];for(let i=0;i<(o.knots||0);i++)knots.push([Math.random()*size,Math.random()*size,_rnd(8,26)*K]);
+  // 넓은 무늬 띠와 기공(결 방향 짧은 대시)은 색·범프·러프니스가 같은 좌표를 공유한다
+  const bands=[];for(let i=0;i<14;i++)bands.push({y:Math.random()*size,h:_rnd(10,50)*K,dark:Math.random()<.5,a:_rnd(.12,.3)});
+  const pores=[];const np=Math.max(120,Math.round(1100*K*K));
+  for(let i=0;i<np;i++)pores.push({x:Math.random()*size,y:Math.random()*size,len:_rnd(6,42)*K,w:_rnd(.5,1.3)*K,a:_rnd(.05,.16),dark:Math.random()<.72});
+  const speck=[];const ns=Math.max(200,Math.round(1600*K*K));
+  for(let i=0;i<ns;i++)speck.push({x:Math.random()*size,y:Math.random()*size,w:_rnd(1,6)*K,dark:Math.random()<.5});
+  const grain=(g,L,style,alpha)=>{g.strokeStyle=style;g.globalAlpha=alpha;g.lineWidth=L.w;g.beginPath();
+    for(let x=0;x<=size;x+=8){const yy=L.y+Math.sin(x*L.f+L.p)*L.amp;x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();};
   const paint=(g,bump)=>{
     if(bump){g.fillStyle='#808080';g.fillRect(0,0,size,size);}
     else{const bg=g.createLinearGradient(0,0,0,size);bg.addColorStop(0,base);bg.addColorStop(.5,light);bg.addColorStop(1,base);g.fillStyle=bg;g.fillRect(0,0,size,size);}
-    // broad figure bands
-    for(let i=0;i<14;i++){const y=Math.random()*size,h=_rnd(10,50)*K;const gr=g.createLinearGradient(0,y-h,0,y+h);
-      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,bump?'rgba(0,0,0,.08)':(Math.random()<.5?dark:light));gr.addColorStop(1,'rgba(0,0,0,0)');
-      g.globalAlpha=bump?1:_rnd(.12,.3);g.fillStyle=gr;g.fillRect(0,y-h,size,h*2);}
+    bands.forEach(b=>{const gr=g.createLinearGradient(0,b.y-b.h,0,b.y+b.h);
+      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,bump?'rgba(0,0,0,.08)':(b.dark?dark:light));gr.addColorStop(1,'rgba(0,0,0,0)');
+      g.globalAlpha=bump?1:b.a;g.fillStyle=gr;g.fillRect(0,b.y-b.h,size,b.h*2);});
     g.globalAlpha=1;
-    lines.forEach(L=>{g.strokeStyle=bump?(L.dark?'rgba(0,0,0,'+(L.a*1.6)+')':'rgba(255,255,255,'+(L.a)+')'):(L.dark?dark:light);
-      g.globalAlpha=bump?1:L.a;g.lineWidth=L.w;g.beginPath();
-      for(let x=0;x<=size;x+=8){const yy=L.y+Math.sin(x*L.f+L.p)*L.amp;x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();});
+    fine.forEach(L=>grain(g,L,bump?(L.dark?'rgba(0,0,0,.18)':'rgba(255,255,255,.12)'):(L.dark?dark:light),bump?1:L.a));
+    lines.forEach(L=>grain(g,L,bump?(L.dark?'rgba(0,0,0,'+(L.a*1.6)+')':'rgba(255,255,255,'+(L.a)+')'):(L.dark?dark:light),bump?1:L.a));
+    // 기공: 결을 따라 짧게 끊긴 어두운 대시 — 가까이서 목재로 읽히는 디테일
+    pores.forEach(q=>{g.strokeStyle=bump?'rgba(0,0,0,.5)':(q.dark?dark:light);g.globalAlpha=bump?q.a*2.2:q.a;
+      g.lineWidth=q.w;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+q.len,q.y+Math.sin(q.x*.01)*1.2*K);g.stroke();});
     g.globalAlpha=1;
-    knots.forEach(([kx,ky,kr])=>{for(let k=6;k>0;k--){g.strokeStyle=bump?'rgba(0,0,0,.25)':dark;g.globalAlpha=bump?1:.18;g.lineWidth=1.4;
-      g.beginPath();g.ellipse(kx,ky,kr*k/6*2.2,kr*k/6*.6,0,0,7);g.stroke();}});
+    knots.forEach(([kx,ky,kr])=>{for(let k=6;k>0;k--){g.strokeStyle=bump?'rgba(0,0,0,.3)':dark;g.globalAlpha=bump?1:.18;g.lineWidth=Math.max(.6,1.4*K);
+      g.beginPath();g.ellipse(kx,ky,kr*k/6*2.2,kr*k/6*.6,0,0,7);g.stroke();}
+      g.fillStyle=bump?'rgba(0,0,0,.55)':dark;g.globalAlpha=bump?1:.35;
+      g.beginPath();g.ellipse(kx,ky,kr*.22,kr*.1,0,0,7);g.fill();});
     g.globalAlpha=1;
-    if(!bump){for(let i=0,_np=Math.round(1600*K*K);i<_np;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(Math.random()*size,Math.random()*size,_rnd(1,6)*K,Math.max(1,K));}}
+    if(!bump)speck.forEach(q=>{g.fillStyle=q.dark?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(q.x,q.y,q.w,Math.max(1,K));});
   };
   const map=_cvTex(size,size,g=>paint(g,false));const bump=_cvTex(size,size,g=>paint(g,true),false);
-  map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
-  return {map,bump};
+  // 러프니스: 결·기공은 거칠게(밝게), 무늬 띠는 매끈하게 — 빛이 결을 따라 다르게 반사된다
+  const rough=_cvTex(size,size,g=>{
+    g.fillStyle='#8c8c8c';g.fillRect(0,0,size,size);
+    bands.forEach(b=>{const gr=g.createLinearGradient(0,b.y-b.h,0,b.y+b.h);
+      gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(40,40,40,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=gr;g.fillRect(0,b.y-b.h,size,b.h*2);});
+    lines.forEach(L=>grain(g,L,'rgba(235,235,235,.5)',L.a*1.8));
+    pores.forEach(q=>{g.strokeStyle='rgba(240,240,240,.55)';g.globalAlpha=q.a*2.4;g.lineWidth=q.w;
+      g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+q.len,q.y);g.stroke();});
+    g.globalAlpha=1;
+  },false);
+  map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=rough.wrapS=rough.wrapT=THREE.RepeatWrapping;
+  return {map,bump,rough};
 }
 function _ringTex(){ if(_ringTex.t)return _ringTex.t;
   return _ringTex.t=_cvTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
@@ -294,7 +319,7 @@ function makeBoard3D(opts){
     // table: walnut with a soft light pool baked in (fades to black at the edges)
     const T=span*4.2;
     const tw=_woodMaps(1024,'#3a2416','rgba(20,10,4,1)','rgba(120,78,44,1)',{lines:340,wavy:9,knots:2,wide:true,repeat:[3,3]});
-    const table=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshStandardMaterial({color:0xffffff,map:tw.map,bumpMap:tw.bump,bumpScale:0.02,roughness:.55,metalness:0,envMapIntensity:.5}));
+    const table=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshStandardMaterial({color:0xffffff,map:tw.map,bumpMap:tw.bump,bumpScale:0.028,roughnessMap:tw.rough,roughness:1,metalness:0,envMapIntensity:.5}));
     table.material.userData._lin=1;
     table.rotation.x=-Math.PI/2;table.position.y=-0.6;table.receiveShadow=true;scene.add(table);
     const pool=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,
@@ -333,7 +358,7 @@ function makeBoard3D(opts){
     const depth=0.62, bev=0.05;
     const geo=new THREE.ExtrudeGeometry(roundedRect(baseW-bev*2,baseH-bev*2,0.12),{depth:depth-bev*2,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:6});
     geo.rotateX(-Math.PI/2);geo.translate(0,TOPY-depth+bev,0);
-    const slabMat=_pbrMat(THREE,{color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.006,roughness:.42,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
+    const slabMat=_pbrMat(THREE,{color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.011,roughnessMap:wm.rough,roughness:.78,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
     slabMat.userData._lin=1;
     const slab=new THREE.Mesh(geo,slabMat);slab.castShadow=true;slab.receiveShadow=true;boardGroup.add(slab);
     // dark lacquered skirt + feet so the board reads as a heavy object
@@ -690,31 +715,58 @@ function _matFlat(){
 }
 function _matPair(kind){
   if(_matTex[kind]&&_matTex[kind].lv===_gqLv())return _matTex[kind];
-  const S=_texSize(256);
+  const S=_texSize(256),K=S/256;
+  // 씨앗 고정 난수: 색 맵과 범프 맵이 같은 맥·결·반점을 그린다
+  let seed=kind==='slate'?1234567:kind==='marble'?7654321:24681357;
+  const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const flecks=[];for(let i=0;i<1400;i++)flecks.push({x:rnd()*S,y:rnd()*S,w:(rnd()<.12?2.4:1)*Math.max(.6,K),a:.08+rnd()*.3,light:rnd()<.55});
+  const strata=[];for(let i=0;i<9;i++)strata.push({y:rnd()*S,h:(4+rnd()*16)*K,a:.04+rnd()*.08});
+  const veins=[];for(let v=0;v<5;v++){const pts=[];let x=rnd()*S,y=-8;
+    while(y<S+8){pts.push([x,y]);x+=(rnd()-.5)*44*K;y+=(22+rnd()*26)*K;}veins.push({pts,w:(1+rnd()*1.6)*K,a:.3+rnd()*.3});
+    // 가지 맥
+    const bp=pts[1+(rnd()*(pts.length-2)|0)]||[x,y];const bpts=[[bp[0],bp[1]]];let bx=bp[0],by=bp[1];
+    for(let i=0;i<4;i++){bx+=(rnd()-.2)*30*K;by+=(14+rnd()*18)*K;bpts.push([bx,by]);}
+    veins.push({pts:bpts,w:.7*K,a:.22});}
+  const clouds=[];for(let i=0;i<22;i++)clouds.push({x:rnd()*S,y:rnd()*S,r:(16+rnd()*44)*K});
+  const grains=[];for(let i=0;i<64;i++)grains.push({y:(i*4.1+rnd()*3)%S,w:(i%4===0?2:0.8)*K,dark:i%3!==0,ph:rnd()*6.28,amp:(1.4+rnd()*1.6)*K});
+  const pores=[];for(let i=0;i<420;i++)pores.push({x:rnd()*S,y:rnd()*S,len:(5+rnd()*26)*K,a:.06+rnd()*.14});
+  const veinPath=(g,pts)=>{g.beginPath();pts.forEach((pt,i)=>{if(!i)g.moveTo(pt[0],pt[1]);else{const pv=pts[i-1];g.quadraticCurveTo(pv[0],pv[1],(pv[0]+pt[0])/2,(pv[1]+pt[1])/2);}});g.stroke();};
   const map=_cvTex(S,S,(g,w,h)=>{
     if(kind==='slate'){
       g.fillStyle='#17191d';g.fillRect(0,0,w,h);
-      for(let i=0;i<900;i++){const n=90+((i*17)%70);g.fillStyle='rgba('+n+','+(n+2)+','+(n+6)+',.22)';g.fillRect((i*13)%w,(i*29)%h,i%5===0?3:1,1);}
-      for(let i=0;i<5;i++){const y=30+i*46;g.fillStyle='rgba(255,255,255,.045)';g.fillRect(0,y,w,8);}
+      strata.forEach(b=>{g.fillStyle='rgba(210,220,235,'+b.a+')';g.fillRect(0,b.y,w,b.h);});
+      flecks.forEach(f=>{g.fillStyle=f.light?'rgba(205,215,230,'+f.a+')':'rgba(0,0,0,'+(f.a+.1)+')';g.fillRect(f.x,f.y,f.w,Math.max(.6,K));});
+      g.strokeStyle='rgba(230,238,250,.10)';g.lineWidth=Math.max(.6,K);
+      for(let i=0;i<7;i++){const y=(i*37+11)%h;g.beginPath();g.moveTo(0,y);g.lineTo(w,y+Math.sin(i*2.1)*5*K);g.stroke();}
       return;
     }
     g.fillStyle=kind==='marble'?'#f4f1ea':'#f6f1e6';g.fillRect(0,0,w,h);
     if(kind==='marble'){
-      for(let i=0;i<18;i++){const x=Math.random()*w,y=Math.random()*h,r=18+Math.random()*40;
-        const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(186,186,194,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');
-        g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
-      g.lineWidth=1.2;g.strokeStyle='rgba(90,92,102,.45)';
-      for(let v=0;v<4;v++){let x=Math.random()*w,y=-8;g.beginPath();g.moveTo(x,y);
-        while(y<h+8){const nx=x+(Math.random()-.5)*36,ny=y+28+Math.random()*24;g.quadraticCurveTo(x,y+12,nx,ny);x=nx;y=ny;}g.stroke();}
+      clouds.forEach(c=>{const gr=g.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r);
+        gr.addColorStop(0,'rgba(186,186,194,.26)');gr.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=gr;g.fillRect(c.x-c.r,c.y-c.r,c.r*2,c.r*2);});
+      veins.forEach(v=>{g.lineWidth=v.w;g.strokeStyle='rgba(90,92,102,'+v.a+')';veinPath(g,v.pts);});
+      flecks.slice(0,500).forEach(f=>{g.fillStyle='rgba(150,150,160,'+(f.a*.5)+')';g.fillRect(f.x,f.y,f.w,Math.max(.6,K));});
     }else{
-      for(let i=0;i<46;i++){g.strokeStyle=i%3?'rgba(92,58,28,.28)':'rgba(255,244,220,.55)';g.lineWidth=i%4===0?2.2:0.8;
-        const y=(i*5.4)%h;g.beginPath();g.moveTo(0,y);
-        for(let x=0;x<=w;x+=12)g.lineTo(x,y+Math.sin(x*0.02+i)*2.2);g.stroke();}
+      grains.forEach(gr=>{g.strokeStyle=gr.dark?'rgba(92,58,28,.26)':'rgba(255,244,220,.5)';g.lineWidth=gr.w;
+        g.beginPath();for(let x=0;x<=w;x+=8){const yy=gr.y+Math.sin(x*0.02+gr.ph)*gr.amp;x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();});
+      pores.forEach(q=>{g.strokeStyle='rgba(80,48,20,'+q.a+')';g.lineWidth=Math.max(.6,K);
+        g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+q.len,q.y+Math.sin(q.x*.03)*K);g.stroke();});
     }
   });
   const bump=_cvTex(S,S,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
-    g.strokeStyle='#303030';g.lineWidth=1;
-    for(let i=0;i<28;i++){const y=(i*9)%h;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*0.03+i)*2);g.stroke();}},false);
+    if(kind==='slate'){
+      strata.forEach(b=>{g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,b.y,w,Math.max(.8,K));g.fillStyle='rgba(255,255,255,.16)';g.fillRect(0,b.y+b.h,w,Math.max(.8,K));});
+      flecks.forEach(f=>{g.fillStyle=f.light?'rgba(255,255,255,.35)':'rgba(0,0,0,.35)';g.fillRect(f.x,f.y,f.w,Math.max(.6,K));});
+    }else if(kind==='marble'){
+      veins.forEach(v=>{g.lineWidth=v.w;g.strokeStyle='rgba(0,0,0,'+(v.a*.55)+')';veinPath(g,v.pts);});
+    }else{
+      grains.forEach(gr=>{g.strokeStyle=gr.dark?'rgba(0,0,0,.4)':'rgba(255,255,255,.25)';g.lineWidth=gr.w;
+        g.beginPath();for(let x=0;x<=w;x+=8){const yy=gr.y+Math.sin(x*0.02+gr.ph)*gr.amp;x?g.lineTo(x,yy):g.moveTo(x,yy);}g.stroke();});
+      pores.forEach(q=>{g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=Math.max(.6,K);
+        g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+q.len,q.y);g.stroke();});
+    }
+  },false);
   map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
   [map,bump].forEach(o=>{if(!o.userData)o.userData={};o.userData.keep=1;_keep.add(o);});
   return _matTex[kind]={map,bump,lv:_gqLv()};
@@ -730,18 +782,23 @@ function _goStone(T,black){
       const y=H/2-H/2*Math.sign(c)*Math.pow(Math.abs(c),0.9);pts.push(new T.Vector2(r,y));}
     const geo=new T.LatheGeometry(pts,40);_keep.add(geo);_goStone.geo=geo;
     const sh=_texSize(256);
+    // 조개껍데기: 성장륜(가로 띠) + 미세 반점. 범프도 같은 띠를 쓴다.
+    const rings=[];for(let y=0;y<sh;){const hh=_rnd(2,6)*(sh/256);rings.push({y:y,h:hh,a:_rnd(.05,.22)});y+=hh;}
     const shell=_cvTex(sh,sh,(g,w,h)=>{g.fillStyle='#f6f2ea';g.fillRect(0,0,w,h);
-      for(let y=0;y<h;y+=2+Math.random()*4){g.fillStyle='rgba(190,180,160,'+_rnd(.05,.22)+')';g.fillRect(0,y,w,_rnd(.6,1.6));}});
-    if(!shell.userData)shell.userData={};
-    shell.userData.keep=1;_keep.add(shell);_goStone.shell=shell;
+      rings.forEach(r=>{g.fillStyle='rgba(190,180,160,'+r.a+')';g.fillRect(0,r.y,w,Math.max(.6,r.h*.45));});
+      for(let i=0;i<700;i++){g.fillStyle='rgba(170,158,138,'+_rnd(.04,.14)+')';g.fillRect(Math.random()*w,Math.random()*h,_rnd(1,3),1);}});
+    const shellBump=_cvTex(sh,sh,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
+      rings.forEach(r=>{g.fillStyle='rgba(0,0,0,'+(r.a*1.4)+')';g.fillRect(0,r.y,w,Math.max(.6,r.h*.4));});},false);
+    [shell,shellBump].forEach(o=>{if(!o.userData)o.userData={};o.userData.keep=1;_keep.add(o);});
+    _goStone.shell=shell;_goStone.shellBump=shellBump;
   }
   // 재질은 화질 단계마다 한 번만 만든다 (중간·낮음: clearcoat 없는 Standard)
   const lv=_gqLv();
   if(_goStone.lv!==lv){
     const ST=(window.BOARD_THEME&&window.BOARD_THEME.stones)||{};
     const slate=!_matFlat()?_matPair('slate'):null;
-    const bm=_pbrMat(T,{color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:slate?slate.map:null,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
-    const wm=_pbrMat(T,{color:ST.white||0xffffff,map:_goStone.shell,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
+    const bm=_pbrMat(T,{color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:slate?slate.map:null,bumpMap:slate?slate.bump:null,bumpScale:0.0022,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
+    const wm=_pbrMat(T,{color:ST.white||0xffffff,map:_goStone.shell,bumpMap:_goStone.shellBump,bumpScale:0.0016,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
     bm.userData._lin=wm.userData._lin=1;[bm,wm].forEach(o=>_keep.add(o));_goStone.b=bm;_goStone.w=wm;_goStone.lv=lv;
   }
   const m=new T.Mesh(_goStone.geo,black?_goStone.b:_goStone.w);m.castShadow=true;m.receiveShadow=true;

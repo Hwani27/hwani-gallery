@@ -64,3 +64,6 @@ body.leaving{opacity:.4}
 .hstamp small{display:block;font-size:14px;color:#f4ecdc}
 .hstamp button{min-height:40px;border:0;border-radius:12px;background:#f0cf7a;color:#1a140e;font-weight:800;padding:0 12px}
 .hid .cast-id{width:44px;height:52px;border-radius:8px;background:#1a140e}
+
+/* 게임별 이어하기 배지 (home.js가 저장된 대국이 있는 게임 카드에 붙인다) */
+.hg .rs{position:absolute;top:-7px;left:12px;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.02em;color:#241a00;background:linear-gradient(180deg,#ffe9a8,#f0cf7a);border-radius:99px;padding:2px 7px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
