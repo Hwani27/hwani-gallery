@@ -327,6 +327,18 @@
     zones.forEach((z) => {
       B(insets, HALL.zoneSpan - 0.7, 0.015, 9.2, z.x, 0.008, z.side * 7.6);
       B(brass, HALL.zoneSpan - 0.7, 0.01, 0.05, z.x, 0.017, z.side * 3.02);
+      // 존 액센트 바닥 스트립: 동선에서 존 경계가 읽히게
+      const strip = new T.Mesh(
+        new T.BoxGeometry(HALL.zoneSpan - 1.4, 0.012, 0.09),
+        new T.MeshBasicMaterial({ color: new T.Color(z.color), toneMapped: false, transparent: true, opacity: 0.55 })
+      );
+      strip.position.set(z.x, 0.02, z.side * 3.35);
+      root.add(strip);
+      // 히어로 전시물 황동 링
+      const ring = new T.Mesh(new T.TorusGeometry(2.55, 0.022, 8, 72), PM.M.brassDim);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(z.x, 0.025, z.side * spineZ);
+      root.add(ring);
     });
 
     /* 벽 */
@@ -390,7 +402,7 @@
         opacity: 0.96,
         emissive: new T.Color(z.color),
         emissiveMap: tex,
-        emissiveIntensity: 0.1
+        emissiveIntensity: 0.17
       });
       const m = new T.Mesh(new T.PlaneGeometry(10.8, 2.85), mat);
       m.position.set(z.x, 2.82, z.side * (HALL.halfZ - 0.06));
@@ -422,7 +434,7 @@
         new T.MeshBasicMaterial({
           color: 0xffedd6,
           transparent: true,
-          opacity: 0.046,
+          opacity: 0.062,
           side: T.DoubleSide,
           blending: T.AdditiveBlending,
           depthWrite: false,
@@ -432,11 +444,11 @@
       cone.position.set(z.x, HALL.height - 1.25 - 1.95, z.side * spineZ);
       root.add(cone);
       // 바닥 라이트 풀 (히어로 + 양쪽 플랭크)
-      const pool = PM.lightPool(3.8, z.color, 0.13);
+      const pool = PM.lightPool(3.8, z.color, 0.17);
       pool.position.set(z.x, 0.02, z.side * spineZ);
       root.add(pool);
       [-flankDx, flankDx].forEach((dx) => {
-        const fp = PM.lightPool(2.3, z.color, 0.08);
+        const fp = PM.lightPool(2.3, z.color, 0.11);
         fp.position.set(z.x + dx, 0.02, z.side * (spineZ + 0.55));
         root.add(fp);
         // 플랭크 빛 기둥
@@ -445,7 +457,7 @@
           new T.MeshBasicMaterial({
             color: 0xffedd6,
             transparent: true,
-            opacity: 0.032,
+            opacity: 0.044,
             side: T.DoubleSide,
             blending: T.AdditiveBlending,
             depthWrite: false,
@@ -581,9 +593,9 @@
       dustGeo,
       new T.PointsMaterial({
         color: 0xc8d6ff,
-        size: 0.035,
+        size: 0.042,
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.62,
         depthWrite: false,
         blending: T.AdditiveBlending,
         sizeAttenuation: true,
@@ -593,9 +605,9 @@
     scene.add(dust);
 
     /* 조명 */
-    const hemi = new T.HemisphereLight(0x8ba3d4, 0x0a0b10, 0.27);
+    const hemi = new T.HemisphereLight(0x8ba3d4, 0x141018, 0.36);
     scene.add(hemi);
-    const fill = new T.DirectionalLight(0xbfd0ff, 0.17);
+    const fill = new T.DirectionalLight(0xbfd0ff, 0.23);
     fill.position.set(10, 14, 20);
     scene.add(fill);
     // 입구 로비 조명
@@ -620,7 +632,7 @@
       scene.add(sp.target);
       spots.push(sp);
 
-      const wash = new T.PointLight(new T.Color(z.color), 0.58, 11, 2);
+      const wash = new T.PointLight(new T.Color(z.color), 0.72, 12, 2);
       wash.position.set(z.x, 3.1, z.side * (HALL.halfZ - 2.2));
       scene.add(wash);
     });

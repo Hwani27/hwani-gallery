@@ -31,13 +31,13 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.07;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
   scene.background = new T.Color(0x05060a);
-  scene.fog = new T.FogExp2(0x05060a, 0.0105);
+  scene.fog = new T.FogExp2(0x05060a, 0.0082);
   scene.environment = PM.buildEnvironment(renderer);
 
   const camera = new T.PerspectiveCamera(46, 1, 0.05, 170);
@@ -172,7 +172,7 @@
     });
     // 해당 존 조명만 강조
     hall.spots.forEach((sp, i) => {
-      sp.intensity = i === S.zone ? 1.65 : 1.0;
+      sp.intensity = i === S.zone ? 1.95 : 1.18;
       sp.castShadow = i === S.zone && !S.quality.shadowOff;
     });
     void zl;
@@ -533,12 +533,54 @@
     const t = S.orbit.target;
     const az = S.orbit.az;
     const el = S.orbit.el;
-    const d = S.orbit.dist;
-    camera.position.set(
-      t.x + Math.sin(az) * Math.cos(el) * d,
-      t.y + Math.sin(el) * d,
-      t.z + Math.cos(az) * Math.cos(el) * d
+    const dir = new T.Vector3(
+      Math.sin(az) * Math.cos(el),
+      Math.sin(el),
+      Math.cos(az) * Math.cos(el)
     );
+    // 벽 충돌: 카메라가 벽·천장·바닥 뒤로 넘어가 벽만 보이는 구간을 막는다.
+    // 목표점에서 카메라 방향으로 광선을 쏴 홀 안쪽 경계까지의 거리로 제한한다.
+    let maxD = S.orbit.dist;
+    const bounds = [
+      [-HALL.halfX + 0.55, HALL.halfX - 0.55, t.x, dir.x],
+      [0.34, HALL.height - 0.34, t.y, dir.y],
+      [-HALL.halfZ + 0.55, HALL.halfZ - 0.55, t.z, dir.z]
+    ];
+    for (const b of bounds) {
+      if (b[3] > 1e-5) maxD = Math.min(maxD, (b[1] - b[2]) / b[3]);
+      else if (b[3] < -1e-5) maxD = Math.min(maxD, (b[0] - b[2]) / b[3]);
+    }
+    // 벤치·안내 패널 같은 낮은 장애물도 통과하지 않게 (목표가 장애물 안이면 무시)
+    for (const c of colliders) {
+      if (c.h >= 6) continue;
+      let t0 = 0;
+      let t1 = maxD;
+      const axes = [
+        [c.x1 - 0.22, c.x2 + 0.22, t.x, dir.x],
+        [0, c.h + 0.22, t.y, dir.y],
+        [c.z1 - 0.22, c.z2 + 0.22, t.z, dir.z]
+      ];
+      let hit = true;
+      for (const a of axes) {
+        if (Math.abs(a[3]) < 1e-6) {
+          if (a[2] < a[0] || a[2] > a[1]) { hit = false; break; }
+        } else {
+          let ta = (a[0] - a[2]) / a[3];
+          let tb = (a[1] - a[2]) / a[3];
+          if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+          t0 = Math.max(t0, ta);
+          t1 = Math.min(t1, tb);
+          if (t0 > t1) { hit = false; break; }
+        }
+      }
+      if (hit && t0 > 1.2) maxD = Math.min(maxD, t0);
+    }
+    const capped = Math.max(0.85, maxD);
+    // 벽을 따라 미끄러질 때 거리 변화가 튀지 않게 부드럽게 따라간다
+    if (S.camDist == null) S.camDist = capped;
+    S.camDist = PM.damp(S.camDist, capped, 14, dt);
+    const d = Math.min(S.camDist, capped + 0.001);
+    camera.position.set(t.x + dir.x * d, t.y + dir.y * d, t.z + dir.z * d);
     camera.lookAt(t);
   }
 
@@ -559,7 +601,14 @@
   }
 
   /* ── 입력 ───────────────────────────────────────── */
+  const activePointers = new Map();
   canvas.addEventListener('pointerdown', (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      S.pointer.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      S.pointer.moved = 999; // 핀치 후 탭으로 오인하지 않게
+    }
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     const p = S.pointer;
     p.down = true;
@@ -576,6 +625,20 @@
 
   canvas.addEventListener('pointermove', (e) => {
     const p = S.pointer;
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointers.size === 2 && S.mode !== 'walk') {
+      const pts = Array.from(activePointers.values());
+      const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (p.pinchDist > 0 && nd > 0) {
+        S.goal.dist = clamp(S.goal.dist * (p.pinchDist / nd), 2.4, 15.5);
+      }
+      p.pinchDist = nd;
+      p.lastX = e.clientX;
+      p.lastY = e.clientY;
+      return;
+    }
     if (!p.down || e.pointerId !== p.id) return;
     const dx = e.clientX - p.lastX;
     const dy = e.clientY - p.lastY;
@@ -587,11 +650,13 @@
       S.walk.pitch = clamp(S.walk.pitch - dy * 0.003, -1.15, 1.15);
     } else {
       S.goal.az -= dx * 0.0042;
-      S.goal.el = clamp(S.goal.el - dy * 0.003, 0.02, 1.12);
+      S.goal.el = clamp(S.goal.el - dy * 0.003, 0.02, 0.98);
     }
   });
 
   function endPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) S.pointer.pinchDist = 0;
     const p = S.pointer;
     if (!p.down) return;
     const dt = performance.now() - p.t;
@@ -605,16 +670,24 @@
     }
   }
   canvas.addEventListener('pointerup', endPointer);
-  canvas.addEventListener('pointercancel', () => {
+  canvas.addEventListener('pointercancel', (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) S.pointer.pinchDist = 0;
     S.pointer.down = false;
     S.pointer.id = null;
+  });
+  // 더블클릭: 현재 존 기본 시점으로 복귀 (벽 쪽으로 돌려놓은 뒤 되돌리기 쉽게)
+  canvas.addEventListener('dblclick', () => {
+    if (S.mode !== 'orbit' || S.focused) return;
+    if (S.lobby) goLobby();
+    else setZone(S.zone);
   });
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     S.intro = false;
     const delta = e.deltaY > 0 ? 1 : -1;
-    S.goal.dist = clamp(S.goal.dist * (delta > 0 ? 1.09 : 0.92), 2.4, 24);
+    S.goal.dist = clamp(S.goal.dist * (delta > 0 ? 1.09 : 0.92), 2.4, 15.5);
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
@@ -850,6 +923,8 @@
         }
         return;
       }
+      const fade = dist > 17 ? Math.max(0.35, 1 - (dist - 17) / 14) : 1;
+      l.el.style.opacity = fade.toFixed(2);
       l.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)';
       if (!l.visible) {
         l.el.classList.add('is-visible');
@@ -1018,7 +1093,7 @@
   function resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(S.quality.ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
