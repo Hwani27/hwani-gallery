@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#05070D" />
+    <meta name="description" content="별자국 — 태양계를 탐험하고 행성에 내려앉는 우주 탐험" />
     <title>별자국</title>
     <link rel="icon" href="data:," />
     <style>
@@ -15,15 +16,218 @@
         font-family: "Lumen Sans", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       }
       #boot {
-        margin: 0;
-        padding: 72px 24px;
-        font-size: 15px;
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background:
+          radial-gradient(1px 1px at 18% 24%, rgba(255, 255, 255, 0.9), transparent 60%),
+          radial-gradient(1.5px 1.5px at 78% 16%, rgba(190, 214, 255, 0.9), transparent 60%),
+          radial-gradient(1px 1px at 64% 72%, rgba(255, 241, 208, 0.8), transparent 60%),
+          radial-gradient(1px 1px at 32% 84%, rgba(255, 255, 255, 0.7), transparent 60%),
+          radial-gradient(1.5px 1.5px at 88% 58%, rgba(255, 255, 255, 0.75), transparent 60%),
+          radial-gradient(720px 460px at 50% 38%, rgba(49, 130, 246, 0.18), transparent 65%),
+          radial-gradient(520px 380px at 82% 88%, rgba(124, 92, 246, 0.12), transparent 65%),
+          #05070d;
+        transition: opacity 0.45s ease;
+      }
+      #boot.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-card {
+        width: min(100%, 340px);
+        text-align: center;
+      }
+      .boot-orbit {
+        position: relative;
+        width: 74px;
+        height: 74px;
+        margin: 0 auto 22px;
+      }
+      .boot-orbit::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(143, 183, 230, 0.35);
+        border-radius: 50%;
+        transform: rotate(-18deg) scaleY(0.42);
+      }
+      .boot-planet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 30%, #bfe0ff, #3182f6 55%, #123a75 100%);
+        box-shadow: 0 0 26px rgba(49, 130, 246, 0.55), inset -6px -6px 14px rgba(0, 0, 0, 0.45);
+      }
+      .boot-moon {
+        position: absolute;
+        right: 2px;
+        top: 12px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 32%, #ffffff, #aeb9c6 70%);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        animation: boot-drift 2.6s ease-in-out infinite alternate;
+      }
+      @keyframes boot-drift {
+        from { transform: translate(0, 0); }
+        to { transform: translate(-7px, 5px); }
+      }
+      .boot-title {
+        margin: 0 0 6px;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+      #boot-stage {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #9aa4b2;
+        min-height: 21px;
+      }
+      .boot-track {
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+      #boot-fill {
+        height: 100%;
+        width: 4%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #3182f6, #7cc4ff 70%, #cfe9ff);
+        box-shadow: 0 0 12px rgba(49, 130, 246, 0.75);
+        transition: width 0.25s ease;
+      }
+      #boot-pct {
+        margin: 10px 0 0;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: #8fb7e6;
+      }
+      #boot-retry {
+        display: none;
+        margin: 18px auto 0;
+        min-height: 44px;
+        padding: 0 20px;
+        border: 1px solid rgba(49, 130, 246, 0.6);
+        border-radius: 12px;
+        background: rgba(49, 130, 246, 0.16);
+        color: #d6e6ff;
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #boot.is-failed #boot-retry {
+        display: block;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot, #boot-fill { transition: none; }
+        .boot-moon { animation: none; }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-DNRpzKtc.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CClO7rHJ.css">
+    <script>
+      (function () {
+        var target = 8, shown = 4, finished = false, timer = null;
+        function render() {
+          var fill = document.getElementById("boot-fill");
+          var pct = document.getElementById("boot-pct");
+          var bar = document.getElementById("boot-bar");
+          if (fill) fill.style.width = shown + "%";
+          if (pct) pct.textContent = Math.round(shown) + "%";
+          if (bar) bar.setAttribute("aria-valuenow", String(Math.round(shown)));
+        }
+        function tick() {
+          if (shown < target) {
+            shown = Math.min(target, shown + Math.max(0.5, (target - shown) * 0.22));
+            render();
+          }
+          if (!finished || shown < 100) timer = setTimeout(tick, 110);
+        }
+        function stage(text) {
+          var el = document.getElementById("boot-stage");
+          if (el && text) el.textContent = text;
+        }
+        window.__byeolBoot = {
+          set: function (pct, text) {
+            if (finished) return;
+            target = Math.max(target, Math.min(97, pct || 0));
+            stage(text);
+          },
+          done: function () {
+            if (finished) return;
+            finished = true;
+            target = 100;
+            stage("별자국에 도착했어요");
+            setTimeout(function () {
+              shown = 100;
+              render();
+              var boot = document.getElementById("boot");
+              if (boot) {
+                boot.classList.add("is-done");
+                setTimeout(function () { boot.remove(); }, 500);
+              }
+            }, 220);
+          },
+          fail: function () {
+            if (finished) return;
+            finished = true;
+            stage("불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.");
+            var boot = document.getElementById("boot");
+            if (boot) boot.classList.add("is-failed");
+          }
+        };
+        window.addEventListener("vite:preloadError", function () { window.__byeolBoot.fail(); });
+        document.addEventListener("DOMContentLoaded", function () {
+          render();
+          tick();
+          var retry = document.getElementById("boot-retry");
+          if (retry) retry.addEventListener("click", function () { window.location.reload(); });
+          var root = document.getElementById("root");
+          if (root && window.MutationObserver) {
+            var mo = new MutationObserver(function () {
+              if (root.children.length > 0) {
+                mo.disconnect();
+                setTimeout(function () { window.__byeolBoot.done(); }, 600);
+              }
+            });
+            mo.observe(root, { childList: true });
+          }
+          setTimeout(function () {
+            if (!finished) stage("네트워크가 느려요. 조금만 더 기다려 주세요.");
+          }, 20000);
+        });
+      })();
+    </script>
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-DNRpzKtc.js"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-CClO7rHJ.css" />
   </head>
   <body>
-    <div id="root"><p id="boot">별자국을 준비하고 있어요</p></div>
+    <div id="root"></div>
+    <div id="boot" role="status" aria-live="polite">
+      <div class="boot-card">
+        <div class="boot-orbit" aria-hidden="true"><span class="boot-planet"></span><span class="boot-moon"></span></div>
+        <p class="boot-title">별자국</p>
+        <p id="boot-stage">별자국을 준비하고 있어요</p>
+        <div class="boot-track" id="boot-bar" role="progressbar" aria-label="로딩 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
+          <div id="boot-fill"></div>
+        </div>
+        <p id="boot-pct">4%</p>
+        <button id="boot-retry" type="button">다시 불러오기</button>
+      </div>
+    </div>
+    <noscript><p style="padding:72px 24px">별자국은 자바스크립트가 필요해요.</p></noscript>
   </body>
 </html>
