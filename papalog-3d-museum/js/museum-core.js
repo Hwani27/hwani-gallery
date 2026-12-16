@@ -38,7 +38,7 @@
       draw(ctx, w, h);
       const t = new T.CanvasTexture(c);
       t.encoding = T.sRGBEncoding;
-      t.anisotropy = 8;
+      t.anisotropy = 16;
       if (opts.repeat) {
         t.wrapS = t.wrapT = T.RepeatWrapping;
         t.repeat.set(opts.repeat[0], opts.repeat[1]);
@@ -117,18 +117,63 @@
   }
 
   /* ── 재질 ─────────────────────────────────────────── */
-  const FLOOR_ROUGH = 0.2;
+  // 연마 석재 타일: 어두운 바탕 + 미세 결·반점 + 줄눈. 바닥 반사가 타일 단위로 끊겨 읽힌다.
+  function stoneTileTex(repeat, base) {
+    return PM.tex.make(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) {
+        const v = Math.random();
+        ctx.fillStyle = v > 0.5 ? 'rgba(255,255,255,' + (Math.random() * 0.05) + ')' : 'rgba(0,0,0,' + (Math.random() * 0.16) + ')';
+        ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2);
+      }
+      // 석재 결(베인)
+      for (let i = 0; i < 22; i++) {
+        ctx.strokeStyle = 'rgba(190,205,230,' + (0.03 + Math.random() * 0.05) + ')';
+        ctx.lineWidth = 0.8 + Math.random() * 1.6;
+        ctx.beginPath();
+        let x = Math.random() * w, y = Math.random() * h;
+        ctx.moveTo(x, y);
+        for (let q = 0; q < 5; q++) { x += (Math.random() - 0.3) * 130; y += (Math.random() - 0.5) * 60; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      // 타일 줄눈 (2x2)
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 3;
+      ctx.strokeRect(1, 1, w - 2, h - 2);
+      ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(w / 2 + 2, 0); ctx.lineTo(w / 2 + 2, h); ctx.moveTo(0, h / 2 + 2); ctx.lineTo(w, h / 2 + 2); ctx.stroke();
+    }, { repeat: repeat });
+  }
+  // 벽면: 세로 패널 이음 + 미세 노이즈
+  function wallTex() {
+    return PM.tex.make(512, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#0a0c11'); g.addColorStop(1, '#06070a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1800; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.028) + ')';
+        ctx.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, 2, h); ctx.fillRect(w / 2, 0, 2, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillRect(2, 0, 1, h); ctx.fillRect(w / 2 + 2, 0, 1, h);
+    }, { repeat: [16, 2] });
+  }
+  const floorTex = stoneTileTex([26, 8], '#0a0b10');
+  const insetTex = stoneTileTex([5, 4], '#08090e');
+  const stoneTex = stoneTileTex([2, 2], '#12151d');
   PM.M = {
-    floor: new T.MeshStandardMaterial({ color: 0x08090d, roughness: 0.13, metalness: 0.68, envMapIntensity: 1.25 }),
-    floorInset: new T.MeshStandardMaterial({ color: 0x06070a, roughness: 0.07, metalness: 0.72, envMapIntensity: 1.45 }),
-    stone: new T.MeshStandardMaterial({ color: 0x101319, roughness: 0.45, metalness: 0.35, envMapIntensity: 0.8 }),
-    stoneDark: new T.MeshStandardMaterial({ color: 0x0a0c11, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 }),
-    stoneLight: new T.MeshStandardMaterial({ color: 0x1f232c, roughness: 0.32, metalness: 0.45, envMapIntensity: 0.9 }),
-    wall: new T.MeshStandardMaterial({ color: 0x07080c, roughness: 0.92, metalness: 0.05, envMapIntensity: 0.5 }),
-    wallPanel: new T.MeshStandardMaterial({ color: 0x0c0e14, roughness: 0.72, metalness: 0.14, envMapIntensity: 0.6 }),
+    floor: new T.MeshStandardMaterial({ color: 0xffffff, map: floorTex, bumpMap: floorTex, bumpScale: 0.006, roughness: 0.16, metalness: 0.55, envMapIntensity: 1.4 }),
+    floorInset: new T.MeshStandardMaterial({ color: 0xffffff, map: insetTex, bumpMap: insetTex, bumpScale: 0.004, roughness: 0.1, metalness: 0.6, envMapIntensity: 1.6 }),
+    stone: new T.MeshStandardMaterial({ color: 0xffffff, map: stoneTex, bumpMap: stoneTex, bumpScale: 0.004, roughness: 0.42, metalness: 0.32, envMapIntensity: 0.9 }),
+    stoneDark: new T.MeshStandardMaterial({ color: 0x0a0c11, roughness: 0.5, metalness: 0.3, envMapIntensity: 0.75 }),
+    stoneLight: new T.MeshStandardMaterial({ color: 0x1f232c, roughness: 0.3, metalness: 0.45, envMapIntensity: 1.0 }),
+    wall: new T.MeshStandardMaterial({ color: 0xffffff, map: wallTex(), roughness: 0.9, metalness: 0.05, envMapIntensity: 0.55 }),
+    wallPanel: new T.MeshStandardMaterial({ color: 0x0c0e14, roughness: 0.68, metalness: 0.16, envMapIntensity: 0.7 }),
     ceiling: new T.MeshStandardMaterial({ color: 0x050609, roughness: 0.95, metalness: 0.02, envMapIntensity: 0.4 }),
-    plinthTop: new T.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.34, metalness: 0.3, envMapIntensity: 0.5 }),
-    brass: new T.MeshStandardMaterial({ color: 0xcaa96a, roughness: 0.24, metalness: 1.0, envMapIntensity: 1.15 }),
+    plinthTop: new T.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.26, metalness: 0.38, envMapIntensity: 0.85 }),
+    brass: new T.MeshStandardMaterial({ color: 0xcaa96a, roughness: 0.2, metalness: 1.0, envMapIntensity: 1.3 }),
     brassDim: new T.MeshStandardMaterial({ color: 0x6e5931, roughness: 0.4, metalness: 0.92, envMapIntensity: 1.0 }),
     steel: new T.MeshStandardMaterial({ color: 0x424855, roughness: 0.3, metalness: 0.9, envMapIntensity: 1.0 }),
     steelDark: new T.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.4, metalness: 0.88, envMapIntensity: 0.9 }),
@@ -376,7 +421,7 @@
   PM.blobShadow = function (radius, color, opacity) {
     const key = String(color) + '_' + String(opacity);
     if (!shadowTex[key]) {
-      shadowTex[key] = PM.tex.make(128, 128, (ctx, w, h) => {
+      shadowTex[key] = PM.tex.make(256, 256, (ctx, w, h) => {
         const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
         const c = new T.Color(color || 0x000000);
         const rgb = c.getStyle() === 'rgb(0,0,0)' ? '0,0,0' : c.getHexString();
@@ -410,7 +455,7 @@
   let glowTex = null;
   PM.glowSprite = function (color, size, opacity) {
     if (!glowTex) {
-      glowTex = PM.tex.make(128, 128, (ctx, w, h) => {
+      glowTex = PM.tex.make(256, 256, (ctx, w, h) => {
         const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
         g.addColorStop(0, 'rgba(255,255,255,1)');
         g.addColorStop(0.22, 'rgba(255,255,255,0.55)');
@@ -436,7 +481,7 @@
 
   /* 원형 라이트 풀(바닥) */
   PM.lightPool = function (radius, color, opacity) {
-    const tex = PM.tex.make(256, 256, (ctx, w, h) => {
+    const tex = PM.tex.make(384, 384, (ctx, w, h) => {
       const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
       g.addColorStop(0, 'rgba(255,255,255,0.9)');
       g.addColorStop(0.35, 'rgba(255,255,255,0.34)');
@@ -522,6 +567,12 @@
     add(0xffd9a8, 1.5, 18, 5, 0.6, 0, 3, -19);
     add(0x9fb6ff, 1.1, 18, 4, 0.6, 0, 2.5, 19);
     add(0xffffff, 0.9, 0.6, 8, 26, -19, 3, 0);
+    // 얇은 스트립: 황동·유리·연마 바닥에 길게 늘어지는 하이라이트
+    add(0xfff3dd, 2.6, 26, 0.35, 0.8, 0, 8.6, -10);
+    add(0xdfe9ff, 2.2, 26, 0.35, 0.8, 0, 8.6, 10);
+    add(0xffd9a8, 1.8, 0.8, 0.35, 20, -14, 7.8, 0);
+    // 바닥 바운스(웜) — 아래쪽 면이 죽지 않게
+    add(0x8a6a44, 0.55, 30, 0.5, 24, 0, -9.6, 0);
     const pmrem = new T.PMREMGenerator(renderer);
     pmrem.compileCubemapShader();
     const rt = pmrem.fromScene(scene, 0.02, 0.1, 100);
