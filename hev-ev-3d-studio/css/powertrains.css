@@ -1,0 +1,206 @@
+/* ==========================================================================
+   구동계 5종 비교 · 차종 프리셋 — 오버레이 패널
+   기존 studio.css 뒤에 로드되어 .ptx-* 네임스페이스만 사용한다.
+   ========================================================================== */
+
+/* ---------- 구동계별 색 ---------- */
+.ptx{
+  --p-hev:#ffa33c;
+  --p-phev:#d7a2ff;
+  --p-erev:#b6e86a;
+  --p-ev:#45e0ff;
+  --p-fcev:#8cfbdc;
+}
+
+/* ---------- 오버레이 ---------- */
+.ptx{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(120% 90% at 50% 0%,#0d141d 0%,#07090d 58%,#05070a 100%)}
+.ptx[hidden]{display:none}
+.ptx-shell:focus{outline:none}
+.ptx-shell{position:relative;display:flex;flex-direction:column;width:min(1180px,100%);
+  max-height:min(90vh,940px);background:var(--glass-2);border:1px solid var(--line-2);
+  border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.ptx-head{display:flex;align-items:flex-start;gap:14px;padding:18px 22px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(69,224,255,.07),rgba(69,224,255,0) 90%)}
+.ptx-head-txt{flex:1 1 auto;min-width:0}
+.ptx-kicker{display:block;font:600 9px/1 var(--mono);letter-spacing:.2em;color:var(--ink-3);margin-bottom:7px}
+.ptx-title{margin:0;font-size:21px;font-weight:700;letter-spacing:-.03em}
+.ptx-sub{margin:5px 0 0;font-size:11.5px;color:var(--ink-2);line-height:1.5}
+.ptx-head-act{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.ptx-jump{white-space:nowrap}
+.ptx-close{width:32px;height:32px;flex:0 0 auto;border-radius:9px;border:1px solid var(--line-2);
+  color:var(--ink-2);font-size:13px;background:rgba(255,255,255,.05)}
+.ptx-close:hover{color:#fff;background:rgba(255,255,255,.12)}
+
+/* ---------- 탭 ---------- */
+.ptx-tabs{display:flex;gap:5px;padding:10px 22px 0;border-bottom:1px solid var(--line);flex:0 0 auto}
+.ptx-tab{position:relative;padding:8px 13px 10px;border-radius:9px 9px 0 0;font-size:12px;font-weight:600;
+  color:var(--ink-3);background:transparent;border:1px solid transparent;border-bottom:0}
+.ptx-tab b{font:600 9.5px/1 var(--mono);margin-left:5px;color:var(--ink-3);
+  border:1px solid var(--line-2);border-radius:5px;padding:2px 4px}
+.ptx-tab:hover{color:var(--ink)}
+.ptx-tab.is-on{color:var(--ink);background:rgba(255,255,255,.06);border-color:var(--line)}
+.ptx-tab.is-on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+  background:linear-gradient(90deg,var(--ev),#9df5ff)}
+.ptx-tab.is-on b{color:var(--ev);border-color:rgba(69,224,255,.4)}
+
+/* ---------- 본문 ---------- */
+.ptx-body{overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 22px}
+.ptx-pane{display:none}
+.ptx-pane.is-on{display:block}
+.ptx-lead{margin:0 0 12px;font-size:11.5px;line-height:1.6;color:var(--ink-2)}
+.ptx-src{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);
+  font-size:9.5px;line-height:1.65;color:var(--ink-3)}
+.ptx-src b{color:var(--ink-2);font-weight:600}
+
+/* ---------- 비교 매트릭스 ---------- */
+.ptx-matrix{margin:0 0 16px;overflow-x:auto;border:1px solid var(--line);border-radius:13px;
+  background:rgba(8,11,16,.55)}
+.ptx-matrix table{width:100%;border-collapse:collapse;min-width:680px}
+.ptx-matrix th,.ptx-matrix td{padding:8px 10px;text-align:left;vertical-align:top;
+  border-bottom:1px solid rgba(255,255,255,.055);font-size:10.5px;line-height:1.45;color:var(--ink-2)}
+.ptx-matrix tr:last-child th,.ptx-matrix tr:last-child td{border-bottom:0}
+.ptx-matrix thead th{font:600 10px/1.2 var(--sans);letter-spacing:.02em;color:var(--ink);white-space:nowrap;
+  border-bottom:1px solid var(--line-2);background:rgba(255,255,255,.03)}
+.ptx-matrix thead th span{display:block;margin-top:3px;font:500 8.5px/1 var(--mono);letter-spacing:.08em;color:var(--ink-3)}
+.ptx-matrix thead th.t-hev{box-shadow:inset 0 2px 0 var(--p-hev)}
+.ptx-matrix thead th.t-phev{box-shadow:inset 0 2px 0 var(--p-phev)}
+.ptx-matrix thead th.t-erev{box-shadow:inset 0 2px 0 var(--p-erev)}
+.ptx-matrix thead th.t-ev{box-shadow:inset 0 2px 0 var(--p-ev)}
+.ptx-matrix thead th.t-fcev{box-shadow:inset 0 2px 0 var(--p-fcev)}
+.ptx-matrix tbody th{font-weight:500;color:var(--ink-3);white-space:nowrap;
+  position:sticky;left:0;background:#0c1016;font-size:10px}
+.ptx-matrix td.no{color:var(--ink-3)}
+.ptx-matrix td em{font-style:normal;font:600 10px var(--mono);color:var(--ink)}
+
+/* ---------- 5종 카드 ---------- */
+.ptx-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(292px,1fr));gap:12px}
+.ty-card{display:flex;flex-direction:column;gap:10px;padding:14px 14px 13px;border-radius:14px;
+  border:1px solid var(--line);border-top:2px solid var(--tc);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+.ty-card.is-hev{--tc:var(--p-hev)}
+.ty-card.is-phev{--tc:var(--p-phev)}
+.ty-card.is-erev{--tc:var(--p-erev)}
+.ty-card.is-ev{--tc:var(--p-ev)}
+.ty-card.is-fcev{--tc:var(--p-fcev)}
+.ty-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px}
+.ty-code{font:700 16px/1 var(--sans);letter-spacing:.01em;color:var(--tc)}
+.ty-name{font-size:12.5px;font-weight:600;color:var(--ink)}
+.ty-tag{font:500 9.5px/1.3 var(--mono);letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase}
+.ty-svg{width:100%;height:auto;display:block;background:rgba(4,8,12,.5);
+  border:1px solid rgba(255,255,255,.06);border-radius:10px}
+.ty-svg .bx{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.22);stroke-width:1}
+.ty-svg .bx-eng{stroke:rgba(255,163,60,.6);fill:rgba(255,163,60,.09)}
+.ty-svg .bx-mech{stroke:rgba(255,163,60,.45);fill:rgba(255,163,60,.06)}
+.ty-svg .bx-elec{stroke:rgba(69,224,255,.55);fill:rgba(69,224,255,.08)}
+.ty-svg .bx-bat{stroke:rgba(140,251,220,.5);fill:rgba(140,251,220,.07)}
+.ty-svg .bx-wheel{stroke:rgba(255,255,255,.35);fill:rgba(255,255,255,.05)}
+.ty-svg .bx-none{stroke:rgba(255,255,255,.16);stroke-dasharray:3 3;fill:rgba(255,255,255,.015)}
+.ty-svg text{font-family:var(--sans);fill:#d7e0ec;text-anchor:middle}
+.ty-svg .t-main{font-size:8.4px;font-weight:600}
+.ty-svg .t-sub{font-size:7px;fill:#8b97a6}
+.ty-svg .t-note{font-size:6.8px;fill:#6d7787;text-anchor:start}
+.ty-svg .lk{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ty-svg .lk-mech{stroke:rgba(255,163,60,.85)}
+.ty-svg .lk-elec{stroke:rgba(69,224,255,.85)}
+.ty-svg .lk-charge{stroke:rgba(140,251,220,.9);stroke-dasharray:3 2.4}
+.ty-svg .x-mark{stroke:rgba(255,255,255,.3);stroke-width:1.4}
+
+.strows{display:flex;flex-direction:column;gap:3px}
+.strow{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:10.3px;line-height:1.45}
+.strow dt{margin:0;color:var(--ink-3)}
+.strow dd{margin:0;color:var(--ink-2)}
+.strow dd b{color:var(--ink);font-weight:600}
+.ty-principle{margin:2px 0 0;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);
+  border-left:2px solid var(--tc);font-size:10.8px;line-height:1.55;color:var(--ink)}
+.ty-toggle{display:none}
+
+.ty-lists{display:grid;gap:8px}
+.ty-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.ty-list li{position:relative;padding-left:13px;font-size:10.2px;line-height:1.5;color:var(--ink-2)}
+.ty-list li::before{position:absolute;left:0;top:0;font-size:9px;line-height:1.65}
+.ty-pros li::before{content:"+";color:var(--ok);font-weight:700}
+.ty-cons li::before{content:"−";color:var(--warn);font-weight:700}
+.ty-list-h{font:600 8.5px/1 var(--mono);letter-spacing:.12em;color:var(--ink-3);margin:0 0 4px}
+
+.ty-models{display:flex;flex-wrap:wrap;gap:5px;padding-top:2px}
+.md{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 7px;border-radius:7px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);font-size:9.7px;color:var(--ink-2)}
+.md b{color:var(--ink);font-weight:600}
+.md i{font-style:normal;font:600 7.6px/1 var(--mono);letter-spacing:.06em;padding:2px 4px;border-radius:4px;
+  background:rgba(95,224,160,.16);color:#9ef2c4;white-space:nowrap}
+.md.is-plan i{background:rgba(255,196,87,.18);color:#ffd08a}
+.md.is-none i{background:rgba(255,255,255,.08);color:var(--ink-3)}
+.md span{font-size:9.2px;color:var(--ink-3)}
+
+/* ---------- 차종 프리셋 ---------- */
+.ptx-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.ps-card{display:flex;flex-direction:column;gap:9px;text-align:left;padding:14px;border-radius:14px;
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  border-top:2px solid var(--tc);transition:border-color .2s var(--ease),background .2s var(--ease),transform .2s var(--ease)}
+.ps-card.is-hev{--tc:var(--p-hev)}
+.ps-card.is-ev{--tc:var(--p-ev)}
+.ps-card:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.ps-card.is-on{border-color:rgba(69,224,255,.5);
+  background:linear-gradient(180deg,rgba(69,224,255,.12),rgba(69,224,255,.02))}
+.ps-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ps-type{font:700 8.6px/1 var(--mono);letter-spacing:.1em;color:#080d12;background:var(--tc);padding:3px 5px;border-radius:4px}
+.ps-name{font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.ps-badge{margin-left:auto;font:600 8.4px/1 var(--mono);letter-spacing:.06em;color:var(--ink-3);
+  border:1px solid var(--line-2);border-radius:4px;padding:3px 5px;white-space:nowrap}
+.ps-sub{font-size:10px;color:var(--ink-3);margin-top:-4px}
+.ps-specs{display:flex;flex-direction:column;gap:2px;padding:6px 0 2px;border-top:1px solid rgba(255,255,255,.06)}
+.ps-row{display:grid;grid-template-columns:76px 1fr;gap:8px;font-size:10.2px;line-height:1.5}
+.ps-k{color:var(--ink-3)}
+.ps-v{color:var(--ink);font-weight:600}
+.ps-v small{font-weight:400;color:var(--ink-3);margin-left:4px;font-size:9px}
+.ps-foot{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;margin-top:auto;padding-top:6px;font-size:9.6px;color:var(--ink-3)}
+.ps-on{color:var(--ev);opacity:.85}
+.ps-foot em{font-style:normal;color:var(--ink-2)}
+.ps-card.is-on .ps-foot{color:var(--ev)}
+.ps-go{margin-left:auto;padding-left:8px;color:var(--ev);font-weight:600;white-space:nowrap}
+
+/* ---------- 비교 막대 강조 (기존 상세 패널 안) ---------- */
+.cbar.is-hl{position:relative;border-radius:6px;
+  background:linear-gradient(90deg,rgba(69,224,255,.14),rgba(69,224,255,0) 78%);
+  box-shadow:inset 0 0 0 1px rgba(69,224,255,.35);margin:-3px -5px;padding:3px 5px}
+.cbar.is-hl .cname{color:#fff;font-weight:700}
+.cbar.is-hl .ctrack{background:rgba(255,255,255,.13)}
+.cbar.is-hl .cfill{box-shadow:0 0 10px rgba(69,224,255,.55)}
+.cbar.is-hl .cval{color:#fff}
+
+/* ---------- 태블릿 · 모바일 ---------- */
+@media (max-width:1024px){
+  .ptx-shell{max-height:94vh}
+  .ptx-cards,.ptx-presets{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+}
+@media (max-width:860px){
+  .ptx{padding:0}
+  .ptx-shell{width:100%;height:100%;max-height:100%;border-radius:0;border:0}
+  .ptx-head{padding:14px 15px 11px;gap:10px}
+  .ptx-kicker{font-size:8px;letter-spacing:.16em;margin-bottom:5px}
+  .ptx-title{font-size:17px}
+  .ptx-sub{font-size:10.5px}
+  .ptx-jump{padding:7px 10px;font-size:10.5px}
+  .ptx-tabs{padding:8px 12px 0}
+  .ptx-tab{flex:1 1 0;text-align:center;font-size:11.5px;padding:7px 6px 9px}
+  .ptx-body{padding:13px 13px calc(18px + env(safe-area-inset-bottom))}
+  .ptx-cards,.ptx-presets{grid-template-columns:1fr;gap:10px}
+  .ty-card,.ps-card{padding:12px}
+  .ptx-matrix table{min-width:600px}
+  .ptx-matrix th,.ptx-matrix td{padding:7px 8px;font-size:10px}
+  .ty-svg{max-height:132px;object-fit:contain}
+  .ptx-lead{font-size:11px}
+}
+@media (max-width:400px){
+  .ptx-title{font-size:15.5px}
+  .ptx-kicker{display:none}
+  .strow{grid-template-columns:52px 1fr}
+  .ps-row{grid-template-columns:70px 1fr}
+}
+
+/* ---------- 상단 버튼: 모바일 '5' 배지 ---------- */
+#pt5Btn{position:relative}
+#pt5Btn .pt5-n{display:none;position:absolute;top:2px;right:2px;font:700 7.5px/1 var(--mono);
+  font-style:normal;color:var(--ev);background:rgba(69,224,255,.16);border-radius:3px;padding:1px 2px}
+@media (max-width:860px){#pt5Btn .pt5-n{display:block}}
