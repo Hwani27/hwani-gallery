@@ -5,7 +5,8 @@
  * into both copies — that is how the two pages drift apart. Everything in
  * here is loaded once by both pages and only touches presentation:
  *   1. material reflection (envMapIntensity / metal roughness / clearcoat)
- *   2. texture anisotropy (sharper ground at grazing angles, same pixels)
+ *   2. texture detail: anisotropy + trilinear mip sampling where safe,
+ *      and a little more normal/bump relief (same pixels, no rescale)
  *   3. shadow contact (normalBias/bias only when a light left them at 0)
  *   4. a CSS grade overlay + HUD/panel/button finish
  * It never touches gameplay, physics, saves or resolution: pixel ratio and
@@ -48,8 +49,28 @@
           if (typeof mat.clearcoatRoughness === "number") mat.clearcoatRoughness = 0.28;
           changed = true;
         }
+        /* surface relief: slightly deeper normal/bump where the game
+           already supplied those maps at a default-ish scale. A scale
+           tuned above 1 on purpose is left exactly as chosen. */
+        if (mat.normalMap && mat.normalScale &&
+            typeof mat.normalScale.x === "number" && mat.normalScale.x > 0 && mat.normalScale.x <= 1 &&
+            typeof mat.normalScale.y === "number" && mat.normalScale.y > 0 && mat.normalScale.y <= 1) {
+          mat.normalScale.x = Math.min(1.3, mat.normalScale.x * 1.25);
+          mat.normalScale.y = Math.min(1.3, mat.normalScale.y * 1.25);
+          changed = true;
+        }
+        if (mat.bumpMap && typeof mat.bumpScale === "number" &&
+            mat.bumpScale > 0 && mat.bumpScale <= 1) {
+          mat.bumpScale = Math.min(1.25, mat.bumpScale * 1.25);
+          changed = true;
+        }
+        if (mat.aoMap && typeof mat.aoMapIntensity === "number" && mat.aoMapIntensity === 1) {
+          mat.aoMapIntensity = 1.15;
+          changed = true;
+        }
       }
-      var slots = ["map", "bumpMap", "roughnessMap", "metalnessMap", "normalMap", "emissiveMap"];
+      var slots = ["map", "bumpMap", "roughnessMap", "metalnessMap", "normalMap",
+                   "emissiveMap", "aoMap", "lightMap", "alphaMap", "displacementMap"];
       for (var i = 0; i < slots.length; i++) {
         var tex = mat[slots[i]];
         if (!tex || typeof tex !== "object") continue;
@@ -60,6 +81,21 @@
         var want = Math.min(8, maxAniso || 4);
         if (typeof tex.anisotropy === "number" && tex.anisotropy < want) {
           tex.anisotropy = want;
+          tex.needsUpdate = true;
+          changed = true;
+        }
+        /* Trilinear mip sampling where it is safe: power-of-two image,
+           mipmaps not disabled, and a min filter that does not already
+           blend between mip levels (1003 Nearest / 1006 Linear /
+           1007 LinearMipmapNearest -> 1008 LinearMipmapLinear).
+           Distant detail stops shimmering at the same resolution. */
+        var img = tex.image;
+        var pot = img && img.width > 0 && img.height > 0 &&
+          (img.width & (img.width - 1)) === 0 &&
+          (img.height & (img.height - 1)) === 0;
+        if (pot && tex.generateMipmaps !== false &&
+            (tex.minFilter === 1003 || tex.minFilter === 1006 || tex.minFilter === 1007)) {
+          tex.minFilter = 1008;
           tex.needsUpdate = true;
           changed = true;
         }
