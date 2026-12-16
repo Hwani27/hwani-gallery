@@ -195,6 +195,32 @@
         }
       }
 
+      /* --- Paper texture: fine fibre grain over the sheet surfaces,
+             same layout and colours, just not flat. SVG turbulence tile,
+             multiply-blended at very low strength so text contrast and
+             OMR bubble legibility are untouched. --- */
+      body {
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      .paper,
+      .card,
+      .period-card,
+      .omr {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+        background-size: 180px 180px;
+        background-blend-mode: multiply;
+      }
+      .paper,
+      .card,
+      .period-card {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+          0 1px 2px rgba(60, 40, 0, 0.05), 0 12px 28px -20px rgba(60, 40, 0, 0.4);
+      }
+      img {
+        image-rendering: auto;
+      }
+
       /* --- Boot / failure fallback (replaced once the app mounts) --- */
       .boot-fallback {
         max-width: 420px;
