@@ -17,9 +17,18 @@
 | `electric-car.glb` | EV 반투명 차체 | grab3d.com · Electric Car | 1.11 MB / 17,770 | 0.44 MB |
 | `ev-battery-pack.glb` | EV 84.0 kWh 배터리 팩 (ev-battery) | mint.gg · EV Battery Pack | 1.86 MB / 19,806 | 0.61 MB |
 
-합계 2.8 MB (원본 8.4 MB). 모두 gzip 없이 GitHub Pages에서 그대로 서빙됩니다.
+| `gas-sedan.glb` | 가솔린 쇼케이스 세단 차체 | 3DAssets.dev · Executive sedan | — | 0.37 MB |
+| `phev-suv.glb` | PHEV 쇼케이스 SUV 차체 | 3DAssets.dev · Touring SUV | — | 0.36 MB |
+| `fcev-suv.glb` | FCEV 쇼케이스 SUV 차체 | 3DAssets.dev · Four Door SUV | — | 0.30 MB |
+
+합계 3.8 MB. 모두 gzip 없이 GitHub Pages에서 그대로 서빙됩니다.
 
 ## 라이선스
+
+- **3DAssets.dev** — CC0 1.0 Universal. 상업적 사용·수정·재배포 허용, 저작자 표기 불필요.
+  - Executive sedan: https://3dassets.dev/assets/transport-collection-hd-executive-sedan-cfa7dfcf
+  - Touring SUV: https://3dassets.dev/assets/transport-collection-hd-touring-suv-f8566c14
+  - Four Door SUV: https://3dassets.dev/assets/battle-royale-town-and-airfield-suv-four-door-79414f02
 
 - **grab3d.com** — CC0 1.0 Universal. 각 모델 페이지의 `LICENSE.txt` 원문:
   "To the extent possible under law, Grab3D has waived all copyright and related or neighboring

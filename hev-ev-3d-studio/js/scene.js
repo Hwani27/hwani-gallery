@@ -454,8 +454,7 @@
       ['차체 외관 · 실사 모델 로드', function () {
         self.loadRealModels();
         // 반투명 차체(GLB 2개)는 첫 화면에 필수가 아니므로 유휴 시간에 지연 로드
-        var idle = window.requestIdleCallback || function (cb) { return setTimeout(cb, 700); };
-        idle(function () { self.buildBodyShells(); }, { timeout: 2500 });
+        self.buildBodyShells(); self.buildPowertrainModelRow();
       }],
       ['동력 흐름 · 라벨', function () { self.buildSelectHelper(); self.setMode('compare', true); self.setFlow('ev-drive', true); }],
       ['스튜디오 준비 완료', function () { self.scene.updateMatrixWorld(true); self.rebuildFlow(); }]
@@ -1986,6 +1985,133 @@
         self.bodyShells[bayId] = holder;
         if (self.labels && self.labels.refresh) self.labels.refresh();
       }, function () { /* 모델이 없으면 차체 없이 동작 */ });
+    });
+  };
+
+
+  /* 후열 쇼케이스: 가솔린 세단 · PHEV SUV · FCEV SUV 실차체(GLB) +
+     차종별로 다른 구동계 부품 모델을 앞에 전시한다. 기존 HEV/EV 베이와
+     실루엣·색·부품 구성이 모두 달라 한눈에 구분된다. */
+  Studio.prototype.buildPowertrainModelRow = function () {
+    var self = this;
+    if (this._modelRow || !window.STUDIO_MODELS || !THREE.GLTFLoader) return;
+    var row = this._modelRow = new THREE.Group();
+    row.name = 'powertrain-model-row';
+    this.root.add(row);
+    var defs = [
+      { id: 'gas', x: -5.1 }, { id: 'phev', x: 0 }, { id: 'fcev', x: 5.1 }
+    ];
+    defs.forEach(function (def) {
+      var spec = window.STUDIO_MODELS.bodies[def.id];
+      if (!spec) return;
+      var accent = new THREE.MeshStandardMaterial({ color: spec.tint, metalness: 0.45, roughness: 0.32,
+        emissive: spec.tint, emissiveIntensity: 0.38 });
+      var g = new THREE.Group();
+      g.position.set(def.x, 0, -7.9);
+      row.add(g);
+      // 전시 패드 + 액센트 링
+      var pad = mesh(roundedBoxGeo(3.4, 0.05, 5.9, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x0a0e14, metalness: 0.35, roughness: 0.55, envMapIntensity: 0.6 }));
+      pad.position.y = 0.025; pad.receiveShadow = true; g.add(pad);
+      var ring = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.6, 72),
+        new THREE.MeshBasicMaterial({ color: spec.tint, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -PI / 2; ring.position.y = 0.06; g.add(ring);
+      plate(g, spec.label, 2.3, 0.42, 0, 0.09, 3.18, 0, '#ffffff', -PI / 2);
+      plate(g, spec.sub, 2.7, 0.3, 0, 0.085, 2.78, 0, '#b9cddd', -PI / 2);
+      var spot = new THREE.SpotLight(spec.tint, 0.85, 11, PI / 5.2, 0.7, 1.6);
+      spot.position.set(def.x, 6.4, -5.6);
+      spot.target.position.set(def.x, 0.5, -7.9);
+      self.scene.add(spot); self.scene.add(spot.target);
+
+      window.STUDIO_MODELS.load(spec.file, function (obj) {
+        var bbox = new THREE.Box3().setFromObject(obj);
+        var size = bbox.getSize(new THREE.Vector3());
+        var center = bbox.getCenter(new THREE.Vector3());
+        var k = 4.7 / Math.max(size.x, size.z);           // 전장 4.7m로 정규화
+        obj.scale.setScalar(k);
+        obj.position.set(-center.x * k, -bbox.min.y * k + 0.05, -center.z * k);
+        obj.traverse(function (o) {
+          if (!o.isMesh) return;
+          o.castShadow = true; o.receiveShadow = true;
+          o.raycast = function () {};
+          var n = ((o.name || '') + ' ' + (o.parent && o.parent.name || '')).toLowerCase();
+          if (/glass|window|windshield/.test(n)) o.material = M.window;
+          else if (/rubber|tire|tyre/.test(n)) o.material = M.rubber;
+          else if (/metal|chrome|accent|gunmetal/.test(n)) o.material = M.alu;
+          else o.material = new THREE.MeshPhysicalMaterial({
+            color: spec.tint, metalness: 0.55, roughness: 0.24, clearcoat: 0.9,
+            clearcoatRoughness: 0.18, envMapIntensity: 1.15 });
+        });
+        var holder = new THREE.Group();
+        holder.name = 'showcase-' + def.id;
+        holder.rotation.y = def.id === 'gas' ? 0.42 : def.id === 'phev' ? -0.38 : 0.3;
+        holder.add(obj);
+        g.add(holder);
+        self.renderer.shadowMap.needsUpdate = true;
+      }, function () {});
+
+      /* 차종별 구동계 부품 모델 (차체 앞, 패드 위) */
+      var kit = new THREE.Group();
+      kit.position.set(0, 0.05, 2.05);
+      g.add(kit);
+      function glbPart(file, x, y, z, scale, rotY) {
+        window.STUDIO_MODELS.load(file, function (o) {
+          var b = new THREE.Box3().setFromObject(o);
+          var c = b.getCenter(new THREE.Vector3());
+          var sz = b.getSize(new THREE.Vector3());
+          var kk = scale / Math.max(sz.x, sz.y, sz.z);
+          o.scale.setScalar(kk);
+          o.position.set(x - c.x * kk, y - b.min.y * kk, z - c.z * kk);
+          o.rotation.y = rotY || 0;
+          o.traverse(function (m) { if (m.isMesh) { m.castShadow = true; m.raycast = function () {}; } });
+          kit.add(o);
+          self.renderer.shadowMap.needsUpdate = true;
+        }, function () {});
+      }
+      if (def.id === 'gas') {
+        glbPart('car-engine.glb', -0.85, 0, 0, 0.95, PI / 2);
+        glbPart('gearbox.glb', 0.05, 0, 0, 0.8, 0);
+        glbPart('car-radiator.glb', -1.55, 0, 0.1, 0.75, 0);
+        // 배기 라인 + 머플러 + 연료탱크 (가솔린 전용)
+        tube(kit, M.steel, [new THREE.Vector3(-0.4, 0.22, 0.3), new THREE.Vector3(0.5, 0.14, 0.42),
+          new THREE.Vector3(1.25, 0.16, 0.3)], 0.045, 24);
+        var muff = cyl(kit, M.aluDark, 0.14, 0.14, 0.55, 1.45, 0.17, 0.28, 20, 'x');
+        cyl(kit, M.dark, 0.05, 0.05, 0.16, 1.78, 0.17, 0.28, 14, 'x');
+        rbox(kit, accent, 0.62, 0.2, 0.44, 0.06, 0.85, 0.12, -0.35);
+        plate(kit, 'ENGINE · 8AT · EXHAUST', 1.9, 0.24, 0, 0.72, 0.55, 0, '#ffd9a0');
+      } else if (def.id === 'phev') {
+        glbPart('car-engine.glb', -1.15, 0, 0, 0.85, PI / 2);
+        glbPart('electric-motor.glb', -0.3, 0, 0, 0.8, 0);
+        glbPart('gearbox.glb', 0.35, 0, 0, 0.65, 0);
+        // 대용량 배터리 슬랩 + 충전구/케이블 (PHEV 전용)
+        rbox(kit, M.battery, 1.15, 0.16, 0.62, 0.04, 1.05, 0.1, -0.15);
+        rbox(kit, accent, 1.19, 0.04, 0.66, 0.02, 1.05, 0.2, -0.15);
+        tube(kit, M.hv, [new THREE.Vector3(1.55, 0.45, 0.25), new THREE.Vector3(1.2, 0.3, 0.45),
+          new THREE.Vector3(0.75, 0.22, 0.2)], 0.03, 20);
+        cyl(kit, accent, 0.09, 0.09, 0.07, 1.58, 0.48, 0.27, 18, 'z');
+        plate(kit, 'ENGINE + MOTOR · 13.8kWh · PLUG', 2.1, 0.24, 0, 0.72, 0.55, 0, '#ddd0ff');
+      } else {
+        // 연료전지 스택 (핀 적층) + 수소탱크 2기 + 모터 (FCEV 전용)
+        var stack = new THREE.Group(); stack.position.set(-1.05, 0, 0); kit.add(stack);
+        rbox(stack, M.cast, 0.72, 0.5, 0.52, 0.05, 0, 0.28, 0);
+        for (var f = 0; f < 9; f++) box(stack, accent, 0.66, 0.035, 0.46, 0, 0.1 + f * 0.045, 0.27);
+        cyl(stack, M.steel, 0.045, 0.045, 0.3, -0.22, 0.62, 0, 12);
+        cyl(stack, M.hvBlue, 0.045, 0.045, 0.3, 0.22, 0.62, 0, 12);
+        [-0.18, 0.2].forEach(function (dz) {
+          var tank = cyl(kit, M.carbon, 0.17, 0.17, 0.95, 0.35, 0.2, dz, 24, 'x');
+          var cap1 = mesh(new THREE.SphereGeometry(0.17, 20, 14), M.carbon);
+          cap1.position.set(0.35 - 0.475, 0.2, dz); kit.add(cap1);
+          var cap2 = cap1.clone(); cap2.position.x = 0.35 + 0.475; kit.add(cap2);
+          [ -0.28, 0, 0.28 ].forEach(function (dx) {
+            var band = mesh(new THREE.TorusGeometry(0.175, 0.018, 8, 28), accent);
+            band.position.set(0.35 + dx, 0.2, dz); band.rotation.y = PI / 2; kit.add(band);
+          });
+        });
+        glbPart('electric-motor.glb', 1.35, 0, 0, 0.8, 0);
+        tube(kit, M.hvBlue, [new THREE.Vector3(-0.65, 0.55, 0), new THREE.Vector3(0.1, 0.5, 0.3),
+          new THREE.Vector3(1.1, 0.4, 0.15)], 0.028, 20);
+        plate(kit, 'FUEL CELL · H2 TANKS · MOTOR', 2.1, 0.24, 0, 0.78, 0.55, 0, '#b8f4dc');
+      }
     });
   };
 
