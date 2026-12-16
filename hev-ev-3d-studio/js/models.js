@@ -21,16 +21,28 @@
         { file: 'electric-motor.glb', kind: 'motor', rot: 0, scale: 0.85, offset: [-0.05, -0.15, 0] },
         { file: 'gearbox.glb', kind: 'trans', rot: 0, scale: 0.60, offset: [0.42, -0.13, 0] }
       ],
-      'ev-axle-front': [{ file: 'electric-motor.glb', kind: 'motor', rot: 0, scale: 0.70, offset: [0.02, -0.12, 0] }]
+      'ev-axle-front': [{ file: 'electric-motor.glb', kind: 'motor', rot: 0, scale: 0.70, offset: [0.02, -0.12, 0] }],
+      /* 가솔린 · PHEV · FCEV 베이도 HEV/EV와 같은 실사 부품 모델을 쓴다 */
+      'gas-engine': [{ file: 'car-engine.glb', kind: 'engine', rot: Math.PI / 2, scale: 0.80, offset: [0.02, -0.26, 0] }],
+      'gas-trans': [{ file: 'gearbox.glb', kind: 'trans', rot: 0, scale: 0.75, offset: [0, -0.18, 0] }],
+      'gas-cooling': [{ file: 'car-radiator.glb', kind: 'radiator', rot: 0, scale: 1.10, offset: [0, -0.22, 0] }],
+      'phev-engine': [{ file: 'car-engine.glb', kind: 'engine', rot: Math.PI / 2, scale: 0.80, offset: [0.02, -0.26, 0] }],
+      'phev-motor': [{ file: 'electric-motor.glb', kind: 'motor', rot: 0, scale: 0.85, offset: [0, -0.17, 0] }],
+      'phev-trans': [{ file: 'gearbox.glb', kind: 'trans', rot: 0, scale: 0.75, offset: [0, -0.18, 0] }],
+      'phev-battery': [{ file: 'ev-battery-pack.glb', kind: 'battery', rot: Math.PI / 2, scale: 0.62, offset: [0, -0.12, 0] }],
+      'fcev-motor': [{ file: 'electric-motor.glb', kind: 'motor', rot: 0, scale: 0.85, offset: [0, -0.17, 0] }],
+      'fcev-battery': [{ file: 'ev-battery-pack.glb', kind: 'battery', rot: Math.PI / 2, scale: 0.5, offset: [0, -0.12, 0] }],
+      'fcev-cooling': [{ file: 'car-radiator.glb', kind: 'radiator', rot: 0, scale: 1.10, offset: [0, -0.22, 0] }]
     },
     /* 반투명 차체 외관 (부품이 아니라 베이 단위) */
     bodies: {
       hev: { file: 'station-wagon.glb', scale: 1.0, rot: 0, offset: [0, 0, 0], hide: /wheel|tire|tyre/i },
       ev: { file: 'electric-car.glb', scale: 1.0, rot: 0, offset: [0, 0, 0], hide: /wheel|tire|tyre/i },
-      /* 후열 쇼케이스 전용 차체 — 서로 다른 실루엣의 CC0 GLB (models/SOURCES.md) */
-      gas:  { file: 'https://cdn.3dassets.dev/assets/18684/v1/model.glb', tint: 0xf59e0b, label: 'GASOLINE', sub: '2.5 GDi · 8AT · EXHAUST' },
-      phev: { file: 'https://cdn.3dassets.dev/assets/18686/v1/model.glb', tint: 0xa78bfa, label: 'PHEV', sub: 'ENGINE + MOTOR · PLUG-IN' },
-      fcev: { file: 'https://cdn.3dassets.dev/assets/28243/v1/model.glb', tint: 0x34d399, label: 'FCEV · H2', sub: 'FUEL CELL · H2 TANKS · MOTOR' }
+      /* 가솔린/PHEV/FCEV 베이 차체 — HEV/EV와 같은 반투명 고스트로 씌운다.
+         서로 다른 실루엣의 CC0 GLB (models/SOURCES.md), 전장 정규화 + 길이축 정렬 */
+      gas:  { file: 'https://cdn.3dassets.dev/assets/18684/v1/model.glb', normalize: true, hide: /wheel|tire|tyre/i },
+      phev: { file: 'https://cdn.3dassets.dev/assets/18686/v1/model.glb', normalize: true, hide: /wheel|tire|tyre/i },
+      fcev: { file: 'https://cdn.3dassets.dev/assets/28243/v1/model.glb', normalize: true, hide: /wheel|tire|tyre/i }
     }
   };
 

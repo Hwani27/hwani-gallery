@@ -12,12 +12,12 @@
   D.ui = {
     ko: {
       title: 'HEV vs EV 구동계 3D 분해 스튜디오',
-      modeHev: 'HEV', modeEv: 'EV', modeCompare: '나란히',
+      modeGas: '가솔린', modeHev: 'HEV', modePhev: 'PHEV', modeEv: 'EV', modeFcev: 'FCEV', modeCompare: '전체',
       labels: '라벨', walk: '걷기', shot: '촬영',
       tabFlow: '동력 흐름', tabCam: '카메라',
       secPt: '파워트레인 선택', secExplode: '분해 뷰', secFlow: '동력 흐름 시뮬레이션', secCam: '카메라 · 뷰',
-      hevLong: '직병렬 하이브리드', evLong: '순수 전기 (E-GMP)',
-      hevNote: '엔진 + 모터, 주유로 달린다', evNote: '배터리 + e-Axle, 플러그로 달린다',
+      gasLong: '내연기관 단독', hevLong: '직병렬 하이브리드', phevLong: '플러그인 하이브리드', evLong: '순수 전기 (E-GMP)', fcevLong: '수소 연료전지',
+      gasNote: '엔진 + 8단 변속기, 주유로만 달린다', hevNote: '엔진 + 모터, 주유로 달린다', phevNote: '엔진 + 모터 + 플러그 충전', evNote: '배터리 + e-Axle, 플러그로 달린다', fcevNote: '수소 + 연료전지 + 모터',
       sysPower: '시스템 출력', range: '1회 주행거리', refill: '충전·주유',
       explodeAll: '전체 분해', explodeLabel: '부품 간격',
       explodeHint: '슬라이더를 올리면 부품이 제자리에서 벌어지며 내부 결합 관계가 드러납니다.',
@@ -40,18 +40,18 @@
       h4t: '1인칭 걷기', h4d: 'G 키나 걷기 버튼으로 스튜디오 바닥을 걸어 다니며 플랫폼을 살펴봅니다. 모바일은 조이스틱.',
       h5t: '촬영 · 전체화면', h5d: 'UI를 숨긴 깨끗한 화면을 PNG로 저장하고, 전체화면으로 발표 화면처럼 띄웁니다.',
       helpFoot: '검증 환경: 데스크톱 Chromium · 390×844 모바일. 수치는 삼각형·드로우콜·FPS 실측값입니다.',
-      uCmpShort: 'vs', uSp: '직병렬', uEvShort: '순수전기', uSysPs: 'PS 시스템', uKwhBatt: 'kWh 배터리', uKwRear: 'kW 후륜',
+      uCmpShort: '5종', uSp: '직병렬', uEvShort: '순수전기', uSysPs: 'PS 시스템', uKwhBatt: 'kWh 배터리', uKwRear: 'kW 후륜',
       uAbout: '약', uMinRefill: '분 주유', uMinFast: '분 급속', uTri: '삼각형', uCall: '드로우콜',
-      partCountUnit: '개', modeNames: { hev: 'HEV 직병렬 하이브리드', ev: 'EV 순수 전기', compare: 'HEV vs EV 나란히' }
+      partCountUnit: '개', modeNames: { gas: '가솔린 내연기관', hev: 'HEV 직병렬 하이브리드', phev: 'PHEV 플러그인 하이브리드', ev: 'EV 순수 전기', fcev: 'FCEV 수소 연료전지', compare: '구동계 5종 전체' }
     },
     en: {
       title: 'HEV vs EV Powertrain 3D Teardown Studio',
-      modeHev: 'HEV', modeEv: 'EV', modeCompare: 'Compare',
+      modeGas: 'Gasoline', modeHev: 'HEV', modePhev: 'PHEV', modeEv: 'EV', modeFcev: 'FCEV', modeCompare: 'All',
       labels: 'Labels', walk: 'Walk', shot: 'Capture',
       tabFlow: 'Power flow', tabCam: 'Camera',
       secPt: 'Choose powertrain', secExplode: 'Exploded view', secFlow: 'Power-flow simulation', secCam: 'Camera · views',
-      hevLong: 'Series-parallel hybrid', evLong: 'Battery electric (E-GMP)',
-      hevNote: 'Engine + motor, fill it up', evNote: 'Battery + e-Axle, plug it in',
+      gasLong: 'Combustion only', hevLong: 'Series-parallel hybrid', phevLong: 'Plug-in hybrid', evLong: 'Battery electric (E-GMP)', fcevLong: 'Hydrogen fuel cell',
+      gasNote: 'Engine + 8AT, fuel only', hevNote: 'Engine + motor, fill it up', phevNote: 'Engine + motor + plug-in charging', evNote: 'Battery + e-Axle, plug it in', fcevNote: 'Hydrogen + fuel cell + motor',
       sysPower: 'System output', range: 'Range per fill', refill: 'Refill',
       explodeAll: 'Explode all', explodeLabel: 'Part spacing',
       explodeHint: 'Raise the slider to separate parts in place and reveal how they are packaged.',
@@ -76,7 +76,7 @@
       helpFoot: 'Verified on desktop Chromium and a 390×844 mobile viewport. Figures are measured triangles, draw calls and FPS.',
       uCmpShort: '', uSp: 'series-parallel', uEvShort: 'battery EV', uSysPs: 'PS total', uKwhBatt: 'kWh pack', uKwRear: 'kW rear',
       uAbout: '~', uMinRefill: 'min to fill', uMinFast: 'min DC', uTri: 'triangles', uCall: 'draw calls',
-      partCountUnit: '', modeNames: { hev: 'HEV series-parallel hybrid', ev: 'EV battery electric', compare: 'HEV vs EV side by side' }
+      partCountUnit: '', modeNames: { gas: 'Gasoline combustion', hev: 'HEV series-parallel hybrid', phev: 'PHEV plug-in hybrid', ev: 'EV battery electric', fcev: 'FCEV hydrogen fuel cell', compare: 'All five powertrains' }
     }
   };
 
@@ -822,6 +822,170 @@
     }
   ];
 
+
+  /* ------------------------------------------------ 가솔린 · PHEV · FCEV 부품
+     HEV/EV와 같은 베이 형태(패드·반투명 차체·차량 내 부품 배치)로 전시한다.
+     수치는 대표 구성 예시이며 차종·트림에 따라 달라진다. */
+  function mkPart(id, bay, cat, name, sub, sum, specs, role, pros, cons, explode) {
+    return {
+      id: id, bay: bay,
+      cat: { ko: cat[0], en: cat[1] }, name: { ko: name[0], en: name[1] },
+      sub: { ko: sub, en: sub },
+      sum: { ko: sum[0], en: sum[1] },
+      specs: specs.map(function (r) { return { k: { ko: r[0], en: r[1] }, v: { ko: r[2], en: r[3] || r[2] } }; }),
+      role: { ko: role[0], en: role[1] },
+      pros: { ko: pros[0], en: pros[1] }, cons: { ko: cons[0], en: cons[1] },
+      compare: null,
+      explode: explode, focus: { dist: 2.6, theta: 0.85, phi: 1.0 }
+    };
+  }
+  var gas = [
+    mkPart('gas-engine', 'gas', ['엔진', 'Engine'], ['2.5 GDi 가솔린 엔진', '2.5 GDi Gasoline Engine'], 'SMARTSTREAM G2.5 · 2,497 cc',
+      ['유일한 동력원. 모든 주행 구간을 엔진이 맡고, 변속기가 회전수를 맞춰 줍니다.', 'The only power source: the engine covers every driving condition, with the gearbox matching revs.'],
+      [['형식', 'Type', '직렬 4기통 자연흡기', 'I4 naturally aspirated'], ['배기량', 'Displacement', '2,497 cc'], ['최고출력', 'Max power', '약 198 PS', '~198 PS'], ['위치', 'Layout', '전방 횡치', 'Front, transverse']],
+      ['2.5리터 가솔린 엔진이 출발부터 고속까지 전부 담당합니다. 모터가 없어 저속·정체 구간에서는 효율이 떨어지지만, 구조가 단순하고 주유가 빠릅니다.', 'The 2.5-litre engine handles everything from launch to highway. With no motor, low-speed efficiency suffers, but the layout is simple and refuelling is fast.'],
+      [['구조가 단순하고 정비망이 넓음', '주유 3분, 장거리 부담이 적음'], ['Simple layout, wide service network', 'Three-minute refuel, easy long trips']],
+      [['저속·정체 구간 연비가 나쁨', '배출가스와 소음이 항상 발생'], ['Poor economy in traffic', 'Always emits and makes noise']],
+      [0, 1.15, 0.75]),
+    mkPart('gas-trans', 'gas', ['변속기', 'Gearbox'], ['8단 자동변속기', '8-speed Automatic'], '8AT · TORQUE CONVERTER',
+      ['엔진 회전수를 바퀴 속도에 맞추는 8단 변속기. 출발은 토크컨버터가 부드럽게 잇습니다.', 'An 8-speed gearbox matching engine revs to road speed; a torque converter smooths launches.'],
+      [['형식', 'Type', '토크컨버터 8AT', 'Torque-converter 8AT'], ['구동', 'Drive', '전륜구동', 'Front-wheel drive'], ['역할', 'Role', '변속·후진·차동', 'Shifting, reverse, differential']],
+      ['엔진 옆에 붙어 8단으로 변속하며 차동장치까지 품습니다. HEV의 6AT와 같은 자리, 같은 형태지만 모터 없이 엔진 힘만 전달합니다.', 'Mounted beside the engine, it shifts through eight ratios and houses the differential — same place and form as the HEV 6AT, but carrying engine power alone.'],
+      [['변속 충격이 적고 내구성이 검증됨', '고속에서 회전수를 낮춰 연비 확보'], ['Smooth shifts, proven durability', 'Low highway revs for economy']],
+      [['무겁고 동력 손실이 있음', '저속에서는 토크컨버터 슬립 손실'], ['Heavy, with drivetrain losses', 'Converter slip at low speed']],
+      [0.75, 0.85, 0.45]),
+    mkPart('gas-cooling', 'gas', ['냉각', 'Cooling'], ['라디에이터 · 냉각계', 'Radiator · Cooling'], 'ENGINE COOLING',
+      ['엔진 폐열을 버리는 라디에이터. HEV와 같은 전면 위치입니다.', 'The radiator rejecting engine waste heat, in the same front position as the HEV.'],
+      [['위치', 'Layout', '차량 최전방', 'Front of car'], ['냉각 대상', 'Cools', '엔진 · 변속기 오일', 'Engine · gearbox oil']],
+      ['연료 에너지의 상당 부분이 열로 버려져 큰 라디에이터가 필요합니다. 겨울에는 이 폐열로 실내를 데웁니다.', 'Much of the fuel energy leaves as heat, so a large radiator is needed; in winter that waste heat warms the cabin.'],
+      [['폐열 난방으로 겨울에 유리', '구조가 단순함'], ['Waste-heat cabin heating in winter', 'Simple layout']],
+      [['열로 버리는 에너지가 많음', '전면 개구부가 공기저항을 키움'], ['Much energy lost as heat', 'Front opening adds drag']],
+      [0, 0.7, 1.15]),
+    mkPart('gas-tank', 'gas', ['연료', 'Fuel'], ['연료탱크', 'Fuel Tank'], 'GASOLINE TANK · 약 50 L',
+      ['뒷좌석 아래 연료탱크. 한 번 주유로 가장 멀리 갑니다.', 'The fuel tank under the rear seat — the longest range per fill.'],
+      [['용량', 'Capacity', '약 50 L', '~50 L'], ['위치', 'Layout', '뒷좌석 아래', 'Under rear seat'], ['주유 시간', 'Refuel', '약 3분', '~3 min']],
+      ['HEV와 같은 자리의 탱크입니다. 배터리 공간을 내주지 않아 트렁크와 실내 공간 확보가 쉽습니다.', 'Same position as the HEV tank. With no battery to package, cabin and boot space are easy to keep.'],
+      [['1회 주행거리가 가장 김', '주유가 빠르고 인프라가 촘촘함'], ['Longest range per fill', 'Fast refuel, dense infrastructure']],
+      [['연료 가격 변동에 그대로 노출', '탱크·배기 공간이 필요'], ['Exposed to fuel prices', 'Needs tank and exhaust space']],
+      [0, 0.95, -0.7]),
+    mkPart('gas-exhaust', 'gas', ['배기', 'Exhaust'], ['배기계 · 촉매', 'Exhaust · Catalyst'], 'EXHAUST LINE · MUFFLER',
+      ['엔진에서 머플러까지 이어지는 배기 라인. 가솔린차에만 있는 부품입니다.', 'The exhaust line from engine to muffler — hardware only combustion cars carry.'],
+      [['구성', 'Layout', '촉매 · 중간 소음기 · 머플러', 'Catalyst · resonator · muffler'], ['위치', 'Layout', '차체 바닥 중앙~후방', 'Underfloor to rear']],
+      ['배기가스를 촉매로 정화하고 머플러로 소음을 줄여 뒤로 내보냅니다. EV·FCEV에는 이 라인이 없습니다.', 'Exhaust gas is cleaned by the catalyst and quietened by the muffler. EVs and FCEVs have no such line.'],
+      [['검증된 배출가스 저감 기술', '엔진음 연출이 가능'], ['Proven emissions after-treatment', 'Engine sound character']],
+      [['배출가스가 남음', '무겁고 부식·소음 관리가 필요'], ['Emissions remain', 'Heavy; corrosion and noise to manage']],
+      [0.55, 0.55, -0.35]),
+    mkPart('gas-chassis', 'gas', ['차체', 'Chassis'], ['차체 · 서스펜션', 'Body · Suspension'], 'ICE PLATFORM',
+      ['내연기관 기반 플랫폼. 터널과 배기 공간이 구조를 정합니다.', 'A combustion-based platform shaped by its tunnel and exhaust routing.'],
+      [['플랫폼', 'Platform', '내연기관 기반', 'ICE-based'], ['실내 바닥', 'Floor', '터널 있음', 'Tunnel']],
+      ['엔진·변속기·배기·탱크를 품는 기존 플랫폼입니다. HEV와 같은 형태에서 배터리만 빠진 구조로 보면 됩니다.', 'The conventional platform packaging engine, gearbox, exhaust and tank — the HEV layout minus the battery.'],
+      [['생산·정비 인프라가 완성돼 있음', '차종 파생이 쉬움'], ['Mature production and service', 'Easy derivatives']],
+      [['전동화 전용 플랫폼보다 공간 효율이 낮음', '무게중심이 높음'], ['Less space-efficient than EV platforms', 'Higher centre of gravity']],
+      [0, 0.02, 0])
+  ];
+  var phev = [
+    mkPart('phev-engine', 'phev', ['엔진', 'Engine'], ['1.6 T-GDi 엔진', '1.6 T-GDi Engine'], 'SMARTSTREAM G1.6 TURBO · 1,598 cc',
+      ['HEV와 같은 엔진. 배터리가 비거나 고속 구간에서 주동력이 됩니다.', 'The same engine as the HEV, taking over when the battery is empty or at highway speed.'],
+      [['배기량', 'Displacement', '1,598 cc'], ['최고출력', 'Max power', '약 180 PS', '~180 PS'], ['위치', 'Layout', '전방 횡치', 'Front, transverse']],
+      ['평소에는 모터가 먼저 움직이고, 엔진은 충전과 고속 항속을 맡습니다. HEV 베이와 같은 자리·같은 형태입니다.', 'The motor moves first; the engine covers charging and highway cruise — same place and form as in the HEV bay.'],
+      [['배터리가 비어도 주유로 계속 주행', '고속 항속 효율이 좋음'], ['Keeps going on fuel when empty', 'Efficient highway cruise']],
+      [['엔진·모터·배터리를 모두 실어 무거움', '엔진이 오래 쉬면 연료·오일 관리 필요'], ['Carries engine, motor and battery', 'Fuel and oil care if engine rests long']],
+      [0, 1.15, 0.75]),
+    mkPart('phev-motor', 'phev', ['모터', 'Motor'], ['구동 모터', 'Drive Motor'], 'P2 MOTOR · ENGINE + MOTOR',
+      ['엔진과 변속기 사이의 모터. 충전된 전기로 먼저 달립니다.', 'The motor between engine and gearbox, driving first on plugged-in electricity.'],
+      [['위치', 'Layout', '엔진-변속기 사이', 'Between engine and gearbox'], ['역할', 'Role', 'EV 주행 · 회생제동 · 발전', 'EV drive · regen · generation']],
+      ['HEV 모터와 같은 자리지만, 큰 배터리 덕분에 모터만으로 수십 km를 달릴 수 있습니다.', 'Same position as the HEV motor, but the larger battery lets it drive tens of kilometres alone.'],
+      [['일상 주행은 전기로만 가능', '회생제동으로 에너지 회수'], ['Daily driving on electricity alone', 'Regenerative braking']],
+      [['배터리가 비면 HEV보다 무거운 차가 됨', '모터 출력만으로는 가속이 제한적'], ['Heavier than an HEV when empty', 'Motor-only acceleration is limited']],
+      [0, 1.0, 0.55]),
+    mkPart('phev-trans', 'phev', ['변속기', 'Gearbox'], ['6단 자동변속기', '6-speed Automatic'], '6AT · P2 HYBRID',
+      ['엔진과 모터의 힘을 합쳐 바퀴로 보내는 변속기.', 'The gearbox merging engine and motor torque to the wheels.'],
+      [['형식', 'Type', '6AT (모터 내장형 구성)', '6AT with integrated motor'], ['구동', 'Drive', '전륜구동', 'Front-wheel drive']],
+      ['HEV와 같은 6AT 자리입니다. 모터 토크까지 받아야 해 클러치 제어가 더 복잡합니다.', 'The same 6AT position as the HEV, with more complex clutch control to blend motor torque.'],
+      [['기존 변속기 기반이라 개발 부담이 적음', '엔진 직결 고속 효율'], ['Based on existing gearbox', 'Direct-drive highway efficiency']],
+      [['구조가 복잡하고 무거움', '변속 중 토크 제어 난이도'], ['Complex and heavy', 'Torque blending during shifts']],
+      [0.75, 0.85, 0.45]),
+    mkPart('phev-battery', 'phev', ['배터리', 'Battery'], ['13.8 kWh 배터리', '13.8 kWh Battery'], 'PLUG-IN PACK · FLOOR',
+      ['HEV보다 약 9배 큰 배터리. 바닥에 깔려 EV 주행거리를 만듭니다.', 'A pack roughly nine times the HEV’s, laid in the floor for electric range.'],
+      [['용량', 'Capacity', '13.8 kWh'], ['위치', 'Layout', '실내 바닥·뒷좌석 아래', 'Floor / under rear seat'], ['충전', 'Charging', '완속 플러그 충전', 'AC plug-in charging']],
+      ['집·직장에서 충전하면 일상 거리는 전기로 달립니다. HEV의 작은 배터리와 달리 바닥 전체를 쓰는 슬랩 형태입니다.', 'Charged at home or work, daily distances run on electricity. Unlike the HEV’s small pack, it is a floor slab.'],
+      [['일상 주행 연료비가 크게 줄어듦', '엔진 사용이 줄어 소음·배출 감소'], ['Much lower daily fuel cost', 'Less engine use, noise and emissions']],
+      [['무겁고 비싸며 공간을 차지함', '충전하지 않으면 장점이 사라짐'], ['Heavy, costly, takes space', 'Pointless if never plugged in']],
+      [0, 0.75, -0.25]),
+    mkPart('phev-charge', 'phev', ['충전', 'Charging'], ['충전 포트 · OBC', 'Charge Port · OBC'], 'AC CHARGING',
+      ['플러그를 꽂는 충전구와 완속 충전기(OBC). HEV에는 없는 부품입니다.', 'The charge port and on-board charger — hardware the HEV does not have.'],
+      [['충전 방식', 'Charging', '완속 AC', 'AC charging'], ['위치', 'Layout', '앞 펜더 · 엔진룸', 'Front fender · engine bay']],
+      ['외부 전기를 받아 배터리를 채웁니다. 이 충전구가 PHEV와 HEV를 가르는 가장 큰 차이입니다.', 'It takes external electricity to fill the pack — the clearest difference from an HEV.'],
+      [['집에서 밤새 충전 가능', '연료비 절감의 핵심'], ['Overnight home charging', 'Key to fuel savings']],
+      [['충전 환경이 없으면 활용도가 낮음', '급속 충전은 보통 지원하지 않음'], ['Needs charging access', 'Usually no DC fast charging']],
+      [0.8, 0.9, 0.5]),
+    mkPart('phev-tank', 'phev', ['연료', 'Fuel'], ['연료탱크', 'Fuel Tank'], 'GASOLINE TANK',
+      ['엔진용 연료탱크. 배터리와 공간을 나눠 씁니다.', 'The engine’s fuel tank, sharing space with the battery.'],
+      [['위치', 'Layout', '뒷좌석 아래', 'Under rear seat'], ['역할', 'Role', '장거리·고속 주행 연료', 'Fuel for long trips']],
+      ['배터리 공간 때문에 탱크 용량이 줄어드는 경우가 많습니다. 그래도 주유하면 장거리 주행이 가능합니다.', 'The battery often shrinks the tank, but refuelling still enables long trips.'],
+      [['장거리에서는 주유로 해결', '충전 인프라 의존도가 낮음'], ['Fuel solves long trips', 'Low dependence on chargers']],
+      [['배터리와 공간 경쟁', '연료를 오래 안 쓰면 품질 관리 필요'], ['Competes with battery for space', 'Stale fuel if unused']],
+      [0, 0.95, -0.7]),
+    mkPart('phev-chassis', 'phev', ['차체', 'Chassis'], ['차체 · 서스펜션', 'Body · Suspension'], 'PHEV PLATFORM',
+      ['엔진·모터·큰 배터리를 모두 품는 플랫폼.', 'A platform packaging engine, motor and a large battery.'],
+      [['플랫폼', 'Platform', '내연기관 기반 + 배터리 바닥', 'ICE-based + battery floor'], ['무게', 'Weight', 'HEV보다 무거움', 'Heavier than HEV']],
+      ['HEV 플랫폼에 배터리 슬랩과 충전계를 더한 구조입니다. 무게가 늘어 서스펜션·브레이크가 강화됩니다.', 'The HEV platform plus a battery slab and charging hardware, with uprated suspension and brakes for the weight.'],
+      [['기존 차체 활용 가능', 'EV 주행과 장거리를 모두 확보'], ['Reuses existing body', 'Electric daily use plus long range']],
+      [['가장 무거운 구성 중 하나', '트렁크·실내 공간 손실'], ['Among the heaviest layouts', 'Boot and cabin space loss']],
+      [0, 0.02, 0])
+  ];
+  var fcev = [
+    mkPart('fcev-stack', 'fcev', ['연료전지', 'Fuel cell'], ['연료전지 스택', 'Fuel-cell Stack'], 'H2 + O2 → ELECTRICITY',
+      ['수소와 산소를 반응시켜 전기를 만드는 발전기. 엔진 자리를 대신합니다.', 'A generator reacting hydrogen with oxygen to make electricity, taking the engine’s place.'],
+      [['위치', 'Layout', '전방 엔진룸', 'Front engine bay'], ['출력', 'Output', '약 95 kW급', '~95 kW class'], ['배출물', 'Emission', '물', 'Water']],
+      ['수소는 스택에서 산소와 만나 전기가 되고 물만 나옵니다. 만든 전기는 모터로 가거나 배터리에 저장됩니다.', 'Hydrogen meets oxygen in the stack, producing electricity and water. Power feeds the motor or the buffer battery.'],
+      [['주행 중 배출물이 물뿐', '충전(수소 주입)이 빠름'], ['Only water from driving', 'Fast hydrogen refuelling']],
+      [['스택 원가가 높고 수명이 과제', '수소 인프라가 부족함'], ['Stack cost and durability', 'Sparse hydrogen infrastructure']],
+      [0, 1.15, 0.75]),
+    mkPart('fcev-tanks', 'fcev', ['수소탱크', 'Hydrogen tanks'], ['수소탱크 2기', 'Twin Hydrogen Tanks'], '700 bar · CARBON FIBRE',
+      ['700기압 수소를 담는 탄소섬유 탱크. 뒷좌석 아래와 트렁크 쪽에 나뉘어 실립니다.', 'Carbon-fibre tanks holding 700-bar hydrogen under the rear seat and boot.'],
+      [['압력', 'Pressure', '700 bar'], ['재질', 'Material', '탄소섬유 복합재', 'Carbon-fibre composite'], ['충전 시간', 'Refuel', '약 5분', '~5 min']],
+      ['기체 수소를 고압으로 압축해 담습니다. 원통 형태라 공간 효율이 낮고, 탱크가 차체 구조를 크게 좌우합니다.', 'Hydrogen is stored as compressed gas. Cylindrical tanks package poorly and shape the whole body structure.'],
+      [['5분 충전으로 긴 주행거리', '배터리보다 가벼운 에너지 저장'], ['Long range, five-minute fill', 'Lighter energy storage than batteries']],
+      [['원통 탱크의 공간 손실', '고압 용기 원가와 검사'], ['Cylindrical tanks waste space', 'Pressure-vessel cost and inspection']],
+      [0, 0.95, -0.7]),
+    mkPart('fcev-motor', 'fcev', ['모터', 'Motor'], ['구동 모터', 'Drive Motor'], 'E-MOTOR · SINGLE SPEED',
+      ['바퀴를 돌리는 유일한 구동원. EV와 같은 방식입니다.', 'The sole drive source, exactly as in an EV.'],
+      [['위치', 'Layout', '전방 차축', 'Front axle'], ['변속', 'Gearing', '단일 감속기', 'Single reduction gear']],
+      ['스택과 배터리가 만든 전기로 모터가 차를 움직입니다. 변속기 없이 감속기만으로 충분합니다.', 'Electricity from stack and battery drives the motor; a single reduction gear suffices, no gearbox.'],
+      [['즉각적인 토크와 정숙성', '구동계가 단순함'], ['Instant torque, quiet', 'Simple drivetrain']],
+      [['모터·인버터 원가', '고속 지속 출력은 스택이 좌우'], ['Motor and inverter cost', 'Sustained power limited by stack']],
+      [0, 1.0, 0.55]),
+    mkPart('fcev-battery', 'fcev', ['배터리', 'Battery'], ['완충 배터리', 'Buffer Battery'], 'BUFFER PACK',
+      ['스택 출력 변동을 메우고 회생제동을 받는 작은 배터리.', 'A small battery smoothing stack output and absorbing regenerative braking.'],
+      [['역할', 'Role', '출력 보조 · 회생제동', 'Power assist · regen'], ['위치', 'Layout', '실내 바닥·뒷좌석 아래', 'Floor / under rear seat']],
+      ['연료전지는 출력 변화가 느려, 가속 순간에는 배터리가 힘을 보탭니다. EV 배터리보다 훨씬 작습니다.', 'Fuel cells respond slowly, so the battery assists during acceleration. It is far smaller than an EV pack.'],
+      [['가속 응답과 회생제동 확보', '스택을 작게 만들 수 있음'], ['Response and regen braking', 'Allows a smaller stack']],
+      [['배터리까지 실어 구성이 복잡함', '수명·원가 관리 대상'], ['Adds complexity', 'Cost and life to manage']],
+      [0, 0.8, -0.25]),
+    mkPart('fcev-cooling', 'fcev', ['냉각', 'Cooling'], ['라디에이터 · 냉각계', 'Radiator · Cooling'], 'STACK COOLING',
+      ['스택 열을 버리는 대형 라디에이터. FCEV 냉각 부담이 큽니다.', 'A large radiator rejecting stack heat — a heavy cooling load.'],
+      [['위치', 'Layout', '차량 최전방', 'Front of car'], ['냉각 대상', 'Cools', '연료전지 스택 · 모터', 'Stack · motor']],
+      ['스택은 낮은 온도에서 많은 열을 버려야 해 라디에이터가 큽니다. 전면 개구부 설계가 까다롭습니다.', 'The stack rejects much heat at low temperature, needing a big radiator and careful front-end design.'],
+      [['검증된 액체 냉각 기술', '겨울 폐열 활용 가능'], ['Proven liquid cooling', 'Winter waste-heat use']],
+      [['냉각계가 크고 무거움', '공기저항과 소음 부담'], ['Large, heavy cooling system', 'Drag and noise burden']],
+      [0, 0.7, 1.15]),
+    mkPart('fcev-filler', 'fcev', ['수소 충전', 'Refuelling'], ['수소 주입구', 'Hydrogen Filler'], '700 bar RECEPTACLE',
+      ['수소충전소에서 노즐을 연결하는 주입구.', 'The receptacle connecting to the hydrogen station nozzle.'],
+      [['압력', 'Pressure', '700 bar'], ['충전 시간', 'Refuel', '약 5분', '~5 min']],
+      ['주유구와 비슷한 자리에서 고압 수소를 주입합니다. 충전소 수가 적어 동선 계획이 필요합니다.', 'High-pressure hydrogen fills through a fuel-flap-like port. Few stations mean trip planning matters.'],
+      [['EV 충전보다 훨씬 빠름', '주유와 비슷한 사용감'], ['Far faster than EV charging', 'Refuelling-like experience']],
+      [['충전소가 매우 적음', '수소 가격이 비쌈'], ['Very few stations', 'Expensive hydrogen']],
+      [0.8, 0.9, -0.5]),
+    mkPart('fcev-chassis', 'fcev', ['차체', 'Chassis'], ['차체 · 서스펜션', 'Body · Suspension'], 'FCEV PLATFORM',
+      ['원통 수소탱크를 품도록 설계된 차체.', 'A body designed around cylindrical hydrogen tanks.'],
+      [['플랫폼', 'Platform', '연료전지 전용 구성', 'Fuel-cell layout'], ['특징', 'Note', '탱크가 공간을 좌우', 'Tanks shape packaging']],
+      ['스택은 엔진룸에, 탱크는 뒷좌석 아래에, 모터는 앞차축에 둡니다. HEV/EV와 같은 베이 형태에서 부품 구성만 다릅니다.', 'Stack in the engine bay, tanks under the rear seat, motor on the front axle — same bay form as HEV/EV, different hardware.'],
+      [['긴 주행거리와 빠른 충전', '주행 배출물이 물뿐'], ['Long range, fast fill', 'Only water emitted']],
+      [['공간 효율이 낮음', '인프라와 원가가 보급 장벽'], ['Poor space efficiency', 'Infrastructure and cost barriers']],
+      [0, 0.02, 0])
+  ];
+
   /* 휠은 클릭 대상(앵커)으로만 등록 */
   D.wheels = [
     { id: 'hev-wheel-fl', bay: 'hev', name: { ko: '앞바퀴', en: 'Front wheel' } },
@@ -829,12 +993,17 @@
     { id: 'ev-wheel-rl', bay: 'ev', name: { ko: '뒷바퀴', en: 'Rear wheel' } }
   ];
 
+  /* 다섯 베이 모두 같은 형태(패드·반투명 차체·차량 내 부품)로 한 줄에 선다 */
+  D.bayOrder = ['gas', 'hev', 'phev', 'ev', 'fcev'];
   D.bays = {
-    hev: { x: -2.55, z: 0.0, color: 0xffa33c, label: { ko: 'HEV · 직병렬 하이브리드', en: 'HEV · Series-parallel hybrid' } },
-    ev: { x: 2.55, z: 0.0, color: 0x45e0ff, label: { ko: 'EV · 순수 전기 E-GMP', en: 'EV · Battery electric E-GMP' } }
+    gas:  { x: -7.8, z: 0.0, color: 0xff6b4a, title: 'BAY 01 · GASOLINE', sub: '2.5 GDi · 8AT · EXHAUST', label: { ko: '가솔린 · 내연기관', en: 'Gasoline · Combustion' } },
+    hev:  { x: -3.9, z: 0.0, color: 0xffa33c, title: 'BAY 02 · HEV SERIES-PARALLEL', sub: '1.6 T-GDi + 44.2 kW e-MOTOR', label: { ko: 'HEV · 직병렬 하이브리드', en: 'HEV · Series-parallel hybrid' } },
+    phev: { x: 0.0,  z: 0.0, color: 0xa78bfa, title: 'BAY 03 · PHEV PLUG-IN', sub: '1.6 T-GDi + MOTOR · 13.8 kWh', label: { ko: 'PHEV · 플러그인 하이브리드', en: 'PHEV · Plug-in hybrid' } },
+    ev:   { x: 3.9,  z: 0.0, color: 0x45e0ff, title: 'BAY 04 · EV E-GMP BEV', sub: '84.0 kWh · 800 V · e-AXLE', label: { ko: 'EV · 순수 전기 E-GMP', en: 'EV · Battery electric E-GMP' } },
+    fcev: { x: 7.8,  z: 0.0, color: 0x34d399, title: 'BAY 05 · FCEV HYDROGEN', sub: 'FUEL CELL · 700 bar H2 · MOTOR', label: { ko: 'FCEV · 수소 연료전지', en: 'FCEV · Hydrogen fuel cell' } }
   };
 
-  D.parts = { hev: hev, ev: ev };
+  D.parts = { gas: gas, hev: hev, phev: phev, ev: ev, fcev: fcev };
 
   window.STUDIO_DATA = D;
 })();

@@ -396,8 +396,8 @@
     this.cam = {
       target: new THREE.Vector3(0, 0.95, 0),
       goal: new THREE.Vector3(0, 0.95, 0),
-      theta: 0.9, phi: 1.07, radius: 11.4,
-      gTheta: 0.9, gPhi: 1.07, gRadius: 11.4
+      theta: 0.9, phi: 1.07, radius: 17.5,
+      gTheta: 0.9, gPhi: 1.07, gRadius: 17.5
     };
     this.walk = {
       pos: new THREE.Vector3(0, 1.62, 5.2),
@@ -434,7 +434,7 @@
   Studio.prototype._initScene = function () {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x05070a);
-    this.scene.fog = new THREE.FogExp2(0x06080c, 0.021);
+    this.scene.fog = new THREE.FogExp2(0x06080c, 0.013);
     this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 120);
     this.camera.position.set(7.6, 4.4, 9.2);
 
@@ -449,12 +449,15 @@
     var steps = [
       ['환경 맵 · PBR 재질', function () { self.buildEnvironment(); }],
       ['스튜디오 바닥 · 조명', function () { self.buildStudio(); }],
+      ['가솔린 베이 조립', function () { self.buildExtraBay('gas'); }],
       ['HEV 구동계 조립', function () { self.buildHev(); }],
+      ['PHEV 베이 조립', function () { self.buildExtraBay('phev'); }],
       ['EV 스케이트보드 조립', function () { self.buildEv(); }],
+      ['FCEV 베이 조립', function () { self.buildExtraBay('fcev'); }],
       ['차체 외관 · 실사 모델 로드', function () {
         self.loadRealModels();
-        // 반투명 차체(GLB 2개)는 첫 화면에 필수가 아니므로 유휴 시간에 지연 로드
-        self.buildBodyShells(); self.buildPowertrainModelRow();
+        // 반투명 차체(GLB 5개)는 첫 화면에 필수가 아니므로 유휴 시간에 지연 로드
+        self.buildBodyShells();
       }],
       ['동력 흐름 · 라벨', function () { self.buildSelectHelper(); self.setMode('compare', true); self.setFlow('ev-drive', true); }],
       ['스튜디오 준비 완료', function () { self.scene.updateMatrixWorld(true); self.rebuildFlow(); }]
@@ -530,14 +533,14 @@
     var self = this;
 
     /* 바닥 */
-    var floorGeo = new THREE.PlaneGeometry(64, 48, 1, 1);
+    var floorGeo = new THREE.PlaneGeometry(80, 56, 1, 1);
     var floor = new THREE.Mesh(floorGeo, M.floor);
     floor.rotation.x = -PI / 2;
     floor.receiveShadow = true;
     this.root.add(floor);
 
     /* 바닥 그리드 */
-    var grid = new THREE.GridHelper(44, 44, 0x2b3949, 0x18202a);
+    var grid = new THREE.GridHelper(60, 60, 0x2b3949, 0x18202a);
     grid.material.transparent = true;
     grid.material.opacity = 0.5;
     grid.material.depthWrite = false;
@@ -545,13 +548,13 @@
     this.root.add(grid);
 
     /* 사이클로라마 벽 */
-    var cylWall = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 10, 72, 1, true), M.wall);
-    cylWall.position.y = 4.9;
+    var cylWall = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 12, 72, 1, true), M.wall);
+    cylWall.position.y = 5.9;
     cylWall.receiveShadow = true;
     this.root.add(cylWall);
 
     /* 천장 */
-    var ceil = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 1, metalness: 0 }));
+    var ceil = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 1, metalness: 0 }));
     ceil.rotation.x = PI / 2;
     ceil.position.y = 8.4;
     this.root.add(ceil);
@@ -563,7 +566,7 @@
       var a = i / 6 * PI * 2 + 0.4;
       var sm = (i % 2 === 0) ? stripMat : stripMatWarm;
       var strip = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 3.2), sm);
-      strip.position.set(Math.cos(a) * 16.2, 2.7, Math.sin(a) * 16.2);
+      strip.position.set(Math.cos(a) * 25.2, 2.7, Math.sin(a) * 25.2);
       strip.lookAt(0, 2.7, 0);
       this.root.add(strip);
     }
@@ -573,7 +576,7 @@
     this.truss = new THREE.Group();
     this.root.add(this.truss);
     for (var t = -1; t <= 1; t++) {
-      var t1 = box(this.truss, trussMat, 16, 0.14, 0.14, 0, 7.5, t * 3.2); t1.castShadow = false;
+      var t1 = box(this.truss, trussMat, 24, 0.14, 0.14, 0, 7.5, t * 3.2); t1.castShadow = false;
       var t2 = box(this.truss, trussMat, 0.12, 0.12, 9, t * 5.2, 7.35, 0); t2.castShadow = false;
     }
     for (var s = -2; s <= 2; s++) { var t3 = box(this.truss, trussMat, 0.1, 0.5, 0.1, s * 3.4, 7.2, 0); t3.castShadow = false; }
@@ -586,8 +589,8 @@
     key.position.set(6.5, 9.5, 7.5);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.left = -9; key.shadow.camera.right = 9;
-    key.shadow.camera.top = 9; key.shadow.camera.bottom = -9;
+    key.shadow.camera.left = -14; key.shadow.camera.right = 14;
+    key.shadow.camera.top = 12; key.shadow.camera.bottom = -12;
     key.shadow.camera.near = 1; key.shadow.camera.far = 30;
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.02;
@@ -597,24 +600,24 @@
     fill.position.set(-7, 4.5, -5.5);
     this.scene.add(fill);
 
-    var rimH = new THREE.PointLight(0xff9a3c, 0.85, 10, 2);
-    rimH.position.set(D.bays.hev.x - 1.4, 2.4, -2.4);
-    this.scene.add(rimH);
-    var rimE = new THREE.PointLight(0x46d8ff, 0.9, 10, 2);
-    rimE.position.set(D.bays.ev.x + 1.4, 2.4, -2.4);
-    this.scene.add(rimE);
+    D.bayOrder.forEach(function (id) {
+      var rim = new THREE.PointLight(D.bays[id].color, 0.55, 9, 2);
+      rim.position.set(D.bays[id].x, 2.4, -2.6);
+      this.scene.add(rim);
+    }, this);
 
     var topLight = new THREE.PointLight(0xfff2e0, 0.75, 12, 2);
     topLight.position.set(0, 6.2, 0.5);
     this.scene.add(topLight);
 
     /* 다운라이트 (스포트) */
-    [D.bays.hev.x, D.bays.ev.x].forEach(function (x, idx) {
-      var sp = new THREE.SpotLight(idx === 0 ? 0xffd3a0 : 0xcdefff, 1.55, 12, PI / 6.4, 0.65, 1.5);
+    D.bayOrder.forEach(function (bayId) {
+      var x = D.bays[bayId].x;
+      var sp = new THREE.SpotLight(0xfff2e2, 1.35, 12, PI / 6.4, 0.65, 1.5);
       sp.position.set(x, 7.0, 0.4);
       sp.target.position.set(x, 0.4, 0);
       // 베이별 다운라이트 그림자 — 부품이 패드에 닿는 접지감을 만든다
-      sp.castShadow = true;
+      sp.castShadow = (bayId === 'hev' || bayId === 'ev');
       sp.shadow.mapSize.set(1024, 1024);
       sp.shadow.camera.near = 2; sp.shadow.camera.far = 12;
       sp.shadow.bias = -0.0004;
@@ -630,7 +633,7 @@
 
     /* 통로 안전선 */
     var laneMat = new THREE.MeshBasicMaterial({ color: 0xffb457, transparent: true, opacity: 0.16, depthWrite: false });
-    [-1.55, 1.55].forEach(function (x) {
+    [-9.75, 9.75].forEach(function (x) {
       var lane = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 11), laneMat);
       lane.rotation.x = -PI / 2;
       lane.position.set(x, 0.012, 0.6);
@@ -643,13 +646,13 @@
     var panelMat = new THREE.MeshStandardMaterial({ color: 0x141920, metalness: 0.45, roughness: 0.62, envMapIntensity: 0.5 });
     var frameMat = new THREE.MeshStandardMaterial({ color: 0x2a323c, metalness: 0.8, roughness: 0.4 });
     // 벽면 패널 6장
-    for (var i = 0; i < 6; i++) {
-      var x = -9 + i * 3.6;
+    for (var i = 0; i < 10; i++) {
+      var x = -16.2 + i * 3.6;
       box(this.root, panelMat, 3.4, 5.2, 0.12, x, 2.7, wallZ);
       box(this.root, frameMat, 3.46, 0.05, 0.16, x, 5.26, wallZ);
     }
     // 수평 라이트바
-    var bar = new THREE.Mesh(new THREE.BoxGeometry(20, 0.05, 0.04),
+    var bar = new THREE.Mesh(new THREE.BoxGeometry(34, 0.05, 0.04),
       new THREE.MeshBasicMaterial({ color: 0xbcd8f4, transparent: true, opacity: 0.3 }));
     bar.position.set(0, 5.0, wallZ + 0.1);
     this.root.add(bar);
@@ -695,7 +698,7 @@
 
     // 장비 카트 · 크레이트
     var cartMat = new THREE.MeshStandardMaterial({ color: 0x3d454f, metalness: 0.7, roughness: 0.5 });
-    [[-7.6, -6.6], [7.7, -6.4]].forEach(function (p, idx) {
+    [[-11.6, -6.6], [11.7, -6.4]].forEach(function (p, idx) {
       var cart = new THREE.Group();
       rbox(cart, cartMat, 0.9, 0.7, 0.55, 0.04, 0, 0.55, 0);
       rbox(cart, M.plasticGray, 0.86, 0.06, 0.51, 0.02, 0, 0.92, 0);
@@ -719,9 +722,10 @@
 
   Studio.prototype.buildBayPads = function () {
     var self = this;
-    ['hev', 'ev'].forEach(function (bayId) {
+    D.bayOrder.forEach(function (bayId) {
       var bay = D.bays[bayId];
       var g = new THREE.Group();
+      g.userData.bayId = bayId;
       g.position.set(bay.x, 0, bay.z);
       self.root.add(g);
 
@@ -797,15 +801,15 @@
       g.add(lenSprite);
 
       // 베이 플로어 플레이트 (스텐실 라벨)
-      var title = bayId === 'hev' ? 'BAY 01 · HEV SERIES-PARALLEL' : 'BAY 02 · EV E-GMP BEV';
-      var tex = textTexture(title, { w: 1024, h: 128, size: 54, weight: '700', spacing: 5, color: bayId === 'hev' ? '#ffc07a' : '#8ceaff' });
+      var title = bay.title;
+      var tex = textTexture(title, { w: 1024, h: 128, size: 50, weight: '700', spacing: 4, color: '#' + new THREE.Color(bay.color).getHexString() });
       var plateMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.72, depthWrite: false });
       var plate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.275), plateMat);
       plate.rotation.x = -PI / 2;
       plate.position.set(0, 0.068, 2.66);
       g.add(plate);
 
-      var sub = bayId === 'hev' ? '1.6 T-GDi + 44.2 kW e-MOTOR' : '84.0 kWh · 800 V · e-AXLE';
+      var sub = bay.sub;
       var subTex = textTexture(sub, { w: 1024, h: 96, size: 40, weight: '500', spacing: 3, color: '#c8d6e6' });
       var subPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.18),
         new THREE.MeshBasicMaterial({ map: subTex, transparent: true, opacity: 0.42, depthWrite: false }));
@@ -1409,6 +1413,249 @@
     this.trimShadowCasters(root);
   };
 
+  /* ================= 가솔린 · PHEV · FCEV 베이 =================
+     HEV/EV와 같은 형태: 같은 패드 위에, 같은 차량 좌표(앞 z+)에 부품을 배치하고
+     반투명 차체를 씌운다. 부품은 registerPart로 등록돼 클릭·라벨·분해·상세가
+     HEV/EV 부품과 똑같이 동작한다. */
+  Studio.prototype.buildExtraBay = function (bayId) {
+    var self = this;
+    var bay = D.bays[bayId];
+    var root = new THREE.Group();
+    root.position.set(bay.x, 0, bay.z);
+    this.root.add(root);
+    this.bays[bayId].modelRoot = root;
+    var accent = new THREE.MeshStandardMaterial({
+      color: bay.color, metalness: 0.45, roughness: 0.32,
+      emissive: bay.color, emissiveIntensity: 0.45
+    });
+    function def(id) {
+      return D.parts[bayId].filter(function (d) { return d.id === id; })[0];
+    }
+    function part(id, x, y, z) {
+      var g = new THREE.Group();
+      g.position.set(x, y, z);
+      root.add(g);
+      self.registerPart(bayId, def(id), g, []);
+      return g;
+    }
+    function engine(id, label) {
+      var eng = part(id, -0.44, 0.66, 1.14);
+      rbox(eng, M.block, 0.6, 0.3, 0.44, 0.03, 0, 0, 0);
+      for (var i = 0; i < 4; i++) box(eng, M.cast, 0.11, 0.02, 0.4, -0.21 + i * 0.14, 0.155, 0);
+      rbox(eng, M.aluDark, 0.58, 0.11, 0.42, 0.02, 0, 0.205, 0);
+      rbox(eng, M.plasticGray, 0.5, 0.07, 0.36, 0.02, 0, 0.29, 0);
+      plate(eng, label, 0.34, 0.085, 0, 0.332, 0, 0, '#e9f6ff', -PI / 2);
+      rbox(eng, M.aluDark, 0.52, 0.12, 0.38, 0.03, 0, -0.2, 0);
+      cyl(eng, M.steel, 0.075, 0.075, 0.03, 0, -0.02, 0.245, 20, 'z');
+      cyl(eng, M.dark, 0.045, 0.045, 0.14, -0.24, -0.12, -0.18, 12, 'y');
+      cyl(eng, M.dark, 0.045, 0.045, 0.14, 0.24, -0.12, -0.18, 12, 'y');
+      return eng;
+    }
+    function motor(id, label) {
+      var mot = part(id, 0.02, 0.62, 1.14);
+      cyl(mot, M.aluDark, 0.175, 0.175, 0.28, 0, 0, 0, 28, 'x');
+      for (var mr = 0; mr < 7; mr++) {
+        var ring = mesh(new THREE.TorusGeometry(0.178, 0.007, 6, 26), M.alu);
+        ring.rotation.y = PI / 2;
+        ring.position.x = -0.12 + mr * 0.04;
+        mot.add(ring);
+      }
+      cyl(mot, M.alu, 0.19, 0.19, 0.018, 0.145, 0, 0, 26, 'x');
+      cyl(mot, M.alu, 0.19, 0.19, 0.018, -0.145, 0, 0, 26, 'x');
+      rbox(mot, M.hv, 0.11, 0.06, 0.1, 0.012, 0, 0.185, 0);
+      cyl(mot, M.steel, 0.035, 0.035, 0.46, 0, 0, 0, 16, 'x');
+      plate(mot, label, 0.26, 0.065, 0, 0.2, 0, 0, '#ffe2bd', -PI / 2);
+      return mot;
+    }
+    function trans(id, label) {
+      var tr = part(id, 0.54, 0.62, 1.14);
+      rbox(tr, M.aluDark, 0.36, 0.34, 0.4, 0.04, 0.04, 0, 0);
+      cyl(tr, M.alu, 0.2, 0.2, 0.1, -0.16, 0, 0, 26, 'x');
+      var gear = mesh(gearGeo(0.12, 16, 0.03), M.steel);
+      gear.rotation.y = PI / 2;
+      gear.position.set(0.06, 0.12, 0);
+      tr.add(gear);
+      var gear2 = mesh(gearGeo(0.075, 12, 0.03), M.brass);
+      gear2.rotation.y = PI / 2;
+      gear2.position.set(0.06, -0.01, 0.02);
+      tr.add(gear2);
+      cyl(tr, M.cast, 0.13, 0.13, 0.16, 0.1, -0.04, -0.02, 22, 'x');
+      cyl(tr, M.steel, 0.032, 0.032, 0.52, 0.42, -0.04, -0.02, 14, 'x');
+      plate(tr, label, 0.2, 0.06, 0.04, 0.172, 0.06, 0, '#e2f0ff', -PI / 2);
+      return tr;
+    }
+    function cooling(id) {
+      var cool = part(id, 0, 0.72, 1.98);
+      rbox(cool, M.aluDark, 1.02, 0.44, 0.06, 0.01, 0, 0, 0);
+      for (var rf = 0; rf < 22; rf++) box(cool, M.steel, 0.9, 0.012, 0.075, 0, -0.19 + rf * 0.018, 0.01);
+      cyl(cool, M.dark, 0.19, 0.19, 0.05, 0, 0, -0.09, 22, 'z');
+      for (var fb = 0; fb < 5; fb++) {
+        var blade = box(cool, M.plasticGray, 0.16, 0.06, 0.012, 0, 0, -0.06);
+        blade.rotation.z = fb / 5 * PI * 2;
+        blade.position.set(Math.cos(fb / 5 * PI * 2) * 0.1, Math.sin(fb / 5 * PI * 2) * 0.1, -0.06);
+      }
+      tube(cool, M.dark, [
+        new THREE.Vector3(-0.44, 0.16, 0.02), new THREE.Vector3(-0.56, 0.12, -0.16),
+        new THREE.Vector3(-0.54, 0.0, -0.42), new THREE.Vector3(-0.44, -0.06, -0.62)
+      ], 0.028, 14);
+      tube(cool, M.dark, [
+        new THREE.Vector3(0.44, 0.16, 0.02), new THREE.Vector3(0.54, 0.1, -0.2),
+        new THREE.Vector3(0.5, -0.02, -0.5), new THREE.Vector3(0.36, -0.06, -0.62)
+      ], 0.024, 14);
+      plate(cool, 'RADIATOR', 0.4, 0.09, 0, 0.16, 0.036, 0, '#d8ecff');
+      return cool;
+    }
+    function tank(id, label) {
+      var tk = part(id, 0.0, 0.46, -1.46);
+      rbox(tk, M.plastic, 1.02, 0.24, 0.7, 0.07, 0, 0, 0);
+      for (var i = 0; i < 3; i++) box(tk, M.plasticGray, 1.04, 0.26, 0.02, 0, 0, -0.25 + i * 0.25);
+      cyl(tk, M.alu, 0.09, 0.09, 0.07, 0.3, 0.14, 0.14, 20, 'y');
+      tube(tk, M.plasticGray, [
+        new THREE.Vector3(0.52, 0.06, 0.28), new THREE.Vector3(0.6, 0.12, 0.36),
+        new THREE.Vector3(0.6, 0.2, 0.6), new THREE.Vector3(0.52, 0.26, 0.72)
+      ], 0.028, 12);
+      [-0.32, 0.32].forEach(function (z) { box(tk, M.dark, 1.05, 0.03, 0.05, 0, -0.12, z); });
+      plate(tk, label, 0.24, 0.07, -0.25, 0.06, 0.355, 0, '#ffe3bd');
+      return tk;
+    }
+    function exhaust(id) {
+      var ex = part(id, 0, 0.34, 0);
+      tube(ex, M.steel, [
+        new THREE.Vector3(-0.16, 0.28, 1.3), new THREE.Vector3(0.06, 0.12, 1.42),
+        new THREE.Vector3(0.42, 0.05, 1.2), new THREE.Vector3(0.48, 0.02, 0.7),
+        new THREE.Vector3(0.48, 0.0, -0.2), new THREE.Vector3(0.42, 0.02, -1.0)
+      ], 0.032, 40);
+      cyl(ex, M.aluDark, 0.075, 0.075, 0.3, 0.3, 0.1, 1.24, 18, 'z').rotation.z = 0.5;
+      rbox(ex, M.aluDark, 0.58, 0.2, 0.32, 0.08, 0.06, 0.06, -1.44);
+      tube(ex, M.steel, [
+        new THREE.Vector3(0.3, 0.08, -1.5), new THREE.Vector3(0.48, 0.06, -1.62),
+        new THREE.Vector3(0.55, 0.05, -1.85)
+      ], 0.03, 14);
+      cyl(ex, M.steel, 0.04, 0.045, 0.12, 0.58, 0.04, -1.9, 16, 'z');
+      box(ex, M.alu, 0.34, 0.012, 0.9, 0.4, 0.14, 0.5);
+      return ex;
+    }
+    function batterySlab(id, label, w, d) {
+      var bat = part(id, 0.0, 0.42, -0.25);
+      rbox(bat, M.aluDark, w, 0.17, d, 0.035, 0, 0, 0);
+      rbox(bat, M.battery, w - 0.08, 0.05, d - 0.08, 0.02, 0, 0.1, 0);
+      box(bat, accent, w - 0.04, 0.018, 0.05, 0, 0.13, d / 2 - 0.08);
+      for (var i = 0; i < 6; i++) {
+        box(bat, M.plasticGray, 0.02, 0.04, d - 0.16, -w / 2 + 0.16 + i * ((w - 0.32) / 5), 0.115, 0);
+      }
+      cyl(bat, M.copper, 0.018, 0.018, 0.06, -w / 2 + 0.12, 0.14, d / 2 - 0.14, 8, 'y');
+      tube(bat, M.hv, [
+        new THREE.Vector3(-w / 2 + 0.12, 0.16, d / 2 - 0.14),
+        new THREE.Vector3(-0.5, 0.24, 0.85), new THREE.Vector3(-0.3, 0.3, 1.25)
+      ], 0.017, 14);
+      plate(bat, label, 0.4, 0.09, 0.12, 0.135, 0, 0, '#ffffff', -PI / 2);
+      return bat;
+    }
+    function chassis(id) {
+      var chas = part(id, 0, 0, 0);
+      [-0.64, 0.64].forEach(function (x) { rbox(chas, M.aluDark, 0.1, 0.13, 3.7, 0.02, x, 0.5, 0); });
+      for (var cm = 0; cm < 5; cm++) box(chas, M.aluDark, 1.3, 0.08, 0.1, 0, 0.5, -1.5 + cm * 0.75);
+      box(chas, M.plasticGray, 1.3, 0.03, 3.4, 0, 0.44, 0);
+      rbox(chas, M.cast, 1.5, 0.12, 0.5, 0.03, 0, 0.44, 1.28);
+      rbox(chas, M.cast, 1.4, 0.12, 0.4, 0.03, 0, 0.44, -1.42);
+      var wheelPos = [[-0.82, 1.34], [0.82, 1.34], [-0.82, -1.28], [0.82, -1.28]];
+      wheelPos.forEach(function (wp) {
+        var strut = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.52, 12), M.steel);
+        strut.position.set(wp[0] * 0.86, 0.66, wp[1]);
+        strut.rotation.z = wp[0] > 0 ? 0.16 : -0.16;
+        chas.add(strut);
+        var spring = mesh(new THREE.TorusGeometry(0.062, 0.012, 6, 18), accent);
+        spring.rotation.x = PI / 2;
+        spring.position.set(wp[0] * 0.8, 0.72, wp[1]);
+        chas.add(spring);
+        box(chas, M.aluDark, 0.42, 0.06, 0.09, wp[0] * 0.62, 0.42, wp[1], 0, wp[0] > 0 ? 0.2 : -0.2, 0);
+      });
+      [-1, 1].forEach(function (sd) {
+        cyl(chas, M.steel, 0.028, 0.028, 0.42, sd * 0.6, 0.42, 1.34, 12, 'x');
+      });
+      // 휠은 차체 부품으로 선택된다 (HEV/EV와 동일)
+      wheelPos.forEach(function (wp) {
+        var w = buildWheel(0.34, 0.24, M.aluDark);
+        w.position.set(wp[0], 0.34, wp[1]);
+        w.traverse(function (o) { o.userData.partId = id; });
+        root.add(w);
+      });
+      return chas;
+    }
+
+    if (bayId === 'gas') {
+      engine('gas-engine', '2.5 GDi');
+      trans('gas-trans', '8AT');
+      cooling('gas-cooling');
+      tank('gas-tank', '50 L');
+      exhaust('gas-exhaust');
+      chassis('gas-chassis');
+    } else if (bayId === 'phev') {
+      engine('phev-engine', '1.6 T-GDi');
+      motor('phev-motor', 'MOTOR');
+      trans('phev-trans', '6AT');
+      batterySlab('phev-battery', '13.8 kWh', 1.24, 1.9);
+      var chg = part('phev-charge', 0.62, 0.82, 1.72);
+      rbox(chg, M.plastic, 0.22, 0.2, 0.12, 0.03, 0, 0, 0);
+      cyl(chg, accent, 0.065, 0.065, 0.05, 0.12, 0.02, 0, 20, 'x');
+      cyl(chg, M.dark, 0.04, 0.04, 0.055, 0.125, 0.02, 0, 16, 'x');
+      rbox(chg, M.alu, 0.34, 0.16, 0.26, 0.02, -0.34, -0.04, -0.18);
+      plate(chg, 'OBC', 0.18, 0.06, -0.34, 0.05, -0.18, 0, '#e8f4ff', -PI / 2);
+      tube(chg, M.hv, [
+        new THREE.Vector3(-0.34, -0.12, -0.18), new THREE.Vector3(-0.5, -0.3, -0.6),
+        new THREE.Vector3(-0.55, -0.38, -1.3)
+      ], 0.018, 14);
+      tank('phev-tank', 'FUEL');
+      chassis('phev-chassis');
+    } else if (bayId === 'fcev') {
+      var stack = part('fcev-stack', -0.3, 0.68, 1.14);
+      rbox(stack, M.cast, 0.72, 0.5, 0.52, 0.05, 0, 0, 0);
+      for (var f = 0; f < 9; f++) box(stack, accent, 0.66, 0.035, 0.02, 0, -0.18 + f * 0.045, 0.27);
+      for (var f2 = 0; f2 < 9; f2++) box(stack, M.aluDark, 0.02, 0.44, 0.46, -0.3 + f2 * 0.075, 0, 0);
+      cyl(stack, M.steel, 0.045, 0.045, 0.3, -0.22, 0.36, 0, 12, 'y');
+      cyl(stack, M.hvBlue, 0.045, 0.045, 0.3, 0.22, 0.36, 0, 12, 'y');
+      plate(stack, 'FUEL CELL', 0.42, 0.1, 0, 0.26, 0, 0, '#d8fff0', -PI / 2);
+      tube(stack, M.hvBlue, [
+        new THREE.Vector3(0.36, 0.1, 0), new THREE.Vector3(0.62, 0.05, 0.1),
+        new THREE.Vector3(0.78, -0.05, 0.05)
+      ], 0.028, 12);
+      var tanks = part('fcev-tanks', 0.0, 0.5, -1.3);
+      [-0.34, 0.34].forEach(function (tx) {
+        cyl(tanks, M.carbon, 0.19, 0.19, 1.05, tx, 0, 0, 26, 'z');
+        [-0.525, 0.525].forEach(function (dz) {
+          var cap = mesh(new THREE.SphereGeometry(0.19, 22, 16), M.carbon);
+          cap.position.set(tx, 0, dz);
+          tanks.add(cap);
+        });
+        [-0.32, 0, 0.32].forEach(function (dz) {
+          var band = mesh(new THREE.TorusGeometry(0.195, 0.018, 8, 30), accent);
+          band.position.set(tx, 0, dz);
+          tanks.add(band);
+        });
+        cyl(tanks, M.brass, 0.04, 0.04, 0.12, tx, 0.1, 0.62, 14, 'z');
+      });
+      tube(tanks, M.hvBlue, [
+        new THREE.Vector3(-0.34, 0.14, 0.66), new THREE.Vector3(0, 0.2, 0.85),
+        new THREE.Vector3(0.34, 0.14, 0.66)
+      ], 0.024, 14);
+      plate(tanks, 'H2 · 700 bar', 0.44, 0.1, 0, 0.22, 0, 0, '#d8fff0', -PI / 2);
+      motor('fcev-motor', 'MOTOR');
+      batterySlab('fcev-battery', 'BUFFER', 1.05, 1.15);
+      cooling('fcev-cooling');
+      var filler = part('fcev-filler', 0.66, 0.78, -1.72);
+      rbox(filler, M.plastic, 0.2, 0.18, 0.12, 0.03, 0, 0, 0);
+      cyl(filler, accent, 0.06, 0.06, 0.06, 0.11, 0.02, 0, 20, 'x');
+      cyl(filler, M.brass, 0.035, 0.035, 0.07, 0.12, 0.02, 0, 14, 'x');
+      tube(filler, M.hvBlue, [
+        new THREE.Vector3(-0.08, -0.05, 0.05), new THREE.Vector3(-0.3, -0.16, 0.3),
+        new THREE.Vector3(-0.34, -0.24, 0.55)
+      ], 0.022, 12);
+      plate(filler, 'H2', 0.14, 0.07, 0, 0.12, 0.02, 0, '#d8fff0');
+      chassis('fcev-chassis');
+    }
+    this.trimShadowCasters(root);
+  };
+
   /* ------------------------------------------------------- select helper */
   Studio.prototype.buildSelectHelper = function () {
     var geo = new THREE.BufferGeometry();
@@ -1458,7 +1705,7 @@
     var c = this._hlCache[key];
     if (!c) {
       c = mat.clone();
-      c.emissive = new THREE.Color(bay === 'hev' ? 0xff8a1e : 0x18c6ff);
+      c.emissive = new THREE.Color((D.bays[bay] && D.bays[bay].color) || 0x18c6ff);
       c.emissiveIntensity = mode === 'select' ? 0.34 : 0.13;
       if (c.envMapIntensity !== undefined) c.envMapIntensity = Math.min(1.4, (c.envMapIntensity || 0.5) * 1.35);
       c.userData.hlBase = c.emissiveIntensity;
@@ -1501,6 +1748,11 @@
   };
 
   Studio.prototype.setHover = function (id) {
+    if (id && id.indexOf('bay:') === 0) {
+      if (this.hovered) this.setHover(null);
+      this.canvas.style.cursor = 'pointer';
+      return;
+    }
     if (this.hovered === id) return;
     if (this.hovered && this.hovered !== this.selected) this._removeHighlight(this.hovered);
     this.hovered = id;
@@ -1509,19 +1761,25 @@
   };
 
   /* ============================== MODES ================================== */
+  Studio.prototype.isBayVisible = function (bayId) {
+    return this.mode === 'compare' || this.mode === bayId;
+  };
+
   Studio.prototype.setMode = function (mode, instant) {
     this.mode = mode;
-    var showHev = mode !== 'ev';
-    var showEv = mode !== 'hev';
-    if (this.bays.hev) this.bays.hev.group.visible = showHev;
-    if (this.bays.ev) this.bays.ev.group.visible = showEv;
-    if (this.bays.hev && this.bays.hev.modelRoot) this.bays.hev.modelRoot.visible = showHev;
-    if (this.bays.ev && this.bays.ev.modelRoot) this.bays.ev.modelRoot.visible = showEv;
+    var self = this;
+    D.bayOrder.forEach(function (bayId) {
+      var show = self.isBayVisible(bayId);
+      var b = self.bays[bayId];
+      if (!b) return;
+      b.group.visible = show;
+      if (b.modelRoot) b.modelRoot.visible = show;
+    });
 
     // 선택 부품이 숨은 베이에 있으면 해제
     if (this.selected) {
       var p = this.parts[this.selected];
-      if (p && ((p.bay === 'hev' && !showHev) || (p.bay === 'ev' && !showEv))) this.clearSelection();
+      if (p && !this.isBayVisible(p.bay)) this.clearSelection();
     }
     if (this.selected) {
       this.helper.visible = true;
@@ -1533,8 +1791,10 @@
   };
 
   Studio.prototype.camTargetForMode = function (instant) {
-    var bayX = this.mode === 'hev' ? D.bays.hev.x : this.mode === 'ev' ? D.bays.ev.x : 0;
-    var radius = (this.mode === 'compare' ? 11.2 : 8.6) * this.aspectMul();
+    var bayX = D.bays[this.mode] ? D.bays[this.mode].x : 0;
+    var radius = this.mode === 'compare'
+      ? 17.5 * Math.min(this.aspectMul(), 1.5)
+      : 8.6 * this.aspectMul();
     this.camGoal(bayX, 1.0, 0.9, 1.06, radius, instant);
   };
 
@@ -1561,17 +1821,17 @@
 
   Studio.prototype.view = function (name) {
     if (this.walking) this.exitWalk();
-    var bayX = this.mode === 'hev' ? D.bays.hev.x : this.mode === 'ev' ? D.bays.ev.x : 0;
+    var bayX = D.bays[this.mode] ? D.bays[this.mode].x : 0;
     if (name === 'close') {
       if (this.selected) { this.focusPart(this.selected); return; }
       name = 'overview';
     }
     var M = this.aspectMul();
     var map = {
-      overview: [0, 1.0, 0.9, 1.06, (this.mode === 'compare' ? 11.2 : 8.6) * M],
-      front: [bayX, 0.85, 0.0, 1.18, (this.mode === 'compare' ? 10.5 : 7.2) * M],
-      side: [bayX, 0.85, PI / 2, 1.2, (this.mode === 'compare' ? 10.5 : 7.4) * M],
-      top: [bayX, 0.5, 0.35, 0.16, (this.mode === 'compare' ? 11.0 : 8.0) * M]
+      overview: [bayX, 1.0, 0.9, 1.06, this.mode === 'compare' ? 17.5 * Math.min(M, 1.5) : 8.6 * M],
+      front: [bayX, 0.85, 0.0, 1.18, (this.mode === 'compare' ? 16.5 : 7.2) * Math.min(M, 1.5)],
+      side: [bayX, 0.85, PI / 2, 1.2, (this.mode === 'compare' ? 16.5 : 7.4) * Math.min(M, 1.5)],
+      top: [bayX, 0.5, 0.35, 0.16, (this.mode === 'compare' ? 17.0 : 8.0) * Math.min(M, 1.5)]
     };
     var v = map[name] || map.overview;
     this.camGoal(v[0], v[1], v[2], v[3], v[4], false);
@@ -1583,7 +1843,7 @@
     if (this.walking) this.exitWalk();
     if (window.innerWidth <= 860) {
       // 모바일: 상세 시트가 화면 절반을 덮으므로 베이 전체를 유지한 채 하이라이트만
-      var bayX = p.bay === 'hev' ? D.bays.hev.x : D.bays.ev.x;
+      var bayX = D.bays[p.bay] ? D.bays[p.bay].x : 0;
       this.cam.goal.set(bayX, 0.95, 0);
       this.cam.gTheta = 0.9;
       this.cam.gPhi = 1.04;
@@ -1690,7 +1950,7 @@
     this._lastFlowBuild = this.time;
     this.scene.updateMatrixWorld(true);
 
-    var hidden = (f.bay === 'hev' && this.mode === 'ev') || (f.bay === 'ev' && this.mode === 'hev');
+    var hidden = !this.isBayVisible(f.bay) || (this.mode !== 'compare' && this.mode !== f.bay);
     this.flowGroup.visible = !hidden;
     if (hidden) return;
     if (!this._sprite) this._sprite = radialSprite();
@@ -1814,7 +2074,7 @@
           if (self.walking) {
             // no zoom while walking
           } else {
-            self.cam.gRadius = clamp(self.cam.gRadius * clamp(ratio, 0.9, 1.1), 1.6, 26);
+            self.cam.gRadius = clamp(self.cam.gRadius * clamp(ratio, 0.9, 1.1), 1.6, 34);
           }
         }
         pinch = d;
@@ -1853,7 +2113,7 @@
     this.canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
       if (self.walking) return;
-      self.cam.gRadius = clamp(self.cam.gRadius * (1 + e.deltaY * 0.0011), 1.6, 26);
+      self.cam.gRadius = clamp(self.cam.gRadius * (1 + e.deltaY * 0.0011), 1.6, 34);
     }, { passive: false });
 
     window.addEventListener('keydown', function (e) {
@@ -1873,7 +2133,7 @@
     this.canvas.addEventListener('dblclick', function (e) {
       if (self.walking) return;
       var hit = self.pick(e.clientX, e.clientY);
-      if (hit) self.selectPart(hit);
+      if (hit && hit.indexOf('bay:') !== 0) self.selectPart(hit);
     });
   };
 
@@ -1884,13 +2144,28 @@
     this._ray = this._ray || new THREE.Raycaster();
     this._ray.setFromCamera({ x: nx, y: ny }, this.camera);
     var roots = [];
-    if (this.bays.hev && this.bays.hev.modelRoot.visible) roots.push(this.bays.hev.modelRoot);
-    if (this.bays.ev && this.bays.ev.modelRoot.visible) roots.push(this.bays.ev.modelRoot);
+    var self = this;
+    D.bayOrder.forEach(function (bayId) {
+      var b = self.bays[bayId];
+      if (b && b.modelRoot && b.modelRoot.visible) roots.push(b.modelRoot);
+    });
     var hits = this._ray.intersectObjects(roots, true);
     for (var i = 0; i < hits.length; i++) {
       var o = hits[i].object;
       while (o && !o.userData.partId) o = o.parent;
       if (o && o.userData.partId) return o.userData.partId;
+    }
+    // 부품이 없으면 베이 패드 클릭으로 그 구동계를 선택한다
+    var padRoots = [];
+    D.bayOrder.forEach(function (bayId) {
+      var b = self.bays[bayId];
+      if (b && b.group.visible) padRoots.push(b.group);
+    });
+    var padHits = this._ray.intersectObjects(padRoots, true);
+    for (var j = 0; j < padHits.length; j++) {
+      var q = padHits[j].object;
+      while (q && !q.userData.bayId) q = q.parent;
+      if (q && q.userData.bayId) return 'bay:' + q.userData.bayId;
     }
     return null;
   };
@@ -1927,7 +2202,7 @@
   };
 
   Studio.prototype.modelBodyMaterials = function (bayId) {
-    var tint = bayId === 'hev' ? 0xffa33c : 0x45e0ff;
+    var tint = (D.bays[bayId] && D.bays[bayId].color) || 0x45e0ff;
     var cache = this._bodyMats || (this._bodyMats = {});
     if (cache[bayId]) return cache[bayId];
     var set = cache[bayId] = {
@@ -1945,39 +2220,49 @@
     return set;
   };
 
+  /* 반투명 차체: 다섯 베이 모두 같은 형태(베이 색 고스트 + 와이어 외곽선).
+     가솔린/PHEV/FCEV 차체(GLB)는 전장 4.65m로 정규화하고 길이축을 베이 방향(z)에 맞춘다. */
   Studio.prototype.buildBodyShells = function () {
     var self = this;
     this.bodyShells = {};
     if (!window.STUDIO_MODELS || !THREE.GLTFLoader) return;
-    ['hev', 'ev'].forEach(function (bayId) {
+    D.bayOrder.forEach(function (bayId) {
       var spec = window.STUDIO_MODELS.bodies[bayId];
       var bayRoot = self.bays[bayId] && self.bays[bayId].modelRoot;
       if (!spec || !bayRoot) return;
       window.STUDIO_MODELS.load(spec.file, function (obj) {
         var box = new THREE.Box3().setFromObject(obj);
+        var size = box.getSize(new THREE.Vector3());
         var center = box.getCenter(new THREE.Vector3());
-        obj.position.set(-center.x, -box.min.y, -center.z);
+        var holder = new THREE.Group();
+        holder.name = 'body-' + bayId;
+        if (spec.normalize) {
+          var k = 4.65 / Math.max(size.x, size.z);
+          obj.scale.setScalar(k);
+          obj.position.set(-center.x * k, -box.min.y * k, -center.z * k);
+          // 차체 길이축이 x면 90도 돌려 베이 길이축(z)과 맞춘다
+          holder.rotation.y = (size.x > size.z ? PI / 2 : 0) + (spec.rot || 0);
+        } else {
+          obj.position.set(-center.x, -box.min.y, -center.z);
+          holder.rotation.y = spec.rot || 0;
+          holder.scale.setScalar(spec.scale || 1);
+        }
         obj.traverse(function (o) {
           if (!o.isMesh) return;
           var n = (o.name || '').toLowerCase();
           var mats = self.modelBodyMaterials(bayId);
-          var drop = spec.hide && spec.hide.test(n);
+          var drop = (spec.hide && spec.hide.test(n)) || /wheel|tire|tyre/.test(n);
           if (drop) { o.visible = false; return; }
           o.material = /window|glass|windshield|light/.test(n) ? mats.glass : mats.shell;
           o.castShadow = false; o.receiveShadow = false;
           o.renderOrder = 3;
           o.raycast = function () {};          // 차체가 내부 부품 클릭을 가리지 않게
-          // 실루엣이 읽히도록 외곽선을 메시에 붙인다 (메시 로컬 좌표 그대로)
           var edges = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 42), mats.wire);
           edges.renderOrder = 4;
           edges.raycast = function () {};
           o.add(edges);
         });
-        var holder = new THREE.Group();
-        holder.name = 'body-' + bayId;
-        holder.rotation.y = spec.rot || 0;
-        holder.scale.setScalar(spec.scale || 1);
-        holder.position.set(spec.offset[0], spec.offset[1], spec.offset[2]);
+        holder.position.set(spec.offset ? spec.offset[0] : 0, spec.offset ? spec.offset[1] : 0, spec.offset ? spec.offset[2] : 0);
         holder.add(obj);
         holder.visible = self.bodyShellOn !== false;
         bayRoot.add(holder);
@@ -1985,133 +2270,6 @@
         self.bodyShells[bayId] = holder;
         if (self.labels && self.labels.refresh) self.labels.refresh();
       }, function () { /* 모델이 없으면 차체 없이 동작 */ });
-    });
-  };
-
-
-  /* 후열 쇼케이스: 가솔린 세단 · PHEV SUV · FCEV SUV 실차체(GLB) +
-     차종별로 다른 구동계 부품 모델을 앞에 전시한다. 기존 HEV/EV 베이와
-     실루엣·색·부품 구성이 모두 달라 한눈에 구분된다. */
-  Studio.prototype.buildPowertrainModelRow = function () {
-    var self = this;
-    if (this._modelRow || !window.STUDIO_MODELS || !THREE.GLTFLoader) return;
-    var row = this._modelRow = new THREE.Group();
-    row.name = 'powertrain-model-row';
-    this.root.add(row);
-    var defs = [
-      { id: 'gas', x: -5.1 }, { id: 'phev', x: 0 }, { id: 'fcev', x: 5.1 }
-    ];
-    defs.forEach(function (def) {
-      var spec = window.STUDIO_MODELS.bodies[def.id];
-      if (!spec) return;
-      var accent = new THREE.MeshStandardMaterial({ color: spec.tint, metalness: 0.45, roughness: 0.32,
-        emissive: spec.tint, emissiveIntensity: 0.38 });
-      var g = new THREE.Group();
-      g.position.set(def.x, 0, -7.9);
-      row.add(g);
-      // 전시 패드 + 액센트 링
-      var pad = mesh(roundedBoxGeo(3.4, 0.05, 5.9, 0.12),
-        new THREE.MeshStandardMaterial({ color: 0x0a0e14, metalness: 0.35, roughness: 0.55, envMapIntensity: 0.6 }));
-      pad.position.y = 0.025; pad.receiveShadow = true; g.add(pad);
-      var ring = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.6, 72),
-        new THREE.MeshBasicMaterial({ color: spec.tint, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
-      ring.rotation.x = -PI / 2; ring.position.y = 0.06; g.add(ring);
-      plate(g, spec.label, 2.3, 0.42, 0, 0.09, 3.18, 0, '#ffffff', -PI / 2);
-      plate(g, spec.sub, 2.7, 0.3, 0, 0.085, 2.78, 0, '#b9cddd', -PI / 2);
-      var spot = new THREE.SpotLight(spec.tint, 0.85, 11, PI / 5.2, 0.7, 1.6);
-      spot.position.set(def.x, 6.4, -5.6);
-      spot.target.position.set(def.x, 0.5, -7.9);
-      self.scene.add(spot); self.scene.add(spot.target);
-
-      window.STUDIO_MODELS.load(spec.file, function (obj) {
-        var bbox = new THREE.Box3().setFromObject(obj);
-        var size = bbox.getSize(new THREE.Vector3());
-        var center = bbox.getCenter(new THREE.Vector3());
-        var k = 4.7 / Math.max(size.x, size.z);           // 전장 4.7m로 정규화
-        obj.scale.setScalar(k);
-        obj.position.set(-center.x * k, -bbox.min.y * k + 0.05, -center.z * k);
-        obj.traverse(function (o) {
-          if (!o.isMesh) return;
-          o.castShadow = true; o.receiveShadow = true;
-          o.raycast = function () {};
-          var n = ((o.name || '') + ' ' + (o.parent && o.parent.name || '')).toLowerCase();
-          if (/glass|window|windshield/.test(n)) o.material = M.window;
-          else if (/rubber|tire|tyre/.test(n)) o.material = M.rubber;
-          else if (/metal|chrome|accent|gunmetal/.test(n)) o.material = M.alu;
-          else o.material = new THREE.MeshPhysicalMaterial({
-            color: spec.tint, metalness: 0.55, roughness: 0.24, clearcoat: 0.9,
-            clearcoatRoughness: 0.18, envMapIntensity: 1.15 });
-        });
-        var holder = new THREE.Group();
-        holder.name = 'showcase-' + def.id;
-        holder.rotation.y = def.id === 'gas' ? 0.42 : def.id === 'phev' ? -0.38 : 0.3;
-        holder.add(obj);
-        g.add(holder);
-        self.renderer.shadowMap.needsUpdate = true;
-      }, function () {});
-
-      /* 차종별 구동계 부품 모델 (차체 앞, 패드 위) */
-      var kit = new THREE.Group();
-      kit.position.set(0, 0.05, 2.05);
-      g.add(kit);
-      function glbPart(file, x, y, z, scale, rotY) {
-        window.STUDIO_MODELS.load(file, function (o) {
-          var b = new THREE.Box3().setFromObject(o);
-          var c = b.getCenter(new THREE.Vector3());
-          var sz = b.getSize(new THREE.Vector3());
-          var kk = scale / Math.max(sz.x, sz.y, sz.z);
-          o.scale.setScalar(kk);
-          o.position.set(x - c.x * kk, y - b.min.y * kk, z - c.z * kk);
-          o.rotation.y = rotY || 0;
-          o.traverse(function (m) { if (m.isMesh) { m.castShadow = true; m.raycast = function () {}; } });
-          kit.add(o);
-          self.renderer.shadowMap.needsUpdate = true;
-        }, function () {});
-      }
-      if (def.id === 'gas') {
-        glbPart('car-engine.glb', -0.85, 0, 0, 0.95, PI / 2);
-        glbPart('gearbox.glb', 0.05, 0, 0, 0.8, 0);
-        glbPart('car-radiator.glb', -1.55, 0, 0.1, 0.75, 0);
-        // 배기 라인 + 머플러 + 연료탱크 (가솔린 전용)
-        tube(kit, M.steel, [new THREE.Vector3(-0.4, 0.22, 0.3), new THREE.Vector3(0.5, 0.14, 0.42),
-          new THREE.Vector3(1.25, 0.16, 0.3)], 0.045, 24);
-        var muff = cyl(kit, M.aluDark, 0.14, 0.14, 0.55, 1.45, 0.17, 0.28, 20, 'x');
-        cyl(kit, M.dark, 0.05, 0.05, 0.16, 1.78, 0.17, 0.28, 14, 'x');
-        rbox(kit, accent, 0.62, 0.2, 0.44, 0.06, 0.85, 0.12, -0.35);
-        plate(kit, 'ENGINE · 8AT · EXHAUST', 1.9, 0.24, 0, 0.72, 0.55, 0, '#ffd9a0');
-      } else if (def.id === 'phev') {
-        glbPart('car-engine.glb', -1.15, 0, 0, 0.85, PI / 2);
-        glbPart('electric-motor.glb', -0.3, 0, 0, 0.8, 0);
-        glbPart('gearbox.glb', 0.35, 0, 0, 0.65, 0);
-        // 대용량 배터리 슬랩 + 충전구/케이블 (PHEV 전용)
-        rbox(kit, M.battery, 1.15, 0.16, 0.62, 0.04, 1.05, 0.1, -0.15);
-        rbox(kit, accent, 1.19, 0.04, 0.66, 0.02, 1.05, 0.2, -0.15);
-        tube(kit, M.hv, [new THREE.Vector3(1.55, 0.45, 0.25), new THREE.Vector3(1.2, 0.3, 0.45),
-          new THREE.Vector3(0.75, 0.22, 0.2)], 0.03, 20);
-        cyl(kit, accent, 0.09, 0.09, 0.07, 1.58, 0.48, 0.27, 18, 'z');
-        plate(kit, 'ENGINE + MOTOR · 13.8kWh · PLUG', 2.1, 0.24, 0, 0.72, 0.55, 0, '#ddd0ff');
-      } else {
-        // 연료전지 스택 (핀 적층) + 수소탱크 2기 + 모터 (FCEV 전용)
-        var stack = new THREE.Group(); stack.position.set(-1.05, 0, 0); kit.add(stack);
-        rbox(stack, M.cast, 0.72, 0.5, 0.52, 0.05, 0, 0.28, 0);
-        for (var f = 0; f < 9; f++) box(stack, accent, 0.66, 0.035, 0.46, 0, 0.1 + f * 0.045, 0.27);
-        cyl(stack, M.steel, 0.045, 0.045, 0.3, -0.22, 0.62, 0, 12);
-        cyl(stack, M.hvBlue, 0.045, 0.045, 0.3, 0.22, 0.62, 0, 12);
-        [-0.18, 0.2].forEach(function (dz) {
-          var tank = cyl(kit, M.carbon, 0.17, 0.17, 0.95, 0.35, 0.2, dz, 24, 'x');
-          var cap1 = mesh(new THREE.SphereGeometry(0.17, 20, 14), M.carbon);
-          cap1.position.set(0.35 - 0.475, 0.2, dz); kit.add(cap1);
-          var cap2 = cap1.clone(); cap2.position.x = 0.35 + 0.475; kit.add(cap2);
-          [ -0.28, 0, 0.28 ].forEach(function (dx) {
-            var band = mesh(new THREE.TorusGeometry(0.175, 0.018, 8, 28), accent);
-            band.position.set(0.35 + dx, 0.2, dz); band.rotation.y = PI / 2; kit.add(band);
-          });
-        });
-        glbPart('electric-motor.glb', 1.35, 0, 0, 0.8, 0);
-        tube(kit, M.hvBlue, [new THREE.Vector3(-0.65, 0.55, 0), new THREE.Vector3(0.1, 0.5, 0.3),
-          new THREE.Vector3(1.1, 0.4, 0.15)], 0.028, 20);
-        plate(kit, 'FUEL CELL · H2 TANKS · MOTOR', 2.1, 0.24, 0, 0.78, 0.55, 0, '#b8f4dc');
-      }
     });
   };
 
@@ -2199,7 +2357,7 @@
       phi: this.cam.gPhi, radius: this.cam.gRadius
     };
     // 활성 베이 정면에서 시작
-    var lookX = this.mode === 'ev' ? D.bays.ev.x : D.bays.hev.x;
+    var lookX = D.bays[this.mode] ? D.bays[this.mode].x : 0;
     var portrait = window.innerWidth / Math.max(window.innerHeight, 1) < 0.95;
     this.walk.pos.set(lookX, 1.62, portrait ? 4.4 : 5.0);
     this.walk.yaw = PI;
@@ -2248,12 +2406,12 @@
     w.pos.z += w.vel.z * dt;
 
     // 경계
-    var bx = clamp(w.pos.x, -9.2, 9.2);
+    var bx = clamp(w.pos.x, -12.5, 12.5);
     var bz = clamp(w.pos.z, -6.4, 8.6);
     w.pos.x = bx; w.pos.z = bz;
 
     // 플랫폼 충돌 (원형)
-    ['hev', 'ev'].forEach(function (id) {
+    D.bayOrder.forEach(function (id) {
       var c = D.bays[id];
       var dx = w.pos.x - c.x, dz = w.pos.z - c.z;
       var d = Math.hypot(dx, dz);
@@ -2354,7 +2512,7 @@
     this.camera.updateProjectionMatrix();
     this.cam.gRadius *= 1;
     this.camGoal(this.cam.goal.x, this.cam.goal.y, this.cam.gTheta, this.cam.gPhi,
-      (this.mode === 'compare' ? 11.2 : 8.6) * this.aspectMul(), false);
+      this.mode === 'compare' ? 17.5 * Math.min(this.aspectMul(), 1.5) : 8.6 * this.aspectMul(), false);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
   };
@@ -2376,8 +2534,7 @@
     Object.keys(this.parts).forEach(function (id) {
       var p = self.parts[id];
       if (!p.group.visible) return;
-      if (p.bay === 'hev' && !self.bays.hev.modelRoot.visible) return;
-      if (p.bay === 'ev' && !self.bays.ev.modelRoot.visible) return;
+      if (!self.isBayVisible(p.bay)) return;
       var box = new THREE.Box3().setFromObject(p.group);
       var c = box.getCenter(new THREE.Vector3());
       var top = box.max.y;

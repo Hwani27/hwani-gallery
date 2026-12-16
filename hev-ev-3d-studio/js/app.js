@@ -57,10 +57,12 @@
   }
 
   /* ------------------------------------------------------------------ mode */
+  function allParts() {
+    return D.bayOrder.reduce(function (acc, id) { return acc.concat(D.parts[id]); }, []);
+  }
   function currentParts() {
-    if (state.mode === 'hev') return D.parts.hev;
-    if (state.mode === 'ev') return D.parts.ev;
-    return D.parts.hev.concat(D.parts.ev);
+    if (D.parts[state.mode]) return D.parts[state.mode];
+    return allParts();
   }
 
   function syncModeUI(mode) {
@@ -85,14 +87,14 @@
     if (state.walk) exitWalk();
     studio.setMode(mode);
     syncModeUI(mode);
-    // 보이는 베이에 맞춰 흐름 시나리오 유지
+    // 보이는 베이에 맞춰 흐름 시나리오 유지 (흐름은 HEV/EV 베이 기준)
     var fb = D.flows[state.flow] && D.flows[state.flow].bay;
-    if (mode !== 'compare' && fb !== mode) {
+    if ((mode === 'hev' || mode === 'ev') && fb !== mode) {
       setFlow(mode === 'hev' ? 'hev-boost' : 'ev-drive', true);
     }
     if (state.selected) {
       var p = studio.parts[state.selected];
-      if (!p || (p.bay === 'hev' && mode === 'ev') || (p.bay === 'ev' && mode === 'hev')) closeDetail();
+      if (!p || (mode !== 'compare' && p.bay !== mode)) closeDetail();
     }
     if (!quiet) toast(t('modeNames') ? UI[state.lang].modeNames[mode] : mode);
   }
@@ -200,7 +202,7 @@
   }
 
   function renderDetail(id) {
-    var p = D.parts.hev.concat(D.parts.ev).filter(function (x) { return x.id === id; })[0];
+    var p = allParts().filter(function (x) { return x.id === id; })[0];
     if (!p) return;
     var parts = currentParts();
     var idx = parts.findIndex(function (x) { return x.id === id; });
@@ -288,7 +290,7 @@
       if (clash) { el.classList.add('is-hidden'); return; }
       boxes.push({ x: bx, y: by, w: w, h: h });
       seen[p.id] = true;
-      el.classList.toggle('is-' + p.bay, true);
+      D.bayOrder.forEach(function (bid) { el.classList.toggle('is-' + bid, bid === p.bay); });
       el.classList.toggle('is-on', p.selected);
       el.querySelector('span').textContent = loc(p.name);
       el.style.transform = 'translate(-50%,-100%) translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
@@ -347,23 +349,24 @@
     x.clearRect(0, 0, w, h);
     x.fillStyle = 'rgba(8,12,17,0.5)';
     x.fillRect(0, 0, w, h);
-    function mx(wx) { return (wx + 9.5) / 19 * w; }
+    function mx(wx) { return (wx + 13) / 26 * w; }
     function mz(wz) { return (8.8 - wz) / 15.6 * h; }
     // grid
     x.strokeStyle = 'rgba(255,255,255,0.06)';
     x.lineWidth = 1;
-    for (var gx = -9; gx <= 9; gx += 3) {
+    for (var gx = -12; gx <= 12; gx += 3) {
       x.beginPath(); x.moveTo(mx(gx), 0); x.lineTo(mx(gx), h); x.stroke();
     }
     for (var gz = -6; gz <= 9; gz += 3) {
       x.beginPath(); x.moveTo(0, mz(gz)); x.lineTo(w, mz(gz)); x.stroke();
     }
     // bays
-    ['hev', 'ev'].forEach(function (id) {
+    D.bayOrder.forEach(function (id) {
       var b = D.bays[id];
-      x.fillStyle = id === 'hev' ? 'rgba(255,163,60,0.18)' : 'rgba(69,224,255,0.18)';
-      x.strokeStyle = id === 'hev' ? 'rgba(255,163,60,0.7)' : 'rgba(69,224,255,0.7)';
-      var bw = 2.9 / 19 * w, bh = 5.5 / 15.6 * h;
+      var hex = '#' + b.color.toString(16).padStart(6, '0');
+      x.fillStyle = hex + '2e';
+      x.strokeStyle = hex + 'b3';
+      var bw = 2.9 / 26 * w, bh = 5.5 / 15.6 * h;
       x.fillRect(mx(b.x) - bw / 2, mz(b.z) - bh / 2, bw, bh);
       x.strokeRect(mx(b.x) - bw / 2, mz(b.z) - bh / 2, bw, bh);
     });
@@ -400,13 +403,8 @@
   }
   function updateCaptureMeta() {
     var m = UI[state.lang].modeNames[state.mode] || state.mode;
-    var title = state.lang === 'ko'
-      ? (state.mode === 'hev' ? 'HEV 직병렬 하이브리드 · 구동계 분해 뷰'
-        : state.mode === 'ev' ? 'EV 순수 전기 · 스케이트보드 플랫폼'
-          : 'HEV vs EV 구동계 분해 뷰')
-      : (state.mode === 'hev' ? 'HEV series-parallel hybrid · teardown'
-        : state.mode === 'ev' ? 'EV battery electric · skateboard platform'
-          : 'HEV vs EV powertrain teardown');
+    var title = (UI[state.lang].modeNames[state.mode] || state.mode) +
+      (state.lang === 'ko' ? ' · 구동계 분해 뷰' : ' · powertrain teardown');
     $('#capTitle').textContent = title;
     var d = new Date();
     var stamp = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') + ' ' +
@@ -595,7 +593,9 @@
       var dt = performance.now() - downAt.t;
       if (moved < 8 && dt < 600 && !state.walk && !state.capture) {
         var id = studio.pick(e.clientX, e.clientY);
-        if (id) selectPart(id); else if (state.selected) closeDetail();
+        if (id && id.indexOf('bay:') === 0) setMode(id.slice(4));
+        else if (id) selectPart(id);
+        else if (state.selected) closeDetail();
       }
       downAt = null;
     });
@@ -639,9 +639,8 @@
         else if (state.walk) exitWalk();
         else if (state.selected) closeDetail();
       }
-      else if (k === '1') setMode('hev');
-      else if (k === '2') setMode('ev');
-      else if (k === '3') setMode('compare');
+      else if (k >= '1' && k <= '5') setMode(D.bayOrder[Number(k) - 1]);
+      else if (k === '6' || k === '0') setMode('compare');
       else if (k === 'arrowright') stepPart(1);
       else if (k === 'arrowleft') stepPart(-1);
     });

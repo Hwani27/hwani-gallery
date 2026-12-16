@@ -17,11 +17,11 @@
 | `electric-car.glb` | EV 반투명 차체 | grab3d.com · Electric Car | 1.11 MB / 17,770 | 0.44 MB |
 | `ev-battery-pack.glb` | EV 84.0 kWh 배터리 팩 (ev-battery) | mint.gg · EV Battery Pack | 1.86 MB / 19,806 | 0.61 MB |
 
-| CDN `18684` | 가솔린 쇼케이스 세단 차체 (CDN 직접 로드) | 3DAssets.dev · Executive sedan | — | 0.37 MB |
-| CDN `18686` | PHEV 쇼케이스 SUV 차체 (CDN 직접 로드) | 3DAssets.dev · Touring SUV | — | 0.36 MB |
-| CDN `28243` | FCEV 쇼케이스 SUV 차체 (CDN 직접 로드) | 3DAssets.dev · Four Door SUV | — | 0.30 MB |
+| CDN `18684` | 가솔린 베이 반투명 차체 (CDN 직접 로드) | 3DAssets.dev · Executive sedan | — | 0.37 MB |
+| CDN `18686` | PHEV 베이 반투명 차체 (CDN 직접 로드) | 3DAssets.dev · Touring SUV | — | 0.36 MB |
+| CDN `28243` | FCEV 베이 반투명 차체 (CDN 직접 로드) | 3DAssets.dev · Four Door SUV | — | 0.30 MB |
 
-로컬 합계 2.8 MB + 쇼케이스 3종은 CDN 로드(약 1.0 MB). 모두 gzip 없이 GitHub Pages에서 그대로 서빙됩니다.
+로컬 합계 2.8 MB + 가솔린/PHEV/FCEV 차체 3종은 CDN 로드(약 1.0 MB). 다섯 베이 모두 같은 반투명 고스트 차체로 표시됩니다. 모두 gzip 없이 GitHub Pages에서 그대로 서빙됩니다.
 
 ## 라이선스
 
