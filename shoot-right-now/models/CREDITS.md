@@ -5,8 +5,15 @@
 | characters/character.glb | Blocky Characters 2.0 — character-m (텍스처 참조만 제거) | Kenney (www.kenney.nl) | CC0 1.0 |
 | characters/skins/*.png | 위 모델의 UV 배치에 맞춰 이 게임용으로 새로 그린 스킨 | 이 프로젝트 | — |
 | ../vendor/GLTFLoader.js | three.js r128 examples/js/loaders/GLTFLoader.js | three.js authors | MIT |
-| tank_quaternius_cc0.glb, pistol_quaternius_cc0.glb, assault_rifle_quaternius_cc0.glb | Quaternius | Quaternius | CC0 1.0 |
-| military_helicopter_kazuma_cc0.glb | Kazuma | Kazuma | CC0 1.0 |
+| tank_quaternius_cc0.glb, pistol_quaternius_cc0.glb | Quaternius | Quaternius | CC0 1.0 |
+| 헬기 (CDN 로드, v91) | [Light Utility Helicopter](https://3dassets.dev/assets/battle-royale-town-and-airfield-utility-helicopter-7a6086ac) — Battle Royale Town and Airfield 팩, 25,792 tris, `rotor-spin` 클립 | 3DAssets.dev | CC0 1.0 |
+| 돌격소총 (CDN 로드, v91) | [Assault Rifle Loot Spawn](https://3dassets.dev/assets/battle-royale-town-and-airfield-loot-assault-rifle-rar-4644cc5d) — 같은 팩, 25,916 tris, 희귀도 링 제거 후 세워서 사용 | 3DAssets.dev | CC0 1.0 |
+| military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (v91부터 CDN 로드 실패 시 폴백) | Kazuma · Quaternius | CC0 1.0 |
+
+헬기·소총 신규 모델은 바이너리 GLB를 텍스트 푸시 경로로 올릴 수 없어 출처 CDN
+(`cdn.3dassets.dev`)에서 직접 로드한다. 로드 실패 시 위 로컬 폴백 모델, 그마저
+실패하면 상자 모델이 보인다. 두 모델 모두 실존 브랜드·로고·군 마킹이 없는
+오리지널 디자인이라고 출처 페이지에 명시돼 있고, AI 보조 제작으로 표기돼 있다.
 
 ## 텍스처 (v66)
 

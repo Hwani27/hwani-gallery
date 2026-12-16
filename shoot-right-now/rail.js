@@ -8906,28 +8906,35 @@
     return { x: w.hold.x + s * dep + c * l, z: w.hold.z + c * dep - s * l };
   }
 
-  /* ---------------- CC0 low-poly models (GLB) ----------------
-     Four public-domain models from poly.pizza — Quaternius' tank and guns,
-     kazuma's helicopter — now stand in for the hand-built boxes of the boss
-     tank, the gunship, the first-person pistol and the SMG pick-up. They are
-     texture-free flat-colour meshes, so each one is repainted into the game's
-     olive/dark palette as it arrives.
+  /* ---------------- CC0 models (GLB) ----------------
+     Public-domain models stand in for the hand-built boxes of the boss
+     tank, the gunship, the first-person pistol and the SMG pick-up.
+     (v91) The gunship and the rifle are the high-detail 3DAssets.dev CC0
+     models the player picked from samples (25,792 / 25,916 tris, up from
+     1,094 / 1,930). Binary .glb files cannot ride the text-only push path
+     this repo is updated through, so those two load from the source CDN —
+     the same arrangement the drivetrain studio uses — and fall back to the
+     older local models in models/, then to the boxes, if the CDN is
+     unreachable. Each model is repainted into the game's olive/dark
+     palette as it arrives.
      The box models never go away: they are what the player sees until the
      .glb is in hand, and what stays if it never arrives (file://, a blocked
      request, an old cached page). Nothing here may break the game when the
      loader, the file or the network is missing. */
   const GLB_BASE = "models/";
+  const GLB_HELI_URL = "https://cdn.3dassets.dev/assets/28246/v1/model.glb";
+  const GLB_RIFLE_URL = "https://cdn.3dassets.dev/assets/28220/v1/model.glb";
   const GLB_STATE = {};
   const glbMixers = [];
   window.__glbState = GLB_STATE;
-  function glbLoad(name, ok, bad) {
+  function glbLoad(name, ok, bad, url) {
     const L = T && T.GLTFLoader;
     if (!L) { GLB_STATE[name] = "no-loader"; if (bad) bad("no GLTFLoader"); return; }
     let ld = null;
     try { ld = new L(); } catch (e) { GLB_STATE[name] = "no-loader"; if (bad) bad(e); return; }
     GLB_STATE[name] = "loading";
     try {
-      ld.load(GLB_BASE + name + ".glb", (gltf) => {
+      ld.load(url || (GLB_BASE + name + ".glb"), (gltf) => {
         try {
           ok(gltf);
           if (GLB_STATE[name] !== "fail") GLB_STATE[name] = "ok";
@@ -8960,10 +8967,16 @@
         if (!m) return m;
         if (seen.has(m)) return seen.get(m);
         const nm = m.clone();
-        const col = pal && (pal[m.name] != null ? pal[m.name] : pal["*"]);
-        if (col != null) { nm.color = new T.Color(col); nm.color.convertSRGBToLinear(); }
-        nm.metalness = O.metal != null ? O.metal : 0.08;
-        nm.roughness = O.rough != null ? O.rough : 0.84;
+        const entry = pal && (pal[m.name] != null ? pal[m.name] : pal["*"]);
+        const col = entry && typeof entry === "object" ? entry.c : entry;
+        if (col != null) {
+          nm.color = new T.Color(col); nm.color.convertSRGBToLinear();
+          /* a repainted loot-rarity strip must not keep glowing its old colour */
+          if (nm.emissive) nm.emissive.setHex(0x000000);
+          if ("emissiveIntensity" in nm) nm.emissiveIntensity = 0;
+        }
+        nm.metalness = entry && entry.metal != null ? entry.metal : (O.metal != null ? O.metal : 0.08);
+        nm.roughness = entry && entry.rough != null ? entry.rough : (O.rough != null ? O.rough : 0.84);
         nm.envMapIntensity = 0.5; /* v90 GLB hulls reflect the mood sky */
         nm.flatShading = O.flat !== false;
         nm.needsUpdate = true;
@@ -9058,18 +9071,41 @@
       warmCompile(0);   /* (v77) its shaders are built now, not on the boss's first frame */
     }, () => { /* the box tank simply stays */ });
   }
-  /* the helicopter is a single static mesh: the rotor is its own material, so
-     it can be lifted onto a pivot and spun. Nose is +Z like the box model. */
+  /* (v91) the gunship: the 3DAssets.dev light utility helicopter (CC0,
+     25,792 tris) with its own rotor-spin clip; nose is +Z like the box
+     model. If the CDN copy never arrives the older local kazuma model
+     (1,094 tris, rotor lifted onto a pivot and spun by hand) takes over,
+     and if that fails too the box helicopter simply stays. */
   function glbHeliAdd(g, b, boxes, codeRotor, codeTail, gunner, gunGroup) {
-    glbLoad("military_helicopter_kazuma_cc0", (gltf) => {
+    let applied = false;
+    const apply = (gltf, isNew) => {
+      if (applied) return;
+      applied = true;
       const root = gltf.scene;
-      glbPaint(root, {
-        "Material.001": 0x3f4a2d, "Material.003": 0x2c3520,
-        "Material.004": 0x9aa79b, "Material.002": 0x1c1f19
-      }, { rough: 0.85, metal: 0.06 });
+      if (isNew) {
+        glbPaint(root, {
+          olive: { c: 0x4a5636, rough: 0.72, metal: 0.12 },
+          gunmetal: { c: 0x2b3036, rough: 0.45, metal: 0.85 },
+          black: { c: 0x17191b, rough: 0.85, metal: 0.05 },
+          glass: { c: 0x6f8b96, rough: 0.15, metal: 0.1 },
+          yellow: { c: 0xc9a227, rough: 0.62, metal: 0.05 },
+          steel: { c: 0x9aa1a6, rough: 0.35, metal: 0.8 },
+          lootRare: { c: 0x8c2f22, rough: 0.6, metal: 0.1 },
+          lootLegendary: { c: 0xffd34d, rough: 0.4, metal: 0.1 },
+          orange: { c: 0xc65a1e, rough: 0.62, metal: 0.05 }
+        }, { rough: 0.72, metal: 0.12, flat: false });
+      } else {
+        glbPaint(root, {
+          "Material.001": 0x3f4a2d, "Material.003": 0x2c3520,
+          "Material.004": 0x9aa79b, "Material.002": 0x1c1f19
+        }, { rough: 0.85, metal: 0.06 });
+      }
       root.updateMatrixWorld(true);
       const b0 = new T.Box3().setFromObject(root);
-      const S = 6.4 / Math.max(0.001, b0.max.z - b0.min.z);
+      /* the new airframe's box spans the rotor disc (11.43 m nose-to-tail
+         over the disc); 7.4 m there puts the fuselage at the box model's
+         6.4 m and the cabin at its 1.6 m width */
+      const S = (isNew ? 7.4 : 6.4) / Math.max(0.001, b0.max.z - b0.min.z);
       const holder = new T.Group();
       holder.name = "glbHeli";
       holder.scale.setScalar(S);
@@ -9078,35 +9114,54 @@
       const bb = new T.Box3().setFromObject(holder);
       holder.position.set(-(bb.min.x + bb.max.x) / 2, -0.95 - bb.min.y, -(bb.min.z + bb.max.z) / 2);
       b.add(holder);
-      /* the blades are the one part with the grey material */
-      let blades = null;
-      root.traverse((o) => {
-        if (blades || !o.isMesh) return;
-        const m = Array.isArray(o.material) ? o.material[0] : o.material;
-        if (m && m.name === "Material.002") blades = o;
-      });
-      if (blades) {
-        g.updateMatrixWorld(true);
-        const c = new T.Box3().setFromObject(blades).getCenter(new T.Vector3());
-        const pivot = new T.Group();
-        pivot.name = "glbRotor";
-        pivot.position.copy(b.worldToLocal(c.clone()));
-        b.add(pivot);
-        g.updateMatrixWorld(true);
-        pivot.updateMatrixWorld(true);
-        pivot.attach(blades);
-        g.userData.rotor = pivot;
+      if (isNew) {
+        /* the model's own clip spins main and tail rotors; the hub node is
+           also the boss weak point the damage table and gold glow read */
+        const hub = root.getObjectByName("rotor-main");
+        if (hub) g.userData.rotor = hub;
+        glbPlay(root, gltf, g, /rotor-spin/i);
+      } else {
+        /* the blades are the one part with the grey material */
+        let blades = null;
+        root.traverse((o) => {
+          if (blades || !o.isMesh) return;
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          if (m && m.name === "Material.002") blades = o;
+        });
+        if (blades) {
+          g.updateMatrixWorld(true);
+          const c = new T.Box3().setFromObject(blades).getCenter(new T.Vector3());
+          const pivot = new T.Group();
+          pivot.name = "glbRotor";
+          pivot.position.copy(b.worldToLocal(c.clone()));
+          b.add(pivot);
+          g.updateMatrixWorld(true);
+          pivot.updateMatrixWorld(true);
+          pivot.attach(blades);
+          g.userData.rotor = pivot;
+        }
       }
       boxes.forEach((m) => { if (m) m.visible = false; });
       if (codeRotor) codeRotor.visible = false;
       if (codeTail) codeTail.visible = false;
-      /* the door gunner rides the side the box cabin opened on */
-      if (gunner) { gunner.position.set(0.5, -0.5, 0.1); gunner.rotation.y = Math.PI * 0.5; }
-      if (gunGroup) gunGroup.position.set(0.72, 0.06, 0.18);
+      /* the door gunner rides the side the box cabin opened on; the new
+         cabin doors sit further forward, so he and his gun move with them */
+      if (gunner) {
+        if (isNew) gunner.position.set(0.68, -0.55, 0.95);
+        else gunner.position.set(0.5, -0.5, 0.1);
+        gunner.rotation.y = Math.PI * 0.5;
+      }
+      if (gunGroup) {
+        if (isNew) gunGroup.position.set(0.85, 0.15, 1.1);
+        else gunGroup.position.set(0.72, 0.06, 0.18);
+      }
       enemyRim(holder);
       try { phMetal(holder); } catch (e) { window.__phMetalErr = String(e); }
       warmCompile(0);
-    }, () => { /* the box helicopter simply stays */ });
+    };
+    glbLoad("utility_helicopter_3dassets_cc0", (gltf) => apply(gltf, true), () => {
+      if (!applied) glbLoad("military_helicopter_kazuma_cc0", (gltf) => apply(gltf, false), () => { /* the box helicopter simply stays */ });
+    }, GLB_HELI_URL);
   }
   /* the pistol: repainted to blued steel and polymer, turned to point down
      -Z and fitted to the box pistol's hold, so the hands, the aiming solve and
@@ -9133,26 +9188,62 @@
       host.visible = weapon === "pistol";
     }, () => { /* the box pistol simply stays */ });
   }
-  /* the assault rifle stands in for the SMG pick-up viewmodel */
+  /* the assault rifle stands in for the SMG pick-up viewmodel. (v91) The
+     3DAssets.dev loot rifle (CC0, 25,916 tris) lies on its side on a rarity
+     ring: the ring discs come off and the rifle is stood upright with the
+     barrel down -Z and the magazine down, fitted to the old viewmodel's
+     1.12 m length and muzzle line so hands, aim and flash keep working.
+     CDN first, the older local Quaternius rifle as fallback. */
   function glbRifleAdd(rig, host) {
-    glbLoad("assault_rifle_quaternius_cc0", (gltf) => {
+    let applied = false;
+    const apply = (gltf, isNew) => {
+      if (applied) return;
+      applied = true;
       const root = gltf.scene;
-      glbPaint(root, { Main: 0x24282c, MainDark: 0x1a1d20, MainLight: 0x353a40 }, { metal: 0.55, rough: 0.5 });
+      if (isNew) {
+        const rings = [];
+        root.traverse((o) => {
+          if (/loot-assault-rifle-rare_[01]$/.test(o.name || "")) rings.push(o);
+        });
+        rings.forEach((o) => { if (o.parent) o.parent.remove(o); });
+        glbPaint(root, {
+          gunmetal: { c: 0x2a2f34, rough: 0.42, metal: 0.65 },
+          steel: { c: 0x8b939c, rough: 0.35, metal: 0.8 },
+          black: { c: 0x1c1f22, rough: 0.7, metal: 0.2 },
+          glass: { c: 0x7fa8b8, rough: 0.15, metal: 0.1 },
+          lootRare: { c: 0x2a2f34, rough: 0.42, metal: 0.65 }
+        }, { metal: 0.55, rough: 0.5, flat: false });
+      } else {
+        glbPaint(root, { Main: 0x24282c, MainDark: 0x1a1d20, MainLight: 0x353a40 }, { metal: 0.55, rough: 0.5 });
+      }
       root.updateMatrixWorld(true);
       const bb = new T.Box3().setFromObject(root);
-      const S = 1.12 / Math.max(0.001, bb.max.x - bb.min.x);
       const holder = new T.Group();
       holder.name = "glbRifleModel";
-      holder.rotation.y = Math.PI / 2;
-      holder.scale.setScalar(S);
-      holder.add(root);
-      holder.position.set(-0.03, 0.0, -0.1);
+      if (isNew) {
+        /* model axes: barrel +Z, magazine +X, thickness Y. Ry(pi)*Rz(-pi/2)
+           sends barrel to -Z, magazine to -Y, thickness to X */
+        const S = 1.12 / Math.max(0.001, bb.max.z - bb.min.z);
+        holder.rotation.set(0, Math.PI, -Math.PI / 2);
+        holder.scale.setScalar(S);
+        holder.add(root);
+        holder.position.set(0.10, 0.02, -0.22);
+      } else {
+        const S = 1.12 / Math.max(0.001, bb.max.x - bb.min.x);
+        holder.rotation.y = Math.PI / 2;
+        holder.scale.setScalar(S);
+        holder.add(root);
+        holder.position.set(-0.03, 0.0, -0.1);
+      }
       host.add(holder);
       rig.rifleLoaded = true;
       window.__rifleGlb = holder;
       if (rig.smgBoxes) rig.smgBoxes.forEach((m) => { m.visible = false; });
       host.visible = weapon === "smg";
-    }, () => { /* the box SMG simply stays */ });
+    };
+    glbLoad("assault_rifle_3dassets_cc0", (gltf) => apply(gltf, true), () => {
+      if (!applied) glbLoad("assault_rifle_quaternius_cc0", (gltf) => apply(gltf, false), () => { /* the box SMG simply stays */ });
+    }, GLB_RIFLE_URL);
   }
   /* ---------------- first person pistol ---------------- */
   function makePistol(camera) {

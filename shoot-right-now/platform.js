@@ -227,8 +227,8 @@
     ["three.js r128", "MIT License", "https://github.com/mrdoob/three.js"],
     ["GLTFLoader (three.js r128 examples)", "MIT License", "https://github.com/mrdoob/three.js"],
     [KO ? "Blocky Characters 2.0 (캐릭터 모델) — Kenney" : "Blocky Characters 2.0 (character model) — Kenney", "CC0 1.0", "https://kenney.nl"],
-    [KO ? "전차 · 권총 · 돌격소총 모델 — Quaternius" : "Tank, pistol, assault rifle models — Quaternius", "CC0 1.0", "https://quaternius.com"],
-    [KO ? "군용 헬기 모델 — Kazuma" : "Military helicopter model — Kazuma", "CC0 1.0", ""],
+    [KO ? "전차 · 권총 모델 — Quaternius" : "Tank and pistol models — Quaternius", "CC0 1.0", "https://quaternius.com"],
+    [KO ? "헬기 · 돌격소총 모델 — 3DAssets.dev (폴백: Kazuma · Quaternius)" : "Helicopter and assault rifle models — 3DAssets.dev (fallback: Kazuma, Quaternius)", "CC0 1.0", "https://3dassets.dev"],
     [KO ? "실사 텍스처 — Poly Haven" : "Photo textures — Poly Haven", "CC0 1.0", "https://polyhaven.com"],
     [KO ? "녹음 효과음 (엔진 · 폭발) — CC0 음원" : "Recorded sound effects (engines, explosions) — CC0 audio", "CC0 1.0", ""]
   ];
