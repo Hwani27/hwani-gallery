@@ -554,6 +554,8 @@
 
     $('#autoRotate').addEventListener('change', function (e) { studio.setAutoRotate(e.target.checked); });
     $('#showStats').addEventListener('change', function (e) { $('#statsChip').classList.toggle('is-off', !e.target.checked); });
+    $('#realModels').addEventListener('change', function (e) { studio.setRealModels(e.target.checked); });
+    $('#bodyShell').addEventListener('change', function (e) { studio.setBodyShell(e.target.checked); });
 
     $('#partList').addEventListener('wheel', function (e) {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {

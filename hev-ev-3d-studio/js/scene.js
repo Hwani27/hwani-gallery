@@ -440,6 +440,7 @@
       ['스튜디오 바닥 · 조명', function () { self.buildStudio(); }],
       ['HEV 구동계 조립', function () { self.buildHev(); }],
       ['EV 스케이트보드 조립', function () { self.buildEv(); }],
+      ['차체 외관 · 실사 모델 로드', function () { self.buildBodyShells(); self.loadRealModels(); }],
       ['동력 흐름 · 라벨', function () { self.buildSelectHelper(); self.setMode('compare', true); self.setFlow('ev-drive', true); }],
       ['스튜디오 준비 완료', function () { self.scene.updateMatrixWorld(true); self.rebuildFlow(); }]
     ];
@@ -1785,6 +1786,167 @@
   };
 
   Studio.prototype.setAutoRotate = function (on) { this.autoRotate = !!on; };
+
+  /* ===================== 실사(리터치) GLB 모델 레이어 ===================== */
+  Studio.prototype.modelMaterials = function (kind) {
+    var cache = this._modelMats || (this._modelMats = {});
+    if (cache[kind]) return cache[kind];
+    var mat;
+    switch (kind) {
+      case 'engine':
+        mat = new THREE.MeshStandardMaterial({ color: 0x4a525b, metalness: 0.8, roughness: 0.64, envMapIntensity: 0.3 });
+        break;
+      case 'motor':
+        mat = new THREE.MeshStandardMaterial({ color: 0x99a3ad, metalness: 0.95, roughness: 0.45, envMapIntensity: 0.32 });
+        break;
+      case 'trans':
+        mat = new THREE.MeshStandardMaterial({ color: 0x646d76, metalness: 0.85, roughness: 0.52, envMapIntensity: 0.3 });
+        break;
+      case 'radiator':
+        mat = new THREE.MeshStandardMaterial({ color: 0x515a63, metalness: 0.78, roughness: 0.6, envMapIntensity: 0.28 });
+        break;
+      case 'battery':
+        mat = new THREE.MeshStandardMaterial({ color: 0x323c46, metalness: 0.4, roughness: 0.7, envMapIntensity: 0.2 });
+        break;
+      default:
+        mat = new THREE.MeshStandardMaterial({ color: 0x5f6870, metalness: 0.9, roughness: 0.48 });
+    }
+    mat.color.convertSRGBToLinear();   // 화면에서 지정한 색 그대로 보이도록
+    cache[kind] = mat;
+    return mat;
+  };
+
+  Studio.prototype.modelBodyMaterials = function (bayId) {
+    var tint = bayId === 'hev' ? 0xffa33c : 0x45e0ff;
+    var cache = this._bodyMats || (this._bodyMats = {});
+    if (cache[bayId]) return cache[bayId];
+    var set = cache[bayId] = {
+      shell: new THREE.MeshPhysicalMaterial({
+        color: tint, metalness: 0.0, roughness: 0.35, transparent: true, opacity: 0.055,
+        side: THREE.FrontSide, depthWrite: false, envMapIntensity: 0.35
+      }),
+      wire: new THREE.LineBasicMaterial({ color: tint, transparent: true, opacity: 0.24, depthWrite: false }),
+      glass: new THREE.MeshPhysicalMaterial({
+        color: 0x0f2430, metalness: 0.2, roughness: 0.06, transparent: true, opacity: 0.16,
+        depthWrite: false, side: THREE.DoubleSide
+      }),
+      trim: new THREE.MeshStandardMaterial({ color: 0x1b222a, metalness: 0.7, roughness: 0.5, transparent: true, opacity: 0.45, depthWrite: false })
+    };
+    return set;
+  };
+
+  Studio.prototype.buildBodyShells = function () {
+    var self = this;
+    this.bodyShells = {};
+    if (!window.STUDIO_MODELS || !THREE.GLTFLoader) return;
+    ['hev', 'ev'].forEach(function (bayId) {
+      var spec = window.STUDIO_MODELS.bodies[bayId];
+      var bayRoot = self.bays[bayId] && self.bays[bayId].modelRoot;
+      if (!spec || !bayRoot) return;
+      window.STUDIO_MODELS.load(spec.file, function (obj) {
+        var box = new THREE.Box3().setFromObject(obj);
+        var center = box.getCenter(new THREE.Vector3());
+        obj.position.set(-center.x, -box.min.y, -center.z);
+        obj.traverse(function (o) {
+          if (!o.isMesh) return;
+          var n = (o.name || '').toLowerCase();
+          var mats = self.modelBodyMaterials(bayId);
+          var drop = spec.hide && spec.hide.test(n);
+          if (drop) { o.visible = false; return; }
+          o.material = /window|glass|windshield|light/.test(n) ? mats.glass : mats.shell;
+          o.castShadow = false; o.receiveShadow = false;
+          o.renderOrder = 3;
+          o.raycast = function () {};          // 차체가 내부 부품 클릭을 가리지 않게
+          // 실루엣이 읽히도록 외곽선을 메시에 붙인다 (메시 로컬 좌표 그대로)
+          var edges = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 42), mats.wire);
+          edges.renderOrder = 4;
+          edges.raycast = function () {};
+          o.add(edges);
+        });
+        var holder = new THREE.Group();
+        holder.name = 'body-' + bayId;
+        holder.rotation.y = spec.rot || 0;
+        holder.scale.setScalar(spec.scale || 1);
+        holder.position.set(spec.offset[0], spec.offset[1], spec.offset[2]);
+        holder.add(obj);
+        holder.visible = self.bodyShellOn !== false;
+        bayRoot.add(holder);
+        self.bodyShells[bayId] = holder;
+        if (self.labels && self.labels.refresh) self.labels.refresh();
+      }, function () { /* 모델이 없으면 차체 없이 동작 */ });
+    });
+  };
+
+  Studio.prototype.setBodyShell = function (on) {
+    this.bodyShellOn = !!on;
+    var shells = this.bodyShells || {};
+    Object.keys(shells).forEach(function (k) { shells[k].visible = !!on; });
+  };
+
+  Studio.prototype.loadRealModels = function () {
+    var self = this;
+    this.modelParts = {};
+    if (!window.STUDIO_MODELS || !THREE.GLTFLoader) { this.realModelReady = false; return; }
+    var on = this.realModelsOn !== false;
+    Object.keys(window.STUDIO_MODELS.parts).forEach(function (partId) {
+      var entry = self.parts[partId];
+      if (!entry) return;
+      var list = window.STUDIO_MODELS.parts[partId];
+      var holder = new THREE.Group();
+      holder.name = 'glb-' + partId;
+      holder.visible = on;
+      entry.group.add(holder);
+      self.modelParts[partId] = { holder: holder, proc: null };
+      var ready = 0;
+      list.forEach(function (spec) {
+        window.STUDIO_MODELS.load(spec.file, function (obj) {
+          var box = new THREE.Box3().setFromObject(obj);
+          var center = box.getCenter(new THREE.Vector3());
+          obj.position.set(-center.x, -box.min.y, -center.z);
+          var mat = self.modelMaterials(spec.kind);
+          obj.traverse(function (o) {
+            if (!o.isMesh) return;
+            o.material = mat;
+            o.castShadow = true; o.receiveShadow = true;
+            o.userData.partId = partId;
+          });
+          var slot = new THREE.Group();
+          slot.rotation.y = spec.rot || 0;
+          slot.scale.setScalar(spec.scale || 1);
+          slot.position.set(spec.offset[0], spec.offset[1], spec.offset[2]);
+          slot.add(obj);
+          holder.add(slot);
+          ready++;
+          if (ready === list.length) self._swapPartToModel(partId, on);
+        }, function () { /* 실패 시 기존 절차 모델 유지 */ });
+      });
+    });
+  };
+
+  Studio.prototype._swapPartToModel = function (partId, on) {
+    var rec = this.modelParts && this.modelParts[partId];
+    var entry = this.parts[partId];
+    if (!rec || !entry) return;
+    if (!rec.proc) {
+      rec.proc = [];
+      entry.group.children.forEach(function (c) {
+        if (c === rec.holder) return;
+        rec.proc.push({ o: c, v: c.visible });
+      });
+    }
+    rec.proc.forEach(function (r) { r.o.visible = r.v && !on; });
+    rec.holder.visible = !!on;
+    this.realModelReady = true;
+  };
+
+  Studio.prototype.setRealModels = function (on) {
+    this.realModelsOn = !!on;
+    var self = this;
+    Object.keys(this.modelParts || {}).forEach(function (id) {
+      var rec = self.modelParts[id];
+      if (rec.proc && rec.holder.children.length) self._swapPartToModel(id, self.realModelsOn);
+    });
+  };
 
   /* =============================== WALK ================================== */
   Studio.prototype.enterWalk = function () {
