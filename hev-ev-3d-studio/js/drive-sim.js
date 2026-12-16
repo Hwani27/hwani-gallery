@@ -218,7 +218,9 @@
     ctx.fillText(T.name + ' · 필요 동력 ' + Math.max(0, r.wheelKw).toFixed(0) + ' kW', 28, 79);
   }
   function drawCar(ctx, W, H, r, T) {
-    var cw = Math.min(W * 0.46, 430), ch = cw * 0.30;
+    var prof = { gas: [0.27, 0.30, 0.47], hev: [0.29, 0.34, 0.52], phev: [0.34, 0.26, 0.46],
+                 ev: [0.31, 0.30, 0.50], fcev: [0.35, 0.28, 0.48] }[state.type] || [0.30, 0.30, 0.50];
+    var cw = Math.min(W * 0.46, 430), ch = cw * prof[0];
     var x = W * 0.5 - cw / 2, ground = H * 0.905, y = ground - ch;
     y += state.playing ? Math.sin(state.t * 22) * clamp(state.speed / 90, 0, 1) * 1.1 : 0;
     ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -238,7 +240,7 @@
     ctx.fillStyle = body; ctx.beginPath();
     ctx.moveTo(x + cw * 0.02, ground - ch * 0.18);
     ctx.quadraticCurveTo(x + cw * 0.03, y + ch * 0.52, x + cw * 0.16, y + ch * 0.46);
-    ctx.quadraticCurveTo(x + cw * 0.30, y + ch * 0.10, x + cw * 0.47, y + ch * 0.06);
+    ctx.quadraticCurveTo(x + cw * prof[1], y + ch * 0.10, x + cw * prof[2], y + ch * 0.06);
     ctx.quadraticCurveTo(x + cw * 0.68, y + ch * 0.08, x + cw * 0.80, y + ch * 0.38);
     ctx.quadraticCurveTo(x + cw * 0.97, y + ch * 0.48, x + cw * 0.985, ground - ch * 0.22);
     ctx.quadraticCurveTo(x + cw * 0.99, ground - ch * 0.10, x + cw * 0.94, ground - ch * 0.08);
@@ -267,6 +269,25 @@
     ctx.fillStyle = '#fef9c3'; ctx.beginPath();
     ctx.ellipse(x + cw * 0.965, ground - ch * 0.27, 7, 4.4, -0.25, 0, 7); ctx.fill();
     ctx.fillStyle = '#f87171'; ctx.fillRect(x + cw * 0.018, ground - ch * 0.30, 9, 5);
+    // 차종별 디테일: 가솔린 그릴·배기구 / PHEV 충전구 / FCEV H2 배지·물방울
+    ctx.font = '800 13px Pretendard, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.92)';
+    if (state.type === 'gas') {
+      ctx.fillStyle = 'rgba(15,23,42,.85)'; roundRect(ctx, x + cw * 0.93, ground - ch * 0.42, cw * 0.05, ch * 0.2, 3); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x - 4, ground - ch * 0.12, 12, 5);
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText('GASOLINE', x + cw * 0.40, ground - ch * 0.16);
+    } else if (state.type === 'phev') {
+      ctx.strokeStyle = '#ddd6fe'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(x + cw * 0.86, ground - ch * 0.44, 7, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#ddd6fe'; ctx.fillText('PHEV ⚡', x + cw * 0.40, ground - ch * 0.16);
+    } else if (state.type === 'fcev') {
+      ctx.fillStyle = '#a7f3d0'; ctx.fillText('H₂ FCEV', x + cw * 0.40, ground - ch * 0.16);
+      ctx.fillStyle = 'rgba(167,243,208,.8)';
+      ctx.beginPath(); ctx.ellipse(x - 6, ground - ch * 0.08, 4, 6, 0, 0, 7); ctx.fill();
+    } else if (state.type === 'hev') {
+      ctx.fillText('HEV', x + cw * 0.44, ground - ch * 0.16);
+    } else {
+      ctx.fillText('EV', x + cw * 0.46, ground - ch * 0.16);
+    }
     [0.20, 0.80].forEach(function (fx) {
       var wx = x + cw * fx, wy = ground - ch * 0.10, wr = ch * 0.21;
       ctx.fillStyle = '#05080e'; ctx.beginPath(); ctx.arc(wx, wy, wr + 4, 0, 7); ctx.fill();

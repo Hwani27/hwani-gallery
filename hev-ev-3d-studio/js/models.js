@@ -26,7 +26,11 @@
     /* 반투명 차체 외관 (부품이 아니라 베이 단위) */
     bodies: {
       hev: { file: 'station-wagon.glb', scale: 1.0, rot: 0, offset: [0, 0, 0], hide: /wheel|tire|tyre/i },
-      ev: { file: 'electric-car.glb', scale: 1.0, rot: 0, offset: [0, 0, 0], hide: /wheel|tire|tyre/i }
+      ev: { file: 'electric-car.glb', scale: 1.0, rot: 0, offset: [0, 0, 0], hide: /wheel|tire|tyre/i },
+      /* 후열 쇼케이스 전용 차체 — 서로 다른 실루엣의 CC0 GLB (models/SOURCES.md) */
+      gas:  { file: 'https://cdn.3dassets.dev/assets/18684/v1/model.glb', tint: 0xf59e0b, label: 'GASOLINE', sub: '2.5 GDi · 8AT · EXHAUST' },
+      phev: { file: 'https://cdn.3dassets.dev/assets/18686/v1/model.glb', tint: 0xa78bfa, label: 'PHEV', sub: 'ENGINE + MOTOR · PLUG-IN' },
+      fcev: { file: 'https://cdn.3dassets.dev/assets/28243/v1/model.glb', tint: 0x34d399, label: 'FCEV · H2', sub: 'FUEL CELL · H2 TANKS · MOTOR' }
     }
   };
 
@@ -39,7 +43,7 @@
     if (entry) { entry.waiters.push(onDone); return; }        // 로딩 중
     var rec = cache[file] = { scene: null, waiters: [onDone] };
     var loader = new THREE.GLTFLoader();
-    loader.load(M.base + file, function (gltf) {
+    loader.load(/^https?:/.test(file) ? file : M.base + file, function (gltf) {
       rec.scene = gltf.scene;
       var list = rec.waiters.slice(); rec.waiters.length = 0;
       list.forEach(function (cb) { cb(gltf.scene.clone(true)); });
