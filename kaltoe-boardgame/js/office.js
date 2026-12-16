@@ -22,10 +22,12 @@
   function todayRec() {
     var c = loadC(); if (c.day !== kst()) { c.day = kst(); c.done = {}; } saveC(c); return c;
   }
-  function pay(r) { return (r || 0) + 2000; }
+  /* 연봉 체계: 레이팅 1,000 = 4,000만원, 1,500 = 8,000만원, 2,000(사장급) = 12,000만원.
+     한 판 레이팅 ±20이면 연봉 ±160만원이라 오르내리는 게 체감된다. (예전엔 ±20만원) */
+  function pay(r) { return Math.max(1800, (r || 0) * 8 - 4000); }
   function money(n) { return (n || 0).toLocaleString() + '만원'; }
   function payText(r) { return '연봉 ' + money(pay(r)); }
-  function payDelta(d) { if (!d) return ''; return '연봉 ' + (d > 0 ? '+' : '') + d + '만원'; }
+  function payDelta(d) { if (!d) return ''; var v = d * 8; return '연봉 ' + (v > 0 ? '+' : '') + v.toLocaleString() + '만원'; }
   function titleOf(stage) { return TITLES[Math.max(0, Math.min(TITLES.length - 1, stage || 0))]; }
   function foldDaily() { return ID === 'omok' || ID === 'chess' || ID === 'janggi'; }
 
@@ -83,7 +85,8 @@
       + '.of-card button{min-height:48px;width:100%;margin-top:8px;border:0;border-radius:12px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:16px}'
       + '.of-card button.ghost{background:transparent;color:#f6eedb;border:1px solid rgba(240,207,122,.5)}'
       + '.of-list button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:1px solid rgba(240,207,122,.35);background:#241c14;color:#f6eedb}'
-      + '.of-list b{display:block;font-size:16px}.of-list small{font-size:14px}';
+      + '.of-list b{display:block;font-size:16px}.of-list small{font-size:14px}'
+      + '.hstamp .of-pay{font-size:15px;font-weight:900;color:#f0cf7a;white-space:nowrap}';
     document.head.appendChild(s);
   }
   function layer(id) {
@@ -364,7 +367,10 @@
     var sum = played.reduce(function (a, k) { return a + (games[k].r || 0); }, 0);
     var avg = played.length ? Math.round(sum / played.length) : 0;
     var c = loadC(); var done = c.day === kst() && c.done && c.done.omok && c.done.chess && c.done.janggi;
-    box.innerHTML = '<span><b>' + job + ' · ' + payText(avg) + '</b><small>'
+    var recTot = Object.values((w.records && w.records.byGame) || {}).reduce(function (a, r) { return { w: a.w + (r.w || 0), l: a.l + (r.l || 0), d: a.d + (r.d || 0) }; }, { w: 0, l: 0, d: 0 });
+    var recN = recTot.w + recTot.l + recTot.d;
+    box.innerHTML = '<span><b>' + job + '</b><small class="of-pay">' + payText(avg) + '</small>'
+      + (recN ? '<small>전적 ' + recTot.w + '승 ' + recTot.l + '패' + (recTot.d ? ' ' + recTot.d + '무' : '') + ' · 승률 ' + Math.round(recTot.w / recN * 100) + '%</small>' : '') + '<small>'
       + (done ? '칼퇴 도장 · ' + (c.streak || 1) + '일' : '출퇴근 3분 ' + ((c.day === kst() && c.done) ? Object.keys(c.done).length : 0) + '/3')
       + '</small></span><button type="button">3분 판</button>';
     box.querySelector('button').onclick = function () { openList(); };

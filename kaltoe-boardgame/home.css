@@ -67,3 +67,10 @@ body.leaving{opacity:.4}
 
 /* 게임별 이어하기 배지 (home.js가 저장된 대국이 있는 게임 카드에 붙인다) */
 .hg .rs{position:absolute;top:-7px;left:12px;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.02em;color:#241a00;background:linear-gradient(180deg,#ffe9a8,#f0cf7a);border-radius:99px;padding:2px 7px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+
+/* ===== 2026-12-17 행 분리: '승진 N단계' 같은 문구가 중간에 끊기지 않게 처음부터 행을 나눈다 ===== */
+.hid .row,.hg .row{display:block;white-space:nowrap}
+.hid em{margin-top:2px;line-height:1.45}
+.hg small{line-height:1.45}
+.hpromo b,.hpromo em{word-break:keep-all}
+.hstamp small{white-space:nowrap}

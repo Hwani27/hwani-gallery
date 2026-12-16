@@ -12,16 +12,17 @@ const Meta = (function () {
   let G = null, d = null, daily = null; const endListeners = [], hubParts = [], resultBtns = [], resultStatFns = [];
   const T = () => window.Toss || null;
 
-  const blank = () => ({ points: 0, finished: 0, sinceAd: 0, rec: { w: 0, l: 0, d: 0 }, cpu: { streak: {}, best: {}, wins: {} }, stageFirst: {}, daily: { last: '', streak: 0, best: 0, total: 0 }, practice: { idx: 0, solved: 0 } });
-  async function load() { const v = await Store.get(ID + '_' + KEY); d = Object.assign(blank(), v || {}); d.points = Number(d.points) || 0; d.cpu = Object.assign(blank().cpu, d.cpu || {}); d.daily = Object.assign(blank().daily, d.daily || {}); d.practice = Object.assign(blank().practice, d.practice || {}); await loadWallet(); }
+  const blank = () => ({ points: 0, finished: 0, sinceAd: 0, rec: { w: 0, l: 0, d: 0 }, records: { byGame: {}, byOpp: {} }, cpu: { streak: {}, best: {}, wins: {} }, stageFirst: {}, daily: { last: '', streak: 0, best: 0, total: 0 }, practice: { idx: 0, solved: 0 } });
+  async function load() { const v = await Store.get(ID + '_' + KEY); d = Object.assign(blank(), v || {}); d.points = Number(d.points) || 0; d.cpu = Object.assign(blank().cpu, d.cpu || {}); d.daily = Object.assign(blank().daily, d.daily || {}); d.practice = Object.assign(blank().practice, d.practice || {}); d.records = Object.assign(blank().records, d.records || {}); await loadWallet(); }
   // 합본 앱(APP_MODE): 코인·출석·초대는 모든 게임이 같은 지갑을 쓴다; 게임별 레이팅은 홈 화면과 종합 순위표용
   const APP = !!window.APP_MODE; let wallet = null;
   async function loadWallet() { if (!APP) return; wallet = (await Store.get('app_wallet')) || { points: 0, growth: null, games: {} };
     d.points = Number(wallet.points) || 0; if (wallet.growth) d.growth = wallet.growth;
     // 전적(승·패·무)도 게임들이 같은 지갑을 쓴다 — 사원증 카드가 한 숫자로 나온다
-    if (wallet.rec) d.rec = Object.assign({ w: 0, l: 0, d: 0 }, wallet.rec); }
+    if (wallet.rec) d.rec = Object.assign({ w: 0, l: 0, d: 0 }, wallet.rec);
+    if (wallet.records) d.records = Object.assign({ byGame: {}, byOpp: {} }, wallet.records); }
   function saveWallet() { if (!APP || !wallet) return; wallet.points = d.points; wallet.growth = d.growth || wallet.growth; wallet.last = ID;
-    wallet.rec = d.rec || wallet.rec;
+    wallet.rec = d.rec || wallet.rec; wallet.records = d.records || wallet.records;
     const pr = d.prog; wallet.games = wallet.games || {};
     if (pr) wallet.games[ID] = { r: pr.r, best: pr.best, games: pr.games, rank: window.Progress && Progress.rankOf ? Progress.rankOf(pr.r).name : '' };
     Store.set('app_wallet', wallet); }
@@ -81,6 +82,46 @@ const Meta = (function () {
     });
   }
 
+  // ---- 전적: 게임별 · 상대별 승/패/무 누적 (지갑에 저장돼 네 게임이 함께 본다) ----
+  function opponentOf(info) {
+    if (info.mode === 'arcade') { const c = window.Characters && Characters.ofStrength(info.stage || 1); return c ? c.name : '승진 ' + (info.stage || 1) + '단계'; }
+    if (info.mode === 'cpu') {
+      if (info.level > 10) { const c = window.Characters && Characters.ofStrength(info.level - 10); return c ? c.name : 'CPU ' + (info.level - 10) + '단계'; }
+      return 'CPU ' + (LV[info.level] || info.level);
+    }
+    return info.mode === 'mail' ? '친구' : '사람';
+  }
+  function bumpRec(map, key, result, extra) {
+    const r = map[key] = Object.assign({ w: 0, l: 0, d: 0 }, map[key] || {}, extra || {});
+    if (result === 'win') r.w++; else if (result === 'lose') r.l++; else r.d++;
+    return r;
+  }
+  function recordGame(info) {
+    d.records = Object.assign({ byGame: {}, byOpp: {} }, d.records || {});
+    const opp = opponentOf(info);
+    bumpRec(d.records.byGame, ID, info.result, { game: ID });
+    return bumpRec(d.records.byOpp, ID + ':' + opp, info.result, { game: ID, opp });
+  }
+  const recLine = r => r ? `${r.w}승 ${r.l}패${r.d ? ' ' + r.d + '무' : ''}` : '0승 0패';
+  const winRate = r => { const n = r ? r.w + r.l + r.d : 0; return n ? Math.round(r.w / n * 100) : 0; };
+  function recordSheet() {
+    const recs = (d && d.records) || { byGame: {}, byOpp: {} };
+    const GN = { omok: '오목', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
+    const box = document.createElement('div');
+    const games = Object.values(recs.byGame || {});
+    const tot = games.reduce((a, r) => ({ w: a.w + r.w, l: a.l + r.l, d: a.d + r.d }), { w: 0, l: 0, d: 0 });
+    let h = `<p class="tg-note">전체 ${recLine(tot)} · 승률 ${winRate(tot)}%</p>`;
+    h += '<p class="tg-note"><b>게임별</b></p>';
+    h += games.length ? games.map(r => `<div class="tg-row"><span class="t"><b>${GN[r.game] || r.game}</b><small>${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('')
+      : '<p class="tg-note">아직 대국 기록이 없어요. 한 판 두면 여기에 쌓여요.</p>';
+    const opps = Object.values(recs.byOpp || {}).sort((a, b) => (b.w + b.l + b.d) - (a.w + a.l + a.d));
+    h += '<p class="tg-note"><b>상대별</b></p>';
+    h += opps.length ? opps.map(r => `<div class="tg-row"><span class="t"><b>${r.opp}</b><small>${GN[r.game] || r.game} · ${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('')
+      : '<p class="tg-note">상대별 기록도 대국하면 쌓여요.</p>';
+    box.innerHTML = h;
+    sheet('📊 전적', box);
+  }
+
   // ---- results from the game (called by the game's onEnd hook) ----
   let lastResult = null;
   function onGameEnd(info) {
@@ -90,6 +131,7 @@ const Meta = (function () {
       d.rec = Object.assign({ w: 0, l: 0, d: 0 }, d.rec || {});
       if (info.result === 'win') d.rec.w++; else if (info.result === 'lose') d.rec.l++; else d.rec.d++;
     }
+    const oppRec = recordGame(info);   // 게임별·상대별 전적 (사람/친구 대국 포함)
     let gained = 0, extra = [];
     if (info.mode === 'cpu') {
       const lv = info.level, s = d.cpu.streak;
@@ -104,7 +146,7 @@ const Meta = (function () {
     checkUnlocks(pBefore);
     const nxt = info.mode === 'arcade' ? Math.min(10, (info.stage || 1) + (info.result === 'win' ? 1 : 0)) : 0;
     const who = window.Characters && nxt ? Characters.ofStrength(nxt) : null;
-    lastResult = { info, gained, extra, next: who ? who.name : '', rating: 0 };
+    lastResult = { info, gained, extra, next: who ? who.name : '', rating: 0, opp: opponentOf(info), oppRec: Object.assign({}, oppRec) };
     save(); addPoints(gained); renderHub();
     endListeners.forEach(f => { try { f(info); } catch (e) { console.error(e); } });
     const rate = window.Progress && Progress.lastChange ? Progress.lastChange() : 0;
@@ -121,6 +163,7 @@ const Meta = (function () {
     if (r.next) out.unshift('다음 상대 ' + r.next);
     if (r.rating) out.unshift((r.rating > 0 ? '+' : '') + r.rating + ' 레이팅');
     if (r.gained) out.unshift('+' + r.gained + ' 코인');
+    if (r.oppRec) out.push(r.opp + ' 상대 ' + recLine(r.oppRec));
     if (r.info.mode === 'cpu') { const s = d.cpu.streak[r.info.level] || 0; if (s >= 1) out.push(LV[r.info.level] + ' ' + s + '연승' + (r.extra.length ? ' · 최고' : '')); }
     resultStatFns.forEach(f => { try { const x = f(r); if (x) out.push(x); } catch (e) {} });
     return out;
@@ -219,6 +262,7 @@ const Meta = (function () {
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
       if (a === 'friend' && !isOpen('friend')) { const left = (GATED.friend || 5) - progressN(); toast(Math.max(1, left) + '판 더 두면 친구 대국이 열려요'); return; }
+      if (a === 'records') { recordSheet(); return; }
       if (a === 'rules') { openRules(); return; }
       if (a === 'local') { startLocal(); return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
@@ -243,6 +287,8 @@ const Meta = (function () {
     rows += row('rated', '레이팅전', rating && window.Office && Office.payText ? Office.payText(rating) : '시작');
     rows += row('friend', '친구 대국', isOpen('friend') ? '시작' : '잠김');
     rows += row('local', '같이 두기', '한 화면');
+    const myRec = d.records && d.records.byGame && d.records.byGame[ID];
+    rows += row('records', '전적', myRec ? recLine(myRec) : '기록 없음');
     rows += row('rules', '규칙 배우기', '');
     const on = window.Office && Office.bossOn && Office.bossOn();
     rows += `<button type="button" data-act="boss"><span>부장님 몰래</span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
@@ -367,7 +413,7 @@ const Meta = (function () {
     const t = T(); if (t) { t.setAdGroup(window.AD_GROUP_ID || null); t.onBack(onBack); t.userKey(); }
     renderHub();
   }
-  return { init, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), get data() { return d; }, renderHub, save: () => save() };
+  return { init, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, get data() { return d; }, renderHub, save: () => save() };
 })();
 
 window.Meta = Meta;
