@@ -348,3 +348,17 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .rule-nav button{flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(240,207,122,.35);background:transparent;color:#f6eedb;font:inherit;font-weight:800}
 .rule-nav .pri{background:#f0cf7a;color:#1a140e;border:0}
 .uix-dock button,.uix-dock .uix-db{font-size:14px!important;height:auto!important;min-height:54px!important;line-height:1.15!important;white-space:normal!important}
+
+/* ===== 2026-12-17 줄바꿈·연출·인터페이스 ===== */
+.tg-toast{white-space:pre-line;word-break:keep-all}
+.ladder-h{word-break:keep-all}
+.ladder-h span{white-space:nowrap}
+.sc-bub{animation:scBub .28s ease}
+.sc-bub.me{animation-name:scBubMe}
+.sc-nar{animation:scBub .35s ease;word-break:keep-all}
+@keyframes scBub{from{transform:translateY(10px);opacity:0}}
+@keyframes scBubMe{from{transform:translateY(10px) scale(.98);opacity:0}}
+.sc-place{word-break:keep-all}
+.sc-hint{letter-spacing:.08em}
+.scell.tg-ch b,.stage-cell.tg-ch b,.stagebtn.tg-ch b{word-break:keep-all}
+@media (prefers-reduced-motion:reduce){.sc-bub,.sc-nar,#tgScene.show{animation:none}}

@@ -58,7 +58,7 @@ const Characters = (function () {
     if (key === introKey && Date.now() - introAt < 1200) return;   // start() and the export wrapper both call this
     introAt = Date.now(); introKey = key;
     cur = ofStrength(s); moves = 0;
-    Meta.toast(`오늘의 상대 · ${cur.name} (${st.mode === 'arcade' ? '승진 ' + s + '단계' : 'CPU ' + s + '단계'})`, 2200);
+    Meta.toast(`오늘의 상대 · ${cur.name}\n${st.mode === 'arcade' ? '승진 ' + s + '단계' : 'CPU ' + s + '단계'}`, 2200);
     setTimeout(() => say('start', true), 900);
   }
   // 승진 도전 calls the game's own start/startStage, not the exported wrapper, so games call this when a CPU or stage game actually begins.

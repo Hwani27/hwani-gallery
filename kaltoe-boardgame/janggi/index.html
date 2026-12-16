@@ -112,7 +112,7 @@
 
 <script defer src="../js/settings-ui.js"></script>
 <script defer src="../js/resume.js"></script>
-<script defer src="../js/cast3d.js"></script>
+<script defer src="../js/cast3d.js?v=20261217-ios2"></script>
 
 <script defer src="../js/office.js"></script>
 <script defer src="../js/app-shell.js"></script>
@@ -127,5 +127,5 @@ function go(){if(done)return;done=true;load(0);}
 if(window.requestIdleCallback){addEventListener('load',function(){requestIdleCallback(go,{timeout:1500});});}
 else{addEventListener('load',function(){setTimeout(go,600);});}
 addEventListener('pointerdown',go,{once:true,passive:true});})();</script>
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadCtl)return;try{var last=+sessionStorage.getItem('kaltoe-sw-reload')||0;if(Date.now()-last<30000)return;sessionStorage.setItem('kaltoe-sw-reload',String(Date.now()));}catch(e){}location.reload();});addEventListener('load',function(){navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).then(function(r){return r.update();}).catch(function(){});});}</script>
 </body></html>

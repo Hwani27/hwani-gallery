@@ -43,7 +43,7 @@
     const checked = att.last === kst();
     const gr = w.growth || {}, TITLES = ['인턴', '사원', '주임', '대리', '과장', '차장', '부장', '이사', '상무', '전무', '사장'];
     const cv = gr.career || 0, cards = Object.keys(gr.cards || {}).length;
-    $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '승진 도전에서 ' + (cv + 1) + '단계를 깨면 ' + TITLES[cv + 1] + ' 승진' : (gr.title === '명예 회장' ? '모든 게임의 잼사장을 이겼어요' : '다른 게임의 잼사장도 이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/4)')}</em></span><span class="cd">${cards}/10</span>`;
+    $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '<span class="row">승진 도전 ' + (cv + 1) + '단계</span><span class="row">깨면 ' + TITLES[cv + 1] + ' 승진</span>' : (gr.title === '명예 회장' ? '<span class="row">모든 게임의 잼사장을</span><span class="row">이겼어요</span>' : '<span class="row">다른 게임의 잼사장도</span><span class="row">이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/4)</span>')}</em></span><span class="cd">${cards}/10</span>`;
     if (window.Cast3D) Cast3D.draw2d($('#hId canvas'), Math.max(1, cv || 1));
     const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
     $('#hKal').hidden = !(h === 18 || h === 17); $('#hKal').innerHTML = h === 18 ? '🏃 <b>칼퇴 타임</b> · 19시까지 모든 코인 2배!' : '⏰ 18시부터 <b>칼퇴 타임</b> · 코인 2배';
@@ -90,7 +90,8 @@
     $('#hGrid').innerHTML = GAMES.map(g => {
       const s = games[g.id];
       const r = resumes[g.id];
-      const sub = r ? `이어서 두기 · ${r.moves.length}수 진행` : (s && s.games > 0 ? `${s.rank || ''} · 연봉 ${((s.r || 0) + 2000).toLocaleString()}만원` : g.tag);
+      const sub = r ? `<span class="row">이어서 두기</span><span class="row">${r.moves.length}수 진행</span>`
+        : (s && s.games > 0 ? `<span class="row">${s.rank || ''}</span><span class="row">${window.Office ? Office.payText(s.r) : '연봉 ' + Math.max(1800, (s.r || 0) * 8 - 4000).toLocaleString() + '만원'}</span>` : g.tag);
       return `<button type="button" class="hg" data-g="${g.id}" style="--ac:${g.ac}">${g.isNew ? '<i class="nw">NEW</i>' : ''}${r ? '<i class="rs">이어하기</i>' : ''}<span class="gi">${g.ic}</span><b>${g.name}</b><small>${sub}</small></button>`;
     }).join('');
     document.querySelectorAll('.hg').forEach(b => { b.onclick = () => go(b.dataset.g, 'grid'); });
