@@ -119,8 +119,8 @@
   /* ── 재질 ─────────────────────────────────────────── */
   const FLOOR_ROUGH = 0.2;
   PM.M = {
-    floor: new T.MeshStandardMaterial({ color: 0x08090d, roughness: 0.26, metalness: 0.55, envMapIntensity: 0.8 }),
-    floorInset: new T.MeshStandardMaterial({ color: 0x06070a, roughness: 0.12, metalness: 0.6, envMapIntensity: 1.0 }),
+    floor: new T.MeshStandardMaterial({ color: 0x08090d, roughness: 0.13, metalness: 0.68, envMapIntensity: 1.25 }),
+    floorInset: new T.MeshStandardMaterial({ color: 0x06070a, roughness: 0.07, metalness: 0.72, envMapIntensity: 1.45 }),
     stone: new T.MeshStandardMaterial({ color: 0x101319, roughness: 0.45, metalness: 0.35, envMapIntensity: 0.8 }),
     stoneDark: new T.MeshStandardMaterial({ color: 0x0a0c11, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 }),
     stoneLight: new T.MeshStandardMaterial({ color: 0x1f232c, roughness: 0.32, metalness: 0.45, envMapIntensity: 0.9 }),

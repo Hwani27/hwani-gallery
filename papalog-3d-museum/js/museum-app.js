@@ -73,7 +73,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const introViews = {
-    target: new T.Vector3(-37.7, 2.55, -1.2),
+    target: new T.Vector3(-44.45, 2.55, -1.2),
     az: 1.57,
     el: 0.09,
     dist: 8.0
@@ -163,7 +163,7 @@
     });
     // 해당 존 조명만 강조
     hall.spots.forEach((sp, i) => {
-      sp.intensity = i === S.zone ? 1.42 : 0.9;
+      sp.intensity = i === S.zone ? 1.65 : 1.0;
     });
     void zl;
   }
@@ -201,7 +201,7 @@
     S.goal.el = introViews.el;
     refreshGoalDist();
     if (S.mode === 'walk') {
-      S.walk.pos.set(-33.2, HALL.eye, 0);
+      S.walk.pos.set(-HALL.halfX + 4.8, HALL.eye, 0);
       S.walk.yaw = -Math.PI / 2;
     }
     if (!opts.silent) toast('로비 · 전시관 입구');
@@ -1112,7 +1112,7 @@
   });
 
   // 로딩 시퀀스 → 존 1 뷰로 천천히 이동
-  const steps = ['조명을 켜는 중…', '전시물 15점을 배치하는 중…', '벽면 사인을 맞추는 중…', '전시관 문을 여는 중…'];
+  const steps = ['조명을 켜는 중…', '전시물 18점을 배치하는 중…', '벽면 사인을 맞추는 중…', '전시관 문을 여는 중…'];
   let stepIdx = 0;
   ui.loaderBar.style.width = '18%';
   const stepTimer = setInterval(() => {

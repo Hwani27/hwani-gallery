@@ -8,13 +8,13 @@
   const T = THREE;
 
   const HALL = {
-    halfX: 38,
+    halfX: 44.75,
     halfZ: 12.6,
     height: 5.6,
     eye: 1.68,
     zoneSpan: 13.5,
-    zoneXs: [-27, -13.5, 0, 13.5, 27],
-    zoneSides: [-1, 1, -1, 1, -1]
+    zoneXs: [-33.75, -20.25, -6.75, 6.75, 20.25, 33.75],
+    zoneSides: [-1, 1, -1, 1, -1, 1]
   };
   PM.HALL = HALL;
 
@@ -220,7 +220,7 @@
       ctx.fillRect(332, 486, 420, 2);
       ctx.font = '400 26px ' + PM.KFONT;
       ctx.fillStyle = 'rgba(200,210,228,0.55)';
-      ctx.fillText('여섯 개의 게임 · 다섯 개의 전시 존 · 15점의 전시물', 332, 512);
+      ctx.fillText('여섯 개의 게임과 하나의 집 · 여섯 개의 전시 존 · 18점의 전시물', 332, 512);
       ctx.fillText('기획 · 개발 · 아트  정환', 332, 556);
     });
   }
@@ -275,7 +275,7 @@
         ['X', '전시물 분해'],
         ['C', '촬영 모드'],
         ['F', '전체화면'],
-        ['1–5', '존 바로 가기 · 0 로비']
+        ['1–6', '존 바로 가기 · 0 로비']
       ];
       ctx.font = '500 26px ' + PM.KFONT;
       rows.forEach((r, i) => {
@@ -301,6 +301,8 @@
     scene.add(root);
 
     const walls = [];
+    const floors = [];
+    const insets = [];
     const stones = [];
     const darkStones = [];
     const brass = [];
@@ -314,7 +316,7 @@
       list.push({ geo: new T.CylinderGeometry(rt, rb, hh, seg || 20), x: x, y: y, z: z, rx: rx || 0 });
 
     /* 바닥 */
-    B(stones, HALL.halfX * 2 + 0.6, 0.5, HALL.halfZ * 2 + 0.6, 0, -0.26, 0);
+    B(floors, HALL.halfX * 2 + 0.6, 0.5, HALL.halfZ * 2 + 0.6, 0, -0.26, 0);
     B(darkStones, HALL.halfX * 2 - 4, 0.02, 4.2, 0, 0.006, 0); // 중앙 러너
     B(brass, HALL.halfX * 2 - 4, 0.014, 0.07, 0, 0.015, 2.14);
     B(brass, HALL.halfX * 2 - 4, 0.014, 0.07, 0, 0.015, -2.14);
@@ -323,7 +325,7 @@
 
     // 존 바닥 인셋
     zones.forEach((z) => {
-      B(darkStones, HALL.zoneSpan - 0.7, 0.015, 9.2, z.x, 0.008, z.side * 7.6);
+      B(insets, HALL.zoneSpan - 0.7, 0.015, 9.2, z.x, 0.008, z.side * 7.6);
       B(brass, HALL.zoneSpan - 0.7, 0.01, 0.05, z.x, 0.017, z.side * 3.02);
     });
 
@@ -341,7 +343,7 @@
     });
 
     // 벽 수직 핀
-    for (let x = -36; x <= 36; x += 2.7) {
+    for (let x = -HALL.halfX + 2; x <= HALL.halfX - 2; x += 2.7) {
       [-1, 1].forEach((s) => {
         B(stones, 0.16, wallH - 0.9, 0.28, x, wallH / 2 - 0.1, s * (HALL.halfZ - 0.06));
       });
@@ -349,7 +351,7 @@
 
     /* 천장 */
     B(walls, HALL.halfX * 2 + 0.8, 0.4, HALL.halfZ * 2 + 0.8, 0, HALL.height + 0.2, 0);
-    for (let x = -36; x <= 36; x += 2.1) {
+    for (let x = -HALL.halfX + 2; x <= HALL.halfX - 2; x += 2.1) {
       B(darkStones, 0.09, 0.26, HALL.halfZ * 2 - 0.4, x, HALL.height - 0.13, 0);
     }
     B(brass, HALL.halfX * 2 - 2, 0.05, 0.09, 0, HALL.height - 0.28, 0);
@@ -359,7 +361,7 @@
       B(ledSofts, HALL.halfX * 2 - 8, 0.06, 0.16, 0, HALL.height - 0.62, s * (HALL.halfZ - 1.1));
     });
     // 중앙 라이트 바
-    for (let x = -30; x <= 30; x += 10) {
+    for (let x = -35; x <= 35; x += 10) {
       B(leds, 2.6, 0.05, 0.34, x, HALL.height - 0.55, 0);
       B(brass, 2.9, 0.04, 0.42, x, HALL.height - 0.52, 0);
     }
@@ -420,7 +422,7 @@
         new T.MeshBasicMaterial({
           color: 0xffedd6,
           transparent: true,
-          opacity: 0.022,
+          opacity: 0.038,
           side: T.DoubleSide,
           blending: T.AdditiveBlending,
           depthWrite: false,
@@ -429,14 +431,34 @@
       );
       cone.position.set(z.x, HALL.height - 1.25 - 1.95, z.side * spineZ);
       root.add(cone);
-      // 바닥 라이트 풀
-      const pool = PM.lightPool(3.4, z.color, 0.055);
+      // 바닥 라이트 풀 (히어로 + 양쪽 플랭크)
+      const pool = PM.lightPool(3.8, z.color, 0.1);
       pool.position.set(z.x, 0.02, z.side * spineZ);
       root.add(pool);
+      [-flankDx, flankDx].forEach((dx) => {
+        const fp = PM.lightPool(2.3, z.color, 0.06);
+        fp.position.set(z.x + dx, 0.02, z.side * (spineZ + 0.55));
+        root.add(fp);
+        // 플랭크 빛 기둥
+        const fc = new T.Mesh(
+          new T.ConeGeometry(1.7, 3.9, 24, 1, true),
+          new T.MeshBasicMaterial({
+            color: 0xffedd6,
+            transparent: true,
+            opacity: 0.026,
+            side: T.DoubleSide,
+            blending: T.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false
+          })
+        );
+        fc.position.set(z.x + dx, HALL.height - 1.25 - 1.95, z.side * (spineZ + 0.55));
+        root.add(fc);
+      });
     });
 
     /* 중앙 벤치 */
-    [-21.5, 21.5].forEach((x) => {
+    [-27, 0, 27].forEach((x) => {
       const bench = new T.Group();
       bench.position.set(x, 0, 0);
       PM.round(bench, 2.9, 0.16, 0.62, 0.06, PM.M.fabric, 0, 0.46, 0);
@@ -528,6 +550,8 @@
     root.add(star);
 
     /* 병합 */
+    root.add(PM.merge(floors, PM.M.floor, 'floors'));
+    root.add(PM.merge(insets, PM.M.floorInset, 'floorinsets'));
     root.add(PM.merge(walls, PM.M.wall, 'walls'));
     root.add(PM.merge(stones, PM.M.stone, 'stones'));
     root.add(PM.merge(darkStones, PM.M.stoneDark, 'darkstones'));
@@ -577,13 +601,13 @@
     // 입구 로비 조명
     [-1, 1].forEach(function (s) {
       const lobbyLight = new T.PointLight(0xffe9c8, 0.4, 12, 2);
-      lobbyLight.position.set(-33.5, 4.2, s * 3.4);
+      lobbyLight.position.set(-HALL.halfX + 4.5, 4.2, s * 3.4);
       scene.add(lobbyLight);
     });
 
     const spots = [];
     zones.forEach((z) => {
-      const sp = new T.SpotLight(0xfff0dc, 0.8, 26, 0.54, 0.8, 1.25);
+      const sp = new T.SpotLight(0xfff0dc, 0.95, 28, 0.48, 0.62, 1.15);
       sp.position.set(z.x, HALL.height - 1.0, z.side * (spineZ + 0.25));
       sp.target.position.set(z.x, 1.1, z.side * spineZ);
       scene.add(sp);

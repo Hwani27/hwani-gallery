@@ -1,5 +1,5 @@
 /* ============================================================
-   PAPALOG 3D GAME MUSEUM — 전시물 15점
+   PAPALOG 3D GAME MUSEUM — 전시물 18점
    로켓 · 궤도 · 소환수 · 전차 · 헬기 · 포탑 · 월드 디오라마 ·
    점프 캐릭터 · 보스 · 잼부장 · 오피스 · 보드게임 · 전사 · 링 · 갤러리
    ============================================================ */
@@ -743,43 +743,24 @@
     const bodyG = group(yaw, 0, 0.16, 0);
     rbox(bodyG, 0.46, 0.28, 0.44, 0.04, metal, 0, 0, 0);
     rbox(bodyG, 0.34, 0.18, 0.2, 0.03, metalDark, 0, 0.02, 0.28);
-    // 쌍열 포신
-    const barrels = [];
-    [-1, 1].forEach((s) => {
-      const bg = group(bodyG, s * 0.09, 0.0, 0.34);
-      cyl(bg, 0.026, 0.03, 0.62, metalDark, 0, 0, 0.3, 12, Math.PI / 2);
-      cyl(bg, 0.04, 0.04, 0.06, metal, 0, 0, 0.58, 12, Math.PI / 2);
-      for (let i = 0; i < 3; i++) cyl(bg, 0.034, 0.034, 0.02, metal, 0, 0, 0.2 + i * 0.1, 10, Math.PI / 2);
-      PM.mergeMeshes(bg);
-      c.add(bg, [0, 0, 0.52], 1, null, 0.1);
-      barrels.push(bg);
-    });
-    // 탄약통
+    // 단열 포신
+    const bg = group(bodyG, 0, 0.0, 0.34);
+    cyl(bg, 0.032, 0.038, 0.66, metalDark, 0, 0, 0.32, 12, Math.PI / 2);
+    cyl(bg, 0.048, 0.048, 0.06, metal, 0, 0, 0.62, 12, Math.PI / 2);
+    for (let i = 0; i < 3; i++) cyl(bg, 0.04, 0.04, 0.02, metal, 0, 0, 0.22 + i * 0.1, 10, Math.PI / 2);
+    PM.mergeMeshes(bg);
+    c.add(bg, [0, 0, 0.52], 1, null, 0.1);
+    // 측면 상자
     const ammo = group(bodyG, 0.32, -0.04, -0.1);
     rbox(ammo, 0.18, 0.2, 0.26, 0.02, pm(0x2f3a2c, { roughness: 0.7, metalness: 0.3 }), 0, 0, 0);
     box(ammo, 0.06, 0.06, 0.1, M.brass, 0, 0.1, 0.04);
     PM.mergeMeshes(ammo);
     c.add(ammo, [0.34, 0.06, -0.12], 1, null, 0.26);
-    // 센서 카메라
-    const sensor = group(bodyG, -0.16, 0.2, 0.12);
-    box(sensor, 0.1, 0.08, 0.16, metalDark, 0, 0, 0);
-    const lens = sph(sensor, 0.032, pm(0x1b2a3a, { roughness: 0.1, metalness: 0.8, emissive: 0x2f6ea8, emissiveIntensity: 0.9 }), 0, 0, 0.09, 12);
-    lens.userData.keep = true;
-    PM.mergeMeshes(sensor);
-    c.add(sensor, [0, 0.28, 0.06], 1, null, 0.32);
-    // 경고등
-    const warn = sph(bodyG, 0.028, pm(0xffb03a, { emissive: 0xff8a1a, emissiveIntensity: 2.4 }), 0.16, 0.18, -0.12, 10);
-    warn.userData.keep = true;
-    const warnGlow = PM.glowSprite(0xffa04a, 0.36, 0.6);
-    warnGlow.position.copy(warn.position);
-    bodyG.add(warnGlow);
     PM.mergeMeshes(bodyG);
     c.add(bodyG, [0, 0.2, 0], 1, null, 0.06);
 
     c.custom = (e, t) => {
       yaw.rotation.y = Math.sin(t * 0.55) * 0.5;
-      warn.material.emissiveIntensity = 1.2 + Math.sin(t * 4) * 1.2;
-      warnGlow.material.opacity = 0.35 + Math.sin(t * 4) * 0.25;
     };
 
     return { height: 1.55, labelY: 1.6, turn: 0 };
@@ -1059,32 +1040,13 @@
       pants: 0x2b2f3a,
       skin: 0xf0c8a0,
       hair: 0x2a2320,
-      glasses: true,
       tie: 0xb63a3a,
       shoe: 0x14161c
     });
     boss.group.position.y = 0.235;
     boss.group.rotation.y = -0.15;
     c.add(boss.group, [0, 0.16, 0], 1, null, 0.08);
-    if (boss.head.userData.glasses) c.add(boss.head.userData.glasses, [0, 0.06, 0.3], 1, null, 0.3);
     if (boss.group.userData.tie) c.add(boss.group.userData.tie, [0, -0.04, 0.26], 1, null, 0.32);
-    // 머그컵
-    const mug = group(g, 0.21, 0.5, 0.19);
-    cyl(mug, 0.06, 0.055, 0.11, pm(0xe8e3d6, { roughness: 0.4 }), 0, 0, 0, 16);
-    const handle = new T.Mesh(new T.TorusGeometry(0.045, 0.011, 6, 14, Math.PI * 1.4), pm(0xe8e3d6, { roughness: 0.4 }));
-    handle.position.set(0.07, 0, 0);
-    handle.rotation.y = Math.PI / 2;
-    mug.add(handle);
-    cyl(mug, 0.052, 0.05, 0.008, pm(0x3a2418, { roughness: 0.5 }), 0, 0.055, 0, 14);
-    c.add(mug, [0.34, 0.12, 0.18], 1, null, 0.26);
-    // 서류 뭉치
-    const folder = group(g, -0.24, 0.48, 0.16);
-    folder.rotation.z = 0.12;
-    [-0.02, 0, 0.02].forEach((y) => {
-      box(folder, 0.22, 0.008, 0.3, pm(0xf2ecd8, { roughness: 0.8 }), 0, y, 0);
-    });
-    box(folder, 0.23, 0.02, 0.31, pm(0xc9a24a, { roughness: 0.5, metalness: 0.3 }), 0, -0.03, 0);
-    c.add(folder, [-0.24, 0.14, 0.1], 1, null, 0.3);
     PM.mergeMeshes(boss.group);
 
     c.custom = (e, t) => {
@@ -1467,7 +1429,7 @@
     const heroes = [
       { name: '카일', cloth: 0x2f6db5, trim: 0xd8b25a, helm: 0xb8c2d6, weapon: 'sword', x: -1.05, h: 0.5 },
       { name: '보르', cloth: 0x8a3b2c, trim: 0xc9a24a, helm: 0x8a7a5a, weapon: 'axe', x: -0.35, h: 0.62 },
-      { name: '린', cloth: 0x2f8a5a, trim: 0xd8c8a0, helm: 0x6a8a5a, weapon: 'bow', x: 0.35, h: 0.56 },
+      { name: '린', cloth: 0x2f8a5a, trim: 0xd8c8a0, helm: 0x6a8a5a, weapon: 'daggers', x: 0.35, h: 0.56 },
       { name: '루미', cloth: 0x6a4fbf, trim: 0xe0c8ff, helm: 0x9a86d8, weapon: 'staff', x: 1.05, h: 0.46 }
     ];
     const stone = pm(0x2a2e38, { roughness: 0.5, metalness: 0.3 });
@@ -1500,18 +1462,15 @@
         box(wg, 0.025, 0.7, 0.025, pm(0x5a4330, { roughness: 0.8 }), 0.24, 0.34, 0.06, 0, 0, -0.2);
         const blade = box(wg, 0.16, 0.2, 0.02, metal, 0.31, 0.6, 0.06, 0, 0, -0.2);
         blade.userData.keep = true;
-        // 방패
-        const sh = group(wg, -0.26, 0.42, 0.1);
-        rbox(sh, 0.26, 0.34, 0.04, 0.03, pm(0x6a4a30, { roughness: 0.6 }), 0, 0, 0);
-        rbox(sh, 0.2, 0.26, 0.045, 0.03, pm(0xc9a24a, { roughness: 0.35, metalness: 0.8 }), 0, 0, 0.005);
-        PM.mergeMeshes(sh);
-      } else if (h.weapon === 'bow') {
-        const bow = new T.Mesh(new T.TorusGeometry(0.32, 0.012, 6, 30, Math.PI * 1.15), pm(0x6a4a30, { roughness: 0.6 }));
-        bow.position.set(0.24, 0.42, 0.06);
-        bow.rotation.z = -0.4;
-        bow.rotation.y = 0.2;
-        wg.add(bow);
-        box(wg, 0.005, 0.6, 0.005, pm(0xe8e2d0, { roughness: 0.6 }), 0.24, 0.42, 0.06, 0, 0, -0.4);
+      } else if (h.weapon === 'daggers') {
+        // 단검 2자루 (양손)
+        [-1, 1].forEach((sd) => {
+          const dg = group(wg, sd * 0.24, 0.34, 0.06);
+          box(dg, 0.024, 0.3, 0.01, metal, 0, 0.15, 0);
+          box(dg, 0.09, 0.018, 0.026, pm(0xd8b25a, { roughness: 0.3, metalness: 0.9 }), 0, 0.01, 0);
+          box(dg, 0.02, 0.09, 0.02, pm(0x3a2f26, { roughness: 0.8 }), 0, -0.05, 0);
+          dg.rotation.z = sd * -0.35;
+        });
       } else {
         cyl(wg, 0.018, 0.018, 0.78, pm(0x5a4330, { roughness: 0.7 }), 0.24, 0.39, 0.06, 10);
         const orb = sph(wg, 0.06, pm(0xc7a4ff, { emissive: 0x8f5dff, emissiveIntensity: 1.8 }), 0.24, 0.8, 0.06, 14);
@@ -1701,6 +1660,239 @@
     return { height: 2.1, labelY: 2.15, turn: 0 };
   }
 
+
+  /* ── 16. 광교더샵 105동 ─────────────────────────────── */
+  function facadeTexture(lit) {
+    return PM.tex.make(256, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#2a3138';
+      ctx.fillRect(0, 0, w, h);
+      const cols = 6, rows = 18;
+      for (let r = 0; r < rows; r++) {
+        for (let cix = 0; cix < cols; cix++) {
+          const x = 14 + cix * ((w - 28) / cols);
+          const y = 14 + r * ((h - 28) / rows);
+          const on = ((r * 7 + cix * 13) % 5) < lit;
+          ctx.fillStyle = on ? 'rgba(255,214,150,0.95)' : 'rgba(140,190,215,0.55)';
+          ctx.fillRect(x, y, (w - 28) / cols - 8, (h - 28) / rows - 9);
+        }
+      }
+    });
+  }
+
+  function buildApartment(g, c, zone) {
+    const concrete = pm(0x9aa3ab, { roughness: 0.7, metalness: 0.08 });
+    const concreteDark = pm(0x6b747c, { roughness: 0.75, metalness: 0.08 });
+    const accent = pm(0x2e5f73, { roughness: 0.55, metalness: 0.15 });
+
+    // 대지·조경 베이스
+    const base = group(g, 0, 0, 0);
+    rbox(base, 2.7, 0.1, 2.0, 0.03, pm(0x2c4632, { roughness: 0.9 }), 0, 0.05, 0);
+    box(base, 2.7, 0.04, 0.34, pm(0x1d4e63, { roughness: 0.15, metalness: 0.4 }), 0, 0.1, 0.78); // 호수
+    box(base, 0.3, 0.03, 1.5, pm(0x8d9299, { roughness: 0.8 }), 0.15, 0.11, -0.1); // 산책로
+    PM.mergeMeshes(base);
+
+    // 본동 타워 (105동)
+    const tower = group(g, -0.42, 0.1, -0.32);
+    rbox(tower, 1.15, 2.15, 0.62, 0.02, concrete, 0, 1.075, 0);
+    box(tower, 0.16, 2.15, 0.64, accent, -0.5, 1.075, 0);
+    PM.mergeMeshes(tower);
+
+    // 세대 외피(창면) — 분해 시 앞으로 분리
+    const facade = group(g, -0.42, 0.1, 0.0);
+    screen(facade, 1.02, 2.02, facadeTexture(2), 0, 1.06, 0.005, 0, 0xffffff);
+    box(facade, 1.06, 0.05, 0.03, M.brassDim, 0, 2.1, 0.005);
+    box(facade, 1.06, 0.05, 0.03, M.brassDim, 0, 0.03, 0.005);
+    c.add(facade, [0, 0.12, 0.85], 1, null, 0.1);
+
+    // 지붕
+    const roof = group(g, -0.42, 2.25, -0.32);
+    rbox(roof, 1.25, 0.09, 0.72, 0.02, concreteDark, 0, 0.045, 0);
+    box(roof, 0.4, 0.12, 0.3, concreteDark, 0.18, 0.14, 0);
+    PM.mergeMeshes(roof);
+    c.add(roof, [0, 0.55, 0], 1, null, 0);
+
+    // 옆 동(낮은 타워)
+    const tower2 = group(g, 0.78, 0.1, -0.45);
+    rbox(tower2, 0.85, 1.5, 0.55, 0.02, concreteDark, 0, 0.75, 0);
+    screen(tower2, 0.74, 1.38, facadeTexture(1), 0, 0.76, 0.285, 0, 0xffffff);
+    rbox(tower2, 0.93, 0.07, 0.63, 0.02, concrete, 0, 1.54, 0);
+    PM.mergeMeshes(tower2);
+    c.add(tower2, [0.4, 0, -0.15], 1, null, 0.22);
+
+    // 나무·정원
+    const trees = group(g, 0, 0.1, 0);
+    const trunk = pm(0x5a4230, { roughness: 0.9 });
+    const leaf = pm(0x3d7a4a, { roughness: 0.85 });
+    [[-1.15, 0.35], [-0.95, -0.05], [0.45, 0.3], [1.15, 0.05], [0.95, 0.45], [-1.2, -0.6]].forEach((p) => {
+      cyl(trees, 0.025, 0.035, 0.22, trunk, p[0], 0.11, p[1], 8);
+      sph(trees, 0.14, leaf, p[0], 0.34, p[1], 12);
+    });
+    PM.mergeMeshes(trees);
+    c.add(trees, [0, 0.3, 0.35], 1, null, 0.32);
+
+    return { height: 2.5, labelY: 2.55, turn: 0, explodeDist: 0.7 };
+  }
+
+  /* ── 17. 평면 디오라마 ──────────────────────────────── */
+  function buildFloorplan(g, c, zone) {
+    const wallMat = pm(0xd8d2c4, { roughness: 0.8, metalness: 0.02 });
+    const woodMat = pm(0xb08a5e, { roughness: 0.75, metalness: 0.02 });
+
+    // 바닥 슬래브 + 방 이름이 적힌 평면 텍스처
+    const slab = group(g, 0, 0, 0);
+    rbox(slab, 2.15, 0.07, 1.5, 0.02, woodMat, 0, 0.035, 0);
+    PM.mergeMeshes(slab);
+    const planTex = PM.tex.make(860, 600, (ctx, w, h) => {
+      ctx.fillStyle = '#c9a877';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(90,64,38,0.35)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < w; x += 54) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      const rooms = [
+        ['거실', 0.68, 0.62], ['주방/식당', 0.68, 0.24], ['안방', 0.62, 0.86],
+        ['드레스룸', 0.86, 0.86], ['침실', 0.18, 0.3], ['알파룸', 0.18, 0.62],
+        ['욕실', 0.42, 0.86], ['현관', 0.42, 0.5]
+      ];
+      ctx.font = '700 34px ' + PM.KFONT;
+      ctx.textAlign = 'center';
+      rooms.forEach((r) => {
+        ctx.fillStyle = 'rgba(70,48,26,0.85)';
+        ctx.fillText(r[0], r[1] * w, r[2] * h);
+      });
+      ctx.textAlign = 'left';
+    });
+    const plan = new T.Mesh(
+      new T.PlaneGeometry(2.08, 1.44),
+      new T.MeshStandardMaterial({ map: planTex, roughness: 0.8, metalness: 0.02 })
+    );
+    plan.rotation.x = -Math.PI / 2;
+    plan.position.y = 0.075;
+    g.add(plan);
+
+    // 낮은 벽 (외곽 + 칸막이) — 분해 시 바깥으로 전개
+    const wallsN = group(g, 0, 0.07, -0.72);
+    box(wallsN, 2.15, 0.34, 0.05, wallMat, 0, 0.17, 0);
+    PM.mergeMeshes(wallsN);
+    c.add(wallsN, [0, 0.1, -0.5], 1, null, 0);
+    const wallsS = group(g, 0, 0.07, 0.72);
+    box(wallsS, 2.15, 0.34, 0.05, wallMat, 0, 0.17, 0);
+    // 남쪽 통창
+    box(wallsS, 0.9, 0.26, 0.02, M.glassSolid, 0.45, 0.17, 0.03);
+    PM.mergeMeshes(wallsS);
+    c.add(wallsS, [0, 0.1, 0.5], 1, null, 0.05);
+    const wallsW = group(g, -1.05, 0.07, 0);
+    box(wallsW, 0.05, 0.34, 1.5, wallMat, 0, 0.17, 0);
+    box(wallsW, 0.7, 0.3, 0.04, wallMat, 0.36, 0.15, -0.18);
+    PM.mergeMeshes(wallsW);
+    c.add(wallsW, [-0.5, 0.1, 0], 1, null, 0.1);
+    const wallsE = group(g, 1.05, 0.07, 0);
+    box(wallsE, 0.05, 0.34, 1.5, wallMat, 0, 0.17, 0);
+    box(wallsE, 0.04, 0.3, 0.62, wallMat, -0.42, 0.15, 0.42);
+    PM.mergeMeshes(wallsE);
+    c.add(wallsE, [0.5, 0.1, 0], 1, null, 0.15);
+
+    // 가구 (실제 치수 축소) — 분해 시 떠오름
+    const furn = group(g, 0, 0.07, 0);
+    const sofa = pm(0x5b7a99, { roughness: 0.9 });
+    rbox(furn, 0.62, 0.16, 0.24, 0.03, sofa, 0.42, 0.12, 0.28); // 4인 소파
+    rbox(furn, 0.62, 0.2, 0.07, 0.03, sofa, 0.42, 0.2, 0.42);
+    box(furn, 0.34, 0.03, 0.2, woodMat, 0.42, 0.1, -0.02); // 커피테이블
+    box(furn, 0.5, 0.3, 0.04, M.black, 0.42, 0.22, -0.34); // TV
+    box(furn, 0.42, 0.05, 0.24, woodMat, -0.55, 0.16, -0.42); // 식탁
+    box(furn, 0.5, 0.34, 0.1, pm(0xe8e4da, { roughness: 0.6 }), -0.82, 0.17, -0.62); // 주방 하부장
+    rbox(furn, 0.44, 0.14, 0.52, 0.03, pm(0xcfd8e2, { roughness: 0.95 }), 0.55, 0.1, -0.42); // 킹침대
+    rbox(furn, 0.34, 0.14, 0.48, 0.03, pm(0xe2d4c4, { roughness: 0.95 }), -0.72, 0.1, 0.38); // 침실 침대
+    box(furn, 0.36, 0.04, 0.18, woodMat, -0.72, 0.18, -0.05); // 알파룸 책상
+    PM.mergeMeshes(furn);
+    c.add(furn, [0, 0.5, 0], 1, null, 0.25);
+
+    return { height: 0.85, labelY: 1.0, turn: 0, el: 0.42, explodeDist: 0.8 };
+  }
+
+  /* ── 18. 조망 프레임 ────────────────────────────────── */
+  function viewTexture(kind) {
+    return PM.tex.make(420, 560, (ctx, w, h) => {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      if (kind === 'low') { sky.addColorStop(0, '#bfe0ee'); sky.addColorStop(0.55, '#e8f2e4'); sky.addColorStop(1, '#7fae6d'); }
+      else if (kind === 'mid') { sky.addColorStop(0, '#a8d2ec'); sky.addColorStop(0.6, '#dcebf2'); sky.addColorStop(1, '#9db3a8'); }
+      else { sky.addColorStop(0, '#8fc3e8'); sky.addColorStop(0.55, '#d7ecf7'); sky.addColorStop(1, '#5f97b8'); }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      if (kind === 'low') {
+        // 정원: 나무와 잔디
+        ctx.fillStyle = '#5d9455';
+        ctx.fillRect(0, h * 0.62, w, h * 0.38);
+        for (let i = 0; i < 9; i++) {
+          const x = 30 + i * 46, y = h * (0.52 + (i % 3) * 0.05);
+          ctx.fillStyle = '#4a7d46';
+          ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#6b4a30';
+          ctx.fillRect(x - 4, y + 26, 8, 44);
+        }
+      } else if (kind === 'mid') {
+        // 단지 건물들
+        for (let i = 0; i < 6; i++) {
+          const bw = 52, bh = 150 + ((i * 67) % 130), x = 12 + i * 68;
+          ctx.fillStyle = i % 2 ? '#c8ccd2' : '#aeb6bf';
+          ctx.fillRect(x, h * 0.78 - bh, bw, bh);
+          ctx.fillStyle = 'rgba(70,110,140,0.7)';
+          for (let r = 0; r < 8; r++) for (let cc = 0; cc < 3; cc++)
+            ctx.fillRect(x + 7 + cc * 16, h * 0.78 - bh + 10 + r * (bh / 8.5), 10, 12);
+        }
+        ctx.fillStyle = '#7d9b84';
+        ctx.fillRect(0, h * 0.78, w, h * 0.22);
+      } else {
+        // 호수와 도시 스카이라인
+        ctx.fillStyle = '#4d84a8';
+        ctx.fillRect(0, h * 0.58, w, h * 0.42);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        for (let i = 0; i < 26; i++) ctx.fillRect((i * 53) % w, h * 0.62 + (i * 29) % (h * 0.3), 34, 3);
+        for (let i = 0; i < 8; i++) {
+          const bw = 40, bh = 70 + ((i * 41) % 90), x = 6 + i * 52;
+          ctx.fillStyle = 'rgba(90,110,130,0.85)';
+          ctx.fillRect(x, h * 0.58 - bh, bw, bh);
+        }
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(w * 0.8, h * 0.14, 26, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function buildViewframe(g, c, zone) {
+    const frameMat = pm(0x232830, { roughness: 0.45, metalness: 0.5 });
+    const panels = [
+      { kind: 'low', label: '저층 · 정원', x: -0.72 },
+      { kind: 'mid', label: '중층 · 단지', x: 0 },
+      { kind: 'high', label: '고층 · 호수', x: 0.72 }
+    ];
+    // 받침 레일
+    const rail = group(g, 0, 0, 0);
+    rbox(rail, 2.2, 0.07, 0.3, 0.02, M.stoneDark, 0, 0.035, 0);
+    box(rail, 2.2, 0.025, 0.05, M.brass, 0, 0.085, 0.1);
+    PM.mergeMeshes(rail);
+
+    panels.forEach((p, i) => {
+      const pg = group(g, p.x, 0.07, (i - 1) * -0.06);
+      box(pg, 0.66, 1.5, 0.045, frameMat, 0, 0.78, 0);
+      screen(pg, 0.57, 1.32, viewTexture(p.kind), 0, 0.82, 0.028, 0, 0xffffff);
+      // 층수 라벨
+      const labelTex = PM.tex.make(320, 72, (ctx, w, h) => {
+        ctx.fillStyle = '#10141a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.font = '700 36px ' + PM.KFONT;
+        ctx.fillStyle = '#b5e6f5';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, w / 2, 48);
+        ctx.textAlign = 'left';
+      });
+      screen(pg, 0.5, 0.11, labelTex, 0, 0.1, 0.028, 0, 0xffffff);
+      PM.mergeMeshes(pg);
+      c.add(pg, [(i - 1) * 0.55, 0.08 * i, 0.3], 1, null, 0.08 * i);
+    });
+
+    return { height: 1.7, labelY: 1.78, turn: 0, explodeDist: 0.75 };
+  }
+
   const BUILDERS = {
     rocket: buildRocket,
     orbit: buildOrbit,
@@ -1716,7 +1908,10 @@
     boardtable: buildBoardTable,
     warriors: buildWarriors,
     ring: buildRing,
-    gallery: buildGallery
+    gallery: buildGallery,
+    apartment: buildApartment,
+    floorplan: buildFloorplan,
+    viewframe: buildViewframe
   };
 
   /* ── 전시물 조립 ─────────────────────────────────── */
