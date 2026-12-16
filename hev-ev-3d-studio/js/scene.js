@@ -270,15 +270,15 @@
     var cells = canvasTexture(cellsCanvas());
     M.cells = cells;
 
-    M.block = new THREE.MeshStandardMaterial({ color: 0x22272e, metalness: 0.85, roughness: 0.54, envMapIntensity: 0.45 });
-    M.alu = new THREE.MeshStandardMaterial({ color: 0x7d8794, metalness: 1.0, roughness: 0.36, map: brushed, envMapIntensity: 0.55 });
-    M.aluDark = new THREE.MeshStandardMaterial({ color: 0x4d555f, metalness: 0.95, roughness: 0.48, map: brushed, envMapIntensity: 0.5 });
-    M.steel = new THREE.MeshStandardMaterial({ color: 0x78828d, metalness: 1.0, roughness: 0.3, envMapIntensity: 0.55 });
-    M.cast = new THREE.MeshStandardMaterial({ color: 0x3d444d, metalness: 0.72, roughness: 0.7, envMapIntensity: 0.4 });
-    M.copper = new THREE.MeshStandardMaterial({ color: 0xc17a44, metalness: 1.0, roughness: 0.33 });
+    M.block = new THREE.MeshStandardMaterial({ color: 0x22272e, metalness: 0.85, roughness: 0.5, envMapIntensity: 0.75 });
+    M.alu = new THREE.MeshStandardMaterial({ color: 0x7d8794, metalness: 1.0, roughness: 0.33, map: brushed, envMapIntensity: 1.0 });
+    M.aluDark = new THREE.MeshStandardMaterial({ color: 0x4d555f, metalness: 0.95, roughness: 0.44, map: brushed, envMapIntensity: 0.9 });
+    M.steel = new THREE.MeshStandardMaterial({ color: 0x78828d, metalness: 1.0, roughness: 0.27, envMapIntensity: 1.05 });
+    M.cast = new THREE.MeshStandardMaterial({ color: 0x3d444d, metalness: 0.72, roughness: 0.66, envMapIntensity: 0.65 });
+    M.copper = new THREE.MeshStandardMaterial({ color: 0xc17a44, metalness: 1.0, roughness: 0.3, envMapIntensity: 1.0 });
     M.plastic = new THREE.MeshStandardMaterial({ color: 0x11151a, metalness: 0.2, roughness: 0.64, envMapIntensity: 0.3 });
     M.plasticGray = new THREE.MeshStandardMaterial({ color: 0x1f242b, metalness: 0.25, roughness: 0.6, envMapIntensity: 0.3 });
-    M.carbon = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.5, map: carbon });
+    M.carbon = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.42, map: carbon, envMapIntensity: 0.85 });
     M.rubber = new THREE.MeshStandardMaterial({ color: 0x0f1114, metalness: 0.05, roughness: 0.92 });
     M.tireTread = new THREE.MeshStandardMaterial({ color: 0x191c20, metalness: 0.08, roughness: 0.85 });
     M.hv = new THREE.MeshStandardMaterial({ color: 0xf07a1e, metalness: 0.25, roughness: 0.42, emissive: 0xff5a00, emissiveIntensity: 0.18 });
@@ -294,14 +294,14 @@
       envMapIntensity: 1.2, side: THREE.DoubleSide, depthWrite: false
     });
     M.lens = new THREE.MeshStandardMaterial({ color: 0xdfefff, metalness: 0.2, roughness: 0.05, emissive: 0x9fdcff, emissiveIntensity: 0.4 });
-    M.battery = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.45, map: cells });
+    M.battery = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.4, map: cells, envMapIntensity: 0.8 });
     M.orangeTrim = new THREE.MeshStandardMaterial({ color: 0xd75f14, metalness: 0.5, roughness: 0.5 });
-    M.brass = new THREE.MeshStandardMaterial({ color: 0xc8a45c, metalness: 1, roughness: 0.3 });
+    M.brass = new THREE.MeshStandardMaterial({ color: 0xc8a45c, metalness: 1, roughness: 0.27, envMapIntensity: 1.0 });
     M.dark = new THREE.MeshStandardMaterial({ color: 0x0e1116, metalness: 0.4, roughness: 0.7 });
 
     /* 바닥 */
     var conc = canvasTexture(concreteCanvas(), { repeat: [16, 12] });
-    M.floor = new THREE.MeshStandardMaterial({ color: 0xffffff, map: conc, metalness: 0.04, roughness: 0.8, envMapIntensity: 0.4 });
+    M.floor = new THREE.MeshStandardMaterial({ color: 0xffffff, map: conc, metalness: 0.04, roughness: 0.76, envMapIntensity: 0.55 });
     M.wall = new THREE.MeshStandardMaterial({ color: 0x0d1116, metalness: 0.15, roughness: 0.95, side: THREE.BackSide, envMapIntensity: 0.4 });
   }
 
@@ -371,6 +371,9 @@
     this.explodeTarget = 0;
     this.explodeValue = 0;
     this.selected = null;
+    this.hovered = null;
+    this._hlCache = {};
+    this._hlPulseMats = [];
     this.labelsOn = true;
     this.autoRotate = false;
     this.walking = false;
@@ -468,7 +471,7 @@
     x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
     // studio softboxes
     var lights = [
-      [120, 90, 220, 110, 0.5], [420, 70, 180, 90, 0.38], [720, 100, 240, 120, 0.46], [900, 260, 160, 90, 0.22]
+      [120, 90, 220, 110, 0.85], [420, 70, 180, 90, 0.65], [720, 100, 240, 120, 0.8], [900, 260, 160, 90, 0.4]
     ];
     lights.forEach(function (L) {
       var rg = x.createRadialGradient(L[0], L[1], 0, L[0], L[1], Math.max(L[2], L[3]));
@@ -477,6 +480,20 @@
       x.save(); x.translate(L[0], L[1]); x.scale(1, L[3] / Math.max(L[2], L[3])); x.translate(-L[0], -L[1]);
       x.fillStyle = rg; x.fillRect(0, 0, 1024, 512); x.restore();
     });
+    // thin strip lights: 금속 표면에 길게 늘어지는 하이라이트 줄을 만든다
+    [[60, 150, 300, 10, 0.95], [520, 120, 360, 8, 0.9], [180, 300, 240, 7, 0.55], [700, 330, 280, 7, 0.5]].forEach(function (L) {
+      var sg = x.createLinearGradient(L[0], 0, L[0] + L[2], 0);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.5, 'rgba(255,255,255,' + L[4] + ')');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = sg; x.fillRect(L[0], L[1], L[2], L[3]);
+    });
+    // horizon band: 차체·금속 옆면에 밝은 경계선
+    var hg = x.createLinearGradient(0, 246, 0, 272);
+    hg.addColorStop(0, 'rgba(190,215,235,0)');
+    hg.addColorStop(0.5, 'rgba(190,215,235,0.28)');
+    hg.addColorStop(1, 'rgba(190,215,235,0)');
+    x.fillStyle = hg; x.fillRect(0, 246, 1024, 26);
     // cyan + amber tint bands
     var cg = x.createLinearGradient(0, 0, 1024, 0);
     cg.addColorStop(0, 'rgba(255,150,60,0.10)');
@@ -1415,6 +1432,64 @@
     this.helper.geometry.computeBoundingSphere();
   };
 
+  /* 부품 하이라이트: 공유 재질을 건드리지 않고 복제본으로 교체한다.
+     선택 = 베이 색(HEV 앰버/EV 시안) 발광 펄스, 호버 = 옅은 발광. */
+  Studio.prototype._hlMaterial = function (mat, bay, mode) {
+    if (!mat || !mat.isMeshStandardMaterial) return mat;
+    var key = mat.uuid + '|' + bay + '|' + mode;
+    var c = this._hlCache[key];
+    if (!c) {
+      c = mat.clone();
+      c.emissive = new THREE.Color(bay === 'hev' ? 0xff8a1e : 0x18c6ff);
+      c.emissiveIntensity = mode === 'select' ? 0.34 : 0.13;
+      if (c.envMapIntensity !== undefined) c.envMapIntensity = Math.min(1.4, (c.envMapIntensity || 0.5) * 1.35);
+      c.userData.hlBase = c.emissiveIntensity;
+      this._hlCache[key] = c;
+      if (mode === 'select') this._hlPulseMats.push(c);
+    }
+    return c;
+  };
+
+  Studio.prototype._applyHighlight = function (id, mode) {
+    var p = this.parts[id];
+    if (!p) return;
+    var self = this;
+    var roots = [p.group];
+    var rec = this.modelParts && this.modelParts[id];
+    if (rec && rec.holder) roots.push(rec.holder);
+    roots.forEach(function (root) {
+      root.traverse(function (o) {
+        if (!o.isMesh || !o.material) return;
+        if (o.userData._origMat === undefined) o.userData._origMat = o.material;
+        var orig = o.userData._origMat;
+        o.material = Array.isArray(orig)
+          ? orig.map(function (m) { return self._hlMaterial(m, p.bay, mode); })
+          : self._hlMaterial(orig, p.bay, mode);
+      });
+    });
+  };
+
+  Studio.prototype._removeHighlight = function (id) {
+    var p = this.parts[id];
+    if (!p) return;
+    var roots = [p.group];
+    var rec = this.modelParts && this.modelParts[id];
+    if (rec && rec.holder) roots.push(rec.holder);
+    roots.forEach(function (root) {
+      root.traverse(function (o) {
+        if (o.isMesh && o.userData._origMat !== undefined) o.material = o.userData._origMat;
+      });
+    });
+  };
+
+  Studio.prototype.setHover = function (id) {
+    if (this.hovered === id) return;
+    if (this.hovered && this.hovered !== this.selected) this._removeHighlight(this.hovered);
+    this.hovered = id;
+    if (id && id !== this.selected) this._applyHighlight(id, 'hover');
+    this.canvas.style.cursor = id ? 'pointer' : '';
+  };
+
   /* ============================== MODES ================================== */
   Studio.prototype.setMode = function (mode, instant) {
     this.mode = mode;
@@ -1513,13 +1588,17 @@
 
   Studio.prototype.selectPart = function (id) {
     if (!this.parts[id]) return;
+    if (this.selected && this.selected !== id) this._removeHighlight(this.selected);
+    if (this.hovered === id) this.hovered = null;
     this.selected = id;
+    this._applyHighlight(id, 'select');
     this.helper.visible = true;
     this.updateHelperBox();
     this.focusPart(id);
   };
 
   Studio.prototype.clearSelection = function () {
+    if (this.selected) this._removeHighlight(this.selected);
     this.selected = null;
     if (this.helper) this.helper.visible = false;
   };
@@ -1536,10 +1615,13 @@
     this.renderer.shadowMap.needsUpdate = true;
     for (var id in this.parts) {
       var p = this.parts[id];
-      p.group.position.copy(p.rest).addScaledVector(p.dir, t);
+      if (p._delay === undefined) p._delay = clamp(p.dir.length() / 2.4, 0, 1) * 0.22;
+      var pt = ease(clamp((t - p._delay) / (1 - 0.22), 0, 1));
+      p.group.position.copy(p.rest).addScaledVector(p.dir, pt);
+      var it2 = ease(clamp((t - p._delay - 0.14) / (1 - 0.36), 0, 1));
       for (var i = 0; i < p.inner.length; i++) {
         var it = p.inner[i];
-        it.obj.position.copy(it.home).addScaledVector(it.dir, t);
+        it.obj.position.copy(it.home).addScaledVector(it.dir, it2);
       }
     }
     if (this.selected && this.helper && this.helper.visible) this.updateHelperBox();
@@ -1720,7 +1802,17 @@
         pinch = d;
         return;
       }
-      if (!dragging) return;
+      if (!dragging) {
+        if (e.pointerType === 'mouse' && !self.walking) {
+          var now = performance.now();
+          if (now - (self._hoverT || 0) > 60) {
+            self._hoverT = now;
+            self.setHover(self.pick(e.clientX, e.clientY));
+          }
+        }
+        return;
+      }
+      if (self.hovered) self.setHover(null);
       var dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
       if (self.walking) {
@@ -1794,19 +1886,19 @@
     var mat;
     switch (kind) {
       case 'engine':
-        mat = new THREE.MeshStandardMaterial({ color: 0x4a525b, metalness: 0.8, roughness: 0.64, envMapIntensity: 0.3 });
+        mat = new THREE.MeshStandardMaterial({ color: 0x4a525b, metalness: 0.8, roughness: 0.58, envMapIntensity: 0.7 });
         break;
       case 'motor':
-        mat = new THREE.MeshStandardMaterial({ color: 0x99a3ad, metalness: 0.95, roughness: 0.45, envMapIntensity: 0.32 });
+        mat = new THREE.MeshStandardMaterial({ color: 0x99a3ad, metalness: 0.95, roughness: 0.4, envMapIntensity: 0.85 });
         break;
       case 'trans':
-        mat = new THREE.MeshStandardMaterial({ color: 0x646d76, metalness: 0.85, roughness: 0.52, envMapIntensity: 0.3 });
+        mat = new THREE.MeshStandardMaterial({ color: 0x646d76, metalness: 0.85, roughness: 0.47, envMapIntensity: 0.75 });
         break;
       case 'radiator':
-        mat = new THREE.MeshStandardMaterial({ color: 0x515a63, metalness: 0.78, roughness: 0.6, envMapIntensity: 0.28 });
+        mat = new THREE.MeshStandardMaterial({ color: 0x515a63, metalness: 0.78, roughness: 0.55, envMapIntensity: 0.65 });
         break;
       case 'battery':
-        mat = new THREE.MeshStandardMaterial({ color: 0x323c46, metalness: 0.4, roughness: 0.7, envMapIntensity: 0.2 });
+        mat = new THREE.MeshStandardMaterial({ color: 0x323c46, metalness: 0.4, roughness: 0.64, envMapIntensity: 0.5 });
         break;
       default:
         mat = new THREE.MeshStandardMaterial({ color: 0x5f6870, metalness: 0.9, roughness: 0.48 });
@@ -1937,6 +2029,8 @@
     rec.proc.forEach(function (r) { r.o.visible = r.v && !on; });
     rec.holder.visible = !!on;
     this.realModelReady = true;
+    if (this.selected === partId) this._applyHighlight(partId, 'select');
+    else if (this.hovered === partId) this._applyHighlight(partId, 'hover');
   };
 
   Studio.prototype.setRealModels = function (on) {
@@ -2095,6 +2189,13 @@
 
     if (this.helper && this.helper.visible) {
       this.helper.material.opacity = 0.55 + 0.25 * Math.sin(this.time * 3.4);
+    }
+    if (this.selected && this._hlPulseMats.length) {
+      var hp = 0.82 + 0.18 * Math.sin(this.time * 3.4);
+      for (var hi = 0; hi < this._hlPulseMats.length; hi++) {
+        var hm = this._hlPulseMats[hi];
+        hm.emissiveIntensity = hm.userData.hlBase * hp;
+      }
     }
     if (this.truss) this.truss.visible = this.camera.position.y < 7.3;
   };
