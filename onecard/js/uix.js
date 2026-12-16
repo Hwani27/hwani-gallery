@@ -324,7 +324,7 @@ var tick=safe(function(){
     else{side=parseSide(g,t);if(!side&&s.flip&&s.side)side=s.side==='a'?'b':'a';}
     s.flip=false;
     if(t)s.status=t;
-    if(side&&side!==s.side){if(s.side)s.moves++;s.side=side;s.since=Date.now();}
+    var sceneOpen=!!document.querySelector('#tgScene.show');if(so||sceneOpen){s.since=Date.now();}else if(side&&side!==s.side){if(s.side)s.moves++;s.side=side;s.since=Date.now();}
     var nm=sideNames(g,s,s.status||t);
     [['a',H.a,0],['b',H.b,1]].forEach(function(x){var P0=x[1];var on=s.side===x[0]&&!resOpen;P0.classList.toggle('on',on);
       var pn=$('.uix-pn',P0),ps=$('.uix-ps',P0);if(pn.textContent!==nm[x[2]][0])pn.textContent=nm[x[2]][0];if(ps.textContent!==nm[x[2]][1])ps.textContent=nm[x[2]][1];

@@ -41,20 +41,76 @@ const Story = (function () {
   // ---- scene player ----
   function play(key, opts) {
     const sc = S[key]; if (!sc) { opts && opts.done && opts.done(); return; }
-    const lines = opts && opts.only ? [opts.only] : sc.lines;
+    const lines = opts && opts.lines ? opts.lines : opts && opts.only ? [opts.only] : sc.lines;
     let el = document.getElementById('tgScene');
     if (!el) { el = document.createElement('div'); el.id = 'tgScene'; document.body.appendChild(el); }
     el.className = 'show bg-' + sc.bg; let i = 0;
-    const head = `<div class="sc-top"><span>📍 ${sc.place}</span><button type="button" class="sc-skip">건너뛰기 ⏭</button></div>${sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : ''}`;
+    const ending = sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : '';
+    const rankOf = (name) => {
+      const list = window.Characters && Characters.list;
+      if (!list) return name === '나' ? 2 : 7;
+      const hit = list.find(c => c.name === name);
+      return hit ? hit.s[0] : (name === '나' ? 2 : 7);
+    };
     const draw = () => {
       const [w, t] = lines[i], who = WHO(w), nar = w === '@';
-      el.innerHTML = head + (nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-ch${w === '나' ? ' me' : ''}">${who.ic}</div><div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`) +
-        `<div class="sc-hint">${i + 1} / ${lines.length} · 화면을 누르면 다음</div>`;
+      const line = nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`;
+      // 무대(.sc-stage)는 장면 하나에 하나만 만든다: 대사마다 캔버스를 새로 만들면 WebGL 컨텍스트가
+      // 한 줄에 하나씩 쌓여(모바일은 16개가 한도) 결국 보드 화면까지 하얗게 날아간다.
+      let view = el.querySelector('.sc-stage');
+      if (!view) {
+        el.innerHTML = '<div class="sc-stage"></div>' + ending + '<div class="sc-dock"></div>';
+        view = el.querySelector('.sc-stage');
+      }
+      el.querySelector('.sc-dock').innerHTML = line +
+        `<div class="sc-hint">${lines.map((_, k) => k === i ? '●' : '○').join(' ')} · ${i + 1 >= lines.length ? '화면을 누르면 대국 시작' : '화면을 누르면 다음'}</div>` +
+        `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>`;
+      var tattle = w === '잼민이' && /이를|메롱/.test(t);
+      if (window.Cast3D) {
+        if (nar) Cast3D.clear(view, true);   // 해설 줄: 캐릭터만 감추고 컨텍스트는 다음 줄이 이어 쓴다
+        else Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', motion: window.Cast3D.lowEnd() ? false : undefined, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+      }
       el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
     };
-    const close = () => { el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
+    const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
     el.onclick = () => { i++; if (i >= lines.length) close(); else { draw(); if (typeof SFX !== 'undefined' && SFX.tap) SFX.tap(); } };
     draw(); log('scene_show', { key });
+  }
+
+
+  // ---- 재대결 대사: 같은 상대에게 지고 다시 오면(전적 기준) 다른 장면을 보여준다 ----
+  const REMATCH = {
+    1: [[['잼민이', '또 하시게요? 절대 못 이긴다니까요 ㅋ'], ['나', '(초딩한테 두 번 질 순 없어)'], ['잼민이', '아빠한테 이긴 얘기 다 했는데, 또 지면 창피하겠네']],
+        [['잼민이', '또 왔네? 이쯤 되면 제 팬 아니에요?'], ['나', '(오늘은 진짜 이긴다)'], ['잼민이', '져도 울지 마세요. 학원 가야 돼서 빨리 끝낼게요']]],
+    2: [[['잼인턴', '또 오셨어요? 정규직 자리는 제가 지킨다니까요'], ['나', '(커피값은 내가 낼게, 자리는 양보해)'], ['잼인턴', '동기님, 이번에도 죄송하게 됐어요']],
+        [['잼인턴', '또또 오셨네요. 끈기는 정규직감이에요'], ['잼인턴', '그래도 자리는 하나라서요… 죄송해요!']]],
+    3: [[['잼사원', '또 하시게요? 저도 칼퇴 못 해본 지 1년이라니까요'], ['나', '(오늘 이기면 둘 다 칼퇴하는 거예요)'], ['잼사원', '좋아요. 대신 봐주기는 없어요']],
+        [['잼사원', '또 오셨네요. 우리 이러다 정들겠어요'], ['잼사원', '칼퇴의 길은 멀고도 험하네요. 가시죠']]],
+    4: [[['잼대리', '또 하시게요? 절대 못 이긴다니까요'], ['잼대리', '이 판도 제가 정리해 드릴게요. 최종_최종으로요'], ['나', '(오늘은 진짜 최종이다)']],
+        [['잼대리', '또 오셨어요? 버전이 몇 개째인지 아세요?'], ['나', '(최종_진짜최종_마지막이다)'], ['잼대리', '좋아요. 이번엔 제가 먼저 퇴근해 볼게요']]],
+    5: [[['잼과장', '또 하시게요? 킥오프 미팅부터 다시 하죠'], ['나', '(회의는 짧게, 대국은 길게요)'], ['잼과장', '좋습니다. 안건은 하나, 절대 못 이긴다니까요']],
+        [['잼과장', '재대결 안건이 또 올라왔네요'], ['잼과장', '결론부터 말하죠. 이번에도 제가 이깁니다']]],
+    6: [[['잼차장', '또 왔구먼. 절대 못 이긴다니까'], ['나', '(20년 꿈, 제가 대신 이뤄드릴게요)'], ['잼차장', '허허, 그 패기면 한 판 더 어울려 주지']],
+        [['잼차장', '자네 끈기는 부장감이야'], ['잼차장', '그래도 오늘은 내가 먼저 집에 가겠네']]],
+    7: [[['잼부장', '또 하겠나? 절대 못 이긴다니까'], ['나', '(부장님도 집에 가고 싶으시잖아요)'], ['잼부장', '…그 말은 반칙일세. 한 판 하지']],
+        [['잼부장', '또 왔군. 야근을 만든 장본인이라 불리던 나일세'], ['잼부장', '오늘 지면… 나도 칼퇴를 인정하지']]],
+    8: [[['잼이사', '또 하시겠습니까? 큰 그림은 안 바뀝니다'], ['나', '(큰 그림에 제 퇴근도 넣어주세요)'], ['잼이사', '흥미롭군요. 아젠다로 올려보죠']],
+        [['잼이사', '재대결이라… 리스크 관리가 안 되는군요'], ['잼이사', '좋습니다. 이번 판이 마지막 아젠다입니다']]],
+    9: [[['잼상무', '또 왔나. 절대 못 이긴다니까'], ['나', '(야근 두 배는 막아야 해)'], ['잼상무', '…그 눈빛, 나쁘지 않군. 앉아라']],
+        [['잼상무', '끈질기군. 내 편에 서라는 말은 취소다'], ['잼상무', '오늘은 정면으로 부딪혀 보자']]],
+    10: [[['잼사장', '또 하겠나? 사장 자리는 쉽게 안 준다니까'], ['나', '(전 직원 칼퇴가 걸렸습니다)'], ['잼사장', '좋네. 그 꿈, 다시 한번 시험해 보지']],
+         [['잼사장', '또 왔군. 자네 같은 신입은 30년 만에 처음이야'], ['잼사장', '오늘 이기면… 사훈을 바꿔도 좋네']]],
+  };
+  function variantLines(s) {
+    const opp = window.Characters && Characters.ofStrength(s);
+    if (!opp || !window.Meta || !Meta.records) return null;
+    const r = (Meta.records().byOpp || {})[ID + ':' + opp.name];
+    if (!r || !(r.w + r.l + r.d)) return null;              // 첫 대국: 원래 장면
+    if (r.w > 0) return [[opp.name, '지난번엔 제가 방심했어요. 오늘은 다릅니다'], ['나', '(승자의 여유로 가보자)'], [opp.name, '자, 다시 한 판 하시죠']];
+    const sets = REMATCH[s]; if (!sets) return null;
+    const lines = (r.l >= 2 ? sets[1] : sets[0]).slice();
+    if (r.l >= 3) lines.push([opp.name, '벌써 ' + (r.l + 1) + '번째 도전이네요. 끈기 하나는 인정해요']);
+    return lines;
   }
 
   // ---- hooks ----
