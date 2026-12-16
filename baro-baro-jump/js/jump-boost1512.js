@@ -464,9 +464,9 @@
   }
 
   /* ---------- 결과/일시정지/맵 버튼 ---------- */
-  function mkBtn(txt, cls, fn) {
+  function mkBtn(txt, cls, fn, key) {
     var b = el("button", cls || "", txt);
-    b.dataset.jb = "1";
+    b.dataset.jb = key || "1";
     b.addEventListener("click", function (ev) { ev.stopPropagation(); fn(b); });
     return b;
   }
@@ -479,29 +479,29 @@
     if (kind === "clear") {
       var firstTwo = btns.children[1] || null;
       if (!btns.querySelector('[data-jb="2x"]')) {
-        var b2 = mkBtn(T.coin2x, "pri", coin2x); b2.dataset.jb = "2x";
+        var b2 = mkBtn(T.coin2x, "pri", coin2x, "2x");
         if (!A.can2x()) { b2.disabled = true; b2.textContent = T.coin2xNone; }
         if (firstTwo && firstTwo.nextSibling) btns.insertBefore(b2, firstTwo.nextSibling); else btns.appendChild(b2);
       }
       if (!btns.querySelector('[data-jb="card"]')) {
-        var bc = mkBtn(T.card, "", openCard); bc.dataset.jb = "card";
+        var bc = mkBtn(T.card, "", openCard, "card");
         var anchor2 = btns.querySelector('[data-jb="2x"]');
         if (anchor2 && anchor2.nextSibling) btns.insertBefore(bc, anchor2.nextSibling); else btns.appendChild(bc);
       }
     } else if (kind === "pause") {
       if (!btns.querySelector('[data-jb="mis"]')) {
-        var bm = mkBtn(T.missions, "", openMissions); bm.dataset.jb = "mis";
+        var bm = mkBtn(T.missions, "", openMissions, "mis");
         var a1 = btns.children[1] || null;
         if (a1 && a1.nextSibling) btns.insertBefore(bm, a1.nextSibling); else btns.appendChild(bm);
       }
       if (!btns.querySelector('[data-jb="card"]')) {
-        var bc2 = mkBtn(T.card, "", openCard); bc2.dataset.jb = "card";
+        var bc2 = mkBtn(T.card, "", openCard, "card");
         var a2 = btns.querySelector('[data-jb="mis"]');
         if (a2 && a2.nextSibling) btns.insertBefore(bc2, a2.nextSibling); else btns.appendChild(bc2);
       }
     } else if (kind === "over") {
       if (!btns.querySelector('[data-jb="card"]')) {
-        var bc3 = mkBtn(T.card, "", openCard); bc3.dataset.jb = "card"; btns.appendChild(bc3);
+        var bc3 = mkBtn(T.card, "", openCard, "card"); btns.appendChild(bc3);
       }
     }
   }
@@ -509,14 +509,14 @@
     var sel = document.getElementById("baSelect");
     if (sel && sel.classList.contains("show")) {
       var b = sel.querySelector(".ba-btns");
-      if (b && !b.querySelector('[data-jb="card"]')) b.appendChild(mkBtn(T.card, "", openCard));
+      if (b && !b.querySelector('[data-jb="card"]')) b.appendChild(mkBtn(T.card, "", openCard, "card"));
     }
     var map = document.getElementById("baMap");
     if (map && map.classList.contains("show")) {
       var mb = map.querySelector(".ba-btns");
       if (mb && !mb.querySelector('[data-jb="mis"]')) {
-        var bm = mkBtn(T.missions, "", openMissions); mb.appendChild(bm);
-        mb.appendChild(mkBtn(T.card, "", openCard));
+        mb.appendChild(mkBtn(T.missions, "", openMissions, "mis"));
+        if (!mb.querySelector('[data-jb="card"]')) mb.appendChild(mkBtn(T.card, "", openCard, "card"));
       }
     }
   }
