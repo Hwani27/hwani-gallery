@@ -1,8 +1,17 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v90, 2026-12-17)
+# 지금 바로 쏴! — 공동작업 인수인계 (v91, 2026-12-17)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v91 변경 요약 (2026-12-17, 헬기·소총 고퀄 모델 교체 — 게임플레이 무변경, 해상도 무변경)
+
+- **헬기 교체 (`rail.js` `glbHeliAdd`)**: 샘플 승인받은 3DAssets.dev Light Utility Helicopter(CC0, 25,792 tris, 기존 kazuma 1,094 tris)로 교체. 내장 `rotor-spin` 클립으로 메인·테일 로터 회전, 로터 허브 노드(`rotor-main`)가 보스 약점(`userData.rotor`)을 그대로 담당. 로터 디스크 포함 박스 11.43m를 7.4m로 스케일해 동체 6.4m·캐빈 폭 1.6m를 기존 규격에 맞춤. 문 거너·문 건은 앞으로 이동한 캐빈 문 위치로 재배치.
+- **소총 교체 (`rail.js` `glbRifleAdd`)**: 같은 팩 Assault Rifle Loot Spawn(CC0, 25,916 tris, 기존 Quaternius 1,930 tris)으로 교체. 바닥 희귀도 링 2장을 제거하고 눕힌 자세(총열 +Z·탄창 +X)를 `Ry(π)·Rz(−π/2)`로 세워 총열 −Z·탄창 아래, 길이 1.12m·총구 라인을 기존 뷰모델에 맞춤. 탄창·노리쇠 클립은 재생하지 않음(정적).
+- **로드 경로**: 바이너리 GLB는 텍스트 푸시로 못 올려 출처 CDN(`cdn.3dassets.dev/assets/28246|28220/v1/model.glb`)에서 직접 로드(구동계 스튜디오와 같은 방식). 실패 시 기존 로컬 모델(kazuma 헬기·Quaternius 소총), 그마저 실패하면 상자 모델 폴백. `glbLoad(name, ok, bad, url)`로 URL 로드 지원.
+- **재질 (`glbPaint`)**: 재질별 마감(`{c, rough, metal}`) 지원, 재도색 시 발광(emissive) 제거 — 희귀도 스트립이 옛 색으로 빛나지 않게. 신규 모델은 `flat: false`로 원본 노멀 유지.
+- 출처 표기 갱신: `models/CREDITS.md`, `platform.js` 라이선스 목록. 캐시 버스터 v90→v91.
+- 드론 비행 사격, 보스 처치 시 스테이지 종료 등 게임플레이 규칙 무변경.
 
 ## v90 변경 요약 (2026-12-17, 그래픽 길게 끌어올리기 — 게임플레이 무변경, 해상도 무변경)
 
@@ -531,7 +540,7 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | `gun-sfx.js` | 절차적 총성·재장전·폭발·피격/사망 육성 + 내장 전투 BGM | 샘플 파일 없음. 전부 합성 |
 | `three.min.js` | three.js **r128** 원본 그대로 | **수정 금지** |
 | `vendor/GLTFLoader.js` | three.js r128 호환 GLTFLoader (poly.pizza 샘플 배포본) | `three.min.js`와 같은 리비전이어야 한다. 새 버전으로 올리지 말 것 |
-| `models/*.glb` | CC0 로우폴리 모델 4종 — 전차(Quaternius) · 헬기(kazuma) · 권총 · 돌격소총(Quaternius) | 라이선스 CC0(출처 표기 불필요). 교체 시 `rail.js`의 `glbPaint` 팔레트 키(재질 이름)도 함께 확인 |
+| `models/*.glb` | CC0 모델 — 전차·권총(Quaternius), 헬기·소총은 v91부터 3DAssets.dev 고퀄 모델을 CDN 로드(로컬 파일은 폴백) | 라이선스 CC0(출처 표기 불필요). 교체 시 `rail.js`의 `glbPaint` 팔레트 키(재질 이름)도 함께 확인 |
 | `thumb.png` | 갤러리 카드 썸네일 640×360 | 화면 인상이 바뀌면 갱신 |
 | ~~`preview/*.png`~~ | 문서용 스크린샷 — v76에서 삭제(앱 실행과 무관) | — |
 | `HANDOFF.md` | 이 문서 | **갱신 필수** |
@@ -543,9 +552,9 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | 모델 | 파일 | 쓰이는 곳 | 처리 |
 |---|---|---|---|
 | 전차 | `tank_quaternius_cc0.glb` | 보스 전차 (`makeTankModel`) | 사막색 → 올리브/다크그레이, `Box3`로 차체 코를 기존 글라시스(z 3.5)에 맞춰 스케일, 포신이 +Z. 터렛·주포를 피벗에 옮겨 반동(`recoilBaseZ`)·조준점(`cannonMuzzle`) 유지, 내장 클립 `Tank_Forward` 재생 |
-| 헬기 | `military_helicopter_kazuma_cc0.glb` | 헬기 (`makeHeliModel`) | 적갈색 → 군녹/다크올리브, 로터 메시(`Material.002`)만 피벗으로 떼어 매 프레임 회전(`userData.rotor`). 문 거너·문 건은 GLB 동체 옆으로 재배치 |
+| 헬기 | 3DAssets.dev CDN (v91, 폴백 `military_helicopter_kazuma_cc0.glb`) | 헬기 (`makeHeliModel`) | 25,792 tris, `rotor-spin` 클립 재생, 허브 노드가 약점(`userData.rotor`). 문 거너·문 건은 캐빈 문 옆으로 재배치 |
 | 권총 | `pistol_quaternius_cc0.glb` | 1인칭 기본 무기 | 청색강/폴리머로 도색, 총열 −Z·총구를 기존 기준점(0, 0.062, −0.4)에 맞춤 → 조준 해·반동·총구 화염 그대로. 손·팔은 상자 권총 그립에 맞춰진 것을 그대로 씀 |
-| 돌격소총 | `assault_rifle_quaternius_cc0.glb` | SMG 보급 픽업 뷰모델 | 기존 박스 SMG를 대체(연사 모드 그대로), 탄약·연사·밸런스는 손대지 않음 |
+| 돌격소총 | 3DAssets.dev CDN (v91, 폴백 `assault_rifle_quaternius_cc0.glb`) | SMG 보급 픽업 뷰모델 | 25,916 tris, 희귀도 링 제거 후 세워서 사용. 기존 박스 SMG를 대체(연사 모드 그대로), 탄약·연사·밸런스는 손대지 않음 |
 
 - 로더: `vendor/GLTFLoader.js`(r128)를 `index.html`·`en.html`에서 `three.min.js` 바로 뒤에 넣는다. 로드 상태는 `window.__glbState`(`loading|ok|fail|apply-error`).
 - 안전장치: `glbLoad()`의 onError/예외는 조용히 삼키고 상자 모델을 유지한다. 로드 전에도 게임은 정상 진행.
