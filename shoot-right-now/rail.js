@@ -3541,7 +3541,7 @@
     SOL.facA.roughnessMap = MT["facA@rough"] || null;
     SOL.facB.roughnessMap = MT["facB@rough"] || null;
     SOL.facC.roughnessMap = MT["facC@rough"] || null;
-    SOL.shopGlass = L(shopTex("shopGlass", 3), { roughness: 0.22, metalness: 0.4, envMapIntensity: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    SOL.shopGlass = new T.MeshPhysicalMaterial({ map: shopTex("shopGlass", 3), roughness: 0.22, metalness: 0.4, envMapIntensity: 0.7, clearcoat: 0.9, clearcoatRoughness: 0.08, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     SOL.shopFascia = L(null, { color: 0x24282d, roughness: 0.62, metalness: 0.2 });
     SOL.awnA = L(weave, { color: 0x2f6f4e, roughness: 0.78 });
     SOL.awnB = L(weave, { color: 0xb8342c, roughness: 0.78 });
@@ -3597,17 +3597,17 @@
     SOL.planter = L(null, { color: 0x8d8b84, roughness: 0.85 });
     SOL.soil = L(null, { color: 0x3a2f22, roughness: 0.98 });
     SOL.hedge = L(folTex("fol", 3), { roughness: 0.9, bumpMap: BM("fol", 3.2), bumpScale: 0.05 });
-    SOL.policeWhite = L(null, { color: 0xf1f4f6, roughness: 0.3, metalness: 0.12, envMapIntensity: 0.5 });
+    SOL.policeWhite = new T.MeshPhysicalMaterial({ color: 0xf1f4f6, roughness: 0.3, metalness: 0.12, envMapIntensity: 0.6, clearcoat: 0.85, clearcoatRoughness: 0.22 });
     SOL.policeBlue = L(null, { color: 0x20438f, roughness: 0.34, metalness: 0.15 });
     SOL.policeText = new T.MeshBasicMaterial({ map: signTex("policeText", "POLICE", "#ffffff", "#1b3f8f") });
-    SOL.carGlass = L(null, { color: 0x22333f, emissive: 0x060c10, roughness: 0.07, metalness: 0.55, envMapIntensity: 0.9 });
+    SOL.carGlass = new T.MeshPhysicalMaterial({ color: 0x22333f, emissive: 0x060c10, roughness: 0.07, metalness: 0.55, envMapIntensity: 1.0, clearcoat: 1, clearcoatRoughness: 0.05 });
     SOL.hubCap = L(null, { color: 0xb9bdc2, roughness: 0.24, metalness: 0.95 });
     SOL.lampRed = new T.MeshBasicMaterial({ color: 0xd52a20 });
     SOL.lampBlue = new T.MeshBasicMaterial({ color: 0x2a6df0 });
     SOL.lampWarm = new T.MeshBasicMaterial({ color: 0xffe6a8 });
     SOL.drumOrange = L(null, { color: 0xe4692a, roughness: 0.58, metalness: 0.28 });
     SOL.drumDark = L(null, { color: 0x9c3f16, roughness: 0.62, metalness: 0.26 });
-    SOL.busGreen = L(null, { color: 0x2f8f5b, roughness: 0.32, metalness: 0.18, envMapIntensity: 0.5 });
+    SOL.busGreen = new T.MeshPhysicalMaterial({ color: 0x2f8f5b, roughness: 0.32, metalness: 0.18, envMapIntensity: 0.6, clearcoat: 0.8, clearcoatRoughness: 0.25 });
     SOL.busDark = L(null, { color: 0x1c5f3c, roughness: 0.38, metalness: 0.16 });
     SOL.busRoute = new T.MeshBasicMaterial({ map: signTex("busRoute", "143", "#1c5f3c", "#ffffff") });
     SOL.busBoard = new T.MeshBasicMaterial({ map: signTex("busBoard", "143  서울역", "#101314", "#e8e2c8") });
@@ -3654,7 +3654,7 @@
       roughness: 0.55, metalness: 0.1, envMapIntensity: 0.2
     });
     SOL.towerWhite = L(null, { color: 0xe8ecef, roughness: 0.6, metalness: 0.1 });
-    SOL.towerGlass = L(null, { color: 0x5d7f97, roughness: 0.12, metalness: 0.5, envMapIntensity: 0.8 });
+    SOL.towerGlass = new T.MeshPhysicalMaterial({ color: 0x5d7f97, roughness: 0.12, metalness: 0.5, envMapIntensity: 0.9, clearcoat: 1, clearcoatRoughness: 0.06 });
     SOL.mountain = L(null, { color: 0x4f6e4a, roughness: 0.98, metalness: 0.0 });
     SOL.rubbleChunk = L(concreteTex("rubble", "#b8b6ad", 47),
       { roughness: 0.93, bumpMap: BM("rubble", 2.0), bumpScale: 0.028 });
@@ -5453,7 +5453,9 @@
     const lit = name === "war" || name === "dusk" || name === "night" || name === "rain";
     for (let i = 0; i < lampPools.length; i++) { const m = lampPools[i] && lampPools[i].material; if (m) m.opacity = lit ? 0.8 : 0; }
     if (ctx && ctx.renderer) { window.__mgRenderer = ctx.renderer; if (SCENE) SCENE.__renderer = ctx.renderer; }
-    if (name === "day" || !MOODS[name]) { window.__mgSun = null; if (ctx && ctx.renderer) window.__baseExposure = ctx.renderer.toneMappingExposure; return; }
+    if (name === "day" || !MOODS[name]) { window.__mgSun = null; if (ctx && ctx.renderer) window.__baseExposure = ctx.renderer.toneMappingExposure;
+      try { buildSceneEnv(ctx, "day"); if (ctx.scene && window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) {}
+      return; }
     const M = MOODS[name];
     const tex = ctex("skyMood-" + name, 256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h * 0.62);
@@ -5478,6 +5480,7 @@
     if (ctx.renderer) ctx.renderer.toneMappingExposure = M.exposure;
     if (ctx.renderer) window.__baseExposure = M.exposure;
     window.__mgSun = M.sun;
+    try { buildSceneEnv(ctx, name); if (ctx.scene && window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) { window.__mgEnvErr = String(e && e.stack || e); }
     (clouds || []).forEach((c) => c.traverse((o) => {
       if (o.isMesh && o.material && o.material.emissive) {
         o.material = o.material.clone();
@@ -9594,20 +9597,30 @@
      PMREM, so every glass pane, hubcap and pistol slide has the same sky and
      city to reflect. One 512x256 equirect and one prefilter pass at boot; no
      cube camera, no per-frame cost. */
-  function buildSceneEnv(ctx) {
+  /* (v89) one PMREM environment per mood, cached: reflections used to be
+     a fixed noon sky even at dusk/night, so glass and wet asphalt mirrored
+     blue daylight in a sunset street. Palette comes from the mood's own
+     sky stops; day keeps the original painted panorama. */
+  const _envCache = {};
+  function buildSceneEnv(ctx, moodName) {
     if (!ctx || !ctx.renderer || !T.PMREMGenerator) return null;
-    if (window.__mgEnv) return window.__mgEnv;
+    const name = moodName && MOODS[moodName] ? moodName : "day";
+    if (_envCache[name]) { window.__mgEnv = _envCache[name]; return _envCache[name]; }
+    const M = MOODS[name] || null;
     try {
-      const eq = ctex("envEQ", 512, 256, (g, w, h) => {
+      const eq = ctex("envEQ-" + name, 512, 256, (g, w, h) => {
         const sk = g.createLinearGradient(0, 0, 0, h * 0.52);
-        sk.addColorStop(0, "#2b6fc4");
-        sk.addColorStop(0.55, "#79b4e4");
-        sk.addColorStop(0.86, "#c8e2f4");
-        sk.addColorStop(1, "#eaf4fb");
+        if (M) { M.sky.forEach((c, i) => sk.addColorStop(i / (M.sky.length - 1), c)); }
+        else {
+          sk.addColorStop(0, "#2b6fc4");
+          sk.addColorStop(0.55, "#79b4e4");
+          sk.addColorStop(0.86, "#c8e2f4");
+          sk.addColorStop(1, "#eaf4fb");
+        }
         g.fillStyle = sk;
         g.fillRect(0, 0, w, h * 0.52);
         /* the sun and its flare, up and to the left */
-        const sx = w * 0.18, sy = h * 0.16;
+        const sx = w * 0.18, sy = h * (M && M.sun ? Math.max(0.1, 0.42 - M.sun[1] / 160) : 0.16);
         const sun = g.createRadialGradient(sx, sy, 0, sx, sy, h * 0.2);
         sun.addColorStop(0, "rgba(255,252,236,1)");
         sun.addColorStop(0.12, "rgba(255,244,214,.92)");
@@ -9642,7 +9655,7 @@
         }
         /* the street the player stands on, dark and warm from the stone */
         const gr = g.createLinearGradient(0, h * 0.53, 0, h);
-        gr.addColorStop(0, "#8b8f95");
+        gr.addColorStop(0, M ? "#" + (M.fog >>> 0).toString(16).padStart(6, "0") : "#8b8f95");
         gr.addColorStop(0.35, "#5c6066");
         gr.addColorStop(1, "#3b3e42");
         g.fillStyle = gr;
@@ -9652,7 +9665,9 @@
       const pm = new T.PMREMGenerator(ctx.renderer);
       const rt = pm.fromEquirectangular(eq);
       pm.dispose();
+      _envCache[name] = rt.texture;
       window.__mgEnv = rt.texture;
+      window.__mgEnvMood = name;
       window.__mgEnvMs = 1;
       return rt.texture;
     } catch (e) {

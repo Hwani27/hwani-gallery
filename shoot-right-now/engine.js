@@ -110,13 +110,13 @@
   }
 
   /* ---- renderer / scene / camera ---- */
-  /* (v77) P5 — antialias off on a phone. The canvas is already drawn at 1.4x
-     the CSS pixel grid there, which is the antialiasing that reads at arm's
-     length; MSAA on top of it is bandwidth the tile GPU does not have. The
-     desktop keeps it (and its post target carries 4x MSAA of its own). */
+  /* (v89) antialias on everywhere: the high post path already carries its
+     own 4x MSAA target, but the low path draws straight to this canvas and
+     used to have no AA at all on a phone. Tile GPUs resolve the default
+     framebuffer MSAA in hardware, and the resolution is never lowered. */
   let renderer = null;
   try {
-    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: !MOBILE, alpha: false, powerPreference: "high-performance" });
+    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
   } catch (e) {
     fail();
     return;
@@ -364,9 +364,9 @@
         window.MGPost.render(renderer, scene, camera);
       } else renderer.render(scene, camera);
     }
-    /* (v67) adaptive resolution: a phone that keeps missing the budget gives
-       up screen resolution before it gives up the game. 1.4 -> 1.2 -> 1.0 of
-       the CSS pixel grid, and back up when the frame is comfortable again. */
+    /* (v89) resolution is never lowered to buy frames (owner's rule):
+       prScale stays 1. A device that misses the budget sheds post effects
+       (post.js auto -> low) and shadow tier instead of pixels. */
     if (state.mode === "play") {
       const dt = nowT - (tick._pt || nowT);
       tick._pt = nowT;
@@ -376,8 +376,7 @@
           const avg = arAcc / arN;
           arAcc = 0; arN = 0;
           let to = prScale;
-          if (avg > (MOBILE ? 25 : 18) && prScale > (MOBILE ? 0.6 : 0.75)) to = Math.max(MOBILE ? 0.6 : 0.75, prScale - 0.2);
-          else if (avg < (MOBILE ? 13 : 11) && prScale < 1) to = Math.min(1, prScale + 0.1);
+          if (prScale < 1) to = Math.min(1, prScale + 0.1); /* recover only */
           if (to !== prScale) {
             prScale = to;
             resize();

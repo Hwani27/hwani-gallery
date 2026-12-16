@@ -39,7 +39,7 @@
   let mBright = null, mBlur = null, mComp = null, mAO = null, mAOBlur = null, mRays = null, depthOnly = null;
   /* (v24) screen-space extras: ambient occlusion from a half-res depth
      pre-pass, sun shafts from the bloom bright pass, a hurt pulse */
-  const FX = { ao: 0.68, rays: 0.55, hurt: 0, aoOn: true };
+  const FX = { ao: 0.72, rays: 0.55, hurt: 0, aoOn: true };
   /* (v46) the mood grade: the scene is already ACES tone-mapped by the
      materials, so this only nudges contrast, saturation and a colour cast on
      the display-ready image — the stage sets it (war = warm and heavy, snow =
@@ -129,7 +129,7 @@
         "float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}" +
         "void main(){float cz=lz(vUv);if(cz>cf*.9||cz<1.2){gl_FragColor=vec4(1.);return;}" +
         "float rpx=clamp(rad*proj/cz,2.,60.);float a0=hash(vUv*res)*6.2831;float occ=0.;float cnt=0.;" +
-        "for(int i=0;i<4;i++){float a=a0+float(i)*1.5708;float r=rpx*(.45+.55*fract(float(i)*.618+hash(vUv.yx*res)));" +
+        "for(int i=0;i<8;i++){float a=a0+float(i)*0.7854;float r=rpx*(.45+.55*fract(float(i)*.618+hash(vUv.yx*res)));" +
         "vec2 o=vec2(cos(a),sin(a))*r/res;float z1=lz(vUv+o),z2=lz(vUv-o);" +
         "float dw=(1./z1+1./z2)*.5-1./cz;float dz=dw*cz*cz;" +
         "float rng=max(1.2,cz*.08);float ok=step(abs(z1-cz),rng)*step(abs(z2-cz),rng);" +
@@ -172,6 +172,9 @@
         /* (v88) gentle unsharp: texture detail back at the same resolution,
            no extra pass — the HUD is DOM, so only the 3D image sharpens */
         "vec3 nb=(texture2D(tScene,vUv+vec2(px.x,0.)).rgb+texture2D(tScene,vUv-vec2(px.x,0.)).rgb+texture2D(tScene,vUv+vec2(0.,px.y)).rgb+texture2D(tScene,vUv-vec2(0.,px.y)).rgb)*.25;c+=(c-nb)*.20;" +
+        /* (v89) FXAA-lite: blend only where luma steps, same resolution */
+        "float lC=dot(c,vec3(.2126,.7152,.0722));float lN=dot(texture2D(tScene,vUv+vec2(0.,px.y)).rgb,vec3(.2126,.7152,.0722));float lS=dot(texture2D(tScene,vUv-vec2(0.,px.y)).rgb,vec3(.2126,.7152,.0722));float lE=dot(texture2D(tScene,vUv+vec2(px.x,0.)).rgb,vec3(.2126,.7152,.0722));float lW=dot(texture2D(tScene,vUv-vec2(px.x,0.)).rgb,vec3(.2126,.7152,.0722));" +
+        "float eMin=min(lC,min(min(lN,lS),min(lE,lW))),eMax=max(lC,max(max(lN,lS),max(lE,lW)));float eK=smoothstep(.08,.28,eMax-eMin)*.45;c=mix(c,(texture2D(tScene,vUv+vec2(0.,px.y)).rgb+texture2D(tScene,vUv-vec2(0.,px.y)).rgb+texture2D(tScene,vUv+vec2(px.x,0.)).rgb+texture2D(tScene,vUv-vec2(px.x,0.)).rgb)*.25,eK);" +
         "c*=mix(1.,texture2D(tAO,vUv).r,aoK);" +
         "c+=texture2D(tG,vUv).rgb*raysK;" +
         "vec3 b=texture2D(tB,vUv).rgb*.65+texture2D(tC,vUv).rgb*.55;" +
@@ -185,12 +188,13 @@
            flat black, with a gentle S so the highlights stay round */
         "c=(c-.45)*con+.45;" +
         "c=mix(c, smoothstep(0.,1.,c), clamp((con-1.)*1.1,0.,.18));" +
-        "c+=vec3(-.012,-.002,.016)*(1.-l)+vec3(.018,.008,-.014)*l+tint*(.11*(.5-l)+.05);" +
+        "c+=vec3(-.02,-.004,.028)*(1.-l)*(1.-l)+vec3(.03,.014,-.024)*l*l+tint*(.11*(.5-l)+.05);" /* v89 split tone: cool shadows, warm highlights */ +
         /* (v88) fine film grain, strongest in the shadows where banding shows */
         "float gr=fract(sin(dot(vUv*vec2(1234.5,987.6)+grain,vec2(12.9898,78.233)))*43758.5453)-.5;c+=gr*.014*(1.-l);" +
         /* vignette */
         "vec2 d=(vUv-.5)*vec2(aspect,1.);float r=length(d)/length(vec2(aspect,1.)*.5);" +
         "c*=1.-(vig+hurt*.35)*smoothstep(.55-hurt*.2,1.05,r);c=mix(c,c*vec3(1.25,.7,.65),hurt*.35*smoothstep(.4,1.,r));" +
+        "float dth=fract(dot(gl_FragCoord.xy,vec2(.7548776662,.5698402909)))-.5;c+=dth/255.;" /* v89 ordered dither */ +
         "if(dbg>.5)c=vec3(texture2D(tAO,vUv).r);gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
         { tScene: { value: null }, tB: { value: null }, tC: { value: null }, tAO: { value: null }, tG: { value: null },
           bloom: { value: 0.6 }, vig: { value: 0.26 }, aspect: { value: 1 }, aoK: { value: 0 }, hurt: { value: 0 }, raysK: { value: 0 }, dbg: { value: 0 },
@@ -248,7 +252,7 @@
     let maxAniso = 4;
     try {
       if (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) {
-        maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
       }
     } catch (e) {}
     try {
@@ -261,7 +265,7 @@
           try {
             if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
               if (typeof m.envMapIntensity === "number") {
-                m.envMapIntensity = Math.min(1.1, m.envMapIntensity * 1.22 + 0.03);
+                m.envMapIntensity = Math.min(1.25, m.envMapIntensity * 1.3 + 0.04);
               }
               if (typeof m.metalness === "number" && m.metalness > 0.4 &&
                   typeof m.roughness === "number" && m.roughness > 0.5) {
