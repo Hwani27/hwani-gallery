@@ -10,7 +10,7 @@
 <meta property="og:description" content="여섯 개의 게임과 광교더샵 3D 랜선 임장, 여섯 개의 존, 18점의 전시물. 부품을 분해해 보는 3D 아카이브 전시관.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090d'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23d4b47a' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23d4b47a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/museum.css?v=4">
+<link rel="stylesheet" href="css/museum.css?v=3">
 </head>
 <body>
 <div id="app" class="app" data-mode="orbit" data-zone="0">
@@ -109,18 +109,13 @@
     <div class="panel-inner">
       <div class="panel-top">
         <span class="panel-zone" id="pZone">01 · 별자국 존</span>
-        <span class="panel-actions">
-          <button class="panel-toggle" id="panelToggle" type="button" aria-expanded="true" aria-controls="panelDetails">
-            <span id="panelToggleText">접기</span>
-            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="panel-close" id="panelClose" type="button" aria-label="닫기">
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </button>
-        </span>
+        <button class="panel-close" id="panelClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <h2 id="pName">전시물</h2>
       <p class="panel-tag" id="pTag"></p>
+      <p class="panel-desc" id="pDesc"></p>
 
       <div class="split">
         <div class="split-head"><span>분해 보기</span><b id="splitVal">0%</b></div>
@@ -131,16 +126,13 @@
         </div>
       </div>
 
-      <div class="panel-details" id="panelDetails">
-        <p class="panel-desc" id="pDesc"></p>
-        <dl class="specs" id="pSpecs"></dl>
+      <dl class="specs" id="pSpecs"></dl>
 
       <h3 class="panel-h3">개발 기록</h3>
       <ul class="timeline" id="pHistory"></ul>
 
       <div class="panel-links" id="pLinks"></div>
-        <p class="panel-note">표시된 수치는 공개 빌드와 개발 기록을 기준으로 정리했습니다.</p>
-      </div>
+      <p class="panel-note">표시된 수치는 공개 빌드와 개발 기록을 기준으로 정리했습니다.</p>
     </div>
   </aside>
 
@@ -210,10 +202,13 @@
 
 <!-- defer: HTML 파싱을 막지 않고 순서대로 실행 (로더가 먼저 뜬다) -->
 <script defer src="js/three.min.js"></script>
+<script defer src="../shoot-right-now/vendor/GLTFLoader.js"></script>
+<script defer src="js/DRACOLoader.js"></script>
+<script defer src="../kaltoe-boardgame/js/cast3d.js?v=museum-real"></script>
 <script defer src="js/data.js"></script>
-<script defer src="js/museum-core.js?v=3"></script>
-<script defer src="js/museum-hall.js?v=3"></script>
-<script defer src="js/museum-exhibits.js?v=3"></script>
-<script defer src="js/museum-app.js?v=4"></script>
+<script defer src="js/museum-core.js?v=5"></script>
+<script defer src="js/museum-hall.js?v=5"></script>
+<script defer src="js/museum-exhibits.js?v=5"></script>
+<script defer src="js/museum-app.js?v=5"></script>
 </body>
 </html>

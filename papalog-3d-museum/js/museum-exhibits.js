@@ -117,7 +117,7 @@
   }
 
   /* ── 1. 화성 로켓 ─────────────────────────────────── */
-  function buildRocket(g, c, zone) {
+  function buildRocketReplica(g, c, zone) {
     const white = pm(0xe9e4d8, { roughness: 0.42, metalness: 0.2 });
     const white2 = pm(0xd8d2c4, { roughness: 0.5, metalness: 0.15 });
     const dark = pm(0x1a1d25, { roughness: 0.45, metalness: 0.6 });
@@ -378,7 +378,7 @@
   }
 
   /* ── 3. 소환수 3종 ────────────────────────────────── */
-  function buildCreatures(g, c, zone) {
+  function buildCreaturesReplica(g, c, zone) {
     cyl(g, 0.92, 0.96, 0.1, M.stoneDark, 0, 0.05, 0, 40);
     cyl(g, 0.9, 0.9, 0.02, M.brassDim, 0, 0.11, 0, 40);
 
@@ -500,7 +500,7 @@
   }
 
   /* ── 4. 주력 전차 ─────────────────────────────────── */
-  function buildTank(g, c, zone) {
+  function buildTankReplica(g, c, zone) {
     const olive = pm(0x4b5340, { roughness: 0.62, metalness: 0.28 });
     const oliveDark = pm(0x353b2e, { roughness: 0.7, metalness: 0.25 });
     const track = pm(0x1c1e1d, { roughness: 0.85, metalness: 0.2 });
@@ -619,7 +619,7 @@
   }
 
   /* ── 5. 헬기 보스 ─────────────────────────────────── */
-  function buildHeli(g, c, zone) {
+  function buildHeliReplica(g, c, zone) {
     const bodyM = pm(0x39414f, { roughness: 0.42, metalness: 0.55 });
     const bodyDark = pm(0x1e242d, { roughness: 0.5, metalness: 0.6 });
     const accent = pm(zone.color, { emissive: zone.color, emissiveIntensity: 0.45, roughness: 0.4 });
@@ -1028,7 +1028,7 @@
   }
 
   /* ── 10. 복셀 잼부장 ──────────────────────────────── */
-  function buildJamBoss(g, c, zone) {
+  function buildJamBossReplica(g, c, zone) {
     const dome = showcase(g, 1.08, 1.36, 1.08, 0.12);
     c.add(dome.group, [0, 0.8, 0], 1, null, 0.22);
     cyl(g, 0.38, 0.42, 0.12, M.stoneLight, 0, 0.17, 0, 26);
@@ -1425,7 +1425,7 @@
     return { group: g, head: head, arms: arms, legs: legs, s: s };
   }
 
-  function buildWarriors(g, c, zone) {
+  function buildWarriorsReplica(g, c, zone) {
     const heroes = [
       { name: '카일', cloth: 0x2f6db5, trim: 0xd8b25a, helm: 0xb8c2d6, weapon: 'sword', x: -1.05, h: 0.5 },
       { name: '보르', cloth: 0x8a3b2c, trim: 0xc9a24a, helm: 0x8a7a5a, weapon: 'axe', x: -0.35, h: 0.62 },
@@ -1891,6 +1891,321 @@
     });
 
     return { height: 1.7, labelY: 1.78, turn: 0, explodeDist: 0.75 };
+  }
+
+
+  /* ── 실제 게임 모델 ─────────────────────────────────────
+     재현 모델을 먼저 세워 두고(로딩 중·실패 시 폴백), 실제 게임 자산이
+     도착하면 교체한다. 자산 경로는 갤러리 형제 폴더 기준 상대 경로라
+     게임 쪽 파일을 그대로 불러온다 (복사본 없음). */
+  const REAL = {
+    rocket: '../byeoljaguk/models/rocket/',
+    rocketTex: '../byeoljaguk/textures/rocket/',
+    dino: '../byeoljaguk/models/dino/',
+    spaceBot: '../byeoljaguk/models/space-bot.glb',
+    tank: '../shoot-right-now/models/tank_quaternius_cc0.glb',
+    heli: '../shoot-right-now/models/military_helicopter_kazuma_cc0.glb',
+    kaykit: '../fight-right-now/assets/cc0/'
+  };
+  let gltfLoader = null;
+  const gltfCache = {};
+  function loadGLB(url, onLoad) {
+    if (!T.GLTFLoader) return;
+    if (!gltfLoader) {
+      gltfLoader = new T.GLTFLoader();
+      if (T.DRACOLoader) {
+        const draco = new T.DRACOLoader();
+        draco.setDecoderPath('../byeoljaguk/draco/');
+        draco.setDecoderConfig({ type: 'wasm' });
+        gltfLoader.setDRACOLoader(draco);
+      }
+    }
+    if (gltfCache[url]) { gltfCache[url].then(onLoad).catch(() => {}); return; }
+    gltfCache[url] = new Promise((resolve, reject) => {
+      gltfLoader.load(url, (gltf) => resolve(gltf), undefined, reject);
+    });
+    gltfCache[url].then(onLoad).catch(() => { delete gltfCache[url]; });
+  }
+  function prepReal(obj) {
+    obj.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        o.userData.keep = true;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { if (!m) return; if (m.map) m.map.encoding = T.sRGBEncoding; if ('envMapIntensity' in m) m.envMapIntensity = 0.4; });
+      }
+    });
+    return obj;
+  }
+  /* 실제 모델을 전시 크기에 맞춰 앉힌다: 중심 정렬 + 바닥 맞춤 */
+  function fitReal(obj, opts) {
+    opts = opts || {};
+    const wrap = new T.Group();
+    const box = new T.Box3().setFromObject(obj);
+    const size = box.getSize(new T.Vector3());
+    const center = box.getCenter(new T.Vector3());
+    let scale = 1;
+    if (opts.height) scale = opts.height / Math.max(size.y, 0.001);
+    else if (opts.length) scale = opts.length / Math.max(size.x, size.z, 0.001);
+    obj.position.set(-center.x, -box.min.y, -center.z);
+    const inner = new T.Group();
+    inner.add(obj);
+    inner.scale.setScalar(scale);
+    wrap.add(inner);
+    wrap.userData.realSize = size.multiplyScalar(scale);
+    return wrap;
+  }
+  function findNode(obj, re) {
+    let found = null;
+    obj.traverse((o) => { if (!found && o.name && re.test(o.name)) found = o; });
+    return found;
+  }
+  /* 재현 모델을 폴백으로 세우고, 실제 모델이 오면 숨긴다 */
+  function withReplica(g, c, zone, replicaFn, buildReal) {
+    const ph = group(g, 0, 0, 0);
+    const info = replicaFn(ph, c, zone);
+    const replicaCustom = c.custom;
+    const state = { real: null, tick: null };
+    c.custom = (e, t) => {
+      if (state.tick) state.tick(e, t);
+      else if (replicaCustom) replicaCustom(e, t);
+    };
+    const realGroup = group(g, 0, 0, 0);
+    buildReal(realGroup, state, () => { ph.visible = false; });
+    return info;
+  }
+
+  /* 별자국 로켓: 게임과 같은 부품 GLB + 같은 텍스처·재질 이름 매핑.
+     부품 y 위치는 게임 조립값(엔진 0 · 1단 3 · 핀 23.2 · 인터스테이지 27 ·
+     2단 30.6 · 페어링 42.9)을 그대로 쓰고 전체만 전시 크기로 줄인다. */
+  function buildRocket(g, c, zone) {
+    return withReplica(g, c, zone, buildRocketReplica, (rg, state, done) => {
+      const parts = [
+        ['engine-cluster', 0, [0, -0.16, 0], 0.25],
+        ['first-stage-core', 3, [0, 0, 0], 0],
+        ['grid-fin-set', 23.2, [0, 0.1, 0], 0.3],
+        ['interstage', 27, [0, 0.24, 0], 0.18],
+        ['second-stage', 30.6, [0, 0.55, 0], 0.05],
+        ['payload-fairing', 42.9, [0, 0.85, 0], 0.16]
+      ];
+      const texLoader = new T.TextureLoader();
+      const tex = (name, srgb) => {
+        const t = texLoader.load(REAL.rocketTex + name + '.webp');
+        t.wrapS = t.wrapT = T.RepeatWrapping;
+        if (srgb) t.encoding = T.sRGBEncoding;
+        t.anisotropy = 8;
+        return t;
+      };
+      const std = (map, normal, rough, color, metal, roughV) => new T.MeshStandardMaterial({
+        map: map, normalMap: normal, roughnessMap: rough, color: color,
+        metalness: metal, roughness: roughV, normalScale: new T.Vector2(1.25, 1.25), envMapIntensity: 1.15
+      });
+      const flat = (color, metal, roughV) => new T.MeshStandardMaterial({
+        color: color, metalness: metal, roughness: roughV, envMapIntensity: 0.9
+      });
+      const mats = {
+        white: std(tex('hull_color', true), tex('hull_normal'), tex('hull_rough'), 0xeeeeee, 0.88, 0.62),
+        cryo: std(tex('hull_color', true), tex('hull_normal'), tex('hull_rough'), 0xb9c4d4, 0.82, 0.55),
+        charcoal: std(tex('tile_color', true), tex('tile_normal'), tex('tile_rough'), 0x9aa0aa, 0.38, 0.72),
+        steel: std(tex('steel_color', true), tex('steel_normal'), tex('steel_rough'), 0xc3c9d1, 0.8, 0.5),
+        red: flat(0xb64535, 0.3, 0.55),
+        yellow: flat(0xd9a441, 0.35, 0.5),
+        concrete: flat(0xa89f93, 0.05, 0.92),
+        glass: flat(0x2e4055, 0.55, 0.25)
+      };
+      const rocket = group(rg, 0, 0.04, 0);
+      rocket.scale.setScalar(0.06);
+      let loaded = 0;
+      const sepGlow = PM.glowSprite(0x8fb6ff, 0.7, 0);
+      sepGlow.position.set(0, 1.62, 0);
+      rg.add(sepGlow);
+      state.tick = (e) => {
+        sepGlow.material.opacity = e * 0.75;
+        sepGlow.scale.setScalar(0.7 + e * 0.15);
+      };
+      parts.forEach(([name, y, dir, delay]) => {
+        loadGLB(REAL.rocket + name + '.glb', (gltf) => {
+          const node = prepReal(gltf.scene);
+          node.traverse((o) => {
+            if (!o.isMesh) return;
+            const assign = (m) => mats[(m && m.name) || 'steel'] || mats.steel;
+            o.material = Array.isArray(o.material) ? o.material.map(assign) : assign(o.material);
+            // 게임과 같은 원통 UV 재생성 (부품 로컬 좌표 기준)
+            const pos = o.geometry.getAttribute('position');
+            if (pos) {
+              const uv = new Float32Array(pos.count * 2);
+              for (let i = 0; i < pos.count; i++) {
+                uv[i * 2] = (Math.atan2(pos.getX(i), pos.getZ(i)) / (Math.PI * 2) + 0.5) * 7;
+                uv[i * 2 + 1] = pos.getY(i) * 0.3;
+              }
+              o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
+            }
+          });
+          const holder = group(rocket, 0, y, 0);
+          holder.add(node);
+          // 분해 이동량은 전시 단위 기준이라 로켓 스케일로 나눠 등록
+          c.add(holder, [dir[0] / 0.06, dir[1] / 0.06, dir[2] / 0.06], 1, null, delay);
+          if (name === 'payload-fairing') {
+            ['fairing-a', 'fairing-b'].forEach((fn, i) => {
+              const half = findNode(node, new RegExp('^' + fn + '$'));
+              if (half) c.add(half, [i ? 9 : -9, 4, 0], 1, [0, 0, i ? -0.5 : 0.5], 0.22);
+            });
+          }
+          loaded++;
+          if (loaded === parts.length) done();
+        });
+      });
+    });
+  }
+
+  /* 생성 알 친구들: 실제 공룡·우주봇 GLB를 유리 돔 안에 */
+  function buildCreatures(g, c, zone) {
+    return withReplica(g, c, zone, buildCreaturesReplica, (rg, state, done) => {
+      cyl(rg, 0.92, 0.96, 0.1, M.stoneDark, 0, 0.05, 0, 40);
+      cyl(rg, 0.9, 0.9, 0.02, M.brassDim, 0, 0.11, 0, 40);
+      const dome = group(rg, 0, 0.11, 0);
+      const glass = new T.Mesh(new T.SphereGeometry(0.92, 36, 20, 0, Math.PI * 2, 0, Math.PI / 2), M.glass);
+      glass.renderOrder = 3;
+      glass.userData.keep = true;
+      dome.add(glass);
+      const rim = new T.Mesh(new T.TorusGeometry(0.92, 0.022, 8, 48), M.brass);
+      rim.rotation.x = Math.PI / 2;
+      rim.userData.keep = true;
+      dome.add(rim);
+      c.add(dome, [0, 0.9, 0], 1, null, 0.12);
+      const mixers = [];
+      let loaded = 0;
+      const spots = [
+        [REAL.dino + 'trex.glb', -0.4, 0.12, 0.18, 0.58, 0.5, [-0.34, 0.14, 0.16]],
+        [REAL.spaceBot, 0.42, 0.12, -0.1, 0.66, -0.4, [0.24, 0.22, -0.06]],
+        [REAL.dino + 'pterodactylus.glb', -0.05, 0.72, 0.3, 0.34, 0.9, [0, 0.26, -0.2]]
+      ];
+      spots.forEach(([url, x, y, z, h, ry, dir]) => {
+        loadGLB(url, (gltf) => {
+          const node = fitReal(prepReal(gltf.scene), { height: h });
+          node.position.set(x, y, z);
+          node.rotation.y = ry;
+          rg.add(node);
+          c.add(node, dir, 1, null, 0.22);
+          if (gltf.animations && gltf.animations.length) {
+            const mixer = new T.AnimationMixer(gltf.scene);
+            const clip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+            mixer.clipAction(clip).play();
+            mixers.push(mixer);
+          }
+          loaded++;
+          if (loaded === spots.length) done();
+        });
+      });
+      let last = 0;
+      state.tick = (e, t) => {
+        const dt = Math.min(0.05, Math.max(0, t - last));
+        last = t;
+        mixers.forEach((m) => m.update(dt));
+      };
+    });
+  }
+
+  /* 쏴! 전차·헬기: 게임이 쓰는 CC0 GLB 그대로 */
+  function buildTank(g, c, zone) {
+    return withReplica(g, c, zone, buildTankReplica, (rg, state, done) => {
+      loadGLB(REAL.tank, (gltf) => {
+        const node = fitReal(prepReal(gltf.scene), { length: 2.25 });
+        node.rotation.y = Math.PI;
+        rg.add(node);
+        const turret = findNode(gltf.scene, /turret/i);
+        if (turret) {
+          const s = node.children[0].scale.x;
+          c.add(turret, [0, 0.42 / s, 0], 1, [0, 0.5, 0], 0.08);
+        } else {
+          c.add(node, [0, 0.22, 0], 1, [0, 0.35, 0], 0.08);
+        }
+        done();
+      });
+    });
+  }
+  function buildHeli(g, c, zone) {
+    return withReplica(g, c, zone, buildHeliReplica, (rg, state, done) => {
+      loadGLB(REAL.heli, (gltf) => {
+        const node = fitReal(prepReal(gltf.scene), { length: 2.5 });
+        node.position.y = 0.3;
+        node.rotation.y = Math.PI / 2;
+        rg.add(node);
+        c.add(node, [0, 0.4, 0], 1, null, 0.06);
+        const rotors = [];
+        gltf.scene.traverse((o) => { if (o.name && /rotor|blade|prop/i.test(o.name)) rotors.push(o); });
+        state.tick = (e, t) => {
+          rotors.forEach((r, i) => { r.rotation.y += 0.35 * (1 + e * 2) * (i % 2 ? -1 : 1); });
+          node.position.y = 0.3 + Math.sin(t * 1.4) * 0.03 + e * 0.4;
+        };
+        done();
+      });
+    });
+  }
+
+  /* 칼퇴 잼사장: 칼퇴 cast3d가 만드는 실제 캐릭터 (오피스룩) */
+  function buildJamBoss(g, c, zone) {
+    return withReplica(g, c, zone, buildJamBossReplica, (rg, state, done) => {
+      if (!window.Cast3D || !window.Cast3D.buildModel) return;
+      const dome = showcase(rg, 1.08, 1.36, 1.08, 0.12);
+      c.add(dome.group, [0, 0.8, 0], 1, null, 0.22);
+      cyl(rg, 0.38, 0.42, 0.12, M.stoneLight, 0, 0.17, 0, 26);
+      cyl(rg, 0.34, 0.34, 0.02, M.brassDim, 0, 0.235, 0, 26);
+      const boss = window.Cast3D.buildModel(7);
+      if (!boss) return;
+      boss.scale.setScalar(0.6);
+      boss.position.y = 0.235;
+      boss.rotation.y = -0.15;
+      rg.add(boss);
+      c.add(boss, [0, 0.16, 0], 1, null, 0.08);
+      state.tick = (e, t) => { boss.rotation.y = -0.15 + Math.sin(t * 0.7) * 0.22; };
+      done();
+    });
+  }
+
+  /* 파이트 전사: KayKit CC0 실제 모델 + 유휴 애니메이션 */
+  function buildWarriors(g, c, zone) {
+    return withReplica(g, c, zone, buildWarriorsReplica, (rg, state, done) => {
+      const heroes = [
+        ['카일', 'kaykit-knight.glb', -1.05, 0.5],
+        ['보르', 'kaykit-barbarian.glb', -0.35, 0.62],
+        ['린', 'kaykit-rogue.glb', 0.35, 0.56],
+        ['루미', 'kaykit-mage.glb', 1.05, 0.46]
+      ];
+      const mixers = [];
+      let loaded = 0;
+      heroes.forEach(([name, file, x, h], i) => {
+        const ped = group(rg, x, 0, 0);
+        cyl(ped, 0.3, 0.32, 0.06, M.stoneDark, 0, 0.03, 0, 26);
+        cyl(ped, 0.26, 0.28, h, pm(0x323845, { roughness: 0.4, metalness: 0.35 }), 0, 0.06 + h / 2, 0, 26);
+        cyl(ped, 0.285, 0.285, 0.02, pm(zone.color, { emissive: zone.color, emissiveIntensity: 0.7 }), 0, 0.06 + h, 0, 26);
+        const nm = PM.tex.text(256, 64, [{ text: name, size: 34, weight: 700, track: 4, color: '#eef2fa' }], { align: 'center' });
+        plate(ped, 0.26, 0.065, nm, 0, 0.06 + h * 0.55, 0.29, 0, { transparent: true, glow: 0x000000, glowIntensity: 0 });
+        PM.mergeMeshes(ped);
+        loadGLB(REAL.kaykit + file, (gltf) => {
+          const node = fitReal(prepReal(gltf.scene), { height: 1.02 });
+          node.position.set(x, 0.08 + h, 0);
+          node.rotation.y = i % 2 ? -0.3 : 0.3;
+          rg.add(node);
+          c.add(node, [x > 0 ? 0.34 : -0.34, 0.1, 0], 1, null, 0.1 + i * 0.03);
+          if (gltf.animations && gltf.animations.length) {
+            const mixer = new T.AnimationMixer(gltf.scene);
+            const clip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];
+            mixer.clipAction(clip).play();
+            mixers.push(mixer);
+          }
+          loaded++;
+          if (loaded === heroes.length) done();
+        });
+      });
+      let last = 0;
+      state.tick = (e, t) => {
+        const dt = Math.min(0.05, Math.max(0, t - last));
+        last = t;
+        mixers.forEach((m) => m.update(dt * (1 + e * 0.6)));
+      };
+    });
   }
 
   const BUILDERS = {

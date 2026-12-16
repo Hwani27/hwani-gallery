@@ -744,6 +744,15 @@
   // 앱을 떠나거나 가려질 때 화면에서 사라진 캐릭터의 컨텍스트를 즉시 돌려준다 (돌아왔을 때 보드가 살아 있도록)
   try { window.addEventListener('pagehide', sweep); } catch (e) {}
   try { document.addEventListener('visibilitychange', function () { if (document.hidden) sweep(); }); } catch (e) {}
-  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length, sweep: sweep,
+  /* 전시관 등 외부 씬에 실제 캐릭터 모델을 그대로 세울 수 있게 빌더를 연다.
+     반환값은 THREE.Group (성인 키 약 1.96, 잼민이 약 1.18). */
+  function buildModel(rank) {
+    if (!window.THREE) return null;
+    var shop = workshop(window.THREE);
+    var built = buildBody(shop, look(rank || 10), false);
+    return built && built.root ? built.root : null;
+  }
+
+  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length, sweep: sweep, buildModel: buildModel,
     live: function () { return live.length; }, maxLive: MAX_LIVE };
 })();
