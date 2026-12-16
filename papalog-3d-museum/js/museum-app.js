@@ -31,8 +31,9 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.92;
-  renderer.shadowMap.enabled = false;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
   scene.background = new T.Color(0x05060a);
@@ -45,6 +46,14 @@
   /* ── 전시관 · 전시물 ───────────────────────────── */
   const hall = PM.buildHall(scene, D);
   const exhibits = PM.buildExhibits(scene, D, hall);
+  // 실그림자 플래그: 불투명 메시만 던지고 받는다. 유리·발광·블롭 그림자·픽 프록시는 제외.
+  scene.traverse((o) => {
+    if (!o.isMesh || o.userData.isPick) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || m.transparent || m.isMeshBasicMaterial || m.visible === false) return;
+    o.castShadow = o.name !== 'floors' && o.name !== 'floorinsets';
+    o.receiveShadow = true;
+  });
   const proxies = exhibits.map((e) => e.pick);
   const zoneIndexOf = (id) => D.zones.findIndex((z) => z.id === id);
 
@@ -68,7 +77,7 @@
     labelTick: 0,
     cut: 0,
     hover: null,
-    quality: { ratio: Math.min(window.devicePixelRatio || 1, 2), low: 0, high: 0 }
+    quality: { ratio: Math.min(window.devicePixelRatio || 1, 2), low: 0, high: 0, shadowOff: false }
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -164,6 +173,7 @@
     // 해당 존 조명만 강조
     hall.spots.forEach((sp, i) => {
       sp.intensity = i === S.zone ? 1.65 : 1.0;
+      sp.castShadow = i === S.zone && !S.quality.shadowOff;
     });
     void zl;
   }
@@ -983,7 +993,12 @@
       q.low = Math.max(0, q.low - 1);
       q.high = Math.max(0, q.high - 1);
     }
-    if (q.low >= 6 && q.ratio > 1) {
+    // 해상도는 마지막 수단: 먼저 실그림자를 끄고, 그래도 무거우면 픽셀비를 낮춘다.
+    if (q.low >= 6 && !q.shadowOff) {
+      q.shadowOff = true;
+      q.low = 0;
+      hall.spots.forEach((sp) => { sp.castShadow = false; });
+    } else if (q.low >= 6 && q.ratio > 1) {
       q.ratio = Math.max(1, q.ratio - 0.35);
       q.low = 0;
       renderer.setPixelRatio(q.ratio);
@@ -993,6 +1008,10 @@
       q.high = 0;
       renderer.setPixelRatio(q.ratio);
       renderer.setSize(window.innerWidth, window.innerHeight, false);
+    } else if (q.high >= 10 && q.shadowOff) {
+      q.shadowOff = false;
+      q.high = 0;
+      updateZoneUI();
     }
   }
 
@@ -1012,6 +1031,7 @@
   let frames = 0;
   let acc = 0;
   function frame(now) {
+    if (document.hidden) { last = now; requestAnimationFrame(frame); return; }
     const raw = (now - last) / 1000;
     last = now;
     const dt = Math.min(0.06, Math.max(0.0005, raw));

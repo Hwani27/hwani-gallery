@@ -10,7 +10,7 @@
 <meta property="og:description" content="여섯 개의 게임과 광교더샵 3D 랜선 임장, 여섯 개의 존, 18점의 전시물. 부품을 분해해 보는 3D 아카이브 전시관.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090d'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23d4b47a' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23d4b47a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/museum.css?v=1">
+<link rel="stylesheet" href="css/museum.css?v=2">
 </head>
 <body>
 <div id="app" class="app" data-mode="orbit" data-zone="0">
@@ -199,11 +199,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="js/three.min.js"></script>
-<script src="js/data.js"></script>
-<script src="js/museum-core.js"></script>
-<script src="js/museum-hall.js"></script>
-<script src="js/museum-exhibits.js"></script>
-<script src="js/museum-app.js"></script>
+<!-- defer: HTML 파싱을 막지 않고 순서대로 실행 (로더가 먼저 뜬다) -->
+<script defer src="js/three.min.js"></script>
+<script defer src="js/data.js"></script>
+<script defer src="js/museum-core.js?v=2"></script>
+<script defer src="js/museum-hall.js?v=2"></script>
+<script defer src="js/museum-exhibits.js"></script>
+<script defer src="js/museum-app.js?v=2"></script>
 </body>
 </html>

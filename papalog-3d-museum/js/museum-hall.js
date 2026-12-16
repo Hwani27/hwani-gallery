@@ -422,7 +422,7 @@
         new T.MeshBasicMaterial({
           color: 0xffedd6,
           transparent: true,
-          opacity: 0.038,
+          opacity: 0.046,
           side: T.DoubleSide,
           blending: T.AdditiveBlending,
           depthWrite: false,
@@ -432,11 +432,11 @@
       cone.position.set(z.x, HALL.height - 1.25 - 1.95, z.side * spineZ);
       root.add(cone);
       // 바닥 라이트 풀 (히어로 + 양쪽 플랭크)
-      const pool = PM.lightPool(3.8, z.color, 0.1);
+      const pool = PM.lightPool(3.8, z.color, 0.13);
       pool.position.set(z.x, 0.02, z.side * spineZ);
       root.add(pool);
       [-flankDx, flankDx].forEach((dx) => {
-        const fp = PM.lightPool(2.3, z.color, 0.06);
+        const fp = PM.lightPool(2.3, z.color, 0.08);
         fp.position.set(z.x + dx, 0.02, z.side * (spineZ + 0.55));
         root.add(fp);
         // 플랭크 빛 기둥
@@ -445,7 +445,7 @@
           new T.MeshBasicMaterial({
             color: 0xffedd6,
             transparent: true,
-            opacity: 0.026,
+            opacity: 0.032,
             side: T.DoubleSide,
             blending: T.AdditiveBlending,
             depthWrite: false,
@@ -593,9 +593,9 @@
     scene.add(dust);
 
     /* 조명 */
-    const hemi = new T.HemisphereLight(0x8ba3d4, 0x06070a, 0.2);
+    const hemi = new T.HemisphereLight(0x8ba3d4, 0x0a0b10, 0.27);
     scene.add(hemi);
-    const fill = new T.DirectionalLight(0xbfd0ff, 0.1);
+    const fill = new T.DirectionalLight(0xbfd0ff, 0.17);
     fill.position.set(10, 14, 20);
     scene.add(fill);
     // 입구 로비 조명
@@ -610,11 +610,17 @@
       const sp = new T.SpotLight(0xfff0dc, 0.95, 28, 0.48, 0.62, 1.15);
       sp.position.set(z.x, HALL.height - 1.0, z.side * (spineZ + 0.25));
       sp.target.position.set(z.x, 1.1, z.side * spineZ);
+      // 그림자는 활성 존 스포트만 켠다 (museum-app updateZoneUI) — 비용은 1024 한 장
+      sp.shadow.mapSize.set(1024, 1024);
+      sp.shadow.camera.near = 1;
+      sp.shadow.camera.far = 16;
+      sp.shadow.bias = -0.0004;
+      sp.shadow.normalBias = 0.02;
       scene.add(sp);
       scene.add(sp.target);
       spots.push(sp);
 
-      const wash = new T.PointLight(new T.Color(z.color), 0.5, 11, 2);
+      const wash = new T.PointLight(new T.Color(z.color), 0.58, 11, 2);
       wash.position.set(z.x, 3.1, z.side * (HALL.halfZ - 2.2));
       scene.add(wash);
     });
