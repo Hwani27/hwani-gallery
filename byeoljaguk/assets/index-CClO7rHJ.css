@@ -25,3 +25,30 @@ html.is-reduce-fx .byeol-vignette{display:none}
 ::-webkit-scrollbar-thumb{background:rgba(143,183,230,.3);border-radius:999px}
 ::-webkit-scrollbar-track{background:transparent}
 @media(prefers-reduced-motion:reduce){.hero-wait{animation:none}.btn,.chip,.space-label{transition:none}}
+
+/* Byeoljaguk surface HUD polish: smaller joystick, clearer labels, less overlap */
+.surface-stick-zone{width:min(34vw,124px);height:min(34vw,124px);max-height:124px;left:max(8px,env(safe-area-inset-left))}
+.surface-stick-hint{opacity:.55}
+.surface-stick-hint-dot{width:18px;height:18px}
+.surface-stick-ring{left:-48px;top:-48px;width:96px;height:96px}
+.surface-stick-float .surface-stick-knob{left:-16px;top:-16px;width:32px;height:32px}
+.surface-minimap{bottom:calc(var(--sab) + 140px + var(--hud-b, 140px))}
+.surface-rail{gap:6px}
+.surface-rail-name{font-size:10.5px;line-height:1.15;padding:1px 7px;border-radius:999px;background:rgba(5,9,16,.55);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.surface-jump{width:62px;height:62px;font-size:13.5px}
+.surface-pad-right{gap:8px}
+.surface-quick{min-height:40px;font-size:12.5px}
+.surface-action-btns{gap:6px}
+.surface-action-btns>button{min-height:46px;font-size:13.5px}
+.surface-status{font-size:12.5px}
+button.surface-title p{font-size:12.5px;color:#c9d4e4}
+@media(orientation:landscape)and (max-height:520px){
+ .surface-stick-zone{width:min(28vw,118px);height:min(28vw,118px);bottom:calc(var(--sab) + 6px)}
+ .surface-minimap{bottom:auto}
+ .surface-jump{width:58px;height:58px}
+}
+@media(orientation:portrait)and (max-width:430px){
+ .surface-minimap{bottom:calc(var(--sab) + 140px + var(--hud-b, 150px))}
+ .surface-rail-btn{width:52px}
+ .surface-rail-name{font-size:10px}
+}
