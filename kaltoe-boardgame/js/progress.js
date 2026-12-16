@@ -156,7 +156,9 @@ const Progress = (function () {
     if (ID === 'janggi') acts.push({ label: '장기 배우기', fn: () => { try { JanggiTutorial.open(); } catch (e) { Meta.toast('설정의 "장기 배우기"를 눌러 보세요'); } } });
     if (ID === 'chess') acts.push({ label: '트레이닝으로 배우기', fn: () => { const c = document.querySelector('#modeCards [data-mode="training"]'); if (c) c.click(); } });
     acts.push({ label: '둘러볼게요' });
-    setTimeout(() => Meta.modal({ icon: { omok: '⚫', janggi: '將', baduk: '◍', chess: '♛', uno: '🃏' }[ID], kicker: '환영해요!', title: Meta.NAME + ' 시작하기', sub: RULES.map(x => '· ' + x).join('\n'), actions: acts }), 700);
+    const showWelcome = () => Meta.modal({ icon: { omok: '⚫', janggi: '將', baduk: '◍', chess: '♛', uno: '🃏' }[ID], kicker: '환영해요!', title: Meta.NAME + ' 시작하기', sub: RULES.map(x => '· ' + x).join('\n'), actions: acts });
+    const waitScene = () => { const sc = document.getElementById('tgScene'); if (sc && sc.classList.contains('show')) { setTimeout(waitScene, 400); return; } showWelcome(); };
+    setTimeout(waitScene, 700);
   }
 
   // ---- hub card ----
