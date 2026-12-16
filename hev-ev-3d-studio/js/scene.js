@@ -19,10 +19,11 @@
     c.width = w; c.height = h;
     return c;
   }
+  var MAX_ANISO = 8;
   function canvasTexture(c, opts) {
     var t = new THREE.CanvasTexture(c);
     t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 4;
+    t.anisotropy = MAX_ANISO;
     if (opts && opts.repeat) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(opts.repeat[0], opts.repeat[1]);
@@ -159,7 +160,7 @@
     }
     var t = new THREE.CanvasTexture(c);
     t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 4;
+    t.anisotropy = MAX_ANISO;
     return t;
   }
 
@@ -268,40 +269,44 @@
     var brushed = canvasTexture(brushedCanvas(), { repeat: [2, 2] });
     var carbon = canvasTexture(carbonCanvas(), { repeat: [3, 3] });
     var cells = canvasTexture(cellsCanvas());
+    // 주물·플라스틱·고무 표면의 미세 요철용 범프 (브러시드 텍스처 재사용, 반복만 다르게)
+    var grain = canvasTexture(brushedCanvas(), { repeat: [6, 6] });
     M.cells = cells;
 
-    M.block = new THREE.MeshStandardMaterial({ color: 0x22272e, metalness: 0.85, roughness: 0.5, envMapIntensity: 0.75 });
-    M.alu = new THREE.MeshStandardMaterial({ color: 0x7d8794, metalness: 1.0, roughness: 0.33, map: brushed, envMapIntensity: 1.0 });
-    M.aluDark = new THREE.MeshStandardMaterial({ color: 0x4d555f, metalness: 0.95, roughness: 0.44, map: brushed, envMapIntensity: 0.9 });
-    M.steel = new THREE.MeshStandardMaterial({ color: 0x78828d, metalness: 1.0, roughness: 0.27, envMapIntensity: 1.05 });
-    M.cast = new THREE.MeshStandardMaterial({ color: 0x3d444d, metalness: 0.72, roughness: 0.66, envMapIntensity: 0.65 });
-    M.copper = new THREE.MeshStandardMaterial({ color: 0xc17a44, metalness: 1.0, roughness: 0.3, envMapIntensity: 1.0 });
-    M.plastic = new THREE.MeshStandardMaterial({ color: 0x11151a, metalness: 0.2, roughness: 0.64, envMapIntensity: 0.3 });
-    M.plasticGray = new THREE.MeshStandardMaterial({ color: 0x1f242b, metalness: 0.25, roughness: 0.6, envMapIntensity: 0.3 });
-    M.carbon = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.42, map: carbon, envMapIntensity: 0.85 });
-    M.rubber = new THREE.MeshStandardMaterial({ color: 0x0f1114, metalness: 0.05, roughness: 0.92 });
+    M.block = new THREE.MeshStandardMaterial({ color: 0x22272e, metalness: 0.85, roughness: 0.48, bumpMap: grain, bumpScale: 0.004, envMapIntensity: 0.85 });
+    M.alu = new THREE.MeshStandardMaterial({ color: 0x7d8794, metalness: 1.0, roughness: 0.3, map: brushed, bumpMap: brushed, bumpScale: 0.0015, envMapIntensity: 1.12 });
+    M.aluDark = new THREE.MeshStandardMaterial({ color: 0x4d555f, metalness: 0.95, roughness: 0.4, map: brushed, bumpMap: brushed, bumpScale: 0.0015, envMapIntensity: 1.0 });
+    M.steel = new THREE.MeshStandardMaterial({ color: 0x78828d, metalness: 1.0, roughness: 0.24, bumpMap: brushed, bumpScale: 0.001, envMapIntensity: 1.18 });
+    M.cast = new THREE.MeshStandardMaterial({ color: 0x3d444d, metalness: 0.72, roughness: 0.62, bumpMap: grain, bumpScale: 0.006, envMapIntensity: 0.75 });
+    M.copper = new THREE.MeshStandardMaterial({ color: 0xc17a44, metalness: 1.0, roughness: 0.26, envMapIntensity: 1.15 });
+    M.plastic = new THREE.MeshStandardMaterial({ color: 0x11151a, metalness: 0.2, roughness: 0.58, bumpMap: grain, bumpScale: 0.002, envMapIntensity: 0.42 });
+    M.plasticGray = new THREE.MeshStandardMaterial({ color: 0x1f242b, metalness: 0.25, roughness: 0.55, bumpMap: grain, bumpScale: 0.002, envMapIntensity: 0.42 });
+    M.carbon = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.38, map: carbon, bumpMap: carbon, bumpScale: 0.002, clearcoat: 0.85, clearcoatRoughness: 0.22, envMapIntensity: 1.0 });
+    M.rubber = new THREE.MeshStandardMaterial({ color: 0x0f1114, metalness: 0.05, roughness: 0.9, bumpMap: grain, bumpScale: 0.003 });
     M.tireTread = new THREE.MeshStandardMaterial({ color: 0x191c20, metalness: 0.08, roughness: 0.85 });
     M.hv = new THREE.MeshStandardMaterial({ color: 0xf07a1e, metalness: 0.25, roughness: 0.42, emissive: 0xff5a00, emissiveIntensity: 0.18 });
     M.hvBlue = new THREE.MeshStandardMaterial({ color: 0x2b7fa8, metalness: 0.4, roughness: 0.4, emissive: 0x0d5f8a, emissiveIntensity: 0.2 });
     M.hev = new THREE.MeshStandardMaterial({ color: 0xffa33c, metalness: 0.45, roughness: 0.35, emissive: 0xff8a1e, emissiveIntensity: 0.55 });
     M.ev = new THREE.MeshStandardMaterial({ color: 0x45e0ff, metalness: 0.45, roughness: 0.32, emissive: 0x18c6ff, emissiveIntensity: 0.6 });
-    M.glass = new THREE.MeshStandardMaterial({
-      color: 0xbfe6f7, metalness: 0.15, roughness: 0.06, transparent: true, opacity: 0.26,
-      envMapIntensity: 1.2, side: THREE.DoubleSide, depthWrite: false
+    M.glass = new THREE.MeshPhysicalMaterial({
+      color: 0xbfe6f7, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.24,
+      clearcoat: 1, clearcoatRoughness: 0.05,
+      envMapIntensity: 1.45, side: THREE.DoubleSide, depthWrite: false
     });
-    M.window = new THREE.MeshStandardMaterial({
-      color: 0x8fd4ee, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.35,
-      envMapIntensity: 1.2, side: THREE.DoubleSide, depthWrite: false
+    M.window = new THREE.MeshPhysicalMaterial({
+      color: 0x8fd4ee, metalness: 0.15, roughness: 0.04, transparent: true, opacity: 0.32,
+      clearcoat: 1, clearcoatRoughness: 0.04,
+      envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false
     });
     M.lens = new THREE.MeshStandardMaterial({ color: 0xdfefff, metalness: 0.2, roughness: 0.05, emissive: 0x9fdcff, emissiveIntensity: 0.4 });
-    M.battery = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.4, map: cells, envMapIntensity: 0.8 });
+    M.battery = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.36, map: cells, bumpMap: cells, bumpScale: 0.004, envMapIntensity: 0.95 });
     M.orangeTrim = new THREE.MeshStandardMaterial({ color: 0xd75f14, metalness: 0.5, roughness: 0.5 });
     M.brass = new THREE.MeshStandardMaterial({ color: 0xc8a45c, metalness: 1, roughness: 0.27, envMapIntensity: 1.0 });
     M.dark = new THREE.MeshStandardMaterial({ color: 0x0e1116, metalness: 0.4, roughness: 0.7 });
 
     /* 바닥 */
     var conc = canvasTexture(concreteCanvas(), { repeat: [16, 12] });
-    M.floor = new THREE.MeshStandardMaterial({ color: 0xffffff, map: conc, metalness: 0.04, roughness: 0.76, envMapIntensity: 0.55 });
+    M.floor = new THREE.MeshStandardMaterial({ color: 0xffffff, map: conc, bumpMap: conc, bumpScale: 0.012, metalness: 0.12, roughness: 0.58, envMapIntensity: 0.8 });
     M.wall = new THREE.MeshStandardMaterial({ color: 0x0d1116, metalness: 0.15, roughness: 0.95, side: THREE.BackSide, envMapIntensity: 0.4 });
   }
 
@@ -415,7 +420,10 @@
     r.setSize(window.innerWidth, window.innerHeight, false);
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 0.98;
+    r.toneMappingExposure = 1.05;
+    if (r.capabilities && r.capabilities.getMaxAnisotropy) {
+      MAX_ANISO = Math.min(16, r.capabilities.getMaxAnisotropy());
+    }
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.shadowMap.autoUpdate = false;
@@ -443,7 +451,12 @@
       ['스튜디오 바닥 · 조명', function () { self.buildStudio(); }],
       ['HEV 구동계 조립', function () { self.buildHev(); }],
       ['EV 스케이트보드 조립', function () { self.buildEv(); }],
-      ['차체 외관 · 실사 모델 로드', function () { self.buildBodyShells(); self.loadRealModels(); }],
+      ['차체 외관 · 실사 모델 로드', function () {
+        self.loadRealModels();
+        // 반투명 차체(GLB 2개)는 첫 화면에 필수가 아니므로 유휴 시간에 지연 로드
+        var idle = window.requestIdleCallback || function (cb) { return setTimeout(cb, 700); };
+        idle(function () { self.buildBodyShells(); }, { timeout: 2500 });
+      }],
       ['동력 흐름 · 라벨', function () { self.buildSelectHelper(); self.setMode('compare', true); self.setFlow('ev-drive', true); }],
       ['스튜디오 준비 완료', function () { self.scene.updateMatrixWorld(true); self.rebuildFlow(); }]
     ];
@@ -567,7 +580,7 @@
     for (var s = -2; s <= 2; s++) { var t3 = box(this.truss, trussMat, 0.1, 0.5, 0.1, s * 3.4, 7.2, 0); t3.castShadow = false; }
 
     /* 조명 */
-    var hemi = new THREE.HemisphereLight(0x8ea8c6, 0x05070a, 0.3);
+    var hemi = new THREE.HemisphereLight(0x8ea8c6, 0x0a0d12, 0.36);
     this.scene.add(hemi);
 
     var key = new THREE.DirectionalLight(0xfff4e6, 1.42);
@@ -581,7 +594,7 @@
     key.shadow.normalBias = 0.02;
     this.scene.add(key);
 
-    var fill = new THREE.DirectionalLight(0x8fb8e8, 0.16);
+    var fill = new THREE.DirectionalLight(0x8fb8e8, 0.22);
     fill.position.set(-7, 4.5, -5.5);
     this.scene.add(fill);
 
@@ -598,9 +611,15 @@
 
     /* 다운라이트 (스포트) */
     [D.bays.hev.x, D.bays.ev.x].forEach(function (x, idx) {
-      var sp = new THREE.SpotLight(idx === 0 ? 0xffd3a0 : 0xcdefff, 1.35, 10, PI / 6.4, 0.6, 1.5);
+      var sp = new THREE.SpotLight(idx === 0 ? 0xffd3a0 : 0xcdefff, 1.55, 12, PI / 6.4, 0.65, 1.5);
       sp.position.set(x, 7.0, 0.4);
       sp.target.position.set(x, 0.4, 0);
+      // 베이별 다운라이트 그림자 — 부품이 패드에 닿는 접지감을 만든다
+      sp.castShadow = true;
+      sp.shadow.mapSize.set(1024, 1024);
+      sp.shadow.camera.near = 2; sp.shadow.camera.far = 12;
+      sp.shadow.bias = -0.0004;
+      sp.shadow.normalBias = 0.015;
       this.scene.add(sp); this.scene.add(sp.target);
     }, this);
 
@@ -1963,6 +1982,7 @@
         holder.add(obj);
         holder.visible = self.bodyShellOn !== false;
         bayRoot.add(holder);
+        self.renderer.shadowMap.needsUpdate = true;
         self.bodyShells[bayId] = holder;
         if (self.labels && self.labels.refresh) self.labels.refresh();
       }, function () { /* 모델이 없으면 차체 없이 동작 */ });
@@ -1973,6 +1993,7 @@
     this.bodyShellOn = !!on;
     var shells = this.bodyShells || {};
     Object.keys(shells).forEach(function (k) { shells[k].visible = !!on; });
+    this.renderer.shadowMap.needsUpdate = true;
   };
 
   Studio.prototype.loadRealModels = function () {
@@ -2028,6 +2049,7 @@
     }
     rec.proc.forEach(function (r) { r.o.visible = r.v && !on; });
     rec.holder.visible = !!on;
+    this.renderer.shadowMap.needsUpdate = true;
     this.realModelReady = true;
     if (this.selected === partId) this._applyHighlight(partId, 'select');
     else if (this.hovered === partId) this._applyHighlight(partId, 'hover');
@@ -2129,6 +2151,7 @@
     this.clock = new THREE.Clock();
     function frame() {
       requestAnimationFrame(frame);
+      if (document.hidden) { self.clock.getDelta(); return; }
       var dt = Math.min(self.clock.getDelta(), 0.05);
       self.time += dt;
       self.update(dt);

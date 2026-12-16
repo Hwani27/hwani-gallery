@@ -527,3 +527,20 @@ body.is-walk .labels{display:none!important}
   mix-blend-mode:multiply;
 }
 body.is-capture .app::after{display:none}
+
+/* ---------- 폴리시: 색감 그레이딩 · 패널 질감 ---------- */
+/* 좌(웜)·우(쿨) 스플릿 톤 — 후처리 없이 캔버스 위에 얹는 은은한 그레이딩 */
+.app::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:8;
+  background:
+    linear-gradient(100deg,rgba(255,150,60,.05) 0%,rgba(0,0,0,0) 42%,rgba(0,0,0,0) 58%,rgba(70,200,255,.05) 100%),
+    radial-gradient(90% 60% at 50% 0%,rgba(160,195,235,.06),rgba(0,0,0,0) 70%);
+  mix-blend-mode:screen;
+}
+body.is-capture .app::before{display:none}
+.panel{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.06)}
+::selection{background:rgba(69,224,255,.32);color:#fff}
+button{transition:transform .15s var(--ease),background-color .2s var(--ease),color .2s var(--ease)}
+button:active{transform:translateY(1px)}
+.loader-bar i{background:linear-gradient(90deg,var(--hev),var(--ev),#9df5ff);box-shadow:0 0 12px rgba(69,224,255,.55)}
+@media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
