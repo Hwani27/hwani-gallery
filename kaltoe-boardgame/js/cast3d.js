@@ -164,6 +164,9 @@
   function release(renderer) {
     if (!renderer || renderer.__castDead) return;
     renderer.__castDead = true;
+    // forceContextLoss 를 거친 캔버스는 다시 쓸 수 없다 — 다음 그림이 새 캔버스로 갈아 끼우게 표시해 둔다
+    try { if (renderer.domElement) renderer.domElement.__castCtxDead = true; } catch (e) {}
+    try { var owner = renderer.__castOwner; if (owner && owner.__castRenderer === renderer) owner.__castRenderer = null; } catch (e) {}
     // 그 자리의 그림 루프도 같이 세운다 — 놓아준 렌더러를 계속 그리면 lost 컨텍스트에 매 프레임 렌더를 시도한다
     try { var stopper = renderer.__castStopFn; if (stopper) { renderer.__castStopFn = null; stopper(); } } catch (e) {}
     try { renderer.dispose(); } catch (e) {}
@@ -198,24 +201,58 @@
 
   function mount3d(canvas, opts, token) {
     var T = window.THREE, L = look(opts.rank || 1);
-    var parent = canvas.parentNode;
-    var view = canvas;
-    if (canvas.tagName !== 'CANVAS') {
-      view = canvas.__castView && canvas.__castView.parentNode ? canvas.__castView : null;
-      if (!view) {
+    var view = canvas.__castView && canvas.__castView.parentNode ? canvas.__castView : null;
+    if (!view) {
+      if (canvas.tagName !== 'CANVAS') {
         view = document.createElement('canvas');
         view.className = 'cast-view';
         canvas.appendChild(view);
         canvas.__castView = view;
-      }
+      } else view = canvas;
+    }
+    // 컨텍스트를 돌려준(forceContextLoss) 캔버스는 같은 자리에 새 캔버스를 갈아 끼운다
+    if (view.__castCtxDead) {
+      var fresh = document.createElement('canvas');
+      fresh.className = view.className || 'cast-view';
+      if (view.parentNode) view.parentNode.replaceChild(fresh, view);
+      else if (canvas.tagName !== 'CANVAS') canvas.appendChild(fresh);
+      else { try { draw2d(canvas, opts.rank || 1); } catch (e) {} return false; }
+      view = fresh;
+      canvas.__castView = view;
     }
     view.style.display = '';
+    view.style.visibility = '';
     var stale = canvas.querySelector ? canvas.querySelector('canvas.cast-still') : null;
     if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
-    var renderer;
-    try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'low-power', stencil: false }); }
-    catch (e) { console.error('[cast] context', e); try { draw2d(canvas, opts.rank || 1); } catch (e2) {} return false; }
-    live.push(renderer); trimLive();
+    /* 같은 캔버스에 WebGLRenderer 를 새로 만들면 안 된다. getContext 는 같은 컨텍스트를 돌려주는데
+       새 렌더러의 상태 캐시(프로그램·텍스처·VAO·조명)는 비어 있어 실제 GL 상태와 어긋난다.
+       대사 두 번째 줄부터 캐릭터와 사무실이 전부 하얗게 날아가던 원인이 이것이다.
+       그래서 같은 자리에서는 렌더러 자체를 주차해 두고 다음 대사가 이어 쓴다. */
+    var renderer = canvas.__castRenderer;
+    if (renderer && (renderer.__castDead || renderer.domElement !== view)) renderer = null;
+    if (renderer) {
+      var gl0 = null;
+      try { gl0 = renderer.getContext(); } catch (e) {}
+      if (!gl0 || (gl0.isContextLost && gl0.isContextLost())) {
+        release(renderer); renderer = null;
+        // 잃은 컨텍스트의 캔버스는 재사용 불가 — 새 캔버스로 갈아 끼우고 아래에서 렌더러를 새로 만든다
+        var fresh2 = document.createElement('canvas');
+        fresh2.className = view.className || 'cast-view';
+        if (view.parentNode) view.parentNode.replaceChild(fresh2, view);
+        else if (canvas.tagName !== 'CANVAS') canvas.appendChild(fresh2);
+        else { try { draw2d(canvas, opts.rank || 1); } catch (e) {} return false; }
+        view = fresh2;
+        canvas.__castView = view;
+      }
+    }
+    if (!renderer) {
+      try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'low-power', stencil: false }); }
+      catch (e) { console.error('[cast] context', e); try { draw2d(canvas, opts.rank || 1); } catch (e2) {} return false; }
+      live.push(renderer); trimLive();
+    }
+    canvas.__castRenderer = renderer;
+    renderer.__castOwner = canvas;
+    if (view.__castOnLost) { try { view.removeEventListener('webglcontextlost', view.__castOnLost, false); } catch (e) {} view.__castOnLost = null; }
     // 별자국과 같은 상한(2). 화질(GQ) 설정이 기기별로 다시 캡을 씌운다 — 해상도를 낮추는 경량화가 아니다.
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
@@ -304,6 +341,7 @@
       release(renderer);
       try { draw2d(canvas, opts.rank || 1); } catch (err) {}
     }
+    view.__castOnLost = onLost;
     view.addEventListener('webglcontextlost', onLost, false);
     function frame() {
       if (!alive || jobs.get(canvas) !== token) return;
@@ -362,18 +400,16 @@
       alive = false; cancelAnimationFrame(raf);
       renderer.__castStopFn = null;
       try { if (ro) ro.disconnect(); shop.dispose(); } catch (e) {}
-      if (releaseIt === false) {          // 다음 그림이 같은 자리에 그린다: 컨텍스트는 돌려주지 않고 화면만 감춘다
-        try { renderer.dispose(); } catch (e) {}
-        forget(renderer);
+      if (releaseIt === false) {          // 다음 대사가 같은 자리에 그린다: 렌더러·컨텍스트를 주차해 이어 쓴다
         view.style.display = 'none';
         canvas.__castView = view;
+        canvas.__castRenderer = renderer;
         return;
       }
       release(renderer);
-      if (view !== canvas) {
-        try { if (view.parentNode) view.parentNode.removeChild(view); } catch (e) {}
-        canvas.__castView = null;
-      }
+      // 죽은 캔버스는 자리에 남겨 둔다 — 다음 그림이 새 캔버스로 갈아 끼울 자리 표시가 된다
+      view.style.display = 'none';
+      canvas.__castView = view;
     }
     canvas.__castStop = stop;
     renderer.__castStopFn = stop;
@@ -691,10 +727,11 @@
     if (!node) return;
     jobs.delete(node);
     if (node.__castStop) { node.__castStop(keepCtx ? false : true); node.__castStop = null; }
-    if (!keepCtx && node.__castView) {
+    else if (!keepCtx && node.__castRenderer) release(node.__castRenderer);   // 주차된 렌더러도 장면이 끝나면 돌려준다
+    if (!keepCtx && node.__castView && node.tagName !== 'CANVAS') {
       try { if (node.__castView.parentNode) node.__castView.parentNode.removeChild(node.__castView); } catch (e) {}
       node.__castView = null;
-    }
+    } else if (!keepCtx && node.__castView) node.__castView.style.display = 'none';
     if (node.__cast2dRo) { try { node.__cast2dRo.disconnect(); } catch (e) {} node.__cast2dRo = null; }
     sweep();
   }
