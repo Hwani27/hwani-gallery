@@ -39,7 +39,7 @@
   let mBright = null, mBlur = null, mComp = null, mAO = null, mAOBlur = null, mRays = null, depthOnly = null;
   /* (v24) screen-space extras: ambient occlusion from a half-res depth
      pre-pass, sun shafts from the bloom bright pass, a hurt pulse */
-  const FX = { ao: 0.62, rays: 0.55, hurt: 0, aoOn: true };
+  const FX = { ao: 0.68, rays: 0.55, hurt: 0, aoOn: true };
   /* (v46) the mood grade: the scene is already ACES tone-mapped by the
      materials, so this only nudges contrast, saturation and a colour cast on
      the display-ready image — the stage sets it (war = warm and heavy, snow =
@@ -136,7 +136,7 @@
         "occ+=ok*smoothstep(.04+cz*.012,.5+cz*.02,dz)*(1.-smoothstep(1.4,3.,dz));cnt+=ok;}" +
         "occ/=max(cnt,1.);occ=pow(occ,.8);float fade=1.-smoothstep(cf*.25,cf*.6,cz);" +
         "gl_FragColor=vec4(vec3(1.-occ*fade),1.);}",
-        { tD: { value: null }, cn: { value: 0.06 }, cf: { value: 320 }, proj: { value: 400 }, rad: { value: 0.95 }, res: { value: new T.Vector2() } });
+        { tD: { value: null }, cn: { value: 0.06 }, cf: { value: 320 }, proj: { value: 400 }, rad: { value: 1.05 }, res: { value: new T.Vector2() } });
       mAOBlur = shader(
         "uniform sampler2D tSrc;uniform vec2 dir;varying vec2 vUv;" +
         "void main(){float c=texture2D(tSrc,vUv).r*.3;c+=texture2D(tSrc,vUv+dir).r*.2;c+=texture2D(tSrc,vUv-dir).r*.2;" +
@@ -154,9 +154,9 @@
         "uniform sampler2D tSrc;uniform vec2 px;uniform float thr;varying vec2 vUv;" +
         "vec3 s(vec2 o){return texture2D(tSrc,vUv+o*px).rgb;}" +
         "void main(){vec3 c=(s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.25;" +
-        "float l=max(c.r,max(c.g,c.b));float k=smoothstep(thr,thr+.06,l);" +
+        "float l=max(c.r,max(c.g,c.b));float k=smoothstep(thr,thr+.09,l);" +
         "gl_FragColor=vec4(c*k,1.);}",
-        { tSrc: { value: null }, px: { value: new T.Vector2() }, thr: { value: 0.93 } });
+        { tSrc: { value: null }, px: { value: new T.Vector2() }, thr: { value: 0.90 } });
 
       mBlur = shader(
         "uniform sampler2D tSrc;uniform vec2 dir;varying vec2 vUv;" +
@@ -167,8 +167,11 @@
         { tSrc: { value: null }, dir: { value: new T.Vector2() } });
 
       mComp = shader(
-        "uniform sampler2D tScene,tB,tC,tAO,tG;uniform float bloom,vig,aspect,aoK,hurt,raysK,dbg,sat,con;uniform vec3 tint;varying vec2 vUv;" +
+        "uniform sampler2D tScene,tB,tC,tAO,tG;uniform float bloom,vig,aspect,aoK,hurt,raysK,dbg,sat,con,grain;uniform vec2 px;uniform vec3 tint;varying vec2 vUv;" +
         "void main(){vec2 sh=(vUv-.5)*hurt*.012;vec3 c=vec3(texture2D(tScene,vUv+sh).r,texture2D(tScene,vUv).g,texture2D(tScene,vUv-sh).b);" +
+        /* (v88) gentle unsharp: texture detail back at the same resolution,
+           no extra pass — the HUD is DOM, so only the 3D image sharpens */
+        "vec3 nb=(texture2D(tScene,vUv+vec2(px.x,0.)).rgb+texture2D(tScene,vUv-vec2(px.x,0.)).rgb+texture2D(tScene,vUv+vec2(0.,px.y)).rgb+texture2D(tScene,vUv-vec2(0.,px.y)).rgb)*.25;c+=(c-nb)*.20;" +
         "c*=mix(1.,texture2D(tAO,vUv).r,aoK);" +
         "c+=texture2D(tG,vUv).rgb*raysK;" +
         "vec3 b=texture2D(tB,vUv).rgb*.65+texture2D(tC,vUv).rgb*.55;" +
@@ -183,13 +186,15 @@
         "c=(c-.45)*con+.45;" +
         "c=mix(c, smoothstep(0.,1.,c), clamp((con-1.)*1.1,0.,.18));" +
         "c+=vec3(-.012,-.002,.016)*(1.-l)+vec3(.018,.008,-.014)*l+tint*(.11*(.5-l)+.05);" +
+        /* (v88) fine film grain, strongest in the shadows where banding shows */
+        "float gr=fract(sin(dot(vUv*vec2(1234.5,987.6)+grain,vec2(12.9898,78.233)))*43758.5453)-.5;c+=gr*.014*(1.-l);" +
         /* vignette */
         "vec2 d=(vUv-.5)*vec2(aspect,1.);float r=length(d)/length(vec2(aspect,1.)*.5);" +
         "c*=1.-(vig+hurt*.35)*smoothstep(.55-hurt*.2,1.05,r);c=mix(c,c*vec3(1.25,.7,.65),hurt*.35*smoothstep(.4,1.,r));" +
         "if(dbg>.5)c=vec3(texture2D(tAO,vUv).r);gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
         { tScene: { value: null }, tB: { value: null }, tC: { value: null }, tAO: { value: null }, tG: { value: null },
           bloom: { value: 0.6 }, vig: { value: 0.26 }, aspect: { value: 1 }, aoK: { value: 0 }, hurt: { value: 0 }, raysK: { value: 0 }, dbg: { value: 0 },
-          sat: { value: 1.07 }, con: { value: 1.045 }, tint: { value: new T.Vector3(0.018, 0.008, -0.014) } });
+          sat: { value: 1.07 }, con: { value: 1.045 }, grain: { value: 0 }, px: { value: new T.Vector2() }, tint: { value: new T.Vector3(0.018, 0.008, -0.014) } });
 
       qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       qScene = new T.Scene();
@@ -226,7 +231,60 @@
     renderer.render(qScene, qCam);
   }
 
+
+  /* (v88) material finish, presentation only: a little more sky in the
+     reflections and sharper textures at grazing angles, at the same
+     resolution. Runs when the scene's top-level child count changes
+     (stage build / spawn), each material and texture exactly once, so
+     steady-state frames pay nothing and gameplay code is untouched. */
+  const _seenMat = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+  const _seenTex = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+  let _polishChildren = -1, _polishFrame = 0;
+  function polishScene(renderer, scene) {
+    if (!scene || !Array.isArray(scene.children)) return;
+    if (++_polishFrame % 60 !== 0) return;
+    if (scene.children.length === _polishChildren) return;
+    _polishChildren = scene.children.length;
+    let maxAniso = 4;
+    try {
+      if (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) {
+        maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      }
+    } catch (e) {}
+    try {
+      scene.traverse((obj) => {
+        const mat = obj && obj.material;
+        if (!mat) return;
+        (Array.isArray(mat) ? mat : [mat]).forEach((m) => {
+          if (!m || (_seenMat && _seenMat.has(m))) return;
+          if (_seenMat) _seenMat.add(m);
+          try {
+            if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+              if (typeof m.envMapIntensity === "number") {
+                m.envMapIntensity = Math.min(1.1, m.envMapIntensity * 1.22 + 0.03);
+              }
+              if (typeof m.metalness === "number" && m.metalness > 0.4 &&
+                  typeof m.roughness === "number" && m.roughness > 0.5) {
+                m.roughness = 0.5;
+              }
+            }
+            ["map", "bumpMap", "roughnessMap", "metalnessMap", "normalMap"].forEach((slot) => {
+              const tex = m[slot];
+              if (!tex || (_seenTex && _seenTex.has(tex))) return;
+              if (_seenTex) _seenTex.add(tex);
+              if (typeof tex.anisotropy === "number" && tex.anisotropy < maxAniso) {
+                tex.anisotropy = maxAniso;
+                tex.needsUpdate = true;
+              }
+            });
+          } catch (e) {}
+        });
+      });
+    } catch (e) {}
+  }
+
   function render(renderer, scene, camera) {
+    polishScene(renderer, scene);
     if (level !== "high" || !init(renderer)) {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
@@ -314,6 +372,8 @@
       mComp.uniforms.sat.value = TONE.sat;
       mComp.uniforms.con.value = TONE.con;
       mComp.uniforms.tint.value.set(TONE.tint[0], TONE.tint[1], TONE.tint[2]);
+      mComp.uniforms.px.value.set(1 / rtScene.width, 1 / rtScene.height);
+      mComp.uniforms.grain.value = (FX.frame = (FX.frame || 0) + 1) % 97;
       mComp.uniforms.tScene.value = rtScene.texture;
       mComp.uniforms.tB.value = rtB0.texture;
       mComp.uniforms.tC.value = rtC1.texture;

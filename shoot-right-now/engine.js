@@ -127,7 +127,7 @@
      and the shadows under the barriers, cars and men go deep without the
      asphalt turning to soup */
   if (T.ACESFilmicToneMapping !== undefined) renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   /* (v83) the shadow pass redraws every caster in the street. At 60 Hz that is
@@ -151,8 +151,8 @@
      the street. Only a desktop `high` keeps the soft filter. */
   const SHADOWS = {
     high: { map: 2048, soft: true, span: [46, 52, -40], far: 190, bias: -0.0004, normalBias: 0.03 },
-    mid: { map: 1024, soft: false, span: [30, 36, -28], far: 150, bias: -0.0005, normalBias: 0.04 },
-    low: { map: 1024, soft: false, span: [22, 28, -22], far: 120, bias: -0.0007, normalBias: 0.05 }
+    mid: { map: 1024, soft: false, span: [30, 36, -28], far: 150, bias: -0.00035, normalBias: 0.03 },
+    low: { map: 1024, soft: false, span: [22, 28, -22], far: 120, bias: -0.0005, normalBias: 0.04 }
   };
   let shadowLevel = null;
   function pickShadow() {
@@ -209,8 +209,10 @@
   camera.lookAt(15, 1.35, 1.1);
   scene.add(camera);
 
-  const hemi = new T.HemisphereLight(0xdcefff, 0x7d7154, 0.62);
-  const amb = new T.AmbientLight(0xb9d2e8, 0.16);
+  /* (v88) less flat ambient wash, more sky/ground bounce and warm rim:
+     faces and barriers model instead of flattening, shadows stay deep */
+  const hemi = new T.HemisphereLight(0xdcefff, 0x7d7154, 0.66);
+  const amb = new T.AmbientLight(0xb9d2e8, 0.13);
   const key = new T.DirectionalLight(0xfff2d0, 2.05);
   key.position.set(32, 22, 14);
   key.castShadow = true;
@@ -231,9 +233,9 @@
   /* where the sun sits relative to the player: low enough to throw long
      shadows down the street, high enough to light a man's face */
   const SUN = [32, 22, 14];
-  const moon = new T.DirectionalLight(0xa8c4e6, 0.14);
+  const moon = new T.DirectionalLight(0xa8c4e6, 0.18);
   moon.position.set(-18, 22, -20);
-  const rim = new T.DirectionalLight(0xffc79a, 0.5);
+  const rim = new T.DirectionalLight(0xffc79a, 0.62);
   rim.position.set(-8, 10, -26);
   scene.add(hemi, amb, key, key.target, moon, rim);
 
