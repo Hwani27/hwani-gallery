@@ -84,7 +84,8 @@ var Slack3D = (function () {
     var floorTex = VX.tileTex();
     floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
     floorTex.repeat.set(4.2, 8);
-    var floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.96 });
+    var floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.52, metalness: 0.08 });
+    this.floorMat = floorMat;
     /* CC0 타일 사진이 도착하면 바닥만 갈아 끼운다 (색은 사무실 야간 톤으로) */
     if (window.TX) TX.want(floorMat, 'tile', [4.2, 8], 'both', 0xaebdd8);
     var floor = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 15.4), floorMat);
@@ -164,6 +165,89 @@ var Slack3D = (function () {
     doorLight.position.set(-1.3, 2.1, -6.4);
     S.add(doorLight);
 
+    /* ---- 분위기 조명 레이어: 빛 웅덩이 · 모니터 글로우 · 노을 창 · 바닥 반사 스트릭 ----
+       실제 라이트를 늘리지 않고 가산 블렌딩 데칼로 만든다(모바일 성능 보호). */
+    var glowTex = VX.canvasTex(128, 128, function (g, w, h) {
+      var rg = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      rg.addColorStop(0, 'rgba(255,255,255,1)');
+      rg.addColorStop(0.45, 'rgba(255,255,255,.42)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    });
+    this.glowTex = glowTex;
+    this.pools = [];
+    var self2 = this;
+    function pool(x, z, sx, sz, color, opacity, y) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz),
+        new THREE.MeshBasicMaterial({ map: glowTex, color: color, transparent: true, opacity: opacity,
+          blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y == null ? 0.026 : y, z);
+      m.renderOrder = 2;
+      S.add(m);
+      self2.pools.push({ mesh: m, base: opacity });
+      return m;
+    }
+    this.pool = pool;
+    /* 형광등 아래 빛 웅덩이 + 천장 글로우 */
+    this.lampGlows = [];
+    for (var pi = 0; pi < 3; pi++) {
+      var pz = 1.2 - pi * 3.2;
+      pool(0, pz, 4.6, 3.1, 0xffdf9e, 0.16);
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe9b0, transparent: true,
+        opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.scale.set(3.1, 0.85, 1);
+      halo.position.set(0, 2.96, pz);
+      halo.renderOrder = 3;
+      S.add(halo);
+      this.lampGlows.push(halo);
+    }
+    /* 부장실 문 앞 따뜻한 웅덩이 */
+    pool(-1.3, -6.2, 2.6, 1.9, 0xffc98a, 0.15);
+
+    /* 오른쪽 벽 노을 창: 그라데이션 하늘 + 건물 실루엣, 빛줄기와 바닥 웅덩이 */
+    var sunsetTex = VX.canvasTex(256, 192, function (g, w, h) {
+      var lg = g.createLinearGradient(0, 0, 0, h);
+      lg.addColorStop(0, '#3a4a7a'); lg.addColorStop(0.42, '#c65a4a');
+      lg.addColorStop(0.72, '#ff9a4a'); lg.addColorStop(1, '#ffd27a');
+      g.fillStyle = lg; g.fillRect(0, 0, w, h);
+      var sg = g.createRadialGradient(168, 128, 4, 168, 128, 74);
+      sg.addColorStop(0, 'rgba(255,244,200,.98)'); sg.addColorStop(0.25, 'rgba(255,190,110,.75)');
+      sg.addColorStop(1, 'rgba(255,150,80,0)');
+      g.fillStyle = sg; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(38,32,54,.92)';
+      var bx = [0, 34, 66, 108, 142, 188, 222], bh = [64, 92, 52, 108, 70, 96, 58];
+      for (var bi = 0; bi < bx.length; bi++) g.fillRect(bx[bi], h - bh[bi], 30, bh[bi]);
+      g.fillStyle = 'rgba(255,214,130,.9)';
+      for (var wi = 0; wi < 46; wi++) g.fillRect((wi * 53) % w, h - 8 - ((wi * 37) % 86), 3, 4);
+    });
+    var winG = new THREE.Group();
+    winG.position.set(3.56, 1.86, -4.55);
+    winG.rotation.y = -Math.PI / 2;
+    S.add(winG);
+    VX.box(winG, 2.06, 1.36, 0.07, 0x2b3648, 0, 0, 0, { cast: false });
+    var pane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.2),
+      new THREE.MeshBasicMaterial({ map: sunsetTex }));
+    pane.position.z = 0.045;
+    winG.add(pane);
+    VX.box(winG, 0.05, 1.2, 0.03, 0x2b3648, -0.32, 0, 0.06, { cast: false });
+    VX.box(winG, 0.05, 1.2, 0.03, 0x2b3648, 0.32, 0, 0.06, { cast: false });
+    VX.box(winG, 1.9, 0.05, 0.03, 0x2b3648, 0, 0, 0.06, { cast: false });
+    var winGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a54, transparent: true,
+      opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+    winGlow.scale.set(2.9, 2.0, 1);
+    winGlow.position.set(3.35, 1.86, -4.55);
+    winGlow.renderOrder = 3;
+    S.add(winGlow);
+    this.winGlow = winGlow;
+    /* 노을빛이 바닥에 길게 깔리는 웅덩이/반사 스트릭 */
+    pool(2.35, -4.55, 2.7, 2.1, 0xff8f4a, 0.17);
+    pool(1.55, -4.55, 1.7, 1.25, 0xffb066, 0.1);
+    var sunLight = new THREE.PointLight(0xff9a54, 0.38, 7, 2);
+    sunLight.position.set(3.1, 1.9, -4.55);
+    S.add(sunLight);
+    this.sunLight = sunLight;
+
     // 파티션(앞쪽 큐비클)
     var partMat = 0x3f4c60;
     [-1, 1].forEach(function (sx) {
@@ -183,6 +267,9 @@ var Slack3D = (function () {
       VX.box(S, 1.2, 0.36, 0.02, 0x2f3a4b, x, 0.44, -3.455, { cast: false });
       VX.box(S, 0.34, 0.26, 0.2, 0x1d2430, x, 0.96, -3.45);
       VX.box(S, 0.3, 0.22, 0.02, 0x5f9bc4, x, 0.96, -3.335, { emissive: 0x2f6f9a, emissiveIntensity: 0.5, cast: false });
+      var mg2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: self2.glowTex, color: 0x6fc2f2, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+      mg2.scale.set(0.72, 0.56, 1); mg2.position.set(x, 0.96, -3.28); mg2.renderOrder = 3; S.add(mg2);
+      (self2.monGlows = self2.monGlows || []).push(mg2);
     });
 
     // 왼쪽 큐비클. 모니터 화면은 복도(+X)를 보고, 빈 의자는 그 화면을 본다.
@@ -196,6 +283,9 @@ var Slack3D = (function () {
       VX.box(S, 0.06, 0.42, 0.06, 0x1d2430, dx + 0.2, 0.94, -0.15);
       VX.box(S, 0.08, 0.36, 0.58, 0x1d2430, dx + 0.22, 1.08, -0.15);
       VX.box(S, 0.02, 0.28, 0.5, 0x67b6e6, dx + 0.26, 1.08, -0.15, { emissive: 0x2f6f9a, emissiveIntensity: 0.55, cast: false });
+      var mg = new THREE.Sprite(new THREE.SpriteMaterial({ map: self2.glowTex, color: 0x6fc2f2, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }));
+      mg.scale.set(0.95, 0.72, 1); mg.position.set(dx + 0.34, 1.08, -0.15); mg.renderOrder = 3; S.add(mg);
+      (self2.monGlows = self2.monGlows || []).push(mg);
       VX.box(S, 0.34, 0.34, 0.34, 0xcfd8e6, dx + 0.1, 0.85, 0.18);
     })();
     /* Right-hand stations face the hallway camera. Local +Z is the look direction:
@@ -219,6 +309,9 @@ var Slack3D = (function () {
       VX.box(g, 0.08, 0.16, 0.08, 0x1d2430, 0, 1.08, 0.98);
       VX.box(g, 0.52, 0.46, 0.06, 0x1d2430, 0, 1.36, 1.02);
       VX.box(g, 0.44, 0.36, 0.015, screen, 0, 1.36, 0.985, { emissive: screen, emissiveIntensity: 0.4, cast: false });
+      var mg3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: self2.glowTex, color: 0x7cc4f5, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+      mg3.scale.set(0.95, 0.78, 1); mg3.position.set(0, 1.36, 0.92); mg3.renderOrder = 3; g.add(mg3);
+      (self2.monGlows = self2.monGlows || []).push(mg3);
       VX.box(g, 0.38, 0.025, 0.14, 0x232a34, 0, 1.01, 0.58);
       VX.officeChair(S, seat.x, seat.z, seat.yaw);
     };
@@ -256,8 +349,16 @@ var Slack3D = (function () {
     // 조명
     var hemi = new THREE.HemisphereLight(0x9fb8e0, 0x241f1a, 0.5);
     S.add(hemi);
-    S.add(new THREE.AmbientLight(0x7f8fb0, 0.22));
+    this.hemi = hemi;
+    this.amb = new THREE.AmbientLight(0x7f8fb0, 0.22);
+    S.add(this.amb);
     var dir = new THREE.DirectionalLight(0xfff1d2, 0.82);
+    this.dir = dir;
+    /* 모니터 빛이 얼굴·책상에 번지는 약한 청색광(하나만, 깜빡임은 update에서) */
+    this.monLight = new THREE.PointLight(0x7cc4f5, 0.3, 3.4, 2);
+    this.monLight.position.set(2.35, 1.45, 0.35);
+    S.add(this.monLight);
+    this.tension = 0;
     dir.position.set(2.6, 6.2, 3.2);
     dir.castShadow = true;
     dir.shadow.mapSize.set(512, 512);
@@ -393,6 +494,7 @@ var Slack3D = (function () {
 
   OfficeScene.prototype.reset = function () {
     this.zoom = 0; this.zoomTarget = 0; this.shake = 0;
+    this.tension = 0;
     this.mode = 'idle';
     this.cineKind = null; this.cineT = 0;
     var c = this.chars;
@@ -574,6 +676,12 @@ var Slack3D = (function () {
     var c = this.chars, two = !!(this.bosses && this.bosses.length > 1);
     for (var lk in c) { if (c[lk].label) c[lk].label.visible = false; }
     try { if (this.renderer) this.renderer.toneMappingExposure = 1.16; } catch (e) {}
+    this.tension = 0;
+    for (var cli = 0; cli < (this.lamps || []).length; cli++) {
+      this.lamps[cli].intensity = 0.5;
+      if (this.lamps[cli].color) this.lamps[cli].color.setHex(0xffe7b8);
+    }
+    if (this.scene.fog) { this.scene.fog.near = 8; this.scene.fog.far = 20; }
     if (kind === 'intro') {
       /* 사무실 전체가 살아 움직인다: 부장님 복도 진입, 대리는 지나가고, 인턴은 타자 중 */
       this.showChar('jambujang', true);
@@ -851,6 +959,50 @@ var Slack3D = (function () {
       if (c.mark.visible) {
         c.mark.position.y = 2.12 + Math.sin(this.t * 8) * 0.05;
       }
+    }
+
+    /* ---- 부장님 접근 긴장 조명: 기존 감시 상태(mode)에 연동 ----
+       warn/peek/rush/sneak/caught일수록 형광등이 차갑게 어두워지고 가끔 깜빡이며,
+       안개가 좁아지고 모니터 빛만 상대적으로 도드라진다. 컷신 중에는 건너뛴다. */
+    if (!this.cineKind) {
+      var bz2 = this.chars[this.checker];
+      var tTarget = 0;
+      if (bz2 && bz2.root.visible && this.mode === 'play') {
+        if (bz2.mode === 'warn') tTarget = 0.55;
+        else if (bz2.mode === 'peek' || bz2.mode === 'rush') tTarget = 0.85;
+        else if (bz2.mode === 'sneak') tTarget = bz2.mark.visible ? 0.9 : 0.45;
+        else if (bz2.mode === 'near') tTarget = 0.4;
+        /* 가까울수록 더 긴장 */
+        var bd = Math.sqrt(Math.pow(bz2.root.position.x - 0.4, 2) + Math.pow(bz2.root.position.z - 1.2, 2));
+        if (tTarget > 0) tTarget = Math.min(1, tTarget + Math.max(0, (4.5 - bd)) * 0.07);
+      }
+      if (this.mode === 'caught') tTarget = 1;
+      this.tension = (this.tension || 0) + (tTarget - (this.tension || 0)) * Math.min(1, dt * 3.2);
+      var tn = this.tension;
+      var flick = tn > 0.55 && Math.sin(this.t * 47) > 0.93 ? 0.55 : 1;
+      for (var tli = 0; tli < (this.lamps || []).length; tli++) {
+        var TL = this.lamps[tli];
+        TL.intensity = 0.5 * (1 - tn * 0.42) * flick;
+        if (TL.color) TL.color.setHSL(0.105 - tn * 0.045, 0.62 - tn * 0.3, 0.72 - tn * 0.1);
+      }
+      for (var tgi = 0; tgi < (this.lampGlows || []).length; tgi++) {
+        this.lampGlows[tgi].material.opacity = 0.34 * (1 - tn * 0.5) * flick;
+      }
+      for (var tpi = 0; tpi < (this.pools || []).length; tpi++) {
+        this.pools[tpi].mesh.material.opacity = this.pools[tpi].base * (1 - tn * 0.38) * flick;
+      }
+      if (this.hemi) this.hemi.intensity = 0.5 * (1 - tn * 0.35);
+      if (this.amb) this.amb.intensity = 0.22 * (1 - tn * 0.3);
+      if (this.dir) this.dir.intensity = 0.82 * (1 - tn * 0.3);
+      if (this.scene.fog) { this.scene.fog.near = 8 - tn * 2.6; this.scene.fog.far = 20 - tn * 5; }
+      if (this.renderer) this.renderer.toneMappingExposure = 1.04 - tn * 0.13;
+      if (this.sunLight) this.sunLight.intensity = 0.38 * (1 - tn * 0.45);
+      if (this.winGlow) this.winGlow.material.opacity = 0.3 * (1 - tn * 0.4);
+    }
+    /* 모니터 빛 깜빡임(화면 내용 바뀌는 느낌) */
+    if (this.monLight) this.monLight.intensity = 0.3 + Math.sin(this.t * 9.3) * 0.035 + Math.sin(this.t * 23.7) * 0.025;
+    for (var mgi = 0; mgi < (this.monGlows || []).length; mgi++) {
+      this.monGlows[mgi].material.opacity = 0.2 + Math.sin(this.t * 7.1 + mgi * 1.7) * 0.045 + (this.tension || 0) * 0.06;
     }
 
     /* ---- 컷신 연출: 고개 돌리기 · 조명 변화 · 파티클 ---- */
