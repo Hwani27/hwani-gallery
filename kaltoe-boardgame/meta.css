@@ -324,6 +324,9 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .ladder .scell.tg-ch b,.ladder .stage-cell.tg-ch b{font-size:12px!important;line-height:1.15!important;font-weight:800}
 .ladder .scell.tg-ch small,.ladder .stage-cell.tg-ch small{font-size:11px!important;color:#b9ab8d!important;line-height:1.15!important}
 .ladder .cast-cell{width:26px;height:32px}
+/* 체스만 #chessMount 규칙(칸 60px 고정·격자 최대 350px)이 이겨서 승진 도전 칸이 오른쪽에 빈 곳을 남겼다. 다른 게임과 같게 양 끝까지 채운다. */
+#chessMount .ladder .stage-grid:has(.tg-ch){max-width:none!important;width:100%!important;gap:6px!important;margin:0!important}
+#chessMount .ladder .stage-cell.tg-ch{width:auto!important;height:auto!important;min-height:68px!important;padding:3px 2px!important}
 .tg-menu{border:1px solid rgba(240,207,122,.28);border-radius:16px;overflow:hidden;background:#1c1814}
 .tg-menu button{display:flex;align-items:center;gap:10px;width:100%;height:48px;min-height:48px;padding:0 14px;border:0;border-top:1px solid rgba(240,207,122,.16);background:transparent;color:#f6eedb;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
 .tg-menu button:first-child{border-top:0}
