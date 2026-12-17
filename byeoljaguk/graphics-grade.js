@@ -1,4 +1,4 @@
-/* 별자국 그래픽 그레이드 v2 (2026-12-17)
+/* 별자국 그래픽 그레이드 v3 (2026-12-17, 지구 깜빡임 수정)
    갤러리에는 Vite 빌드 번들만 있어 렌더러/셰이더 내부를 직접 고칠 수 없다.
    번들을 수정하지 않고, 번들이 뜨기 전에 주입하는 오버레이/후킹만으로
    끌어올릴 수 있는 최대치를 노린다. 해상도(픽셀 비율)는 절대 낮추지 않는다.
@@ -13,14 +13,17 @@
          generateMipmap 호출 시점에만 적용)
       - clearColor 를 읽어 우주/지표면 씬을 추정해 색 그레이드를 적응시킨다
    2) 후처리 오버레이 (전부 3D 캔버스 바로 위, DOM UI 아래에 깐다)
-      - 캔버스 전용 색 그레이드 (채도/대비/밝기/따뜻함, 씬별 보간)
       - 비네트 + 스플릿토닝, 모서리 AO 음영, 방향성 조명 그라데이션,
         상단 림라이트, 대기 산란 글로우, 절제된 렌즈 플레어
-      - 가장자리만 살짝 흐려지는 피사계 심도 느낌 (backdrop-filter + 마스크)
-      - 별 반짝임/먼지 파티클 (우주=별, 지표면=따뜻한 먼지), 미세 필름 그레인
+      - 별/먼지 파티클 (우주=별, 지표면=따뜻한 먼지), 미세 필름 그레인
+      - 깜빡임 방지: 캔버스 CSS 필터, backdrop-filter, mix-blend-mode,
+        그레인 지터/플레어 드리프트 애니메이션은 쓰지 않는다. 전부
+        WebGL 캔버스 위에서 매 프레임 재합성되며 지구처럼 화면을 크게
+        채우는 행성에서 깜빡임으로 보였다 (v3에서 제거).
    3) 성능 가드
       - 프레임 시간을 재서 떨어지면 오버레이 단계만 축소한다.
-        게임 캔버스 해상도는 건드리지 않는다. 회복되면 단계도 회복한다.
+        게임 캔버스 해상도는 건드리지 않는다. 단계는 자동으로 다시
+        올리지 않는다 (오르내림 자체가 화면 팝/깜빡임이 된다).
       - prefers-reduced-motion 이면 반짝임/드리프트 애니메이션을 끈다.
    끄려면 ?grade=off / 강제 단계는 ?grade=low|high / 상태 확인은 ?grade=debug
    상태는 window.__byeolGrade 로도 노출한다. */
@@ -45,7 +48,7 @@
 
   /* ---------- 상태 ---------- */
   var state = {
-    version: 2,
+    version: 3,
     tier: 2,
     initialTier: 2,
     fps: 0,
@@ -80,6 +83,7 @@
   var MIPMAP_FILTERS = { 0x2700: 1, 0x2701: 1, 0x2702: 1 }; /* NEAREST/LINEAR_MIPMAP_* */
 
   var sceneTarget = 0; /* clearColor 기반 씬 추정 목표값 */
+  var sceneCandidate = 0, sceneCandidateSince = 0;
 
   function classifyClearColor(r, g, b, a) {
     if (a !== undefined && a < 0.5) return; /* 투명 클리어는 정보 없음 */
@@ -87,9 +91,19 @@
     var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     var sat = mx > 0 ? (mx - mn) / mx : 0;
     /* 밝은 하늘/지표면 클리어 컬러면 지표면, 어두운 우주색이면 우주.
-       중간값은 이전 판정을 유지해 깜빡임을 막는다. */
-    if (lum > 0.34 || (lum > 0.18 && sat > 0.3)) sceneTarget = 1;
-    else if (lum < 0.12) sceneTarget = 0;
+       중간값은 이전 판정을 유지한다. 패스마다 clearColor 가 오가는
+       화면에서 판정이 뒤집히며 밝기가 출렁이지 않도록, 새 판정이
+       1.2초 이상 유지될 때만 목표를 바꾼다. */
+    var want = sceneCandidate;
+    if (lum > 0.34 || (lum > 0.18 && sat > 0.3)) want = 1;
+    else if (lum < 0.12) want = 0;
+    var now = performance.now();
+    if (want !== sceneCandidate) {
+      sceneCandidate = want;
+      sceneCandidateSince = now;
+    } else if (want !== sceneTarget && now - sceneCandidateSince > 1200) {
+      sceneTarget = want;
+    }
     state.sceneTarget = sceneTarget;
   }
 
@@ -243,55 +257,42 @@
   var particles = null;  /* 파티클 시스템 */
 
   var CSS =
-    /* 색 그레이드는 WebGL 캔버스에만. DOM UI 텍스트는 그대로 선명하게. */
-    "canvas[data-byeol-gl='1'],canvas.byeol-gl-canvas{" +
-    "filter:saturate(var(--bg-sat,1.14)) contrast(var(--bg-con,1.06))" +
-    " brightness(var(--bg-bri,1.02)) sepia(var(--bg-warm,0));" +
-    "transition:filter .9s ease;}" +
+    /* 캔버스 CSS 필터는 걸지 않는다: 회전하는 행성 위에서 필터
+       재합성이 매 프레임 일어나 깜빡임으로 보였다. 색감은 정적
+       그라데이션 레이어만으로 낸다. */
     ".byeol-layer{position:fixed;inset:0;z-index:0;pointer-events:none;" +
     "contain:strict;}" +
-    /* 우주 톤: 비네트 + 차가운 그림자/따뜻한 하이라이트 스플릿토닝 */
-    "#byeol-tone-space{mix-blend-mode:soft-light;background:" +
-    "radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(2,6,18,.55) 100%)," +
-    "linear-gradient(180deg,rgba(255,176,102,.10),transparent 32%,transparent 66%,rgba(38,64,140,.16));}" +
+    /* 우주 톤: 비네트 + 차가운 그림자/따뜻한 하이라이트 스플릿토닝.
+       mix-blend-mode 없이 낮은 알파로만 얹는다. */
+    "#byeol-tone-space{background:" +
+    "radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(2,6,18,.38) 100%)," +
+    "linear-gradient(180deg,rgba(255,176,102,.05),transparent 32%,transparent 66%,rgba(38,64,140,.08));}" +
     /* 지표면 톤: 햇빛 방향의 따뜻한 그레이드 */
-    "#byeol-tone-surface{mix-blend-mode:soft-light;background:" +
-    "radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(24,14,4,.42) 100%)," +
-    "linear-gradient(180deg,rgba(255,196,120,.14),transparent 38%,transparent 70%,rgba(30,60,40,.12));}" +
+    "#byeol-tone-surface{background:" +
+    "radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(24,14,4,.28) 100%)," +
+    "linear-gradient(180deg,rgba(255,196,120,.07),transparent 38%,transparent 70%,rgba(30,60,40,.06));}" +
     /* AO 느낌 모서리 음영 + 하단 그림자 대비 */
     "#byeol-ao{background:" +
     "radial-gradient(ellipse at 50% 50%,transparent 62%,rgba(0,0,0,.30) 100%)," +
     "linear-gradient(180deg,rgba(0,0,0,.10),transparent 18%,transparent 78%,rgba(0,0,0,.20));}" +
     /* 방향성 조명(좌상단) + 상단 림라이트 + 대기 산란(하단 지평선 글로우) */
-    "#byeol-light{mix-blend-mode:screen;background:" +
+    "#byeol-light{background:" +
     "radial-gradient(ellipse 90% 60% at 18% -10%,rgba(255,214,160,.16),transparent 60%)," +
     "linear-gradient(180deg,rgba(190,220,255,.12),transparent 12%)," +
     "radial-gradient(ellipse 120% 42% at 50% 112%,rgba(80,140,255,.14),transparent 65%);}" +
-    "#byeol-light-surface{mix-blend-mode:screen;background:" +
+    "#byeol-light-surface{background:" +
     "radial-gradient(ellipse 90% 60% at 82% -10%,rgba(255,226,170,.20),transparent 60%)," +
     "linear-gradient(180deg,rgba(255,240,210,.10),transparent 14%)," +
     "radial-gradient(ellipse 120% 40% at 50% 112%,rgba(255,190,120,.10),transparent 65%);}" +
     /* 절제된 렌즈 플레어: 작은 코어 + 가로 아나모픽 스트릭 */
-    "#byeol-flare{mix-blend-mode:screen;will-change:transform;background:" +
+    "#byeol-flare{background:" +
     "radial-gradient(circle at 76% 18%,rgba(255,244,214,.20),rgba(255,214,150,.07) 12%,transparent 26%)," +
     "linear-gradient(90deg,transparent 38%,rgba(160,200,255,.10) 62%,rgba(255,240,210,.14) 76%,rgba(160,200,255,.06) 88%,transparent 100%);" +
     "background-size:100% 100%,100% 3px;background-position:0 0,0 18%;background-repeat:no-repeat;}" +
-    /* 가장자리 피사계 심도: 중앙은 투명 마스크, 가장자리만 backdrop 블러+글로우 */
-    "#byeol-dof{-webkit-backdrop-filter:blur(2.5px) saturate(1.3) brightness(1.10);" +
-    "backdrop-filter:blur(2.5px) saturate(1.3) brightness(1.10);" +
-    "-webkit-mask-image:radial-gradient(ellipse at 50% 48%,transparent 56%,#000 94%);" +
-    "mask-image:radial-gradient(ellipse at 50% 48%,transparent 56%,#000 94%);}" +
-    "#byeol-grain{mix-blend-mode:overlay;opacity:.05;inset:-6%;}" +
-    "#byeol-particles{position:fixed;inset:0;z-index:0;pointer-events:none;}" +
-    "@keyframes byeol-flare-drift{from{transform:translate3d(-1.2%,.6%,0)}" +
-    "to{transform:translate3d(1.2%,-.6%,0)}}" +
-    "@keyframes byeol-grain-jitter{0%{transform:translate(0,0)}25%{transform:translate(-2%,1%)}" +
-    "50%{transform:translate(1%,-2%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(2%,2%)}}" +
-    "#byeol-flare{animation:byeol-flare-drift 14s ease-in-out infinite alternate;}" +
-    "#byeol-grain{animation:byeol-grain-jitter .9s steps(4) infinite;}" +
-    "@media (prefers-reduced-motion: reduce){" +
-    "#byeol-flare,#byeol-grain{animation:none;}" +
-    "canvas[data-byeol-gl='1'],canvas.byeol-gl-canvas{transition:none;}}";
+    /* backdrop-filter 피사계 심도는 제거했다: 지구처럼 크게 도는
+       행성의 가장자리가 블러 마스크 경계를 오가며 깜빡였다. */
+    "#byeol-grain{opacity:.035;inset:0;}" +
+    "#byeol-particles{position:fixed;inset:0;z-index:0;pointer-events:none;}";
 
   function makeLayer(id) {
     var el = document.createElement("div");
@@ -385,8 +386,8 @@
       if (mix < 0.98) { /* 별 */
         for (i = 0; i < stars.length; i++) {
           p = stars[i];
-          var tw = reducedMotion ? 0.75 : 0.55 + 0.45 * Math.sin(t * p.speed + p.phase);
-          a = 0.5 * tw * (1 - mix);
+          var tw = reducedMotion ? 0.75 : 0.78 + 0.22 * Math.sin(t * p.speed + p.phase);
+          a = 0.34 * tw * (1 - mix);
           if (a <= 0.01) continue;
           var x = p.x * W, y = p.y * H, r = p.r * (2.6 + tw);
           ctx.globalAlpha = a;
@@ -396,16 +397,6 @@
           ctx.beginPath();
           ctx.arc(x, y, p.r * 0.55, 0, Math.PI * 2);
           ctx.fill();
-          if (p.sparkle && tw > 0.82) { /* 십자 반짝임, 아주 가끔만 */
-            var s = p.r * 7 * (tw - 0.82) * 5;
-            ctx.globalAlpha = a * 0.8;
-            ctx.strokeStyle = "rgba(" + p.color + ",1)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x - s, y); ctx.lineTo(x + s, y);
-            ctx.moveTo(x, y - s); ctx.lineTo(x, y + s);
-            ctx.stroke();
-          }
         }
       }
       if (mix > 0.02) { /* 따뜻한 먼지 */
@@ -436,13 +427,8 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
 
   function applyGradeVars(mix) {
-    /* 단계가 낮을수록 그레이드 강도도 원래 수준으로 되돌린다 */
-    var strength = [0.55, 0.8, 1, 1][state.tier];
-    var root = document.documentElement.style;
-    root.setProperty("--bg-sat", lerp(1, lerp(1.16, 1.1, mix), strength).toFixed(3));
-    root.setProperty("--bg-con", lerp(1, lerp(1.07, 1.05, mix), strength).toFixed(3));
-    root.setProperty("--bg-bri", lerp(1, lerp(1.02, 1.03, mix), strength).toFixed(3));
-    root.setProperty("--bg-warm", (lerp(0, 0.06, mix) * strength).toFixed(3));
+    /* 캔버스 CSS 필터를 제거해 더 이상 쓸 변수가 없다.
+       호출부 호환을 위해 빈 함수로 둔다. */
   }
 
   function applyLayerOpacities(mix) {
@@ -458,9 +444,8 @@
     set("ao", [0.55, 0.8, 1, 1][t]);
     set("light", (1 - mix) * [0, 0.55, 0.85, 1][t]);
     set("lightSurface", mix * [0, 0.55, 0.85, 1][t]);
-    set("flare", reducedMotion ? 0 : (1 - mix) * [0, 0, 0.5, 0.75][t]);
-    set("dof", t >= 3 ? 1 : 0);
-    set("grain", t >= 3 && !reducedMotion ? 0.05 : 0);
+    set("flare", reducedMotion ? 0 : (1 - mix) * [0, 0, 0.35, 0.5][t]);
+    set("grain", t >= 3 && !reducedMotion ? 0.035 : 0);
     if (particles) {
       particles.canvas.style.display = t >= 1 ? "" : "none";
     }
@@ -497,7 +482,8 @@
 
   function attachLayers() {
     var canvas = findGameCanvas();
-    if (canvas && canvas !== gameCanvas) {
+    var canvasChanged = !!(canvas && canvas !== gameCanvas);
+    if (canvasChanged) {
       gameCanvas = canvas;
       state.canvasFound = true;
       if (canvas.getAttribute("data-byeol-gl") !== "1") {
@@ -518,12 +504,20 @@
         }
       } catch (e) {}
     }
+    /* 이미 붙어 있는 레이어는 옮기지 않는다. React DOM 변경마다
+       레이어를 재배치하면 그때마다 재합성이 일어나 깜빡인다.
+       캔버스가 교체됐거나 레이어가 떨어졌을 때만 다시 붙인다. */
+    var allAttached = true;
+    for (var i = 0; i < layerOrder.length; i++) {
+      var el0 = layers[layerOrder[i]];
+      if (!el0 || el0.parentNode !== parent) { allAttached = false; break; }
+    }
+    if (allAttached && !canvasChanged) return;
     var ref = anchor;
     for (var i = 0; i < layerOrder.length; i++) {
       var el = layers[layerOrder[i]];
       if (!el) continue;
-      var wantNext = ref ? ref.nextSibling : null;
-      if (el.parentNode !== parent || (ref && wantNext !== el)) {
+      if (el.parentNode !== parent || canvasChanged) {
         if (ref) parent.insertBefore(el, ref.nextSibling);
         else parent.appendChild(el);
       }
@@ -546,20 +540,13 @@
     /* 성능 측정 (탭 전환 등 큰 간격은 제외) */
     if (dt > 0 && dt < 250) frameEma = frameEma * 0.95 + dt * 0.05;
     state.fps = Math.round(1000 / Math.max(frameEma, 1));
-    if (now - startedAt > 3000 && now >= evalAt && now >= cooldownUntil) {
-      evalAt = now + 4000;
-      if (state.fps < 42 && state.tier > 0) {
-        setTier(state.tier - (state.fps < 26 && state.tier > 1 ? 2 : 1));
-        cooldownUntil = now + 6000;
-        goodEvals = 0;
-      } else if (state.fps > 57 && state.tier < state.initialTier) {
-        if (++goodEvals >= 3) {
-          setTier(state.tier + 1);
-          cooldownUntil = now + 6000;
-          goodEvals = 0;
-        }
-      } else {
-        goodEvals = 0;
+    if (now - startedAt > 5000 && now >= evalAt && now >= cooldownUntil) {
+      evalAt = now + 6000;
+      /* 내리기만 하고 자동으로 다시 올리지 않는다. 티어가 오르내리면
+         레이어/파티클이 토글되며 그 자체가 깜빡임으로 보인다. */
+      if (state.fps < 40 && state.tier > 0) {
+        setTier(state.tier - 1);
+        cooldownUntil = now + 10000;
       }
     }
 
@@ -592,7 +579,7 @@
     if (debugBadge && now - debugAt > 500) {
       debugAt = now;
       debugBadge.textContent =
-        "grade v2 · tier " + state.tier + " · " + state.fps + "fps · " +
+        "grade v3 · tier " + state.tier + " · " + state.fps + "fps · " +
         state.scene + " · aniso " + state.anisotropyMax + "x · tex " +
         state.texturesUpgraded;
     }
@@ -614,14 +601,13 @@
         light: makeLayer("byeol-light"),
         lightSurface: makeLayer("byeol-light-surface"),
         flare: makeLayer("byeol-flare"),
-        dof: makeLayer("byeol-dof"),
         grain: makeGrain(),
       };
       particles = makeParticles();
       layers.particles = particles.canvas;
       layerOrder = [
         "toneSpace", "toneSurface", "ao", "light", "lightSurface",
-        "flare", "dof", "grain", "particles",
+        "flare", "grain", "particles",
       ];
 
       if (debug) {
