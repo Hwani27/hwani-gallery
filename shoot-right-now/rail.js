@@ -54,6 +54,9 @@
   let sparks = [];
   let reloading = false;
   let reloadK = 0;
+  /* (v96) a reload that was cut short (weapon swap) must not fill the magazine
+     when its timer lands */
+  let reloadSeq = 0;
   let puff = null;
   let hud = null;
   let clock = 90;
@@ -254,10 +257,41 @@
         -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s ease,filter .15s ease}
       #railReload{right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));background:radial-gradient(circle at 50% 30%,rgba(70,96,120,.92),rgba(18,26,36,.92))}
       #railNade{right:max(88px,calc(max(env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 88px));background:radial-gradient(circle at 50% 30%,rgba(108,92,46,.92),rgba(34,28,12,.92))}
+      /* (v96) 무기 교체: 1번 권총 ↔ 2번 특수무기. 재장전·수류탄 버튼과 같은 줄에
+         왼쪽으로 이어 붙여 엄지가 닿는 자리에 두고, 지금 든 총과 다음에 들 총을
+         한 줄로 보여 준다. 대기 무기가 없거나 탄이 없으면 흐리게(off) 둔다. */
+      #railSwap{position:fixed;right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 148px);
+        bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 6px);z-index:42;
+        height:52px;width:112px;padding:0 10px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:6px;
+        pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+        border:2px solid rgba(255,255,255,.26);background:radial-gradient(120% 150% at 18% 8%,rgba(74,92,62,.95),rgba(12,18,12,.95));
+        box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -6px 12px rgba(0,0,0,.35);
+        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s ease,filter .15s ease,opacity .15s}
+      #railSwap *{pointer-events:none}
+      #railSwap .cur{font:900 9px/1 ui-monospace,monospace;letter-spacing:.06em;color:#cfe0c0;opacity:.9;white-space:nowrap}
+      #railSwap em{font-style:normal;font:900 13px/1 ui-monospace,monospace;color:#8fb07a;margin:0 -1px}
+      #railSwap .nxt{font:900 13px/1 ui-monospace,monospace;letter-spacing:.03em;color:#ffe6a8;white-space:nowrap}
+      #railSwap .cnt{position:absolute;right:-6px;top:-7px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:#ffcf4a;color:#1b1406;
+        font:900 12px/21px ui-monospace,monospace;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #1b1406}
+      #railSwap:active{transform:scale(.95)}
+      #railSwap.off{filter:grayscale(.9) brightness(.66);border-color:rgba(255,255,255,.13);opacity:.72}
+      #railSwap.off .cnt{background:#6d6d6d;color:#eaeaea}
+      #railSwap.on{animation:railSwapIn .36s ease-out}
+      @keyframes railSwapIn{0%{transform:scale(.84)}58%{transform:scale(1.08);box-shadow:0 0 20px rgba(255,214,90,.62),0 6px 18px rgba(0,0,0,.45)}100%{transform:scale(1)}}
+      #railSwap.hit{border-color:#ffe6a0;box-shadow:0 0 16px rgba(255,214,90,.7),0 6px 18px rgba(0,0,0,.45)}
+      /* (v96) 처음 한 번: 교체 버튼을 알려 주는 칩 */
+      .railSwapTip{position:fixed;right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 148px);
+        bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 66px);z-index:44;pointer-events:none;
+        padding:7px 11px;border-radius:10px;background:rgba(12,24,12,.9);border:2px solid #8fd0a0;
+        font:900 11px/1.25 ui-monospace,monospace;letter-spacing:.1em;color:#d8f0d8;text-align:center;white-space:nowrap;
+        box-shadow:0 0 14px rgba(120,220,140,.4);animation:railHoldPulse 1.1s ease-in-out infinite}
+      .railSwapTip small{display:block;margin-top:3px;font:800 9px/1 ui-monospace,monospace;letter-spacing:.05em;color:#a8e0b8}
+      @media (orientation:landscape){.railSwapTip{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 74px)}}
       /* (v86) 가로 화면(T50 Mini 실기기 제보): 내비게이션 바가 화면 아래를 차지하므로
          원형 버튼을 8px 더 띄워 바와 붙지 않게 한다. */
       @media (orientation:landscape){
         #railNade,#railReload{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 8px)}
+        #railSwap{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 14px)}
       }
       #railNade:active,#railReload:active{transform:scale(.93)}
       #railNade svg,#railReload svg{width:36px;height:36px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
@@ -363,7 +397,7 @@
       #mgStory .sRoll small{margin-top:28px;font-size:12px;color:#9a9480}
       @keyframes mgRollUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
       #mgStory .sEp{position:absolute;top:calc(9vh + 18px + env(safe-area-inset-top));left:16px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
-      body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
+      body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
       #railShield{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(90,190,255,.55);animation:railShield .25s steps(2) infinite}
       @keyframes railShield{50%{opacity:.35}}
@@ -696,6 +730,8 @@
       if (nbE) { const c = nbE.querySelector(".cnt"); if (c && c.textContent !== String(grenades)) c.textContent = String(grenades); nbE.classList.toggle("empty", !grenades); }
       const rbE = document.getElementById("railReload");
       if (rbE) { rbE.classList.toggle("busy", !!reloading); rbE.classList.toggle("low", weapon === "pistol" && !reloading && bullets <= 5); }
+      /* (v96) 스왑 버튼은 대기 총의 잔탄과 이름을 따라간다 */
+      updSwapDom();
     } catch (e) {}
     if (!hud) return;
     if (!hudGateDisabled()) {
@@ -10744,11 +10780,28 @@
   };
   let weapon = "pistol", wAmmo = 0, grenades = 2, holding = false;
   let weaponRig = null;
+  /* ---- (v96) 2슬롯: 1번 권총(항상) + 2번 특수무기(하나) -------------------
+     예전에는 특수무기를 먹으면 권총을 덮어썼고, 탄이 떨어져야 권총으로 돌아왔다.
+     이제 특수무기는 **자기 탄약을 그대로 안고 슬롯 2에 대기**한다. 권총으로
+     바꿔 탄을 아꼈다가 보스·헬기·밀집 분대 순간에 다시 꺼내 쓴다.
+     · 권총이 들려 있으면 대기 중인 총은 specW / specAmmo 가 들고 있고,
+     · 특수무기가 들려 있으면 살아 있는 값은 weapon / wAmmo 이고 spec* 는 무시한다. */
+  let specW = null, specAmmo = 0;
+  const slotW = () => (weapon !== "pistol" ? weapon : specW);
+  const slotAmmo = () => (weapon !== "pistol" ? wAmmo : specAmmo);
+  const slotReady = () => { const w = slotW(); return !!(w && WEAPONS[w] && slotAmmo() > 0); };
+  /* 교체 모션 0.2초: k 1→0 으로 줄고, 한가운데(dip)에서 실제로 총이 바뀐다 */
+  const SWAP = { k: 0, dur: 0.2, pend: false, n: 0, dip: 0 };
   const nades = [];
   window.__nades = nades;
   function setWeapon(w, ammo) {
-    weapon = WEAPONS[w] ? w : "pistol";
-    wAmmo = weapon === "pistol" ? 0 : (ammo != null ? ammo : WEAPONS[weapon].ammo);
+    const tgt = WEAPONS[w] ? w : "pistol";
+    /* (v96) 특수무기를 내려놓고 권총을 드는 것은 '버리는' 게 아니다 — 남은 탄과
+       함께 슬롯 2에 넣어 둔다. 반대로 특수무기를 들면 그 총이 슬롯 2의 주인이 된다. */
+    if (weapon !== "pistol" && tgt === "pistol") { specW = weapon; specAmmo = wAmmo; }
+    if (tgt !== "pistol") { specW = tgt; specAmmo = ammo != null ? ammo : WEAPONS[tgt].ammo; }
+    weapon = tgt;
+    wAmmo = tgt === "pistol" ? 0 : specAmmo;
     if (weaponRig) {
       const pistolOn = weapon === "pistol";
       /* (v44) the hands and sleeves stay on for every gun: hidden with the
@@ -10766,10 +10819,86 @@
       if (flashStar) flashStar.position.z = weaponRig.flashZ.s + dz;
       if (flashLight) flashLight.position.z = weaponRig.flashZ.l + dz;
     }
-    window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades };
+    window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades, s2: specW, s2a: specAmmo };
     try { setScope(false); } catch (e) {}
     const rbt = document.getElementById("railReload");
     if (rbt) rbt.classList.toggle("noRl", weapon !== "pistol");
+    try { updSwapDom(); } catch (e) { window.__swapDomErr = String(e && e.message || e); }
+  }
+
+  /* ---------------- (v96) 무기 교체 ----------------
+     모바일은 하단 스왑 버튼, PC는 Q / 1 / 2. 0.18~0.22초 총이 화면 아래로
+     내려갔다가 새 총으로 올라오고, 그 한가운데에서 찰칵 소리가 난다. */
+  function cancelReload() {
+    if (!reloading) return 0;
+    reloading = false; reloadK = 0; reloadSeq++;
+    window.__reloadCancel = (window.__reloadCancel || 0) + 1;
+    return 1;
+  }
+  function drySwap() {
+    const now = performance.now();
+    if (now - (window.__swapDryT || 0) < 1500) return;
+    window.__swapDryT = now;
+    window.__swapDry = (window.__swapDry || 0) + 1;
+    try { gun("dry"); } catch (e) {}
+    try {
+      const ko = (document.documentElement.lang || "").startsWith("ko");
+      radio(ko ? "특수무기 없음 · 보급 상자에서 주워요" : "No special weapon — take one from a supply crate", 1500);
+    } catch (e) {}
+  }
+  function swapNow() {
+    if (!booted || !active || ended || pauseOpen || contOpen || STORY.on || finishing) return false;
+    if (phase === "intro") return false;
+    /* 전환 중에 또 누르면 무시 — 단, 프레임이 멈춰 모션이 끝나지 못한 채 1초가 넘으면 풀어 준다 */
+    if (SWAP.pend) { if (performance.now() - (SWAP.t0 || 0) < 900) return false; SWAP.pend = false; }
+    if (!slotReady()) { drySwap(); return false; }
+    SWAP.k = 1; SWAP.pend = true; SWAP.t0 = performance.now(); SWAP.n++;
+    window.__swapN = SWAP.n;
+    tutEv("swap");
+    return true;
+  }
+  /* 모션 한가운데: 총을 실제로 바꾸고 찰칵 */
+  function swapCommit() {
+    if (!slotReady()) return;
+    const w = slotW(), a = slotAmmo();
+    cancelReload();
+    if (weapon === "pistol") setWeapon(w, a); else setWeapon("pistol");
+    try { gun("swap"); } catch (e) {}
+    try { haptic("reload"); } catch (e) {}
+    const el = document.getElementById("railSwap");
+    if (el) { el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 260); }
+    window.__swapTo = weapon;
+    window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades, s2: specW, s2a: specAmmo };
+    try { updSwapDom(); } catch (e) {}
+  }
+  const SWAP_NAME = (k, ko) => k === "pistol" ? (ko ? "권총" : "PISTOL")
+    : k === "smg" ? (ko ? "소총" : "AR")
+    : k === "shotgun" ? (ko ? "샷건" : "SG")
+    : k === "rpg" ? "RPG" : (ko ? "특수" : "SPECIAL");
+  /* 하단 버튼: 지금 든 총 → 다음에 들 총, 대기 총의 잔탄 배지.
+     drawHud 가 매 프레임 부르므로 자식과 마지막 값을 요소에 캐시해 둔다. */
+  function updSwapDom() {
+    const el = document.getElementById("railSwap");
+    if (!el) return;
+    if (!el.__q) el.__q = { cur: el.querySelector(".cur"), nxt: el.querySelector(".nxt"), cnt: el.querySelector(".cnt") };
+    const ko = (document.documentElement.lang || "").startsWith("ko");
+    /* 버튼은 '다음에 들 총'을 보여 준다: 특수무기를 들고 있으면 권총이 대상이고,
+       잔탄 배지도 그 총의 것(권총이면 탄창)이다. */
+    const nw = weapon === "pistol" ? specW : "pistol";
+    const na = weapon === "pistol" ? specAmmo : bullets;
+    const on = !!(nw && WEAPONS[nw] && na > 0);
+    const cur = SWAP_NAME(weapon, ko), nxt = nw ? SWAP_NAME(nw, ko) : (ko ? "없음" : "EMPTY");
+    const cnt = String(Math.max(0, na | 0));
+    const q = el.__q;
+    if (q.cur && q.cur.textContent !== cur) q.cur.textContent = cur;
+    if (q.nxt && q.nxt.textContent !== nxt) q.nxt.textContent = nxt;
+    if (q.cnt && q.cnt.textContent !== cnt) q.cnt.textContent = cnt;
+    if (el.__off !== !on) {
+      el.__off = !on;
+      el.classList.toggle("off", !on);
+      if (on) { el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
+    }
+    if (el.__to !== (nw || "")) { el.__to = nw || ""; el.setAttribute("data-to", el.__to); }
   }
 
   function resetNumbers(ctx) {
@@ -10812,7 +10941,11 @@
     try { chalNotice(); } catch (e) {}
     nades.forEach((n) => n.mesh.parent && n.mesh.parent.remove(n.mesh));
     nades.length = 0;
+    /* (v96) 판마다 슬롯 2는 비우고 시작한다 — 지난 판의 총이 남아 있으면 안 된다 */
+    specW = null; specAmmo = 0;
+    SWAP.k = 0; SWAP.pend = false; SWAP.dip = 0; reloadSeq++;
     setWeapon("pistol");
+    try { updSwapDom(); } catch (e) {}
     try { upgradeReset(); } catch (e) { window.__upResetErr = String(e); }
     if (LOAD && LOAD.start) setWeapon(LOAD.start, LOAD.start === "smg" ? 90 : LOAD.start === "rpg" ? 4 : 16);
     combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0;
@@ -10927,6 +11060,18 @@
     nb.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
     nb.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
     document.body.appendChild(nb);
+    /* (v96) 2슬롯 무기 교체 버튼: 재장전·수류탄과 같은 줄, 왼쪽. 지금 든 총 →
+       대기 중인 총과 그 잔탄을 한 눈에. 특수무기가 없으면 흐리게(off) 둔다. */
+    const swb = document.createElement("button");
+    swb.id = "railSwap";
+    swb.type = "button";
+    swb.setAttribute("aria-label", "swap weapon");
+    swb.innerHTML = '<i class="cur">BULLET</i><em>›</em><b class="nxt">AR</b><s class="cnt">0</s>';
+    swb.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.__btnRescueT = performance.now(); swapNow(); });
+    swb.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    swb.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
+    document.body.appendChild(swb);
+    try { updSwapDom(); } catch (e) {}
     const pbt = document.createElement("button");
     pbt.id = "railPause";
     pbt.type = "button";
@@ -10954,7 +11099,7 @@
        inside a button's box (painted or laid-out) but reached something else. */
     if (!window.__railBtnFix) {
       window.__railBtnFix = 1;
-      const BTN = { railReload: () => window.RAIL.reload(), railNade: () => window.RAIL.grenade(), railPause: () => openPause(window.__railCtx) };
+      const BTN = { railReload: () => window.RAIL.reload(), railNade: () => window.RAIL.grenade(), railSwap: () => swapNow(), railPause: () => openPause(window.__railCtx) };
       const relayout = () => {
         if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
         Object.keys(BTN).forEach((id) => { const e = document.getElementById(id); if (!e) return; e.style.display = "none"; void e.offsetHeight; e.style.display = ""; });
@@ -10968,7 +11113,7 @@
         const vv = window.visualViewport, ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0;
         for (const id of Object.keys(BTN)) {
           const el = document.getElementById(id);
-          if (!el || el.contains(e.target) || !el.getClientRects().length || getComputedStyle(el).visibility === "hidden" || getComputedStyle(el).pointerEvents === "none") continue;
+          if (!el || (e.target && e.target.nodeType === 1 && el.contains(e.target)) || !el.getClientRects().length || getComputedStyle(el).visibility === "hidden" || getComputedStyle(el).pointerEvents === "none") continue;
           const r = el.getBoundingClientRect(), pad = 8;
           const hit = (x, y) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
           if (hit(e.clientX, e.clientY) || hit(e.clientX + ox, e.clientY + oy) || hit(e.clientX - ox, e.clientY - oy)) {
@@ -11023,6 +11168,13 @@
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) || "";
         if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
+        /* (v96) Q 또는 1·2 로 두 슬롯을 바로 바꾼다 (한글 자판 ㅂ = Q) */
+        if (e.code === "KeyQ" || (e.key || "").toLowerCase() === "q" || e.key === "ㅂ" ||
+            e.code === "Digit1" || e.code === "Digit2" || e.key === "1" || e.key === "2") {
+          e.preventDefault();
+          if (!e.repeat) swapNow();
+          return;
+        }
  if (e.code === "KeyG" || (e.key || "").toLowerCase() === "g" || e.key === "ㅎ") { e.preventDefault(); if (!e.repeat) window.RAIL.grenade(); return; }
         const isR = e.code === "KeyR" || (e.key || "").toLowerCase() === "r" || e.key === "ㄱ";
         /* (v95) Space·S 는 '누르고 있으면 엄폐'. 탭은 재장전(예전 Space 동작 유지) */
@@ -13718,6 +13870,20 @@
     coverEls.hold = el;
     try { localStorage.setItem("srn_cover", "1"); } catch (e) {}
     setTimeout(() => { if (el.parentNode) el.remove(); if (coverEls && coverEls.hold === el) coverEls.hold = null; }, 4600);
+  }
+  /* (v96) 특수무기를 처음 주우면 한 번: 이 버튼(또는 Q)으로 꺼내고 넣는다 */
+  let swapTipEl = null;
+  function swapGuide() {
+    try { if (localStorage.getItem("srn_swap") === "1") return; } catch (e) {}
+    if (swapTipEl && swapTipEl.parentNode) return;
+    const el = document.createElement("div");
+    el.className = "railSwapTip";
+    el.innerHTML = (KO ? "Q · 교체로 꺼내고 넣기" : "Q · SWAP") + "<small>" + (KO ? "보스·헬기에 몰아 쓰세요" : "save it for the boss") + "</small>";
+    document.body.appendChild(el);
+    swapTipEl = el;
+    try { localStorage.setItem("srn_swap", "1"); } catch (e) {}
+    window.__swapGuideN = (window.__swapGuideN || 0) + 1;
+    setTimeout(() => { if (el.parentNode) el.remove(); if (swapTipEl === el) swapTipEl = null; }, 5200);
   }
 
   /* ---- 적 조준 경고(텔레그래프) ----
@@ -16531,7 +16697,9 @@
       const lab = hit.sort === "grenade" ? "GRENADE +2" : hit.sort === "smg" ? "AR!" : hit.sort === "rpg" ? "RPG!" : "SHOTGUN!";
       hitMark("pickup", window.__lastHitPx.x, window.__lastHitPx.y, false, lab);
       gun("reload");
-      window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades };
+      /* (v96) 이 총은 2번 슬롯에 남는다 — 처음 한 번 교체 버튼을 알려 준다 */
+      if (hit.sort !== "grenade") { try { swapGuide(); tutEv("swapGet"); } catch (e) {} }
+      window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades, s2: specW, s2a: specAmmo };
       /* (v51) a supply crate is the natural place for the reward-ad slot */
       try { offerSupplyAd(ctx); } catch (e) { window.__supplyAdErr = String(e); }
       return;
@@ -17533,6 +17701,7 @@
     { id: "counter", ko: "<b>붉은 링</b>은 곧 쏙다는 신호예요. 그 순간 맞히면 <b>카운터!</b> 한 방<br><small>급하면 재장전 버튼을 <b>꾹</b> — 엄폐하면 총알은 엄폐물에 박히고 탄창도 자동으로 채워져요</small>", en: "A <b>red ring</b> means he is about to fire — hit him right then for a <b>COUNTER!</b><br><small>In trouble, <b>hold</b> the reload button: cover stops his bullets and reloads you</small>", force: 24, when: () => posts.some((p) => p.warnOn && p.warnT > 0), done: (e, t) => e.cover >= 1 || e.counter >= 1 || t > 13 },
     { id: "reload", ko: "<b>재장전</b> 버튼으로 탄창을 갈아요<br><small>키보드는 R</small>", en: "<b>Reload</b> with this button<br><small>R on a keyboard</small>", el: "railReload", force: 18, when: () => weapon === "pistol" && bullets <= Math.ceil(clipMax * 0.5), done: (e, t) => e.reload >= 1 || t > 10 },
     { id: "nade", ko: "<b>수류탄</b>: 엄폐물 뒤에 숨은 적에게 던져요<br><small>키보드는 G</small>", en: "<b>Grenade</b>: for enemies hiding behind cover<br><small>G on a keyboard</small>", el: "railNade", force: 20, when: () => grenades > 0 && posts.filter((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage").length >= 2, done: (e, t) => e.nade >= 1 || t > 8 },
+    { id: "swap", ko: "<b>무기 교체</b>: 특수무기는 <b>Q</b> 또는 이 버튼으로 꺼내고 넣어요<br><small>탄이 남아 있을 때 권총으로 바꿔 아꼈다가 보스·헬기에 몰아 쓰세요</small>", en: "<b>Swap</b>: the special gun waits in slot 2 — <b>Q</b> or this button<br><small>Drop to the pistol to save its rounds, then bring it out on a boss</small>", el: "railSwap", force: 12, when: () => slotReady(), done: (e, t) => e.swap >= 1 || t > 9 },
     { id: "civ", ko: "<b>손 든 민간인은 쏘지 마세요!</b><br><small>맞히면 −300점 · 무전의 '오사 주의'는 민간인 오인 사격 주의예요</small>", en: "<b>Don't shoot people with their hands up!</b><br><small>−300 points</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
     { id: "boss", ko: "<b>보스전!</b> 보스마다 약점이 달라요. 무전 안내를 잘 들어보세요<br><small>전차는 앞쪽 흡기구, 헬기는 로터, 드론은 편대부터</small>", en: "<b>Boss fight!</b> Every boss has a different weak point — listen to the radio<br><small>Tank: front intake · Gunship: rotor · Drones: the swarm first</small>", when: () => phase === "boss", done: (e, t) => t > 6 },
     { id: "end", ko: "훈련 끝! 이제 작전을 완수하세요", en: "Training done — finish the mission!", done: (e, t) => t > 2.6 }
@@ -17541,7 +17710,7 @@
     TUT.on = false;
     if (practice || window.__noTut) return;
     try { if (localStorage.getItem("srn_tut") === "1") return; } catch (e) {}
-    TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.ev = { fire: 0, reload: 0, nade: 0, cover: 0, counter: 0 }; TUT.shown = false;
+    TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.ev = { fire: 0, reload: 0, nade: 0, cover: 0, counter: 0, swap: 0, swapGet: 0 }; TUT.shown = false;
   }
   function tutEv(k) { if (TUT.on) TUT.ev[k] = (TUT.ev[k] || 0) + 1; }
   function tutHide() {
@@ -18008,11 +18177,24 @@
       const drop = Math.max(0, 1 - asp) * 0.13;
       const baseY = pistolBase.y - drop;
       const dip = reloadK > 0 ? Math.sin(Math.PI * (1 - reloadK)) : 0;
+      /* (v96) 무기 교체 모션: 0.2초 동안 총이 화면 아래로 빠졌다가 새 총으로 올라온다.
+         한가운데(k<=0.55)에서 실제로 총이 바뀌고 찰칵 소리가 난다 — 총이 가장
+         깊이 내려간 순간이라 교체가 순간이동처럼 보이지 않는다. */
+      if (SWAP.k > 0 || SWAP.pend) {
+        if (SWAP.k > 0) SWAP.k = Math.max(0, SWAP.k - dt / SWAP.dur);
+        if (SWAP.pend && SWAP.k <= 0.55) {
+          SWAP.pend = false;
+          try { swapCommit(); } catch (e) { window.__swapErr = String(e && e.stack || e); }
+        }
+      }
+      const swapDip = SWAP.k > 0 ? Math.sin(Math.PI * (1 - SWAP.k)) : 0;
+      SWAP.dip = +swapDip.toFixed(3);
+      window.__swapDip = SWAP.dip;
       const swayX = aimN.x * 0.006 + Math.sin(nowMs / 740) * 0.0025;
       const swayY = aimN.y * 0.004 + Math.cos(nowMs / 960) * 0.0025;
-      pistol.position.x = baseX + swayX;
-      pistol.position.z = pistolBase.z + kick * 0.045 + dip * 0.03;
-      pistol.position.y = baseY - kick * 0.018 - dip * 0.1 + swayY - COVER.k2 * 0.14;
+      pistol.position.x = baseX + swayX + swapDip * 0.03;
+      pistol.position.z = pistolBase.z + kick * 0.045 + dip * 0.03 + swapDip * 0.05;
+      pistol.position.y = baseY - kick * 0.018 - dip * 0.1 - swapDip * 0.46 + swayY - COVER.k2 * 0.14;
       /* (v69) the slide/bolt really cycles with each round: the pistol's slide
          runs back inside the hand, the rifle's bolt follows it, the shotgun's
          fore-end gets pumped */
@@ -25334,6 +25516,25 @@
     pickupSpots: () => pickups.filter((p) => !p.taken && p.mesh).map((p) => ({ kind: p.kind, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z })),
     giveWeapon: (w) => { if (w === "grenade") grenades += 2; else setWeapon(w); },
     ammo: () => ({ bullets: bullets, clipMax: clipMax, weapon: weapon, reloading: reloading }),
+    /* (v96) 2슬롯 검증 훅 */
+    swap: () => swapNow(),
+    swapGuide: () => { try { swapGuide(); return !!document.querySelector(".railSwapTip"); } catch (e) { return String(e); } },
+    slots: () => {
+      const e = document.getElementById("railSwap");
+      const r = e ? e.getBoundingClientRect() : null;
+      return {
+        active: weapon, wAmmo: wAmmo, bullets: bullets, clipMax: clipMax, reloading: reloading,
+        slot2: slotW(), slot2Ammo: slotAmmo(), ready: slotReady(), stash: specW, stashAmmo: specAmmo,
+        next: weapon === "pistol" ? specW : "pistol", nextAmmo: weapon === "pistol" ? specAmmo : bullets,
+        swapK: +SWAP.k.toFixed(3), pend: SWAP.pend, n: SWAP.n, dip: SWAP.dip, swaps: window.__swapN || 0, dry: window.__swapDry || 0,
+        reloadCancel: window.__reloadCancel || 0, to: window.__swapTo || null,
+        el: e ? { cur: (e.querySelector(".cur") || {}).textContent, nxt: (e.querySelector(".nxt") || {}).textContent, cnt: (e.querySelector(".cnt") || {}).textContent,
+          off: e.classList.contains("off"), hit: e.classList.contains("hit"), disp: getComputedStyle(e).display, vis: getComputedStyle(e).visibility,
+          rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null } : null,
+        nEl: document.querySelectorAll("#railSwap").length,
+        err: window.__swapErr || window.__swapDomErr || null
+      };
+    },
     /* (v95) 검증 훅: 엄폐·조준 경고·카운터 */
     coverHold: (on) => { if (on === false) coverEnd(); else coverBegin(); return { on: COVER.on, k: +COVER.k.toFixed(3) }; },
     coverState: () => ({ on: !!COVER.on, k: +COVER.k.toFixed(3), k2: +COVER.k2.toFixed(3), down: coverDown(), blocks: COVER.blocks, camY: +window.__railCtx.camera.position.y.toFixed(3), camBase: CAM_Y,
@@ -25370,7 +25571,7 @@
          nothing at all with one in hand, which read as a dead button */
       if (weapon !== "pistol") {
         const ko = (document.documentElement.lang || "").startsWith("ko");
-        radio(ko ? ({ smg: "돌격소총", shotgun: "샷건", rpg: "RPG" }[weapon] || "특수 화기") + "은 재장전이 없습니다 · 탄을 다 쓰면 권총으로 돌아와요" : "Special weapons don't reload — empty it and you're back on the pistol", 2200);
+        radio(ko ? ({ smg: "돌격소총", shotgun: "샷건", rpg: "RPG" }[weapon] || "특수 화기") + "은 재장전이 없습니다 · 교체(Q)로 권총을 꺼내요" : "Special weapons don't reload — Q swaps to the pistol", 2200);
         window.__reloadHint = (window.__reloadHint || 0) + 1;
         return;
       }
@@ -25386,13 +25587,18 @@
       }
       reloading = true;
       reloadK = 1;
+      /* (v96) 무기 교체로 취소된 재장전이 나중에 탄창을 채우지 않도록 번호를 메긴다 */
+      const reloadId = ++reloadSeq;
       tutEv("reload");
       gun("reload");
       haptic("reload");
       /* (v83) the refill follows the same clock as the reload animation, so the
          rank perk and the golden gun actually shorten it instead of only
          speeding up the picture */
-      setTimeout(() => { bullets = clipMax; reloading = false; }, Math.round(440 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
+      setTimeout(() => {
+        if (reloadId !== reloadSeq) return;
+        bullets = clipMax; reloading = false;
+      }, Math.round(440 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
     }
   };
 })();

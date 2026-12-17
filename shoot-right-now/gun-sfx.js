@@ -431,6 +431,23 @@
     ping(c, t + 0.37, 1700, 0.12, 0.03, bus);
   }
 
+  /* (v96) 무기 교체: 팔이 옷을 스치고, 빼는 소리 한 번 · 새 총을 물리는 소리 한 번.
+     어느 방향으로 바꿔도 같은 두 박자라 '바뀐 순간'이 귀로 들린다. */
+  function swap() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    // out: cloth and a light rattle as the gun leaves the hand
+    band(c, t, 0.06, "bandpass", 780, 0.9, 0.15, 0.005, 0.06, bus);
+    thump(c, t + 0.01, 190, 96, 0.08, 0.1, bus, "triangle");
+    // in: the new gun's bolt, then the hand seating it
+    band(c, t + 0.07, 0.028, "bandpass", 3100, 2.4, 0.26, 0.0008, 0.02, bus, 2300);
+    ping(c, t + 0.073, 3400, 0.03, 0.06, bus);
+    band(c, t + 0.115, 0.045, "bandpass", 2200, 2.6, 0.3, 0.0008, 0.03, bus);
+    ping(c, t + 0.12, 4400, 0.05, 0.09, bus);
+    thump(c, t + 0.122, 250, 130, 0.06, 0.1, bus, "sine");
+  }
+
   /* an enemy rifle from across the street: a sharper, harder crack than the
      player's pistol, with the tail the walls throw back */
   function rifle() {
@@ -926,6 +943,7 @@
     stopLoops,
     song: (k) => { SEQ.song = k; },
     reload,
+    swap,
     hit,
     kill,
     crit,
