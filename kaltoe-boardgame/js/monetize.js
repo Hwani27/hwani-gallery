@@ -111,6 +111,10 @@ const Monetize = (function () {
   // rewarded ad → true when earned.
   // B7: 토스 환경에서 리워드 그룹이 비어 있으면 보상을 그냥 주지 않는다(설정 실수를 감추면 심사·지표에 독이 된다).
   //     광고가 없는 웹/PWA 빌드에서만 '광고 없이 지급'으로 동작한다.
+  // 실패 원인(광고를 닫음 / 불러올 광고가 없음)을 브리지가 구분해 주지 않으니 둘 다 맞는 말로 안내한다
+  const FAIL = '광고를 끝까지 보지 않았거나 지금 볼 수 있는 광고가 없어요. 잠시 뒤 다시 시도해 주세요';
+  // 광고가 없는 웹 빌드에서는 '광고 보고' 라는 말을 빼고 버튼을 보여 준다
+  const adWord = () => adsOK() ? '광고 보고 ' : '';
   async function reward(what) {
     const p = adPath();
     if (p === 'toss-nogroup') { log('reward_no_group', { what }); Meta.toast('지금은 광고 보상을 쓸 수 없어요. 잠시 후 다시 시도해 주세요'); return false; }
@@ -118,14 +122,14 @@ const Monetize = (function () {
       const t = T();
       const r = await t.showRewarded();
       log('reward_ad', { what, earned: !!r, via: p });
-      if (!r) Meta.toast('광고를 끝까지 보면 받을 수 있어요'); else if (SFX.reward) setTimeout(() => SFX.reward(), 300);
+      if (!r) Meta.toast(FAIL); else if (SFX.reward) setTimeout(() => SFX.reward(), 300);
       return !!r;
     }
     if (p === 'native') {
       const api = nativeRewardApi();
       const r = await callNative(api, 'rewarded', what || 'rewarded', ADMOB.rewarded);
       log('reward_ad', { what, earned: r, via: 'admob' });
-      if (!r) Meta.toast('광고를 끝까지 보면 받을 수 있어요'); else if (SFX.reward) setTimeout(() => SFX.reward(), 300);
+      if (!r) Meta.toast(FAIL); else if (SFX.reward) setTimeout(() => SFX.reward(), 300);
       return r;
     }
     return true;   // 광고가 없는 웹/PWA 빌드 → 무료
@@ -326,7 +330,7 @@ const Monetize = (function () {
     refreshBanner();
     Meta.renderHub();
   });
-  return { COST, coinSheet, ready, gate, reward, noAds, shop, maybeAskReview, log, left, adsOK, adPath };
+  return { COST, coinSheet, ready, gate, reward, noAds, shop, maybeAskReview, log, left, adsOK, adPath, adWord };
 })();
 
 window.Monetize = Monetize;

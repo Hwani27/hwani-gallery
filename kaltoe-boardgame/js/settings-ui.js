@@ -189,7 +189,7 @@
     box.appendChild(linkRow('📄', '이용약관', '게임 이용 조건', function () { policyModal('terms'); }));
     box.appendChild(linkRow('🔒', '개인정보처리방침', '어떤 정보를 어디에 저장하는지', function () { policyModal('privacy'); }));
     var note = el('p', 'su-note');
-    note.textContent = '칼퇴 보드게임 v' + VERSION + ' · ' + (PLATFORM === 'toss' ? '앱인토스 미니앱' : '웹(PWA) 빌드') + ' · 하루에 모을 수 있는 행운 상자는 최대 5개예요.';
+    note.textContent = '칼퇴 보드게임 v' + VERSION + ' · ' + (PLATFORM === 'toss' ? '앱인토스 미니앱' : (window.Toss && window.Toss.inToss ? '안드로이드 앱' : '웹 버전')) + ' · 하루에 모을 수 있는 행운 상자는 최대 5개예요.';
     box.appendChild(note);
     var c = el('button', 'su-close', '닫기'); c.type = 'button'; c.onclick = close; box.appendChild(c);
     s.innerHTML = ''; s.appendChild(box);
@@ -258,7 +258,7 @@
     terms: {
       title: '이용약관',
       html: '<p>시행일 2026년 11월 20일 · 제공자 김정환</p>' +
-        '<h4>1. 서비스</h4><p>칼퇴 보드게임(이하 "게임")은 오목·장기·바둑·체스 등 보드게임을 앱인토스 미니앱과 구글플레이 앱으로 무료 제공합니다.</p>' +
+        '<h4>1. 서비스</h4><p>칼퇴 보드게임(이하 "게임")은 오목·장기·바둑·체스 보드게임을 ' + (PLATFORM === 'toss' ? '앱인토스 미니앱으로' : '앱과 웹으로') + ' 무료 제공합니다.</p>' +
         '<h4>2. 게임 재화</h4><ol><li>코인·레이팅·출석 기록은 게임 안에서만 쓰는 재화이며 현금으로 환전하거나 다른 사람에게 양도할 수 없습니다.</li><li>광고 시청 보상은 광고를 끝까지 본 경우에만 지급됩니다.</li></ol>' +
         '<h4>3. 이용자의 의무</h4><p>비정상적인 방법으로 기록을 조작하거나 다른 이용자의 이용을 방해하는 행위는 제한될 수 있습니다.</p>' +
         '<h4>4. 서비스 변경·중단</h4><p>점검, 정책 변경, 플랫폼 사정으로 서비스 내용이 바뀌거나 중단될 수 있으며, 중요한 변경은 앱 안에서 알립니다.</p>' +
@@ -268,8 +268,10 @@
       title: '개인정보처리방침',
       html: '<p>시행일 2026년 11월 20일 · 제공자 김정환</p>' +
         '<h4>1. 수집하는 정보</h4><p>게임은 회원가입·로그인 없이 이용할 수 있으며, 이름·전화번호·이메일 같은 개인정보를 직접 수집하지 않습니다.</p>' +
-        '<h4>2. 기기에 저장되는 정보</h4><p>코인·레이팅·출석·이어두기 기록·설정값은 기기 저장소에만 저장됩니다(앱인토스 빌드에서는 토스가 제공하는 앱 저장소, 구글플레이·웹 빌드에서는 브라우저 저장소). 개발자 서버로 전송하지 않습니다.</p>' +
-        '<h4>3. 광고</h4><p>앱인토스 빌드의 광고는 토스 인앱광고로 제공되며, 광고 처리에 필요한 정보는 토스(비바리퍼블리카)의 정책을 따릅니다. 구글플레이·웹 빌드에는 광고가 없습니다.</p>' +
+        '<h4>2. 기기에 저장되는 정보</h4><p>코인·레이팅·출석·이어두기 기록·설정값은 기기 저장소에만 저장됩니다(' + (PLATFORM === 'toss' ? '토스가 제공하는 앱 저장소' : '앱·브라우저 저장소') + '). 개발자 서버로 전송하지 않습니다.</p>' +
+        '<h4>3. 광고</h4>' + (PLATFORM === 'toss'
+          ? '<p>광고는 토스 인앱광고로 제공되며, 광고 처리에 필요한 정보는 토스(비바리퍼블리카)의 정책을 따릅니다.</p>'
+          : '<p>앱의 광고는 Google AdMob으로 제공됩니다. 광고를 보여 주고 성과를 측정하기 위해 광고 ID 같은 기기 정보가 Google에 전달될 수 있으며, 이 정보는 Google의 개인정보처리방침을 따릅니다. 기기 설정에서 광고 ID를 재설정하거나 맞춤 광고를 끌 수 있습니다. 브라우저에서 여는 웹 버전에는 광고가 없습니다.</p>') +
         '<h4>4. 친구 대국 링크</h4><p>친구에게 보내는 링크에는 대국 수순과 임의로 만든 초대 코드만 담기고, 이름·연락처 등 개인을 알아볼 수 있는 정보는 포함되지 않습니다.</p>' +
         '<h4>5. 보관·삭제</h4><p>저장 정보는 앱을 삭제하거나 설정 → 기록 지우기를 누르면 함께 지워집니다. 삭제 요청과 문의는 아래 메일로 받습니다.</p>' +
         '<h4>6. 문의</h4><p>' + CONTACT + '</p>'
@@ -288,6 +290,12 @@
     try { if (window.Resume && Resume.touch) Resume.touch(); } catch (e) {}
     try { if (window.Meta && Meta.save) Meta.save(); } catch (e) {}
     setTimeout(function () {
+      // 토스: SDK 의 화면 닫기로 미니앱을 끝낸다 (history.back 만으로는 홈으로 돌아가기만 할 수 있다)
+      var t = window.Toss;
+      if (window.PLATFORM === 'toss' && t && typeof t.exit === 'function') {
+        Promise.resolve(t.exit()).then(function (ok) { if (!ok) { try { history.back(); } catch (e) {} } }, function () { try { history.back(); } catch (e) {} });
+        return;
+      }
       try { if (window.PLATFORM !== 'toss' && window.close) window.close(); } catch (e) {}
       try { history.back(); } catch (e) {}
     }, 50);
@@ -381,6 +389,8 @@
     });
   }
   function homeBack() {
+    var sc = document.getElementById('hScore'); if (sc) { sc.classList.remove('show'); setTimeout(function () { sc.remove(); }, 180); return true; }
+    if (window.Quick && Quick.closeTop && Quick.closeTop()) return true;
     var sheet = document.getElementById('ofSheet');
     if (sheet && sheet.classList.contains('show') && window.Office && Office.closeTop()) return true;
     if (isOpen()) { close(); return true; }
@@ -413,7 +423,7 @@
       return false;
     }
     function subOpen() {
-      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'omokStages', 'janggiDiff', 'janggiStages', 'badukDiff', 'badukStages', 'unoStages'];
+      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'janggiDiff', 'badukDiff', 'unoStages'];   // 사다리(*Stages)는 모드 화면의 일부
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i]);
         if (!el || ancestorHidden(el)) continue;
@@ -445,6 +455,9 @@
       if (shown('promo')) n++;
       if (shown('ofSheet')) n++;
       if (shown('ofCut')) n++;
+      if (document.getElementById('kcOverlay')) n++;                      // 사원증 카드
+      if (shown('hScore')) n++;                                           // 홈 종합 점수
+      if (window.Quick && Quick.anyOpen && Quick.anyOpen()) n++;          // 빠른 한판 팝업·결과·시트
       if (tutorialOpen()) n++;
       if (subOpen()) n++;
       else if (inGame() && !tutorialOpen()) n++;
@@ -481,6 +494,7 @@
       stack = depth();
       lock = false;
     });
+    window.__kaltoeStack = function () { return stack; };   // 홈 복귀 때 쌓인 칸 수만큼 한 번에 돌아간다 (NAV_JS)
     try { history.replaceState({ kb: 0 }, ''); } catch (e) {}
     var mo = new MutationObserver(function (recs) {
       for (var i = 0; i < recs.length; i++) {

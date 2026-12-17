@@ -5,6 +5,10 @@
   // share links (intoss://<app>?g=<game>:<code>) land here — hand them to that game's page
   try { const q = new URLSearchParams(location.search).get('g'); const gid = q && q.split(':')[0];
     if (gid && (window.HOME_GAMES || []).some(g => g.id === gid)) { location.replace('./' + gid + '/index.html' + location.search); return; } } catch (e) {}
+  // 홈을 떠날 때 시각을 남긴다: 게임 페이지가 '홈에서 들어왔는지' 알고 뒤로가기로 돌아올 수 있게 (build-app.mjs NAV_JS)
+  addEventListener('pagehide', () => { try { sessionStorage.setItem('kaltoe_left_home', String(Date.now())); } catch (e) {} });
+  // 뒤로가기 캐시(bfcache)로 홈이 다시 보일 때 떠날 때의 흐린 상태를 지운다
+  addEventListener('pageshow', () => { document.body && document.body.classList.remove('leaving'); });
   const GAMES = window.HOME_GAMES || [];
   const PREFIX = 'minigames_v1_';
   const T = () => window.Toss || null;
@@ -50,6 +54,10 @@
     $('#hCoins').textContent = (w.points || 0).toLocaleString();
     $('#hAtt').textContent = checked ? att.n + '일차 출석 완료' : '오늘 출석 전';
     $('#hAttWrap').classList.toggle('todo', !checked);
+    // 출석·사원증 칸: 누르면 마지막에 둔 게임의 '회사 생활'(출석 체크·사원증·행운 상자)로 간다
+    const lifeGame = (GAMES.find(g => g.id === w.last) || GAMES[0] || { id: 'omok' }).id;
+    const toLife = () => go(lifeGame, 'life', '?life=1');
+    $('#hAttWrap').onclick = toLife; $('#hId').onclick = toLife; $('#hId').setAttribute('role', 'button');
     const played = GAMES.filter(g => games[g.id] && games[g.id].games > 0);
     const total = played.reduce((a, g) => a + games[g.id].r, 0);
     $('#hTotal').textContent = total ? total.toLocaleString() : '—';
@@ -70,8 +78,10 @@
     }
     const ladderGame = (rsGame && rsGame.id) || (last && last.id) || 'omok';
     const ladderName = (GAMES.find(g => g.id === ladderGame) || GAMES[0] || { name: '오목' }).name;
-    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName} · 10단계</b><em>잼민이부터 잼사장까지</em></span><span class="cg">▶</span>`;
+    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName} · 10단계</b><em>잼꼬마부터 잼사장까지</em></span><span class="cg">▶</span>`;
     promo.onclick = () => go(ladderGame, 'ladder');
+    // 처음 온 사람에게는 「처음이라면 · 오목부터 한 판」 하나만 — 같은 오목으로 가는 큰 버튼이 두 개 겹치지 않게
+    promo.hidden = !rsGame && !last;
     const cont = $('#hCont');
     if (rsGame) {
       const MODES = { cpu: 'CPU', arcade: '스테이지', pvp: '2인', training: '트레이닝' };
@@ -96,7 +106,24 @@
     }).join('');
     document.querySelectorAll('.hg').forEach(b => { b.onclick = () => go(b.dataset.g, 'grid'); });
   }
-  $('#hRank').onclick = () => { const t = T(); if (t && t.openLeaderboard) t.openLeaderboard(); else alert('토스 앱에서 종합 순위를 볼 수 있어요'); };
+  // 종합 점수: 토스에서는 리더보드, 구글플레이·웹에서는 게임별 레이팅을 보여 준다 (토스 전용 문구·먹통 버튼 방지)
+  function scoreSheet() {
+    const old = document.getElementById('hScore'); if (old) old.remove();
+    get('app_wallet').then(w => {
+      const games = (w && w.games) || {};
+      const rows = GAMES.map(g => { const s = games[g.id]; return `<li><span>${g.ic} ${g.name}</span><b>${s && s.games > 0 ? s.r.toLocaleString() : '—'}</b></li>`; }).join('');
+      const el = document.createElement('div'); el.id = 'hScore'; el.className = 'hscore';
+      el.innerHTML = `<div class="hscore-box"><h3>종합 점수</h3><p>플레이한 게임 레이팅의 합이에요</p><ul>${rows}</ul><button type="button">닫기</button></div>`;
+      el.onclick = e => { if (e.target === el || e.target.tagName === 'BUTTON') { el.classList.remove('show'); setTimeout(() => el.remove(), 180); } };
+      document.body.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+    });
+  }
+  $('#hRank').onclick = () => {
+    const t = T();
+    if (window.APP_PLATFORM === 'toss' && t && t.openLeaderboard) { Promise.resolve(t.openLeaderboard()).then(ok => { if (ok === false) scoreSheet(); }).catch(scoreSheet); return; }
+    scoreSheet();
+  };
   window.addEventListener('pageshow', render);   // coming back from a game refreshes coins and ranks
   render();
   const t = T(); if (t && t.log) t.log('home_open', {});

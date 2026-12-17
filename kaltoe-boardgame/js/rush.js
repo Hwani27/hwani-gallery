@@ -62,7 +62,7 @@ const Rush = (function () {
     if (window.Monetize) Monetize.log('rush_end', { score: r.score, why });
     if (window.Chest && r.score >= 5) Chest.grant('rush');
     const acts = [];
-    if (why === 'lives' && !r.continued && r.deadline - Date.now() > 10000 && window.Monetize) acts.push({ label: '🎬 광고 보고 ❤️ +1 이어하기', fn: async () => {
+    if (why === 'lives' && !r.continued && r.deadline - Date.now() > 10000 && window.Monetize) acts.push({ label: (Monetize.adsOK && !Monetize.adsOK() ? '' : '🎬 ') + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '❤️ +1 이어하기', fn: async () => {
       if (!(await Monetize.reward('rush_continue'))) return;
       run = Object.assign(r, { lives: 1, continued: true, token: Math.random() }); document.body.classList.add('tg-rushing');
       clearInterval(timer); timer = setInterval(() => { if (!run) return; draw(); if (left() <= 0) finish('time'); }, 250); next();

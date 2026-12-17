@@ -174,7 +174,7 @@
     x.strokeStyle = 'rgba(240,207,122,.22)'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(150, barY); x.lineTo(150 + barW, barY); x.stroke();
 
-    text(x, T('칼퇴 보드게임 · 토스에서 「칼퇴 보드게임」'), W / 2, 1286, 24, 800, 'rgba(240,207,122,.8)', 'center', W - 200);
+    text(x, T(window.PLATFORM === 'toss' ? '칼퇴 보드게임 · 토스에서 「칼퇴 보드게임」' : '칼퇴 보드게임 · 구글 플레이에서 「칼퇴 보드게임」'), W / 2, 1286, 24, 800, 'rgba(240,207,122,.8)', 'center', W - 200);
     return cv.toDataURL('image/png');
   }
 

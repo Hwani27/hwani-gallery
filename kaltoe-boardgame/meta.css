@@ -1,3 +1,5 @@
+/* 한국어는 낱말 중간에서 줄이 끊기지 않게 (넘칠 때만 끊는다) — 안드로이드 웹뷰 기본값은 음절 단위로 끊는다 */
+body{word-break:keep-all;overflow-wrap:break-word}
 /* Meta layer UI (hub on the mode screen, toast, result modal) — matches the gold/glass UIX skin */
 .tg-hub{width:min(560px,100%);display:flex;flex-direction:column;gap:10px;margin:4px auto 6px;font-family:var(--ux-font,system-ui)}
 .tg-daily{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px 12px 12px;border-radius:20px;cursor:pointer;text-align:left;
@@ -362,3 +364,9 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .sc-hint{letter-spacing:.08em}
 .scell.tg-ch b,.stage-cell.tg-ch b,.stagebtn.tg-ch b{word-break:keep-all}
 @media (prefers-reduced-motion:reduce){.sc-bub,.sc-nar,#tgScene.show{animation:none}}
+/* 회사 생활 시트 (메뉴 목록 모드에서 출석·사원증·상자·러시·초대를 모아 보여 준다) */
+.tg-life{width:100%;margin:6px 0 4px;gap:10px}
+.tg-life>*{width:100%;box-sizing:border-box}
+.tg-life-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.tg-life-row button{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.tg-life-empty{margin:4px 0 0;font-size:14px;line-height:1.5;opacity:.75;text-align:center}

@@ -8,6 +8,7 @@
     try { const g = G();
       const su = document.getElementById(id === 'chess' ? 'setup' : id + 'Setup');
       if (window.APP_MODE && su && !su.classList.contains('hidden') && getComputedStyle(su).display !== 'none') {
+        if (typeof window.kaltoeGoHome === 'function') { window.kaltoeGoHome(); return; }
         try { if (history.length > 1) { history.back(); return; } } catch (e) {}
         location.href = '../index.html'; return;
       }

@@ -69,7 +69,7 @@
     if (!r.solved) {
       Meta.modal({
         icon: '🤔', kicker: (kind === 'practice' ? '연습 문제' : CFG.title) + ' · ' + level(pz), title: '아쉬워요', sub: CFG.fail + '\n' + CFG.goal(pz.moves) + '가 목표예요.',
-        actions: [{ label: '다시 풀기', fn: () => play(i, kind, sess && sess.challenge) }, { label: '🎬 광고 보고 첫 수 힌트', fn: () => hintFirst(i, kind) }, { label: '🪙 20코인으로 첫 수 힌트', fn: () => { if (Meta.spend(20, 'puzzle_hint')) hintFirst(i, kind, true); } }, { label: '그만하기', fn: () => G.openSetup() }],
+        actions: [{ label: '다시 풀기', fn: () => play(i, kind, sess && sess.challenge) }, { label: (window.Monetize && Monetize.adsOK && !Monetize.adsOK() ? '💡 ' : '🎬 ') + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '첫 수 힌트', fn: () => hintFirst(i, kind) }, { label: '🪙 20코인으로 첫 수 힌트', fn: () => { if (Meta.spend(20, 'puzzle_hint')) hintFirst(i, kind, true); } }, { label: '그만하기', fn: () => G.openSetup() }],
       });
       return;
     }

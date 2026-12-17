@@ -42,6 +42,7 @@
   var dictSrc = cur && cur.src ? cur.src.replace(/i18n\.js(\?[^#]*)?$/, 'i18n-en.js') : 'js/i18n-en.js';
 
   var EX = {}, TPL = [], RE = [], FRAG = null, SGL = null, cache = new Map();
+  var MANWON = /([+-]?)([\d,]+)\s*만원/g;
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   // 숫자 + 단위 (사전·패턴을 다 거친 뒤 남은 조각)
   var UNITS = [
@@ -83,6 +84,12 @@
 
   function core(c) {
     if (Object.prototype.hasOwnProperty.call(EX, c)) return EX[c];
+    // 만원 금액은 원 단위로 바꿔 쓴다 (1,800만원 → ₩18M, +40만원 → +₩0.4M)
+    // 게임 속 연봉(만원)은 원화 환산 대신 미국 연봉처럼 보이게: 1만원 = $12.5 (4,000만원 → $50,000, 사장급 12,000만원 → $150,000)
+    if (c.indexOf('만원') >= 0) c = c.replace(MANWON, function (_, sg, n) {
+      var usd = Math.round(+n.replace(/,/g, '') * 12.5 / 100) * 100;
+      return (sg || '') + '$' + usd.toLocaleString('en-US');
+    });
     if (c.indexOf('\n') >= 0) return c.split('\n').map(tr).join('\n');
     for (var i = 0; i < TPL.length; i++) {
       var m = TPL[i].re.exec(c);

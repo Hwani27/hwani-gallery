@@ -584,7 +584,7 @@
     return { box: box, sphere: sphere, decal: decal, limb: limb, pivot: pivot, usePattern: usePattern, own: function (o) { if (o) bin.push(o); }, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
   }
 
-  /* 잼민이 is 60% of an adult (hair top 1.96 → 1.18). Head is a near-cube. */
+  /* 잼꼬마 is 60% of an adult (hair top 1.96 → 1.18). Head is a near-cube. */
   function buildKid(shop, L) {
     var hoodie = 0xffc53a, shorts = L.shorts || 0x2a6fe0, sneaker = 0xf7f7f4, sole = 0x243036;
     var pack = 0x3aa0a8, strap = 0x245c86, cap = 0xffd24a, cheek = 0xff8fa3;
@@ -745,7 +745,7 @@
   try { window.addEventListener('pagehide', sweep); } catch (e) {}
   try { document.addEventListener('visibilitychange', function () { if (document.hidden) sweep(); }); } catch (e) {}
   /* 전시관 등 외부 씬에 실제 캐릭터 모델을 그대로 세울 수 있게 빌더를 연다.
-     반환값은 THREE.Group (성인 키 약 1.96, 잼민이 약 1.18). */
+     반환값은 THREE.Group (성인 키 약 1.96, 잼꼬마 약 1.18). */
   function buildModel(rank) {
     if (!window.THREE) return null;
     var shop = workshop(window.THREE);

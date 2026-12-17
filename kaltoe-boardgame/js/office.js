@@ -186,7 +186,7 @@
     if (window.Meta) Meta.addPoints(-PENALTY);
     var n = layer('ofCut');
     n.innerHTML = '<div class="of-card"><canvas id="ofBoss"></canvas><h2>적발</h2><p>시말서. 코인 ' + PENALTY + ' 차감.</p>'
-      + '<button type="button" id="ofExcuse">광고 보고 핑계 대기</button><button type="button" class="ghost" id="ofOk">확인</button></div>';
+      + '<button type="button" id="ofExcuse">' + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '핑계 대기</button><button type="button" class="ghost" id="ofOk">확인</button></div>';
     n.classList.add('show');
     if (window.Cast3D) Cast3D.show(n.querySelector('canvas'), { rank: 7, office: true, talk: true });
     n.querySelector('#ofOk').onclick = function () { closeTop(); };
@@ -266,7 +266,7 @@
     return '<div class="of-card of-list"><h2>출퇴근 3분</h2><p>' + kst() + '</p>' + rows.map(function (r) {
       var done = c.done && c.done[r[0]];
       return '<button type="button" data-min="' + r[0] + '"><b>' + r[1] + (done ? ' · 완료' : '') + '</b><small>' + r[2] + '</small></button>';
-    }).join('') + '<button type="button" class="ghost" id="ofHint">광고 보고 힌트</button><button type="button" class="ghost" id="ofClose">닫기</button></div>';
+    }).join('') + '<button type="button" class="ghost" id="ofHint">' + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '힌트</button><button type="button" class="ghost" id="ofClose">닫기</button></div>';
   }
   function openList() {
     style(); var n = layer('ofSheet'); n.innerHTML = listHtml(); n.classList.add('show'); sheetWhy = 'list';
@@ -274,7 +274,7 @@
     n.querySelectorAll('[data-min]').forEach(function (b) {
       b.onclick = function () {
         var which = b.getAttribute('data-min');
-        if (which !== ID) { location.href = (ID === 'home' ? './' : '../') + which + '/index.html?min=1'; return; }
+        if (which !== ID) { if (ID !== 'home' && typeof window.kaltoeGoGame === 'function') window.kaltoeGoGame(which, '?min=1'); else location.href = (ID === 'home' ? './' : '../') + which + '/index.html?min=1'; return; }
         closeTop();
         var idx = shortIndex(which);
         var t0 = Date.now();
@@ -300,6 +300,8 @@
     };
   }
   function shareUrl(code) {
+    // 토스에서는 웹뷰 주소가 친구 폰에서 열리지 않는다 → 이 미니앱의 intoss:// 딥링크로 보낸다 (home.js 가 ?g= 로 게임에 넘김)
+    if ((window.PLATFORM || window.APP_PLATFORM) === 'toss') return 'intoss://' + (window.APP_NAME || 'kaltoe-boardgame') + '?g=' + ID + '&chal=' + code;
     var base = location.pathname.indexOf('/' + ID + '/') >= 0 ? location.href.split('?')[0] : location.href;
     return base + '?g=' + ID + '&chal=' + code;
   }
@@ -372,7 +374,7 @@
     box.innerHTML = '<span><b>' + job + '</b><small class="of-pay">' + payText(avg) + '</small>'
       + (recN ? '<small>전적 ' + recTot.w + '승 ' + recTot.l + '패' + (recTot.d ? ' ' + recTot.d + '무' : '') + ' · 승률 ' + Math.round(recTot.w / recN * 100) + '%</small>' : '') + '<small>'
       + (done ? '칼퇴 도장 · ' + (c.streak || 1) + '일' : '출퇴근 3분 ' + ((c.day === kst() && c.done) ? Object.keys(c.done).length : 0) + '/3')
-      + '</small></span><button type="button">3분 판</button>';
+      + '</small></span><button type="button">출퇴근 문제</button>';
     box.querySelector('button').onclick = function () { openList(); };
   }
 

@@ -192,7 +192,8 @@
       if (typeof o !== 'function') return;
       G[k] = function (m) {
         var r = o.apply(G, arguments);
-        if (k === 'restart' || m === 'cpu') resetClock();
+        // 빠른 한판이 끝난 뒤(메뉴로 나간 뒤) 시작한 레이팅전·승진 도전에는 3분 시계를 붙이지 않는다
+        if (S && S.active && (k === 'restart' || m === 'cpu')) resetClock();
         return r;
       };
     });
@@ -207,8 +208,9 @@
     try { window.UIX && UIX.closeResult && UIX.closeResult(true); } catch (e) {}
     if (S.timer) { clearInterval(S.timer); S.timer = null; }
     try { G.start('cpu', S.lv); } catch (e) { console.warn('[quick] start', e); }
-    S.left = MATCH_SEC; S.t0 = Date.now(); S.over = false; S.pausedAt = 0;
+    S.left = MATCH_SEC; S.t0 = Date.now(); S.over = false; S.pausedAt = 0; S.active = true;
     S.used = { undo: false, pass: false }; S.extra = { undo: 0, pass: 0 }; S.uses = { undo: 0, pass: 0 };
+    document.documentElement.classList.add('kaltoe-quick');
     buildHud();
     bindEnd();
     startTimer();
@@ -220,7 +222,7 @@
     S.bound = true;
     try {
       if (window.Meta && Meta.onEnd) Meta.onEnd(function (info) {
-        if (!S || S.over) return;
+        if (!S || S.over || !S.active) return;
         if (info.mode !== 'cpu') return;
         S.over = true; stopTimer();
         setTimeout(function () { showResult(info.result || 'lose'); }, 800);   // UIX 결과 카드 위로 한 겹 더
@@ -231,12 +233,28 @@
   function startTimer() {
     stopTimer();
     paintClock();
+    S.setupSeen = 0;
     S.timer = setInterval(function () {
-      if (!S || S.over || S.pausedAt) return;                 // 광고·충전 창이 열려 있는 동안은 시계를 멈춘다
+      if (!S) return;
+      // 모드 화면(메뉴)으로 나가면 빠른 한판을 끝낸다 — 메뉴 위에서 시계가 흘러 '3분 만료'가 뜨지 않게
+      if (S.active && !resEl && setupVisible() && Date.now() - S.t0 > 1500) { if (++S.setupSeen >= 2) { leaveQuick(); return; } }
+      else S.setupSeen = 0;
+      if (S.over || S.pausedAt) return;                      // 광고·충전 창이 열려 있는 동안은 시계를 멈춘다
       S.left = Math.max(0, MATCH_SEC - Math.round((Date.now() - S.t0) / 1000));
       paintClock();
       if (S.left <= 0) { S.over = true; stopTimer(); showResult('timeup'); }
     }, 500);
+  }
+  // 빠른 한판 모드에서 나가기: 시계·HUD를 걷고, 이후 대국은 일반 대국으로 둔다
+  function leaveQuick() {
+    if (!S) return;
+    stopTimer();
+    S.active = false; S.over = true;
+    closeResult();
+    if (hudEl && hudEl.parentNode) hudEl.parentNode.removeChild(hudEl);
+    hudEl = null;
+    document.documentElement.classList.remove('kaltoe-quick');
+    document.body.classList.remove('qk-setup');
   }
   function stopTimer() { if (S && S.timer) { clearInterval(S.timer); S.timer = null; } }
   // 시계 멈춤/재개 — 보상형 광고는 30~60초라 그 사이 3분이 흘러가면 안 된다
@@ -339,7 +357,7 @@
     if (p === 'free') {                    // 웹·미리보기처럼 광고가 없는 환경
       pauseClock();
       ask({ icon: '🎬', kicker: '찬스 충전', tone: 'ad', title: '여기는 광고가 없는 환경이에요',
-        sub: '웹·미리보기 빌드에서는 광고를 재생하지 않아요. 토스 앱에서 열면 광고를 보고 충전할 수 있어요. 이번엔 ' + name + ' 1회를 그냥 채워 드릴게요.',
+        sub: '지금은 광고를 재생할 수 없어요. 이번엔 ' + name + ' 1회를 그냥 채워 드릴게요.',
         ok: '무료로 충전', cancel: '닫기', onClose: resumeClock }, function () { grantChance(k, 'free'); });
       return;
     }
@@ -457,6 +475,8 @@
   function showResult(kind) {
     closeResult();
     stopTimer();
+    // 아래에 깔린 일반 결과 카드는 닫는다 — ✕ 로 닫았을 때 결과 카드가 한 번 더 나오지 않게
+    try { window.UIX && UIX.closeResult && UIX.closeResult(true); } catch (e) {}
     var g = GAMES[S ? S.gid : 'omok'] || GAMES.omok, L = LV[S ? S.lv : 2] || LV[2];
     var st = stateOf();
     var plies = st.plies | 0;
@@ -500,7 +520,7 @@
 
     $('.qk-x', resEl).onclick = closeResult;
     $('#qkAgain', resEl).onclick = function () { closeResult(); try { window.UIX && UIX.closeResult && UIX.closeResult(true); } catch (e) {} startMatch(); };
-    $('#qkHome', resEl).onclick = function () { location.href = '../index.html'; };
+    $('#qkHome', resEl).onclick = function () { closeResult(); if (typeof window.kaltoeGoHome === 'function') window.kaltoeGoHome(); else location.replace('../index.html'); };
     $('#qkShot', resEl).onclick = function () {
       // 승리·승진을 1080×1350 사원증 카드로 — 저장·링크 복사는 카드 화면(idcard.js)에서
       if (window.KaltoeCard && KaltoeCard.open) {
@@ -521,6 +541,16 @@
      ======================================================== */
   Q.openSheet = openSheet;
   Q.start = startMatch;
+  Q.leave = leaveQuick;
+  // 뒤로가기: 위에 떠 있는 빠른 한판 창(팝업 → 결과 카드 → 종목 시트)부터 한 겹씩 닫는다
+  Q.closeTop = function () {
+    var pops = document.querySelectorAll('.qk-pop.show');
+    if (pops.length) { var no = pops[pops.length - 1].querySelector('.no'); if (no) no.click(); else pops[pops.length - 1].remove(); return true; }
+    if (resEl) { closeResult(); return true; }
+    if (sheetEl && sheetEl.classList.contains('show')) { closeSheet(); return true; }
+    return false;
+  };
+  Q.anyOpen = function () { return !!(document.querySelector('.qk-pop.show') || resEl || (sheetEl && sheetEl.classList.contains('show'))); };
   Q.result = function (kind) { if (!S) S = { gid: window.GAME_ID || 'omok', lv: 2, left: MATCH_SEC, over: true,
     used: { undo: false, pass: false }, extra: { undo: 0, pass: 0 }, uses: { undo: 0, pass: 0 } }; showResult(kind || 'win'); };
   Q.state = function () { return S; };

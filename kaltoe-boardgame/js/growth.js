@@ -59,7 +59,9 @@ const Growth = (function () {
       if (n !== null) { if (n > 0) { Meta.toast('친구 ' + n + '명에게 보냈어요 · +' + n * 30 + ' 코인'); promo('invite'); } log('invite_sent', { n, how: 'viral' }); Meta.renderHub(); return; }
     }
     const code = window.Social ? Social.codeOf('i.' + g().me) : '';
-    const msg = '나랑 ' + Meta.NAME + ' 한 판 할래? 토스에서 바로 열려요. 처음 오면 🎁 행운 상자 2개 선물!';
+    const msg = window.PLATFORM === 'toss'
+      ? '나랑 ' + Meta.NAME + ' 한 판 할래? 토스에서 바로 열려요. 처음 오면 🎁 행운 상자 2개 선물!'
+      : '나랑 ' + Meta.NAME + ' 한 판 할래? 처음 오면 🎁 행운 상자 2개 선물!';
     if (window.Social && code) await Social.send(msg, code); else await Meta.share(msg);
     if (s.lastShare !== today()) { s.lastShare = today(); s.sent++; if (window.Chest) Chest.grant('invite'); Meta.save(); Meta.renderHub(); Meta.toast('초대 고마워요! 행운 상자 1개 (하루 1번)'); }
     log('invite_sent', { how: 'link' });

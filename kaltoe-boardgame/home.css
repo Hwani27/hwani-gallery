@@ -1,3 +1,5 @@
+/* 한국어는 낱말 중간에서 줄이 끊기지 않게 (넘칠 때만 끊는다) — 안드로이드 웹뷰 기본값은 음절 단위로 끊는다 */
+body{word-break:keep-all;overflow-wrap:break-word}
 @font-face{font-family:'Pretendard';src:url(./fonts/Pretendard-Medium.subset.woff2) format('woff2');font-weight:100 600;font-display:swap}@font-face{font-family:'Pretendard';src:url(./fonts/Pretendard-Bold.subset.woff2) format('woff2');font-weight:700 900;font-display:swap}
 /* 홈 화면은 uix.css 를 링크하지 않으므로 위 @font-face 를 여기에도 둔다(dist/fonts/*.woff2, 경로는 uix.css 와 동일). */
 :root{--sab:max(env(safe-area-inset-bottom,0px),var(--sab-js,0px))}
@@ -74,3 +76,15 @@ body.leaving{opacity:.4}
 .hg small{line-height:1.45}
 .hpromo b,.hpromo em{word-break:keep-all}
 .hstamp small{white-space:nowrap}
+/* 종합 점수 시트 (구글플레이·웹, 또는 토스 리더보드를 못 열 때) */
+.hscore{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);opacity:0;transition:opacity .18s}
+.hscore.show{opacity:1}
+.hscore-box{width:100%;max-width:520px;padding:20px 18px calc(18px + var(--sb,0px));border-radius:22px 22px 0 0;background:#1c1814;border:1px solid rgba(240,207,122,.25)}
+.hscore-box h3{margin:0 0 4px;font-size:19px;color:#f0cf7a}
+.hscore-box p{margin:0 0 12px;font-size:14px;color:#cdbfa3}
+.hscore-box ul{list-style:none;margin:0 0 14px;padding:0}
+.hscore-box li{display:flex;justify-content:space-between;padding:11px 2px;border-top:1px solid rgba(240,207,122,.14);font-size:15px}
+.hscore-box li b{color:#f0cf7a}
+.hscore-box button{width:100%;height:48px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font:inherit;font-size:16px;font-weight:800}
+.hs>#hAttWrap,.hid{cursor:pointer}
+.hpromo[hidden],.hc[hidden]{display:none!important}

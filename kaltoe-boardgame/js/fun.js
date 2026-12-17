@@ -48,7 +48,7 @@ const Fun = (function () {
       const n = e.target.dataset && e.target.dataset.n; if (!n) return;
       saveNick();
       if (n === 'share') { log('notice_share', { title: o.title });
-        await Meta.share(`📄 [인사 발령] ${g.nick ? g.nick + ' 님, ' : ''}오늘부로 보드게임 주식회사 ${o.title} 됐습니다 😎\n사유: ${o.reason}\n칼퇴 보드게임에서 너도 잼민이부터 시작해 봐 ㅋ`); }
+        await Meta.share(`📄 [인사 발령] ${g.nick ? g.nick + ' 님, ' : ''}오늘부로 보드게임 주식회사 ${o.title} 됐습니다 😎\n사유: ${o.reason}\n칼퇴 보드게임에서 너도 잼꼬마부터 시작해 봐 ㅋ`); }
       if (n === 'card' && window.KaltoeCard) {      // 승진 사원증·명패 카드 (1080×1350)
         log('notice_card', { title: o.title });
         try { KaltoeCard.open({ kind: 'promote', title: o.title, kicker: '인 사 발 령', sub: '오늘부로 ' + o.title + ' 승진' }); } catch (err) { console.warn('[fun] card', err); }

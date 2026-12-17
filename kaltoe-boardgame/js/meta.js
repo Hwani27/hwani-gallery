@@ -183,7 +183,7 @@ const Meta = (function () {
     const r = lastResult;
     if (!r || r.info.mode !== 'arcade' || r.info.result === 'win' || r.info.result === 'draw') return;
     if (!window.Monetize || !Monetize.reward) return;
-    btn('', 'play', '광고 보고 한 번 더', 'retry', () => {
+    btn('', 'play', (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '한 번 더', 'retry', () => {
       Monetize.reward('stage_retry').then(ok => {
         if (!ok) return;
         if (window.UIX && UIX.closeResult) UIX.closeResult(true);
@@ -206,7 +206,9 @@ const Meta = (function () {
     const orig = G[name]; if (typeof orig !== 'function') return;
     G[name] = function () {
       const args = arguments, t = T();
-      if (t && d && d.sinceAd >= AD_EVERY && d.finished >= AD_EVERY && !(window.Monetize && Monetize.noAds())) {
+      // 퍼즐 러시는 문제를 자동으로 이어서 내므로, 그 사이에는 전면 광고를 끼우지 않는다 (사용자가 직접 시작한 판에만)
+      const autoNext = name === 'startPuzzle' && window.Rush && Rush.active && Rush.active();
+      if (!autoNext && t && d && d.sinceAd >= AD_EVERY && d.finished >= AD_EVERY && !(window.Monetize && Monetize.noAds())) {
         return Promise.resolve(t.showAd()).then(shown => {
           if (shown) { d.sinceAd = 0; save(); }
           return orig.apply(G, args);
@@ -264,11 +266,38 @@ const Meta = (function () {
       if (a === 'friend' && !isOpen('friend')) { const left = (GATED.friend || 5) - progressN(); toast(Math.max(1, left) + '판 더 두면 친구 대국이 열려요'); return; }
       if (a === 'records') { recordSheet(); return; }
       if (a === 'rules') { openRules(); return; }
+      if (a === 'life') { lifeSheet(); return; }
       if (a === 'local') { startLocal(); return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
       if (a === 'daily' && daily) daily.open(st.solvedToday);
-      if (a === 'rank') { const t = T(); if (t) t.openLeaderboard().then(ok => { if (!ok) toast('순위는 토스 앱에서 볼 수 있어요'); }); }
+      if (a === 'rank') { const t = T(); if (t && window.PLATFORM === 'toss') t.openLeaderboard().then(ok => { if (!ok) toast('순위는 토스 앱에서 볼 수 있어요'); }); else if (typeof recordSheet === 'function') recordSheet(); }
     });
+  }
+  // ---- 회사 생활: 메뉴 목록(menuMode)으로 바뀌며 갈 곳이 없어진 출석·사원증·상자·러시·초대·업적·테마·코인·코드 입력을 한 곳에 ----
+  const LIFE = ['chest', 'attend', 'career', 'rush', 'invite'];
+  const LIFE_MORE = [['ach', '🏅 업적'], ['theme', '🎨 테마'], ['coins', '🪙 코인'], ['code', '⌨️ 코드 입력']];
+  function lifeSide() {
+    const cp = d.chest && d.chest.pending;
+    if (cp > 0) return '상자 ' + cp + '개';
+    const att = d.growth && d.growth.att;
+    if (isOpen('attend') && !(att && att.last === kstKey())) return '출석 전';
+    return '출석 · 사원증';
+  }
+  function lifeSheet() {
+    const box = document.createElement('div'); box.className = 'tg-hub tg-life';
+    let h = '';
+    LIFE.forEach(a => { const p = hubParts.find(x => x.act === a); if (!p || !isOpen(a)) return; try { h += p.html() || ''; } catch (e) {} });
+    const nl = nextLock(); if (nl) h += `<div class="tg-lock">🔒 <b>${nl[2]}</b> · ${nl[0] - progressN()}판 더 두면 열려요</div>`;
+    const more = LIFE_MORE.filter(([a]) => (a !== 'theme' || ID !== 'uno') && hubParts.some(p => p.act === a));
+    if (more.length) h += `<div class="tg-life-row">${more.map(([a, l]) => `<button type="button" data-act="${a}">${l}</button>`).join('')}</div>`;
+    box.innerHTML = h || '<p class="tg-life-empty">한 판 두면 출석 체크와 코인이 열려요.</p>';
+    if (window.Cast3D) box.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
+    box.querySelectorAll('[data-act]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const a = b.dataset.act; closeSheet();
+      setTimeout(() => { hubParts.forEach(p => { if (p.act === a) p.click(b); }); renderHub(); }, 60);
+    });
+    sheet('🏢 회사 생활', box);
   }
   function menuMode() { return ID === 'omok' || ID === 'janggi' || ID === 'chess' || ID === 'baduk'; }
   function modeMenu(st) {
@@ -279,7 +308,7 @@ const Meta = (function () {
     const commute = window.Office && Office.foldDaily && Office.foldDaily();
     if (commute) {
       const brief = Office.commuteBrief ? Office.commuteBrief() : '';
-      rows += row('min3', '3분 판', brief ? '오늘의 문제 · ' + brief : '오늘의 문제');
+      rows += row('min3', '출퇴근 문제', brief ? '오늘의 문제 · ' + brief : '오늘의 문제');
     } else if (daily) {
       rows += row('daily', '오늘의 문제', st.solvedToday ? '완료' : (st.streak ? st.streak + '일' : '시작'));
     }
@@ -287,6 +316,7 @@ const Meta = (function () {
     rows += row('rated', '레이팅전', rating && window.Office && Office.payText ? Office.payText(rating) : '시작');
     rows += row('friend', '친구 대국', isOpen('friend') ? '시작' : '잠김');
     rows += row('local', '같이 두기', '한 화면');
+    rows += row('life', '회사 생활', lifeSide());
     const myRec = d.records && d.records.byGame && d.records.byGame[ID];
     rows += row('records', '전적', myRec ? recLine(myRec) : '기록 없음');
     rows += row('rules', '규칙 배우기', '');
@@ -363,7 +393,9 @@ const Meta = (function () {
       if (b) b.click();
       return true;
     }
-    for (const id of ['omokDiff', 'omokStages', 'janggiDiff', 'janggiStages', 'badukDiff', 'badukStages', 'unoStages']) {
+    // 승진 도전 사다리(omok/janggi/badukStages)는 모드 화면의 일부라 '열린 한 겹'으로 세지 않는다.
+    //   (세면 뒤로가기가 매번 openSetup 으로 제자리를 돌아 홈으로 못 간다)
+    for (const id of ['omokDiff', 'janggiDiff', 'badukDiff', 'unoStages']) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden') || ancestorHidden(el)) continue;
       if (G && G.openSetup) G.openSetup();
@@ -376,9 +408,17 @@ const Meta = (function () {
   //   overlay (설정·장면·결과) → 튜토리얼 → 난이도/스테이지/트레이닝 → 대국 → 모드 화면 → 홈 → 종료 확인
   function onBack() {
     for (const f of backHandlers) { try { if (f()) return true; } catch (e) {} }
+    // 맨 위에 뜨는 창부터: 사원증 카드 → 빠른 한판 팝업·결과·시트
+    if (document.getElementById('kcOverlay') && window.KaltoeCard && KaltoeCard.close) { KaltoeCard.close(); return true; }
+    if (window.Quick && Quick.closeTop && Quick.closeTop()) return true;
     if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return true; }
     const scene = document.getElementById('tgScene');
-    if (scene && scene.classList.contains('show')) { scene.classList.remove('show'); scene.innerHTML = ''; return true; }
+    if (scene && scene.classList.contains('show')) {
+      // 장면의 '건너뛰기'와 같게 닫는다: 캐릭터 3D 정리(Cast3D.clear)와 장면 뒤 이어질 단계 시작(opts.done)을 빠뜨리지 않게
+      const skip = scene.querySelector('.sc-skip');
+      if (skip) skip.click(); else { scene.classList.remove('show'); scene.innerHTML = ''; }
+      return true;
+    }
     if (modalOpen()) { closeModal(); return true; }
     if (sheetOpen()) { closeSheet(); return true; }
     if (document.body.classList.contains('uix-res-on') && window.UIX && UIX.closeResult) { UIX.closeResult(true); return true; }
@@ -398,6 +438,7 @@ const Meta = (function () {
   window.__tgSimEnd = info => onGameEnd(info);   // test hook (smoke tests)
   // 합본 앱은 홈이 바로 앞 히스토리. location 으로 홈을 또 쌓으면 안드로이드 뒤로가기가 게임으로 되돌아온다.
   function goHome() {
+    if (typeof window.kaltoeGoHome === 'function') { window.kaltoeGoHome(); return; }   // build-app.mjs NAV_JS
     try { if (history.length > 1) { history.back(); return; } } catch (e) {}
     location.href = '../index.html';
   }
@@ -412,8 +453,10 @@ const Meta = (function () {
     window.UIX_RESULT_STATS = resultStats; window.UIX_RESULT_BUTTONS = resultButtons;
     const t = T(); if (t) { t.setAdGroup(window.AD_GROUP_ID || null); t.onBack(onBack); t.userKey(); }
     renderHub();
+    // 홈의 출석·사원증 칸에서 들어오면 회사 생활을 바로 연다
+    if (/[?&]life=1\b/.test(location.search)) setTimeout(() => { if (menuMode()) lifeSheet(); }, 700);
   }
-  return { init, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, get data() { return d; }, renderHub, save: () => save() };
+  return { init, lifeSheet, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, get data() { return d; }, renderHub, save: () => save() };
 })();
 
 window.Meta = Meta;
