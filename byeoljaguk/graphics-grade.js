@@ -1,4 +1,4 @@
-/* 별자국 그래픽 그레이드 v3 (2026-12-17, 지구 깜빡임 수정)
+/* 별자국 그래픽 그레이드 v4 (2026-12-17, 화면 고정 별 제거)
    갤러리에는 Vite 빌드 번들만 있어 렌더러/셰이더 내부를 직접 고칠 수 없다.
    번들을 수정하지 않고, 번들이 뜨기 전에 주입하는 오버레이/후킹만으로
    끌어올릴 수 있는 최대치를 노린다. 해상도(픽셀 비율)는 절대 낮추지 않는다.
@@ -15,7 +15,9 @@
    2) 후처리 오버레이 (전부 3D 캔버스 바로 위, DOM UI 아래에 깐다)
       - 비네트 + 스플릿토닝, 모서리 AO 음영, 방향성 조명 그라데이션,
         상단 림라이트, 대기 산란 글로우, 절제된 렌즈 플레어
-      - 별/먼지 파티클 (우주=별, 지표면=따뜻한 먼지), 미세 필름 그레인
+      - 미세 필름 그레인. 화면 좌표에 고정되는 별/먼지 파티클은
+        배경(행성·우주)과 따로 놀아 보여 v4에서 제거했다. 별은
+        게임 자체 배경이 그리는 것만 남는다.
       - 깜빡임 방지: 캔버스 CSS 필터, backdrop-filter, mix-blend-mode,
         그레인 지터/플레어 드리프트 애니메이션은 쓰지 않는다. 전부
         WebGL 캔버스 위에서 매 프레임 재합성되며 지구처럼 화면을 크게
@@ -48,7 +50,7 @@
 
   /* ---------- 상태 ---------- */
   var state = {
-    version: 3,
+    version: 4,
     tier: 2,
     initialTier: 2,
     fps: 0,
@@ -254,7 +256,6 @@
   var layers = {};       /* 이름 -> 엘리먼트 (전부 캔버스 형제로 삽입) */
   var layerOrder = [];
   var gameCanvas = null;
-  var particles = null;  /* 파티클 시스템 */
 
   var CSS =
     /* 캔버스 CSS 필터는 걸지 않는다: 회전하는 행성 위에서 필터
@@ -291,8 +292,7 @@
     "background-size:100% 100%,100% 3px;background-position:0 0,0 18%;background-repeat:no-repeat;}" +
     /* backdrop-filter 피사계 심도는 제거했다: 지구처럼 크게 도는
        행성의 가장자리가 블러 마스크 경계를 오가며 깜빡였다. */
-    "#byeol-grain{opacity:.035;inset:0;}" +
-    "#byeol-particles{position:fixed;inset:0;z-index:0;pointer-events:none;}";
+    "#byeol-grain{opacity:.035;inset:0;}";
 
   function makeLayer(id) {
     var el = document.createElement("div");
@@ -321,108 +321,6 @@
     return el;
   }
 
-  /* ---------- 파티클: 별 반짝임(우주) + 먼지(지표면) ---------- */
-  function makeParticles() {
-    var canvas = document.createElement("canvas");
-    canvas.id = "byeol-particles";
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.setAttribute("data-byeol-overlay", "1");
-    var ctx = canvas.getContext("2d");
-    var stars = [], dust = [], sprite = null;
-    var W = 0, H = 0;
-
-    try {
-      sprite = document.createElement("canvas");
-      sprite.width = sprite.height = 32;
-      var sg = sprite.getContext("2d");
-      var grad = sg.createRadialGradient(16, 16, 0, 16, 16, 16);
-      grad.addColorStop(0, "rgba(255,255,255,1)");
-      grad.addColorStop(0.35, "rgba(255,255,255,.45)");
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      sg.fillStyle = grad;
-      sg.fillRect(0, 0, 32, 32);
-    } catch (e) {}
-
-    var STAR_COLORS = ["255,255,255", "190,214,255", "255,241,208", "255,214,190"];
-    function seed() {
-      var areaScale = Math.min(1, (window.innerWidth * window.innerHeight) / 1100000);
-      var base = [0, 40, 90, 150][state.tier] || 0;
-      var n = Math.round(base * (0.45 + 0.55 * areaScale));
-      stars = []; dust = [];
-      for (var i = 0; i < n; i++) {
-        stars.push({
-          x: Math.random(), y: Math.random(),
-          r: 0.6 + Math.random() * 1.5,
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.6 + Math.random() * 1.8,
-          color: STAR_COLORS[(Math.random() * STAR_COLORS.length) | 0],
-          sparkle: Math.random() < 0.06,
-        });
-        dust.push({
-          x: Math.random(), y: Math.random(),
-          r: 1.2 + Math.random() * 2.6,
-          vx: (Math.random() - 0.5) * 0.006,
-          vy: -(0.004 + Math.random() * 0.01),
-          phase: Math.random() * Math.PI * 2,
-        });
-      }
-    }
-    function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, state.tier >= 3 ? 1.5 : 1.25);
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      canvas.style.width = W + "px";
-      canvas.style.height = H + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seed();
-    }
-    function draw(now, mix) {
-      if (!W) return;
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "lighter";
-      var t = now / 1000;
-      var i, p, a;
-      if (mix < 0.98) { /* 별 */
-        for (i = 0; i < stars.length; i++) {
-          p = stars[i];
-          var tw = reducedMotion ? 0.75 : 0.78 + 0.22 * Math.sin(t * p.speed + p.phase);
-          a = 0.34 * tw * (1 - mix);
-          if (a <= 0.01) continue;
-          var x = p.x * W, y = p.y * H, r = p.r * (2.6 + tw);
-          ctx.globalAlpha = a;
-          if (sprite) ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
-          ctx.globalAlpha = Math.min(1, a * 1.6);
-          ctx.fillStyle = "rgb(" + p.color + ")";
-          ctx.beginPath();
-          ctx.arc(x, y, p.r * 0.55, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      if (mix > 0.02) { /* 따뜻한 먼지 */
-        for (i = 0; i < dust.length; i++) {
-          p = dust[i];
-          if (!reducedMotion) {
-            p.x += p.vx / 60 + Math.sin(t * 0.5 + p.phase) * 0.00012;
-            p.y += p.vy / 60;
-            if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
-            if (p.x < -0.02) p.x = 1.02; else if (p.x > 1.02) p.x = -0.02;
-          }
-          a = 0.16 * mix * (0.6 + 0.4 * Math.sin(t * 0.8 + p.phase));
-          if (a <= 0.01) continue;
-          ctx.globalAlpha = a;
-          ctx.fillStyle = "rgb(255,224,178)";
-          ctx.beginPath();
-          ctx.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-    }
-    return { canvas: canvas, resize: resize, draw: draw, seed: seed };
-  }
-
   /* ---------- 씬/단계 적용 ---------- */
   function lerp(a, b, t) { return a + (b - a) * t; }
 
@@ -446,9 +344,6 @@
     set("lightSurface", mix * [0, 0.55, 0.85, 1][t]);
     set("flare", reducedMotion ? 0 : (1 - mix) * [0, 0, 0.35, 0.5][t]);
     set("grain", t >= 3 && !reducedMotion ? 0.035 : 0);
-    if (particles) {
-      particles.canvas.style.display = t >= 1 ? "" : "none";
-    }
   }
 
   function setTier(t, manual) {
@@ -457,7 +352,6 @@
     state.tier = t;
     applyGradeVars(state.sceneMix);
     applyLayerOpacities(state.sceneMix);
-    if (particles) particles.resize(); /* 파티클 수/해상도(오버레이 전용) 재조정 */
   }
 
   /* ---------- 캔버스 탐지 & 레이어 삽입 ----------
@@ -525,8 +419,8 @@
     }
   }
 
-  /* ---------- 메인 루프: 씬 보간 + 파티클(30fps) + 성능 가드 ---------- */
-  var lastNow = 0, lastParticleDraw = 0, lastVarMix = -1;
+  /* ---------- 메인 루프: 씬 보간 + 성능 가드 ---------- */
+  var lastNow = 0, lastVarMix = -1;
   var frameEma = 16.7, evalAt = 0, goodEvals = 0, cooldownUntil = 0, startedAt = 0;
 
   function loop(now) {
@@ -543,7 +437,7 @@
     if (now - startedAt > 5000 && now >= evalAt && now >= cooldownUntil) {
       evalAt = now + 6000;
       /* 내리기만 하고 자동으로 다시 올리지 않는다. 티어가 오르내리면
-         레이어/파티클이 토글되며 그 자체가 깜빡임으로 보인다. */
+         레이어가 토글되며 그 자체가 깜빡임으로 보인다. */
       if (state.fps < 40 && state.tier > 0) {
         setTier(state.tier - 1);
         cooldownUntil = now + 10000;
@@ -571,15 +465,10 @@
       }
     }
 
-    /* 파티클은 30fps 로 충분하다 */
-    if (particles && state.tier >= 1 && now - lastParticleDraw >= 33) {
-      lastParticleDraw = now;
-      try { particles.draw(now, state.sceneMix); } catch (e) {}
-    }
     if (debugBadge && now - debugAt > 500) {
       debugAt = now;
       debugBadge.textContent =
-        "grade v3 · tier " + state.tier + " · " + state.fps + "fps · " +
+        "grade v4 · tier " + state.tier + " · " + state.fps + "fps · " +
         state.scene + " · aniso " + state.anisotropyMax + "x · tex " +
         state.texturesUpgraded;
     }
@@ -603,11 +492,9 @@
         flare: makeLayer("byeol-flare"),
         grain: makeGrain(),
       };
-      particles = makeParticles();
-      layers.particles = particles.canvas;
       layerOrder = [
         "toneSpace", "toneSurface", "ao", "light", "lightSurface",
-        "flare", "grain", "particles",
+        "flare", "grain",
       ];
 
       if (debug) {
@@ -623,13 +510,12 @@
       applyGradeVars(0);
       applyLayerOpacities(0);
       attachLayers();
-      particles.resize();
 
       var resizeTimer = null;
       window.addEventListener("resize", function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
-          try { particles.resize(); attachLayers(); } catch (e) {}
+          try { attachLayers(); } catch (e) {}
         }, 200);
       });
 
