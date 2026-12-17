@@ -6,8 +6,9 @@
      순으로 가장 높은 것 하나만 남기고 나머지는 닫힐 때까지 숨긴다(큐).
    - 이벤트 배너(.sky-alert/.daily-card)는 메인 홈(접힌 정보 시트가 있는 화면)에서만
      보이고, 정보 시트가 열리거나 다른 화면에서는 숨긴다.
-   - 스토리 모드: 탐험·친구·집을 크게 보여주고 박물관·상점은 여정 1장,
-     내 행성은 여정 2장 뒤에 열린다. 힌트는 "지금 할 일" 하나만.
+   - 스토리 모드: 장별 목표를 하나씩 깨고 보상(별조각·칭호·해금)을 받는다.
+     박물관·상점은 4장, 내 행성은 5장 뒤에 열린다. 자유 모드에는
+     장 카드·잠금·보상이 없다. 기존 기록으로 이미 깬 장은 소급 완료된다.
    - 튜토리얼: 기존 처음 안내(.onboard) + 탐험·친구·집 힌트만. 끝나면 다시 고른다.
    - 자유 모드: 잠금·힌트 없이 전부 열린다.
    - 번들 원본 소스가 없어 오버레이로 구현한다.
@@ -22,6 +23,7 @@
   var MODE_KEY = "byeoljaguk.mode.v1";
   var ONBOARD_KEY = "byeoljaguk.onboard.v1";
   var SESSION_KEY = "byeoljaguk.intro.session";
+  var STORY_KEY = "byeoljaguk.storyrewards.v1";
   var params = null;
   try { params = new URLSearchParams(window.location.search); } catch (e) { /* 무시 */ }
   if (params && (params.get("flow") === "off" || params.get("intro") === "off")) {
@@ -215,14 +217,74 @@
       home: !!steps.home
     };
   }
+  /* 스토리 장 구성: 목표는 실제 기록 신호로 판정하고, 보상은 한 번만 준다.
+     자유 모드에서는 장 카드도 보상도 없다. */
+  var CHAPTERS = [
+    { id: "ch1", title: "첫 발자국", goal: "행성 하나를 골라 표면에 내려가 봐요",
+      reward: "별조각 10개", shards: 10, badge: "첫 발자국",
+      done: function () { return stepsDone().explore; } },
+    { id: "ch2", title: "친구의 인사", goal: "마을 친구에게 인사해 봐요",
+      reward: "별조각 15개", shards: 15, badge: "다정한 이웃",
+      done: function () { return stepsDone().friend; } },
+    { id: "ch3", title: "집으로", goal: "내 집에 한 번 들어가 봐요",
+      reward: "별조각 15개", shards: 15, badge: "집 주인",
+      done: function () { return stepsDone().home; } },
+    { id: "ch4", title: "여정의 문", goal: "탐사 여정 1장을 마쳐 봐요",
+      reward: "별조각 30개 · 박물관과 상점 해금", shards: 30, badge: "여정 개척자",
+      done: function () { return stage() >= 1; } },
+    { id: "ch5", title: "나의 행성", goal: "탐사 여정 2장을 마쳐 봐요",
+      reward: "별조각 40개 · 내 행성 해금", shards: 40, badge: "행성 주인",
+      done: function () { return stage() >= 2; } },
+    { id: "ch6", title: "첫 전시", goal: "박물관에 전시물을 하나 채워 봐요",
+      reward: "별조각 30개", shards: 30, badge: "명예 관장 후보",
+      done: function () { return nonEmptyArray("byeoljaguk.museum.v1"); } },
+    { id: "ch7", title: "태양계 수집가", goal: "행성 세 곳의 표면을 탐험해 봐요",
+      reward: "별조각 50개 · 스토리 완주 칭호", shards: 50, badge: "태양계 수집가",
+      done: function () { return exploredWorlds() >= 3; } }
+  ];
+  function storyState() {
+    var st = lsJson(STORY_KEY, null);
+    if (!st || typeof st !== "object") st = { v: 1, claimed: {}, shards: 0, badges: [] };
+    if (!st.claimed || typeof st.claimed !== "object") st.claimed = {};
+    if (typeof st.shards !== "number") st.shards = 0;
+    if (!Array.isArray(st.badges)) st.badges = [];
+    return st;
+  }
+  function saveStoryState(st) { lsSet(STORY_KEY, JSON.stringify(st)); }
+  function currentChapter() {
+    var st = storyState();
+    for (var i = 0; i < CHAPTERS.length; i++) {
+      if (!st.claimed[CHAPTERS[i].id]) return { chapter: CHAPTERS[i], index: i };
+    }
+    return null;
+  }
+  /* 완료된 장을 순서대로 정산한다. 기존 기록으로 이미 깬 장도 소급 지급하되
+     같은 장을 두 번 주지 않는다. 새로 정산된 장 목록을 돌려준다. */
+  function settleStory() {
+    var st = storyState(), settled = [], changed = false;
+    for (var i = 0; i < CHAPTERS.length; i++) {
+      var ch = CHAPTERS[i];
+      if (st.claimed[ch.id]) continue;
+      if (!ch.done()) break; /* 장은 순서대로만 열린다 */
+      st.claimed[ch.id] = Date.now();
+      st.shards += ch.shards;
+      if (st.badges.indexOf(ch.badge) === -1) st.badges.push(ch.badge);
+      settled.push(ch); changed = true;
+    }
+    if (changed) saveStoryState(st);
+    return settled;
+  }
   function nextHint() {
-    var d = stepsDone(), s = stage();
+    if (mode === "story") {
+      var cur = currentChapter();
+      if (!cur) return null;
+      return { id: cur.chapter.id,
+        text: "지금 할 일 · " + cur.chapter.goal };
+    }
+    var d = stepsDone();
     if (!d.explore) return { id: "explore", text: "지금 할 일 · 행성 하나를 골라 표면에 내려가 봐요" };
     if (!d.friend) return { id: "friend", text: "지금 할 일 · 마을 친구에게 인사해 봐요" };
     if (!d.home) return { id: "home", text: "지금 할 일 · 내 집에 한 번 들어가 봐요" };
-    if (mode === "tutorial") return null;
-    if (s < 1) return { id: "journey1", text: "지금 할 일 · 탐사 여정 1장을 마쳐 봐요 (박물관·상점이 열려요)" };
-    if (s < 2) return { id: "journey2", text: "지금 할 일 · 탐사 여정 2장을 마쳐 봐요 (내 행성이 열려요)" };
     return null;
   }
 
@@ -329,16 +391,16 @@
 
   /* ---------- 스토리/튜토리얼 동선 ---------- */
   var LOCKED = [
-    { labels: ["별자국 박물관", "박물관"], need: 1, note: "여정 1장 뒤에 열려요" },
-    { labels: ["별가루 상점", "상점"], need: 1, note: "여정 1장 뒤에 열려요" },
-    { labels: ["내 행성"], need: 2, note: "여정 2장 뒤에 열려요" }
+    { labels: ["별자국 박물관", "박물관"], need: "ch4", note: "스토리 4장 뒤에 열려요" },
+    { labels: ["별가루 상점", "상점"], need: "ch4", note: "스토리 4장 뒤에 열려요" },
+    { labels: ["내 행성"], need: "ch5", note: "스토리 5장 뒤에 열려요" }
   ];
   var BIG = ["마을 친구들", "내 집", "탐험"];
   function lockFor(label) {
     if (mode !== "story") return null; /* 잠금은 스토리 모드에서만 */
-    var s = stage();
+    var claimed = storyState().claimed;
     for (var i = 0; i < LOCKED.length; i++) {
-      if (s < LOCKED[i].need && LOCKED[i].labels.indexOf(label) !== -1) return LOCKED[i];
+      if (!claimed[LOCKED[i].need] && LOCKED[i].labels.indexOf(label) !== -1) return LOCKED[i];
     }
     return null;
   }
@@ -351,7 +413,7 @@
     return btn.classList && (btn.classList.contains("menu-item") || btn.classList.contains("tile"));
   }
 
-  var hintEl = null, hintTextEl = null, toastTimer = null;
+  var hintEl = null, hintTextEl = null, hintTitleEl = null, toastTimer = null;
   var pollTimer = null, flowObserver = null, decorateQueued = false;
   var lastStage = stage();
 
@@ -369,10 +431,31 @@
   }
   function refreshHint() {
     if (!hintEl || hintEl.classList.contains("is-toast")) return;
+    if (mode === "story") {
+      var settled = settleStory();
+      if (settled.length) {
+        var st = storyState();
+        var names = settled.map(function (c) { return c.title; }).join(", ");
+        var gained = settled.reduce(function (a, c) { return a + c.shards; }, 0);
+        showToast("장 완료 · " + names + " — 별조각 " + gained +
+          "개 획득 (모은 별조각 " + st.shards + "개)");
+        decorate();
+        return;
+      }
+      var cur = currentChapter();
+      if (!cur) { finishStory(); return; }
+      hintEl.classList.add("is-story");
+      hintTitleEl.textContent = "스토리 " + (cur.index + 1) + "장 · " +
+        cur.chapter.title + "  (" + (cur.index + 1) + "/" + CHAPTERS.length + ")";
+      hintTextEl.textContent = cur.chapter.goal + "  ·  보상: " + cur.chapter.reward;
+      hintEl.style.display = "";
+      return;
+    }
+    hintEl.classList.remove("is-story");
+    if (hintTitleEl) hintTitleEl.textContent = "";
     var hint = nextHint();
     if (!hint) {
       if (mode === "tutorial") maybeFinishTutorial();
-      else if (mode === "story") finishStory();
       return;
     }
     hintTextEl.textContent = hint.text;
@@ -461,8 +544,8 @@
     if (mode === "tutorial" && document.querySelector(".onboard")) {
       tutorialOnboardSeen = true;
     }
-    decorate();
     refreshHint();
+    decorate();
     applyQueue();
   }
   function startFlow() {
@@ -474,13 +557,20 @@
       hintEl = document.createElement("div");
       hintEl.id = "byeol-flow-hint";
       hintEl.setAttribute("role", "status");
+      hintTitleEl = document.createElement("strong");
+      hintTitleEl.className = "byeol-flow-chapter";
       hintTextEl = document.createElement("span");
+      hintTextEl.className = "byeol-flow-goal";
       var skipBtn = document.createElement("button");
       skipBtn.type = "button";
       skipBtn.textContent = "건너뛰기";
       skipBtn.setAttribute("aria-label", "안내 건너뛰기");
       skipBtn.addEventListener("click", skipFlow);
-      hintEl.appendChild(hintTextEl);
+      var hintBody = document.createElement("span");
+      hintBody.className = "byeol-flow-body";
+      hintBody.appendChild(hintTitleEl);
+      hintBody.appendChild(hintTextEl);
+      hintEl.appendChild(hintBody);
       hintEl.appendChild(skipBtn);
       document.body.appendChild(hintEl);
     }
@@ -494,14 +584,14 @@
       flowObserver.observe(document.body, { childList: true, subtree: true });
     }
     if (!pollTimer) pollTimer = setInterval(poll, 1000);
-    decorate();
     refreshHint();
+    decorate();
     applyQueue();
   }
   function stopFlow() {
     flowActive = false;
     if (hintEl && hintEl.parentNode) hintEl.parentNode.removeChild(hintEl);
-    hintEl = null; hintTextEl = null;
+    hintEl = null; hintTextEl = null; hintTitleEl = null;
     if (toastTimer) clearTimeout(toastTimer);
     clearDecorations();
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
@@ -509,6 +599,8 @@
     document.removeEventListener("click", onClickCapture, true);
   }
   function finishStory() {
+    var st = storyState();
+    if (!st.finishedAt) { st.finishedAt = Date.now(); saveStoryState(st); }
     ensureFlag();
     lsSet(FLAG_KEY, JSON.stringify({ v: 1, done: true, steps: flag.steps }));
     flag = lsJson(FLAG_KEY, flag);
@@ -851,7 +943,7 @@
     list.className = "byeol-intro-list";
     var defs = [
       { mode: "free", title: "자유 모드", desc: "모든 메뉴가 열려 있어요. 힌트 없이 바로 탐험해요." },
-      { mode: "story", title: "스토리 모드", desc: "탐사 여정을 따라가요. 지금 할 일 하나만 보여줘요." },
+      { mode: "story", title: "스토리 모드", desc: "장별 목표를 깨고 별조각과 칭호를 받아요." },
       { mode: "tutorial", title: "튜토리얼", desc: "탐험, 친구 인사, 집 들어가기만 가볍게 해 봐요." }
     ];
     defs.forEach(function (def) {
@@ -974,6 +1066,12 @@
   function injectStyles() {
     var style = document.createElement("style");
     style.textContent =
+      /* 한글 행바꿈: 단어 중간에서 끊지 않고, 두 줄 문장은 길이를 맞춘다.
+         도입부만이 아니라 게임 전체 UI에 적용한다. */
+      "body,body *{word-break:keep-all;overflow-wrap:break-word}" +
+      "h1,h2,h3,strong,button,.byeol-intro-sub,.byeol-intro-desc," +
+      "#byeol-flow-hint{text-wrap:balance}" +
+      "p,li,span{text-wrap:pretty}" +
       ".byeol-intro-queued{display:none!important}" +
       /* 자유/스토리에서는 처음 안내를 겹쳐 띄우지 않는다 */
       "body.byeol-mode-free .onboard,body.byeol-mode-story .onboard{display:none!important}" +
@@ -1046,12 +1144,18 @@
       ".byeol-flow-big strong{font-size:1.12em}" +
       "#byeol-flow-hint{position:fixed;left:50%;transform:translateX(-50%);" +
       "bottom:calc(env(safe-area-inset-bottom,0px) + 158px);z-index:55;" +
-      "display:flex;align-items:center;gap:8px;max-width:min(92vw,430px);" +
+      "display:flex;align-items:center;gap:8px;width:min(92vw,430px);box-sizing:border-box;" +
       "background:rgba(10,16,28,.82);border:1px solid rgba(143,183,230,.45);" +
       "color:#e8f1fd;font-size:13px;line-height:1.35;padding:8px 10px 8px 14px;" +
       "border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);" +
       "box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none}" +
       "#byeol-flow-hint.is-toast{border-color:rgba(255,211,106,.8)}" +
+      "#byeol-flow-hint.is-story{border-radius:18px;padding:11px 12px 11px 16px;" +
+      "border-color:rgba(255,211,106,.55)}" +
+      ".byeol-flow-body{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}" +
+      ".byeol-flow-chapter{font-size:12px;letter-spacing:.02em;color:#ffd36a}" +
+      ".byeol-flow-chapter:empty{display:none}" +
+      ".byeol-flow-goal{display:block;text-wrap:pretty}" +
       "#byeol-flow-hint button{flex:none;border:0;background:rgba(255,255,255,.12);" +
       "color:#cfe2fa;font:inherit;font-size:11px;padding:5px 9px;border-radius:999px;" +
       "cursor:pointer;pointer-events:auto}" +
@@ -1101,6 +1205,12 @@
     choose: chooseMode,
     showIntro: function () { showIntro("start"); },
     queue: function () { return queueState; },
+    story: function () {
+      var cur = currentChapter(), st = storyState();
+      return { chapter: cur ? cur.chapter.id : null,
+        index: cur ? cur.index : CHAPTERS.length,
+        total: CHAPTERS.length, shards: st.shards, badges: st.badges.slice() };
+    },
     hasProgress: function () { return progressAtLoad; },
     spaceRunning: function () { return spaceRunning; }
   };
