@@ -318,7 +318,8 @@ async function loadFromDB(){
   const latestSnap={};
   snaps.forEach(sn=>{const k=sn.unit_type_id+'|'+sn.trade_type;if(!latestSnap[k])latestSnap[k]=sn});
   const maxDate=snaps.reduce((a,sn)=>sn.observed_date>a?sn.observed_date:a,'');
-  const cutoff=new Date(maxDate);cutoff.setMonth(cutoff.getMonth()-6);
+  const _cd=new Date();_cd.setMonth(_cd.getMonth()-6);
+  const cutoff=`${_cd.getFullYear()}-${String(_cd.getMonth()+1).padStart(2,'0')}-${String(_cd.getDate()).padStart(2,'0')}`;
   const deals=[];
   const newC=complexes.map(cx=>{
    const m=meta[cx.name]||{};
@@ -331,7 +332,7 @@ async function loadFromDB(){
     let gapMin=null,gapRatio=null;
     tenant.forEach(l=>{const g=l.price_manwon-l.deposit_manwon;if(gapMin==null||g<gapMin){gapMin=g;gapRatio=Math.round(l.deposit_manwon/l.price_manwon*1000)/10}});
     const saleTx=txs.filter(x=>x.unit_type_id===t.id&&x.trade_type==='sale'&&x.price_manwon!=null);
-    const recent=saleTx.filter(x=>new Date(x.contract_date)>=cutoff);
+    const recent=saleTx.filter(x=>x.contract_date>=cutoff);
     const txBase=recent.length?recent:saleTx.slice(0,1);
     const txMed=median(txBase.map(x=>x.price_manwon));
     if(txMed!=null)tList.forEach(l=>{
@@ -346,6 +347,7 @@ async function loadFromDB(){
        txCount:txBase.length,occupancyType:l.occupancy_type,
        existingDepositManwon:l.deposit_manwon,
        gapManwon:l.deposit_manwon!=null?l.price_manwon-l.deposit_manwon:null,
+       lastSeenDate:l.last_seen_date||'',
        moveInLabel:l.move_in_label,direction:l.direction});
      }});
     return [t.label,t.exclusive_area_m2!=null?Number(t.exclusive_area_m2):null,t.rooms,t.bathrooms,
@@ -371,8 +373,12 @@ async function loadFromDB(){
     station:liv.nearest_station||m.station,walk:liv.station_walk_min!=null?liv.station_walk_min:m.walk,
     maint:liv.maintenance_fee_note||m.maint,types:cTypes};
   });
-  const seen=new Set();const dedup=deals.filter(d=>{const k=[d.complexName,d.unitTypeLabel,d.building,d.floorLabel,d.priceManwon].join('|');if(seen.has(k))return false;seen.add(k);return true});
-  deals.length=0;deals.push(...dedup);
+  const normFloor=f=>(f||'').replace(/\/.*$/,'').replace(/층$/,'').trim();
+  const byKey=new Map();
+  deals.forEach(d=>{const k=[d.complexName,d.unitTypeLabel,d.building,normFloor(d.floorLabel),d.priceManwon,d.occupancyType,d.existingDepositManwon].join('|');
+   const prev=byKey.get(k);
+   if(!prev||(d.lastSeenDate||'')>(prev.lastSeenDate||''))byKey.set(k,d)});
+  deals.length=0;deals.push(...byKey.values());
   deals.sort((a,b)=>b.discountPct-a.discountPct);
   newC.forEach(c=>{const cd=deals.filter(d=>d.complexName===c.name);c.bargain=cd.length;c.bmax=cd.length?Math.max(...cd.map(d=>d.discountPct)):null});
   C=newC;DEALS=deals;
