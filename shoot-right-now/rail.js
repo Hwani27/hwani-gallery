@@ -4959,6 +4959,8 @@
      stays behind the modules as the wall that stops rounds. */
   const BLDG_CDN = { shop: 28204, window: 28193, balcony: 28203, boarded: 28194,
                      roller: 28192, door: 28190, tank: 28202, ahu: 28201, hut: 28200 };
+  /* (v98) set to false once models/ext/bldg_*.glb are in the repo (see GLB_EXT_CDN) */
+  const BLDG_EXT_CDN = true;
   const BLDG_TPL = {};
   const BLDG_STATE = {};
   window.__bldgState = BLDG_STATE;
@@ -4975,10 +4977,16 @@
       delete BLDG_TPL[key + "Wait"];
       wait.forEach((f) => { try { f(tpl); } catch (e) { window.__bldgErr = String(e && e.stack || e); } });
     };
-    try {
-      new T.GLTFLoader().load("https://cdn.3dassets.dev/assets/" + BLDG_CDN[key] + "/v1/model.glb",
-        (g) => done(g.scene), undefined, () => done(null));
-    } catch (e) { done(null); }
+    /* (v98) bundled file (models/ext/) first, the source CDN only if it is missing */
+    const urls = ["models/ext/bldg_" + key + "_" + BLDG_CDN[key] + ".glb"];
+    if (BLDG_EXT_CDN) urls.push("https://cdn.3dassets.dev/assets/" + BLDG_CDN[key] + "/v1/model.glb");
+    const tryAt = (i) => {
+      try {
+        new T.GLTFLoader().load(urls[i], (g) => done(g.scene), undefined,
+          () => { if (i + 1 < urls.length) tryAt(i + 1); else done(null); });
+      } catch (e) { if (i + 1 < urls.length) tryAt(i + 1); else done(null); }
+    };
+    tryAt(0);
   }
   /* patterns per variant: ground row, upper row, rooftop piece */
   const BLDG_PAT = {
@@ -9128,8 +9136,14 @@
      request, an old cached page). Nothing here may break the game when the
      loader, the file or the network is missing. */
   const GLB_BASE = "models/";
-  const GLB_HELI_URL = "https://cdn.3dassets.dev/assets/28246/v1/model.glb";
-  const GLB_RIFLE_URL = "https://cdn.3dassets.dev/assets/28220/v1/model.glb";
+  /* (v98) bundled copies in models/ext/ are tried first, the source CDN only
+     if the file is missing — the app must play offline with no third-party
+     request (privacy policy). Fetch the files with tools/fetch-ext-models.ps1
+     (or .sh); once they are in the repo, set GLB_EXT_CDN to false. */
+  const GLB_EXT_CDN = true;
+  const extGlb = (file, cdn) => GLB_EXT_CDN ? [GLB_BASE + "ext/" + file, cdn] : [GLB_BASE + "ext/" + file];
+  const GLB_HELI_URL = extGlb("heli_3dassets_28246.glb", "https://cdn.3dassets.dev/assets/28246/v1/model.glb");
+  const GLB_RIFLE_URL = extGlb("rifle_3dassets_28220.glb", "https://cdn.3dassets.dev/assets/28220/v1/model.glb");
   /* (v92) high-rise towers: two Mint CC0 skyscrapers (Modern Office
      Skyscraper 19,700 tris / Glass Skyscraper Tower 19,172 tris, free,
      no attribution, commercial use allowed) loaded from the source CDN
@@ -9138,8 +9152,8 @@
      which also stay as the placeholder/fallback until a model arrives
      (and forever if the CDN is unreachable). */
   const GLB_TOWER_URLS = [
-    "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f",
-    "https://cdn.mint.gg/owned-artifacts/344966f3f7e93949ec04f2784ab0794af65a7be9d2b60511ea62427061bbccae"
+    extGlb("tower_mint_0.glb", "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f"),
+    extGlb("tower_mint_1.glb", "https://cdn.mint.gg/owned-artifacts/344966f3f7e93949ec04f2784ab0794af65a7be9d2b60511ea62427061bbccae")
   ];
   const towerGlbSrc = [null, null], towerGlbWait = [[], []], towerGlbDead = [false, false];
   function towerGlbGet(kind, cb) {
@@ -9193,6 +9207,20 @@
     let ld = null;
     try { ld = new L(); } catch (e) { GLB_STATE[name] = "no-loader"; if (bad) bad(e); return; }
     GLB_STATE[name] = "loading";
+    /* (v98) url may be a list: try each in turn (bundled file first, then the
+       source CDN) and report failure only when every one has failed */
+    if (Array.isArray(url)) {
+      const list = url.filter(Boolean);
+      if (list.length > 1) {
+        glbLoad(name, ok, (err) => {
+          /* only a missing file moves on; a model that loaded but failed to apply does not */
+          if (GLB_STATE[name] === "fail") glbLoad(name, ok, bad, list.slice(1));
+          else if (bad) bad(err);
+        }, list[0]);
+        return;
+      }
+      url = list[0];
+    }
     try {
       ld.load(url || (GLB_BASE + name + ".glb"), (gltf) => {
         try {
