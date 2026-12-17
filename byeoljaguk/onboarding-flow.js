@@ -36,6 +36,59 @@
   }
   var forcePreview = !!(params && params.get("intro") === "preview");
 
+  /* ---------- 배경음악 첫 터치 연결 ----------
+     게임 번들의 AudioContext는 모듈 안에 갇혀 있어, 번들이 로드되기 전에
+     생성자를 감싸 인스턴스를 잡아 둔다. 도입부 첫 터치/모드 버튼에서
+     그 컨텍스트를 resume 하면 배경음악이 바로 시작된다.
+     음소거 설정(soundOn=false, ambient 끔, 음악 볼륨 0)은 존중한다. */
+  var audioContexts = [];
+  (function hookAudioContext() {
+    ["AudioContext", "webkitAudioContext"].forEach(function (name) {
+      var Orig = window[name];
+      if (!Orig || Orig.__byeolHooked) return;
+      function TrackedAudioContext() {
+        var ctx = new (Function.prototype.bind.apply(
+          Orig, [null].concat(Array.prototype.slice.call(arguments))))();
+        audioContexts.push(ctx);
+        return ctx;
+      }
+      TrackedAudioContext.prototype = Orig.prototype;
+      try { Object.setPrototypeOf(TrackedAudioContext, Orig); } catch (e) { /* 무시 */ }
+      TrackedAudioContext.__byeolHooked = true;
+      try { window[name] = TrackedAudioContext; } catch (e) { /* 무시 */ }
+    });
+  })();
+  function musicMuted() {
+    try {
+      var state = JSON.parse(window.localStorage.getItem("lumen.apps-in-toss.v1") || "null");
+      if (state && state.soundOn === false) return true;
+      if (window.localStorage.getItem("byeoljaguk.ambient.v1") === "0") return true;
+      var vol = window.localStorage.getItem("byeoljaguk.musicvol.v1");
+      if (vol !== null && Number(vol) <= 0) return true;
+    } catch (e) { /* 무시 */ }
+    return false;
+  }
+  function unlockMusic() {
+    if (musicMuted()) return;
+    audioContexts.forEach(function (ctx) {
+      try {
+        if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
+      } catch (e) { /* 무시 */ }
+    });
+    /* 게임 쪽 재생 판정(ambient wanted 등)을 다시 돌린다 */
+    try { if (window.__appResume) window.__appResume(); } catch (e) { /* 무시 */ }
+    /* 컨텍스트가 아직 안 만들어졌으면 잠시 뒤 한 번 더 */
+    setTimeout(function () {
+      if (musicMuted()) return;
+      audioContexts.forEach(function (ctx) {
+        try {
+          if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
+        } catch (e) { /* 무시 */ }
+      });
+      try { if (window.__appResume) window.__appResume(); } catch (e) { /* 무시 */ }
+    }, 350);
+  }
+
   function lsGet(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
   }
@@ -777,9 +830,6 @@
 
     var card = document.createElement("div");
     card.className = "byeol-intro-card";
-    var eyebrow = document.createElement("p");
-    eyebrow.className = "byeol-intro-eyebrow";
-    eyebrow.textContent = "BYEOLJAGUK";
     var title = document.createElement("h1");
     title.className = "byeol-intro-title";
     title.textContent = "별자국";
@@ -792,7 +842,6 @@
     var sub = document.createElement("p");
     sub.className = "byeol-intro-sub";
     sub.id = "byeol-intro-sub";
-    card.appendChild(eyebrow);
     card.appendChild(title);
     card.appendChild(english);
     card.appendChild(rule);
@@ -835,6 +884,8 @@
     });
     card.appendChild(list);
     introEl.appendChild(card);
+    introEl.addEventListener("pointerdown", unlockMusic);
+    introEl.addEventListener("touchstart", unlockMusic, { passive: true });
     introEl.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape") chooseMode(primaryMode());
     });
@@ -872,6 +923,7 @@
 
   function chooseMode(next) {
     if (next !== "free" && next !== "story" && next !== "tutorial") return;
+    unlockMusic();
     /* 이미 처음 안내를 마친 유저의 튜토리얼 다시 보기는 안내를 다시 띄워야 해서
        한 번 새로고침한다. 기록은 건드리지 않는다. */
     if (next === "tutorial" && onboardDoneAtLoad && !sessionMode &&
@@ -948,8 +1000,6 @@
       "animation:byeol-intro-rise .7s ease both}" +
       "@keyframes byeol-intro-rise{from{opacity:0;transform:translateY(10px)}" +
       "to{opacity:1;transform:none}}" +
-      ".byeol-intro-eyebrow{margin:0 0 10px;font-size:11px;letter-spacing:.44em;" +
-      "text-indent:.44em;color:#7fa8d8}" +
       ".byeol-intro-title{margin:0;font-size:47px;line-height:1.08;font-weight:700;" +
       "letter-spacing:-.03em;color:#fff;text-shadow:0 6px 34px rgba(80,160,255,.38)}" +
       ".byeol-intro-english{margin:7px 0 0;font-family:Georgia,'Times New Roman',serif;" +
@@ -960,11 +1010,12 @@
       "width:5px;height:5px;border-radius:50%;background:#cfe8ff;" +
       "transform:translate(-50%,-50%);box-shadow:0 0 10px rgba(140,205,255,.9)}" +
       ".byeol-intro-sub{margin:13px auto 26px;max-width:340px;font-size:14.5px;" +
-      "line-height:1.55;color:#a9bdd4}" +
+      "line-height:1.55;color:#c9daef;text-shadow:0 1px 10px rgba(0,0,0,.75)}" +
       ".byeol-intro-list{display:grid;gap:10px}" +
       ".byeol-intro-btn{position:relative;width:100%;text-align:left;" +
-      "border:1px solid rgba(160,195,235,.26);" +
-      "background:linear-gradient(180deg,rgba(18,30,50,.72),rgba(9,16,29,.78));" +
+      "border:1px solid rgba(170,205,245,.42);" +
+      "background:linear-gradient(180deg,rgba(16,28,48,.88),rgba(8,15,28,.92));" +
+      "backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);" +
       "color:#e8f1fd;border-radius:16px;padding:15px 44px 15px 18px;" +
       "font:inherit;cursor:pointer;" +
       "box-shadow:0 10px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);" +
@@ -975,15 +1026,15 @@
       "outline-offset:2px}" +
       ".byeol-intro-btn:active{transform:scale(.99)}" +
       ".byeol-intro-btn.is-primary{border-color:rgba(140,205,255,.8);" +
-      "background:linear-gradient(180deg,rgba(64,145,255,.4),rgba(15,40,76,.82));" +
+      "background:linear-gradient(180deg,rgba(52,125,230,.62),rgba(13,36,72,.94));" +
       "box-shadow:0 12px 34px rgba(20,90,200,.32)," +
       "inset 0 1px 0 rgba(255,255,255,.16)}" +
       ".byeol-intro-btn-head{display:flex;align-items:center;gap:8px}" +
-      ".byeol-intro-btn-head strong{font-size:18.5px;line-height:1.25;letter-spacing:-.01em}" +
+      ".byeol-intro-btn-head strong{font-size:19px;line-height:1.25;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}" +
       ".byeol-intro-badge{font-style:normal;font-size:10.5px;font-weight:700;color:#081120;" +
       "background:rgba(255,211,106,.92);border-radius:999px;padding:2.5px 7.5px}" +
-      ".byeol-intro-desc{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#a9bdd4}" +
-      ".byeol-intro-btn.is-primary .byeol-intro-desc{color:#c4d9f2}" +
+      ".byeol-intro-desc{display:block;margin-top:4px;font-size:13.5px;line-height:1.5;color:#c9daef;text-shadow:0 1px 6px rgba(0,0,0,.6)}" +
+      ".byeol-intro-btn.is-primary .byeol-intro-desc{color:#e2eefc}" +
       ".byeol-intro-chevron{position:absolute;right:17px;top:50%;" +
       "transform:translateY(-54%);font-size:24px;line-height:1;color:#7fa8d8}" +
       ".byeol-intro-btn.is-primary .byeol-intro-chevron{color:#cfe8ff}" +
