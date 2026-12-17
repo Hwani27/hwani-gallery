@@ -1,5 +1,6 @@
 /* 별자국 도입부 정리 (2026-12-17)
-   - 첫 화면에는 자유 모드 / 스토리 모드 / 튜토리얼 세 버튼만 보여준다.
+   - 첫 화면에는 행성(지구 텍스처) 배경 위에 자유 모드 / 스토리 모드 /
+     튜토리얼 세 버튼만 보여준다. 행성은 아주 천천히만 움직인다.
      기록이 있는 유저는 "이어하기 · 자유 모드"가 기본(첫 버튼·포커스)이다.
    - 팝업은 한 번에 하나만: 모달 > 정보 시트 > 알림 > 이벤트 배너 > 말풍선·힌트
      순으로 가장 높은 것 하나만 남기고 나머지는 닫힐 때까지 숨긴다(큐).
@@ -551,11 +552,19 @@
     var title = document.createElement("h1");
     title.className = "byeol-intro-title";
     title.textContent = "별자국";
+    var english = document.createElement("p");
+    english.className = "byeol-intro-english";
+    english.textContent = "StarTread: Night Sky";
+    var rule = document.createElement("div");
+    rule.className = "byeol-intro-rule";
+    rule.setAttribute("aria-hidden", "true");
     var sub = document.createElement("p");
     sub.className = "byeol-intro-sub";
     sub.id = "byeol-intro-sub";
     card.appendChild(eyebrow);
     card.appendChild(title);
+    card.appendChild(english);
+    card.appendChild(rule);
     card.appendChild(sub);
 
     var list = document.createElement("div");
@@ -583,8 +592,13 @@
       var desc = document.createElement("span");
       desc.className = "byeol-intro-desc";
       desc.textContent = def.desc;
+      var chevron = document.createElement("span");
+      chevron.className = "byeol-intro-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.textContent = "›";
       btn.appendChild(head);
       btn.appendChild(desc);
+      btn.appendChild(chevron);
       btn.addEventListener("click", function () { chooseMode(def.mode); });
       list.appendChild(btn);
     });
@@ -601,9 +615,7 @@
     if (sub) {
       sub.textContent = introReason === "tutorial-done"
         ? "튜토리얼 끝났어요. 이제 어떻게 탐험할까요?"
-        : progressAtLoad
-          ? "기록이 그대로 있어요. 이어서 탐험하거나 방식을 바꿔 보세요."
-          : "빛이 머문 곳에 발자국을 남겨요. 시작 방식을 골라 주세요.";
+        : "빛이 머문 곳에 발자국을 남겨요.";
     }
     var primary = primaryMode();
     var buttons = introEl.querySelectorAll(".byeol-intro-btn");
@@ -686,29 +698,76 @@
       "#byeol-intro{position:fixed;inset:0;z-index:90;display:flex;align-items:center;" +
       "justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px " +
       "calc(env(safe-area-inset-bottom,0px) + 20px);box-sizing:border-box;color:#e8f1fd;" +
-      "background:radial-gradient(1px 1px at 18% 22%,rgba(255,255,255,.9),transparent 60%)," +
-      "radial-gradient(1.5px 1.5px at 80% 14%,rgba(190,214,255,.9),transparent 60%)," +
-      "radial-gradient(1px 1px at 66% 76%,rgba(255,241,208,.8),transparent 60%)," +
-      "radial-gradient(620px 420px at 50% 30%,rgba(49,130,246,.22),transparent 65%)," +
-      "linear-gradient(180deg,#05070d 0%,#081120 55%,#05070d 100%)}" +
-      ".byeol-intro-card{width:min(100%,420px);text-align:center}" +
-      ".byeol-intro-eyebrow{margin:0 0 8px;font-size:12px;letter-spacing:.32em;color:#8fb7e6}" +
-      ".byeol-intro-title{margin:0;font-size:44px;line-height:1.1;font-weight:700;" +
-      "letter-spacing:-.02em;color:#fff}" +
-      ".byeol-intro-sub{margin:12px auto 26px;max-width:340px;font-size:15px;" +
-      "line-height:1.55;color:#b9c8dc}" +
-      ".byeol-intro-list{display:grid;gap:12px}" +
-      ".byeol-intro-btn{width:100%;text-align:left;border:1px solid rgba(143,183,230,.35);" +
-      "background:rgba(13,22,38,.82);color:#e8f1fd;border-radius:18px;padding:16px 18px;" +
-      "font:inherit;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.35)}" +
+      "overflow:hidden;background:" +
+      "radial-gradient(1px 1px at 14% 18%,rgba(255,255,255,.85),transparent 60%)," +
+      "radial-gradient(1.5px 1.5px at 82% 12%,rgba(190,214,255,.9),transparent 60%)," +
+      "radial-gradient(1px 1px at 68% 30%,rgba(255,255,255,.55),transparent 60%)," +
+      "radial-gradient(1px 1px at 28% 38%,rgba(255,241,208,.6),transparent 60%)," +
+      "radial-gradient(1.5px 1.5px at 90% 42%,rgba(255,255,255,.5),transparent 60%)," +
+      "radial-gradient(1px 1px at 8% 52%,rgba(190,214,255,.55),transparent 60%)," +
+      "radial-gradient(680px 440px at 50% 18%,rgba(49,130,246,.16),transparent 65%)," +
+      "linear-gradient(180deg,#04060c 0%,#07101f 52%,#04060c 100%)}" +
+      /* 행성 배경: 게임의 실제 지구 텍스처를 원형으로 잘라 지평선처럼 둔다 */
+      "#byeol-intro::before{content:\"\";position:absolute;left:50%;" +
+      "bottom:calc(min(172vw,740px) * -0.57);width:min(172vw,740px);aspect-ratio:1;" +
+      "transform:translateX(-50%);border-radius:50%;pointer-events:none;opacity:.92;" +
+      "background-image:url(\"./textures/earth-day.webp\");" +
+      "background-size:215% 108%;background-position:82% 44%;" +
+      "box-shadow:inset -80px -36px 100px rgba(2,6,16,.9)," +
+      "inset 30px 20px 64px rgba(165,208,255,.3)," +
+      "inset 0 0 0 1px rgba(150,200,255,.38),0 -16px 72px rgba(70,150,255,.32);" +
+      "filter:saturate(.92) brightness(.8);" +
+      "animation:byeol-planet-drift 110s ease-in-out infinite alternate}" +
+      "@keyframes byeol-planet-drift{from{background-position:79% 44%}" +
+      "to{background-position:87% 44%}}" +
+      "#byeol-intro::after{content:\"\";position:absolute;inset:0;pointer-events:none;" +
+      "background:linear-gradient(180deg,rgba(4,6,12,.42) 0%,transparent 34%," +
+      "transparent 58%,rgba(4,6,12,.55) 100%)}" +
+      ".byeol-intro-card{position:relative;z-index:1;width:min(100%,404px);text-align:center;" +
+      "animation:byeol-intro-rise .7s ease both}" +
+      "@keyframes byeol-intro-rise{from{opacity:0;transform:translateY(10px)}" +
+      "to{opacity:1;transform:none}}" +
+      ".byeol-intro-eyebrow{margin:0 0 10px;font-size:11px;letter-spacing:.44em;" +
+      "text-indent:.44em;color:#7fa8d8}" +
+      ".byeol-intro-title{margin:0;font-size:47px;line-height:1.08;font-weight:700;" +
+      "letter-spacing:-.03em;color:#fff;text-shadow:0 6px 34px rgba(80,160,255,.38)}" +
+      ".byeol-intro-english{margin:7px 0 0;font-family:Georgia,'Times New Roman',serif;" +
+      "font-style:italic;font-size:15.5px;letter-spacing:.06em;color:#9fc2e8}" +
+      ".byeol-intro-rule{position:relative;width:132px;height:1px;margin:15px auto 0;" +
+      "background:linear-gradient(90deg,transparent,rgba(150,200,255,.65),transparent)}" +
+      ".byeol-intro-rule::after{content:\"\";position:absolute;left:50%;top:50%;" +
+      "width:5px;height:5px;border-radius:50%;background:#cfe8ff;" +
+      "transform:translate(-50%,-50%);box-shadow:0 0 10px rgba(140,205,255,.9)}" +
+      ".byeol-intro-sub{margin:13px auto 26px;max-width:340px;font-size:14.5px;" +
+      "line-height:1.55;color:#a9bdd4}" +
+      ".byeol-intro-list{display:grid;gap:10px}" +
+      ".byeol-intro-btn{position:relative;width:100%;text-align:left;" +
+      "border:1px solid rgba(160,195,235,.26);" +
+      "background:linear-gradient(180deg,rgba(18,30,50,.72),rgba(9,16,29,.78));" +
+      "color:#e8f1fd;border-radius:16px;padding:15px 44px 15px 18px;" +
+      "font:inherit;cursor:pointer;" +
+      "box-shadow:0 10px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);" +
+      "transition:transform .18s ease,border-color .18s ease,background .18s ease}" +
+      "@media (hover:hover){.byeol-intro-btn:hover{transform:translateY(-1px);" +
+      "border-color:rgba(160,205,255,.55)}}" +
+      ".byeol-intro-btn:focus-visible{outline:2px solid rgba(140,205,255,.9);" +
+      "outline-offset:2px}" +
       ".byeol-intro-btn:active{transform:scale(.99)}" +
-      ".byeol-intro-btn.is-primary{border-color:rgba(124,196,255,.95);" +
-      "background:linear-gradient(180deg,rgba(49,130,246,.34),rgba(13,22,38,.9))}" +
+      ".byeol-intro-btn.is-primary{border-color:rgba(140,205,255,.8);" +
+      "background:linear-gradient(180deg,rgba(64,145,255,.4),rgba(15,40,76,.82));" +
+      "box-shadow:0 12px 34px rgba(20,90,200,.32)," +
+      "inset 0 1px 0 rgba(255,255,255,.16)}" +
       ".byeol-intro-btn-head{display:flex;align-items:center;gap:8px}" +
-      ".byeol-intro-btn-head strong{font-size:19px;line-height:1.25}" +
-      ".byeol-intro-badge{font-style:normal;font-size:11px;font-weight:700;color:#081120;" +
-      "background:#ffd36a;border-radius:999px;padding:3px 8px}" +
-      ".byeol-intro-desc{display:block;margin-top:5px;font-size:13.5px;line-height:1.45;color:#b9c8dc}" +
+      ".byeol-intro-btn-head strong{font-size:18.5px;line-height:1.25;letter-spacing:-.01em}" +
+      ".byeol-intro-badge{font-style:normal;font-size:10.5px;font-weight:700;color:#081120;" +
+      "background:rgba(255,211,106,.92);border-radius:999px;padding:2.5px 7.5px}" +
+      ".byeol-intro-desc{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#a9bdd4}" +
+      ".byeol-intro-btn.is-primary .byeol-intro-desc{color:#c4d9f2}" +
+      ".byeol-intro-chevron{position:absolute;right:17px;top:50%;" +
+      "transform:translateY(-54%);font-size:24px;line-height:1;color:#7fa8d8}" +
+      ".byeol-intro-btn.is-primary .byeol-intro-chevron{color:#cfe8ff}" +
+      "@media (max-height:640px){.byeol-intro-title{font-size:38px}" +
+      ".byeol-intro-sub{margin-bottom:18px}.byeol-intro-btn{padding-top:12px;padding-bottom:12px}}" +
       ".byeol-flow-locked{opacity:.45!important;filter:saturate(.4)}" +
       ".byeol-flow-badge{display:block;font-style:normal;font-size:11px;color:#8fb7e6;margin-top:2px}" +
       ".byeol-flow-big{outline:2px solid rgba(124,196,255,.75);outline-offset:-2px;border-radius:14px}" +
@@ -724,7 +783,8 @@
       "#byeol-flow-hint button{flex:none;border:0;background:rgba(255,255,255,.12);" +
       "color:#cfe2fa;font:inherit;font-size:11px;padding:5px 9px;border-radius:999px;" +
       "cursor:pointer;pointer-events:auto}" +
-      "@media (prefers-reduced-motion:reduce){.byeol-intro-btn:active{transform:none}}";
+      "@media (prefers-reduced-motion:reduce){.byeol-intro-btn:active{transform:none}" +
+      ".byeol-intro-card{animation:none}#byeol-intro::before{animation:none}}";
     document.head.appendChild(style);
   }
   function init() {
