@@ -8,6 +8,7 @@
 | tank_quaternius_cc0.glb, pistol_quaternius_cc0.glb | Quaternius | Quaternius | CC0 1.0 |
 | 헬기 (CDN 로드, v91) | [Light Utility Helicopter](https://3dassets.dev/assets/battle-royale-town-and-airfield-utility-helicopter-7a6086ac) — Battle Royale Town and Airfield 팩, 25,792 tris, `rotor-spin` 클립 | 3DAssets.dev | CC0 1.0 |
 | 돌격소총 (CDN 로드, v91) | [Assault Rifle Loot Spawn](https://3dassets.dev/assets/battle-royale-town-and-airfield-loot-assault-rifle-rar-4644cc5d) — 같은 팩, 25,916 tris, 희귀도 링 제거 후 세워서 사용 | 3DAssets.dev | CC0 1.0 |
+| 건물 모듈 9종 (CDN 로드, v93) | Battle Royale Town and Airfield 팩 — Shop/Balcony/Window/Boarded/Roller Shutter/Steel Door Wall Bay, Rooftop Water Tank/AHU/Access Hut. 스테이지 1 가까운 건물 3동만 | 3DAssets.dev | CC0 1.0 |
 | military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (v91부터 CDN 로드 실패 시 폴백) | Kazuma · Quaternius | CC0 1.0 |
 | 고층 건물 2종 (CDN 로드, v92) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
 

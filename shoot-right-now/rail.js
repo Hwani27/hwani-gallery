@@ -4863,6 +4863,100 @@
     DET.S = null;
     DET.b = null;
   }
+  /* (v93) near-building model swap: only a few street-facing blocks in
+     stage 1 (opt.glb) get the sampled CC0 modular facade (3DAssets.dev
+     "Battle Royale Town and Airfield": shop bay with awning, balcony /
+     window / boarded bays, rooftop tank / AHU / hut). Every other block --
+     the far skyline and all other stages -- keeps the code-built facade.
+     The modules load from the source CDN (binary GLB cannot go through the
+     text push path, same as the v91 heli/rifle); until they arrive, and if
+     they never do, the existing shop front simply stays. The block body
+     stays behind the modules as the wall that stops rounds. */
+  const BLDG_CDN = { shop: 28204, window: 28193, balcony: 28203, boarded: 28194,
+                     roller: 28192, door: 28190, tank: 28202, ahu: 28201, hut: 28200 };
+  const BLDG_TPL = {};
+  const BLDG_STATE = {};
+  window.__bldgState = BLDG_STATE;
+  function bldgLoad(key, cb) {
+    if (BLDG_TPL[key]) { cb(BLDG_TPL[key]); return; }
+    if (BLDG_STATE[key] === "fail") { cb(null); return; }
+    (BLDG_TPL[key + "Wait"] = BLDG_TPL[key + "Wait"] || []).push(cb);
+    if (BLDG_STATE[key] === "loading") return;
+    BLDG_STATE[key] = "loading";
+    const done = (tpl) => {
+      if (tpl) BLDG_TPL[key] = tpl;
+      BLDG_STATE[key] = tpl ? "ok" : "fail";
+      const wait = BLDG_TPL[key + "Wait"] || [];
+      delete BLDG_TPL[key + "Wait"];
+      wait.forEach((f) => { try { f(tpl); } catch (e) { window.__bldgErr = String(e && e.stack || e); } });
+    };
+    try {
+      new T.GLTFLoader().load("https://cdn.3dassets.dev/assets/" + BLDG_CDN[key] + "/v1/model.glb",
+        (g) => done(g.scene), undefined, () => done(null));
+    } catch (e) { done(null); }
+  }
+  /* patterns per variant: ground row, upper row, rooftop piece */
+  const BLDG_PAT = {
+    1: { g: ["shop", "roller", "shop"], u: ["balcony", "window", "boarded"], roof: "tank" },
+    2: { g: ["shop", "shop", "door", "shop"], u: ["window", "balcony", "window", "boarded"], roof: "ahu" },
+    3: { g: ["roller", "shop", "shop"], u: ["window", "boarded", "balcony"], roof: "hut" }
+  };
+  function bldgFacade(S, job) {
+    const pat = BLDG_PAT[job.variant] || BLDG_PAT[1];
+    const keys = Array.from(new Set(pat.g.concat(pat.u, [pat.roof])));
+    let left = keys.length, failed = false;
+    keys.forEach((key) => bldgLoad(key, (tpl) => {
+      if (!tpl) failed = true;
+      if (--left > 0 || failed) return;   /* keep the code shop front */
+      try { bldgBuild(S, job, pat); } catch (e) { window.__bldgErr = String(e && e.stack || e); }
+    }));
+  }
+  function bldgBuild(S, job, pat) {
+    if (!job.fallback || !job.fallback.parent) return;   /* stage already gone */
+    const g = new T.Group();
+    g.name = "glbBuilding";
+    const n = pat.g.length;
+    const sx = job.len / (n * 4.024), sy = (job.h / 2) / 3.524;
+    const bay = (key, i, row) => {
+      const m = BLDG_TPL[key].clone(true);
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true; o.userData.noBlock = 1;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((mt) => { if (mt) mt.envMapIntensity = 0.35; });
+      });
+      m.scale.set(sx, sy, 1);
+      m.position.set(-job.len / 2 + (i + 0.5) * (job.len / n), row * (job.h / 2), 0.24);
+      g.add(m);
+    };
+    pat.g.forEach((key, i) => bay(key, i, 0));
+    pat.u.forEach((key, i) => bay(key, i, 1));
+    /* rooftop piece near the street edge, scaled down to sit on the parapet */
+    const roof = BLDG_TPL[pat.roof].clone(true);
+    roof.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.noBlock = 1; } });
+    const rs = pat.roof === "tank" ? 0.62 : pat.roof === "hut" ? 0.8 : 1.1;
+    roof.scale.setScalar(rs);
+    roof.position.set(job.len * 0.28, job.h + 0.48, -job.depth * 0.32);
+    g.add(roof);
+    /* the Korean sign stays: two shootable boards over the shop bays */
+    for (let i = 0; i < 2; i++) {
+      const w = Math.min(3.4, job.len / n - 0.5);
+      const sm = new T.Mesh(new T.PlaneGeometry(w, w * 0.275), signMat(job.k + i * 3));
+      sm.position.set((i - 0.5) * (job.len / 2), job.h / 2 - 0.62, 0.62);
+      sm.userData.keep = 1;
+      g.add(sm);
+      breakables.push({ mesh: sm, kind: "sign", pts: 100, broken: false });
+    }
+    g.position.set(job.x, 0.3, job.z);
+    g.rotation.y = job.rotY;
+    S.add(g);
+    try { mergeStatic(g); } catch (e) { window.__bldgErr = String(e && e.stack || e); }
+    /* the code shop front gives way; its panes/signs stop being shootable */
+    job.fallback.visible = false;
+    job.fallbackBreaks.forEach((b) => { b.broken = true; });
+    window.__bldgNear = (window.__bldgNear || 0) + 1;
+  }
+
   function makeBlock(S, x0, x1, z0, z1, h, opt) {
     makeSol();
     const o = opt || {};
@@ -4943,10 +5037,27 @@
     if (o.shop) {
       const side = o.shop;
       const y = 0.3;
-      if (side === "e") streetFront(S, { x: x1 + 0.07, y, z: cz, len: d - 0.6, ax: 1, az: 0, k: o.k || 0 });
-      else if (side === "w") streetFront(S, { x: x0 - 0.07, y, z: cz, len: d - 0.6, ax: -1, az: 0, k: o.k || 0 });
-      else if (side === "s") streetFront(S, { x: cx, y, z: z0 - 0.07, len: w - 0.6, ax: 0, az: -1, k: o.k || 0 });
-      else streetFront(S, { x: cx, y, z: z1 + 0.07, len: w - 0.6, ax: 0, az: 1, k: o.k || 0 });
+      const breaks0 = breakables.length;
+      let front = null;
+      if (side === "e") front = streetFront(S, { x: x1 + 0.07, y, z: cz, len: d - 0.6, ax: 1, az: 0, k: o.k || 0 });
+      else if (side === "w") front = streetFront(S, { x: x0 - 0.07, y, z: cz, len: d - 0.6, ax: -1, az: 0, k: o.k || 0 });
+      else if (side === "s") front = streetFront(S, { x: cx, y, z: z0 - 0.07, len: w - 0.6, ax: 0, az: -1, k: o.k || 0 });
+      else front = streetFront(S, { x: cx, y, z: z1 + 0.07, len: w - 0.6, ax: 0, az: 1, k: o.k || 0 });
+      /* (v93) a few near blocks swap this front for the CC0 module facade;
+         renamed so mergeShopFronts leaves it whole to hide on arrival */
+      if (o.glb && front) {
+        front.name = "shopFrontFallback";
+        const face = {
+          e: { x: x1, z: cz, len: d, depth: w, rotY: Math.PI / 2 },
+          w: { x: x0, z: cz, len: d, depth: w, rotY: -Math.PI / 2 },
+          s: { x: cx, z: z0, len: w, depth: d, rotY: Math.PI },
+          n: { x: cx, z: z1, len: w, depth: d, rotY: 0 }
+        }[side];
+        bldgFacade(S, Object.assign(face, {
+          h, k: o.k || 0, variant: o.glb,
+          fallback: front, fallbackBreaks: breakables.slice(breaks0)
+        }));
+      }
     }
     return body;
   }
@@ -9969,14 +10080,14 @@
     /* ================= THE BOULEVARD (wave 1) ================= */
     /* west frontage: three buildings, the middle one carrying the flag */
     makeBlock(S, -30, -13, -22, -6, 11.5, { mat: SOL.facC, shop: "e", k: 0 });
-    makeBlock(S, -30, -13, -6, 7, 8.6, { mat: SOL.facB, shop: "e", k: 2 });
+    makeBlock(S, -30, -13, -6, 7, 8.6, { mat: SOL.facB, shop: "e", k: 2, glb: 1 });
     makeBlock(S, -30, -13, 7, 20.4, 10.2, { mat: SOL.facA, shop: "e", k: 4 });
     /* the alley face of that last block */
     streetFront(S, { x: -21.5, y: 0.3, z: 20.44, len: 16.4, ax: 0, az: 1, k: 6 });
     /* east frontage: a low block, the tower with the LED screen, another low one */
-    makeBlock(S, 13, 24, -22, -7, 9.4, { mat: SOL.facB, shop: "w", k: 1 });
+    makeBlock(S, 13, 24, -22, -7, 9.4, { mat: SOL.facB, shop: "w", k: 1, glb: 2 });
     makeBlock(S, 13, 24, -7, 9, 14.0, { mat: SOL.facC, shop: "w", k: 3 });
-    makeBlock(S, 13, 24, 9, 22, 8.2, { mat: SOL.facA, shop: "w", k: 5 });
+    makeBlock(S, 13, 24, 9, 22, 8.2, { mat: SOL.facA, shop: "w", k: 5, glb: 3 });
     /* what closes the street behind the player at the start */
     makeBlock(S, -14, 24, -26, -22, 9.0, { mat: SOL.facB });
 
