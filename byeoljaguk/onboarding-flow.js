@@ -1,6 +1,6 @@
 /* 별자국 도입부 정리 (2026-12-17)
-   - 첫 화면에는 행성(지구 텍스처) 배경 위에 자유 모드 / 스토리 모드 /
-     튜토리얼 세 버튼만 보여준다. 행성은 아주 천천히만 움직인다.
+   - 첫 화면에는 움직이는 태양계 배경(지구·달·다른 행성들) 위에
+     자유 모드 / 스토리 모드 / 튜토리얼 세 버튼만 보여준다.
      기록이 있는 유저는 "이어하기 · 자유 모드"가 기본(첫 버튼·포커스)이다.
    - 팝업은 한 번에 하나만: 모달 > 정보 시트 > 알림 > 이벤트 배너 > 말풍선·힌트
      순으로 가장 높은 것 하나만 남기고 나머지는 닫힐 때까지 숨긴다(큐).
@@ -492,6 +492,234 @@
   /* ---------- 도입부 첫 화면 ---------- */
   var introEl = null;
   var introReason = "start";
+
+  /* ---------- 도입부 움직이는 태양계 배경 ---------- */
+  var spaceCanvas = null, spaceCtx = null, spaceRaf = 0, spaceRunning = false;
+  var spaceImages = {}, spaceStars = null, spaceStartAt = 0;
+  function spaceImage(name, src) {
+    if (!window.Image) return;
+    var img = new window.Image();
+    img.onload = function () { if (spaceRunning) drawSpace(performanceNow()); };
+    img.src = src;
+    spaceImages[name] = img;
+  }
+  function performanceNow() {
+    return (window.performance && window.performance.now)
+      ? window.performance.now() : Date.now();
+  }
+  function buildSpace() {
+    spaceCanvas = document.createElement("canvas");
+    spaceCanvas.className = "byeol-intro-space";
+    spaceCanvas.setAttribute("aria-hidden", "true");
+    try { spaceCtx = spaceCanvas.getContext("2d"); } catch (e) { spaceCtx = null; }
+    /* 실제 게임 텍스처 중 가벼운 것만 쓴다. 달·화성·금성은 절차적으로 그려
+       도입부 로딩이 무거워지지 않게 한다. */
+    spaceImage("earth", "./textures/earth-day.webp");
+    spaceImage("jupiter", "./textures/jupiter.webp");
+    spaceImage("saturn", "./textures/saturn.webp");
+    spaceImage("neptune", "./textures/neptune.webp");
+    spaceImage("uranus", "./textures/uranus.webp");
+    var seed = 20261217;
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    spaceStars = [];
+    for (var i = 0; i < 150; i++) {
+      spaceStars.push({ x: rnd(), y: rnd(), r: 0.5 + rnd() * 1.3,
+        depth: 0.25 + rnd() * 0.75, phase: rnd() * 6.283 });
+    }
+    return spaceCanvas;
+  }
+  function resizeSpace() {
+    if (!spaceCanvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = window.innerWidth || 390, h = window.innerHeight || 844;
+    spaceCanvas.width = Math.round(w * dpr);
+    spaceCanvas.height = Math.round(h * dpr);
+    if (spaceCtx) spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function reducedMotion() {
+    return !!(window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function startSpace() {
+    if (!spaceCanvas || !spaceCtx) return;
+    resizeSpace();
+    if (reducedMotion()) { drawSpace(spaceStartAt || performanceNow()); return; }
+    if (spaceRunning) return;
+    spaceRunning = true;
+    if (!spaceStartAt) spaceStartAt = performanceNow();
+    var frame = function (now) {
+      if (!spaceRunning) return;
+      drawSpace(now);
+      spaceRaf = window.requestAnimationFrame(frame);
+    };
+    if (window.requestAnimationFrame) spaceRaf = window.requestAnimationFrame(frame);
+    else drawSpace(performanceNow());
+  }
+  function stopSpace() {
+    spaceRunning = false;
+    if (spaceRaf && window.cancelAnimationFrame) window.cancelAnimationFrame(spaceRaf);
+    spaceRaf = 0;
+  }
+  function drawPlanet(ctx, x, y, r, img, colors, shade) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip();
+    if (img && img.complete && img.naturalWidth) {
+      ctx.drawImage(img, x - r * 1.45, y - r, r * 2.9, r * 2);
+    } else {
+      var g = ctx.createRadialGradient(x - r * 0.45, y - r * 0.45, r * 0.1, x, y, r * 1.25);
+      g.addColorStop(0, colors[0]); g.addColorStop(0.55, colors[1]); g.addColorStop(1, colors[2]);
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    var night = ctx.createLinearGradient(x - r, y, x + r, y);
+    night.addColorStop(0, "rgba(255,255,255,.10)");
+    night.addColorStop(0.55, "rgba(0,0,0,0)");
+    night.addColorStop(1, "rgba(1,4,12," + shade + ")");
+    ctx.fillStyle = night; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    ctx.strokeStyle = "rgba(190,220,255,.28)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  function drawSpace(now) {
+    if (!spaceCtx || !spaceCanvas) return;
+    var ctx = spaceCtx;
+    var w = window.innerWidth || 390, h = window.innerHeight || 844;
+    var t = Math.max(0, (now - (spaceStartAt || now)) / 1000);
+    ctx.clearRect(0, 0, w, h);
+
+    /* 성운: 아주 천천히 번진다 */
+    var neb = ctx.createRadialGradient(
+      w * (0.22 + Math.sin(t * 0.021) * 0.03), h * 0.2, 10,
+      w * 0.22, h * 0.2, w * 0.75);
+    neb.addColorStop(0, "rgba(64,105,210,.20)");
+    neb.addColorStop(0.55, "rgba(45,60,140,.08)");
+    neb.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = neb; ctx.fillRect(0, 0, w, h);
+    var neb2 = ctx.createRadialGradient(w * 0.86, h * (0.62 + Math.cos(t * 0.017) * 0.02), 10,
+      w * 0.86, h * 0.62, w * 0.65);
+    neb2.addColorStop(0, "rgba(150,90,190,.12)");
+    neb2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = neb2; ctx.fillRect(0, 0, w, h);
+
+    /* 별: 깊이마다 다른 속도로 흘러 시차가 생긴다 */
+    if (spaceStars) {
+      for (var i = 0; i < spaceStars.length; i++) {
+        var st = spaceStars[i];
+        var sx = ((st.x * w - t * 2.2 * st.depth) % w + w) % w;
+        var sy = (st.y * h + Math.sin(t * 0.12 + st.phase) * 2 * st.depth);
+        var tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * (0.7 + st.depth) + st.phase));
+        ctx.beginPath(); ctx.arc(sx, sy, st.r, 0, 6.2832);
+        ctx.fillStyle = "rgba(225,238,255," + (0.25 + 0.65 * tw * st.depth).toFixed(3) + ")";
+        ctx.fill();
+      }
+    }
+
+    /* 배경 행성들의 궤도 (은은하게) */
+    ctx.save();
+    ctx.strokeStyle = "rgba(140,180,235,.10)"; ctx.lineWidth = 1;
+    [0.34, 0.46, 0.58].forEach(function (k) {
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h * 0.47, w * k, h * k * 0.62, -0.12, 0, 6.2832);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    /* 다른 행성들: 각자 작은 궤도를 천천히 돈다 */
+    var bodies = [
+      { img: "saturn", x: 0.13, y: 0.155, r: 25, ax: 17, ay: 7, sp: 0.055, ph: 0.6, ring: true,
+        colors: ["#f2dfae", "#c9a86a", "#6d5636"] },
+      { img: "jupiter", x: 0.87, y: 0.125, r: 33, ax: 14, ay: 6, sp: 0.042, ph: 2.4,
+        colors: ["#f0d7b8", "#c89b72", "#6e4c34"] },
+      { img: null, x: 0.90, y: 0.37, r: 15, ax: 11, ay: 9, sp: 0.075, ph: 4.1,
+        colors: ["#ffb287", "#d96f3f", "#6e2f1d"] },              /* 화성 */
+      { img: null, x: 0.09, y: 0.39, r: 13, ax: 10, ay: 8, sp: 0.065, ph: 1.2,
+        colors: ["#ffe9bd", "#e3b978", "#7a5a34"] },              /* 금성 */
+      { img: "neptune", x: 0.88, y: 0.795, r: 15, ax: 13, ay: 7, sp: 0.038, ph: 5.0,
+        colors: ["#9fc6ff", "#3f74d8", "#162d63"] },
+      { img: "uranus", x: 0.10, y: 0.815, r: 12, ax: 12, ay: 6, sp: 0.045, ph: 3.3,
+        colors: ["#c8f2f2", "#7fc9c9", "#2d5f6d"] }
+    ];
+    bodies.forEach(function (b) {
+      var bx = w * b.x + Math.cos(t * b.sp * 6.2832 + b.ph) * b.ax;
+      var by = h * b.y + Math.sin(t * b.sp * 6.2832 + b.ph) * b.ay;
+      var br = b.r * Math.min(1.5, Math.max(0.85, w / 390));
+      if (b.ring) {
+        ctx.save();
+        ctx.translate(bx, by); ctx.rotate(-0.32);
+        ctx.beginPath(); ctx.ellipse(0, 0, br * 1.85, br * 0.48, 0, 0, 6.2832);
+        ctx.strokeStyle = "rgba(232,211,166,.55)"; ctx.lineWidth = Math.max(2, br * 0.16);
+        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 0, br * 2.15, br * 0.56, 0, 0, 6.2832);
+        ctx.strokeStyle = "rgba(232,211,166,.22)"; ctx.lineWidth = Math.max(1, br * 0.08);
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawPlanet(ctx, bx, by, br, spaceImages[b.img], b.colors, 0.55);
+    });
+
+    /* 지구: 아래 지평선에서 천천히 자전한다 */
+    var er = Math.min(760, Math.max(340, Math.min(w * 0.98, h * 0.52)));
+    var ex = w / 2, ey = h + er * 0.60;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.clip();
+    var earth = spaceImages.earth;
+    if (earth && earth.complete && earth.naturalWidth) {
+      var ew = er * 2.7, eh = er * 1.35;
+      var shift = (t * 3.2) % ew;
+      for (var k = -1; k < 2; k++) {
+        ctx.drawImage(earth, ex - ew / 2 - shift + k * ew, ey - er - eh * 0.08, ew, eh);
+      }
+    } else {
+      var eg = ctx.createRadialGradient(ex, ey - er, 10, ex, ey, er);
+      eg.addColorStop(0, "#7fc4ff"); eg.addColorStop(0.5, "#2563c9"); eg.addColorStop(1, "#0a2450");
+      ctx.fillStyle = eg; ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+    }
+    var shadeG = ctx.createLinearGradient(0, ey - er, 0, ey);
+    shadeG.addColorStop(0, "rgba(190,225,255,.10)");
+    shadeG.addColorStop(0.45, "rgba(0,0,0,0)");
+    shadeG.addColorStop(1, "rgba(1,4,12,.72)");
+    ctx.fillStyle = shadeG; ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832);
+    ctx.strokeStyle = "rgba(140,200,255,.55)"; ctx.lineWidth = 1.6;
+    ctx.shadowColor = "rgba(90,170,255,.8)"; ctx.shadowBlur = 22;
+    ctx.stroke();
+    ctx.restore();
+
+    /* 달: 지구 위를 천천히 가로지른다 */
+    var moonAngle = t * 0.045 + 2.2;
+    var mx = ex + Math.cos(moonAngle) * w * 0.40;
+    var my = (ey - er) - 26 + Math.sin(moonAngle) * 13;
+    ctx.save();
+    ctx.setLineDash([2, 6]);
+    ctx.beginPath();
+    ctx.ellipse(ex, (ey - er) - 26, w * 0.40, 13, 0, 0, 6.2832);
+    ctx.strokeStyle = "rgba(200,220,245,.07)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+    drawPlanet(ctx, mx, my, 21, null, ["#f4f4f2", "#b9bcbe", "#555a5e"], 0.45);
+    ctx.save();
+    ctx.fillStyle = "rgba(90,95,100,.35)";
+    [[-6, -4, 4.5], [5, 3, 3.4], [-1, 8, 2.6], [8, -7, 2.2]].forEach(function (c) {
+      ctx.beginPath(); ctx.arc(mx + c[0], my + c[1], c[2], 0, 6.2832); ctx.fill();
+    });
+    ctx.restore();
+
+    /* 가끔 지나가는 유성 (과하지 않게) */
+    var meteorCycle = t % 11;
+    if (meteorCycle < 1.1) {
+      var mp = meteorCycle / 1.1;
+      var mxx = w * (0.78 - mp * 0.34), myy = h * (0.10 + mp * 0.13);
+      var mg = ctx.createLinearGradient(mxx + 64, myy - 30, mxx, myy);
+      mg.addColorStop(0, "rgba(255,255,255,0)");
+      mg.addColorStop(1, "rgba(230,242,255," + (0.75 * Math.sin(mp * 3.1416)).toFixed(3) + ")");
+      ctx.save();
+      ctx.strokeStyle = mg; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(mxx + 64, myy - 30); ctx.lineTo(mxx, myy); ctx.stroke();
+      ctx.restore();
+    }
+  }
   function setBodyMode() {
     if (!document.body || !document.body.classList) return;
     var cls = document.body.classList;
@@ -516,10 +744,12 @@
     if (!introEl) buildIntro();
     updateIntro();
     introEl.style.display = "";
+    startSpace();
     applyQueue();
     focusPrimary();
   }
   function hideIntro() {
+    stopSpace();
     if (introEl) introEl.style.display = "none";
   }
   function focusPrimary() {
@@ -543,6 +773,7 @@
     introEl.setAttribute("role", "dialog");
     introEl.setAttribute("aria-modal", "true");
     introEl.setAttribute("aria-label", "별자국 시작 방식 고르기");
+    introEl.appendChild(buildSpace());
 
     var card = document.createElement("div");
     card.className = "byeol-intro-card";
@@ -707,23 +938,13 @@
       "radial-gradient(1px 1px at 8% 52%,rgba(190,214,255,.55),transparent 60%)," +
       "radial-gradient(680px 440px at 50% 18%,rgba(49,130,246,.16),transparent 65%)," +
       "linear-gradient(180deg,#04060c 0%,#07101f 52%,#04060c 100%)}" +
-      /* 행성 배경: 게임의 실제 지구 텍스처를 원형으로 잘라 지평선처럼 둔다 */
-      "#byeol-intro::before{content:\"\";position:absolute;left:50%;" +
-      "bottom:calc(min(172vw,740px) * -0.57);width:min(172vw,740px);aspect-ratio:1;" +
-      "transform:translateX(-50%);border-radius:50%;pointer-events:none;opacity:.92;" +
-      "background-image:url(\"./textures/earth-day.webp\");" +
-      "background-size:215% 108%;background-position:82% 44%;" +
-      "box-shadow:inset -80px -36px 100px rgba(2,6,16,.9)," +
-      "inset 30px 20px 64px rgba(165,208,255,.3)," +
-      "inset 0 0 0 1px rgba(150,200,255,.38),0 -16px 72px rgba(70,150,255,.32);" +
-      "filter:saturate(.92) brightness(.8);" +
-      "animation:byeol-planet-drift 110s ease-in-out infinite alternate}" +
-      "@keyframes byeol-planet-drift{from{background-position:79% 44%}" +
-      "to{background-position:87% 44%}}" +
-      "#byeol-intro::after{content:\"\";position:absolute;inset:0;pointer-events:none;" +
+      /* 움직이는 태양계 배경 캔버스 */
+      ".byeol-intro-space{position:absolute;inset:0;width:100%;height:100%;" +
+      "pointer-events:none}" +
+      "#byeol-intro::after{content:\"\";position:absolute;inset:0;z-index:1;pointer-events:none;" +
       "background:linear-gradient(180deg,rgba(4,6,12,.42) 0%,transparent 34%," +
       "transparent 58%,rgba(4,6,12,.55) 100%)}" +
-      ".byeol-intro-card{position:relative;z-index:1;width:min(100%,404px);text-align:center;" +
+      ".byeol-intro-card{position:relative;z-index:2;width:min(100%,404px);text-align:center;" +
       "animation:byeol-intro-rise .7s ease both}" +
       "@keyframes byeol-intro-rise{from{opacity:0;transform:translateY(10px)}" +
       "to{opacity:1;transform:none}}" +
@@ -784,7 +1005,7 @@
       "color:#cfe2fa;font:inherit;font-size:11px;padding:5px 9px;border-radius:999px;" +
       "cursor:pointer;pointer-events:auto}" +
       "@media (prefers-reduced-motion:reduce){.byeol-intro-btn:active{transform:none}" +
-      ".byeol-intro-card{animation:none}#byeol-intro::before{animation:none}}";
+      ".byeol-intro-card{animation:none}}";
     document.head.appendChild(style);
   }
   function init() {
@@ -829,7 +1050,8 @@
     choose: chooseMode,
     showIntro: function () { showIntro("start"); },
     queue: function () { return queueState; },
-    hasProgress: function () { return progressAtLoad; }
+    hasProgress: function () { return progressAtLoad; },
+    spaceRunning: function () { return spaceRunning; }
   };
   Object.defineProperty(window.__byeolFlow, "active", {
     get: function () { return flowActive; }
