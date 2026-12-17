@@ -13925,7 +13925,8 @@
     if (swapTipEl && swapTipEl.parentNode) return;
     const el = document.createElement("div");
     el.className = "railSwapTip";
-    el.innerHTML = (KO ? "Q · 교체로 꺼내고 넣기" : "Q · SWAP") + "<small>" + (KO ? "보스·헬기에 몰아 쓰세요" : "save it for the boss") + "</small>";
+    const touchOnly = (navigator.maxTouchPoints || 0) > 1;
+    el.innerHTML = (KO ? (touchOnly ? "교체 버튼으로 꺼내고 넣기" : "Q · 교체로 꺼내고 넣기") : (touchOnly ? "SWAP button" : "Q · SWAP")) + "<small>" + (KO ? "보스·헬기에 몰아 쓰세요" : "save it for the boss") + "</small>";
     document.body.appendChild(el);
     swapTipEl = el;
     try { localStorage.setItem("srn_swap", "1"); } catch (e) {}
@@ -16310,7 +16311,15 @@
     window.__kamiSteps = (window.__kamiSteps || 0) + 1;
     const cam = ctx.camera.position;
     p.t += dt;
-    const tgt = new T.Vector3(cam.x, cam.y - 0.45, cam.z + 1.7);
+    /* (v98) 목표점은 카메라가 보는 쪽 1.2 m 앞이다. 예전에는 월드 +Z 쪽 1.7 m를
+       잡아서, 코스가 −Z로 뻗으면 목표가 카메라 뒤가 되어 드론이 화면을 뚫고
+       지나가며 터졌다. 스폰과 같은 수평 전방 벡터를 매 프레임 다시 잰다. */
+    const kf = KAMI.fwd || (KAMI.fwd = new T.Vector3());
+    try { ctx.camera.getWorldDirection(kf); } catch (e) { kf.set(0, 0, -1); }
+    kf.y = 0;
+    if (kf.lengthSq() < 1e-4) kf.set(0, 0, -1);
+    kf.normalize();
+    const tgt = new T.Vector3(cam.x + kf.x * 1.2, cam.y - 0.45, cam.z + kf.z * 1.2);
     const d = p.mesh.position.distanceTo(tgt);
     /* 접근: 처음 반 초는 조준하듯 떠 있다가 점점 빨라진다 */
     const spd = p.spd + Math.min(9, p.t * 4.2);
@@ -16334,7 +16343,7 @@
     p.beep -= dt;
     if (p.beep <= 0 && p.t > 0.15) { p.beep = 0.42; try { if (window.GunSFX && window.GunSFX.siren) window.GunSFX.siren(near); } catch (e) { window.__kamiSirenErr = String(e); } }
     if (Math.random() < 0.25) { try { smokeAt(ctx, p.x, p.y - 0.2, p.z, 0x6a6058); } catch (e) {} }
-    if (d < 1.5 || p.t > 9) kamikazeBlow(ctx, p, true);
+    if (d < 1.2 || p.t > 9) kamikazeBlow(ctx, p, true);
   }
   function kamikazeBlow(ctx, p, hitPlayer) {
     if (!p || p.gone) return;
@@ -18252,10 +18261,11 @@
   const TUT_STEPS = [
     { id: "shoot", ko: "<b>화면을 탭</b>하면 그곳으로 쏴요<br><small>꾹 누른 채 드래그하면 조준이 따라가요</small>", en: "<b>Tap the screen</b> to shoot there<br><small>Hold and drag to keep aiming</small>", tap: 1, done: (e) => e.fire >= 2 },
     { id: "enemy", ko: "적 머리 위 <b>게이지가 차면</b> 적이 쏴요. 먼저 맞히세요!<br><small>머리를 맞히면 헤드샷 · 점수 2배</small>", en: "When the <b>gauge</b> over an enemy fills, he fires. Hit him first!<br><small>Headshots score double</small>", when: () => posts.some((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage" && (p.state === "fire" || p.state === "peek")), done: (e, t) => MS.kills >= 1 || t > 9 },
-    { id: "counter", ko: "<b>붉은 링</b>은 곧 쏙다는 신호예요. 그 순간 맞히면 <b>카운터!</b> 한 방<br><small>급하면 재장전 버튼을 <b>꾹</b> — 엄폐하면 총알은 엄폐물에 박히고 탄창도 자동으로 채워져요</small>", en: "A <b>red ring</b> means he is about to fire — hit him right then for a <b>COUNTER!</b><br><small>In trouble, <b>hold</b> the reload button: cover stops his bullets and reloads you</small>", force: 24, when: () => posts.some((p) => p.warnOn && p.warnT > 0), done: (e, t) => e.cover >= 1 || e.counter >= 1 || t > 13 },
+    { id: "counter", ko: "<b>붉은 링</b>은 곧 쏜다는 신호예요. 그 순간 맞히면 <b>카운터!</b> 한 방<br><small>급하면 재장전 버튼을 <b>꾹</b> — 엄폐하면 총알은 엄폐물에 박히고 탄창도 자동으로 채워져요</small>", en: "A <b>red ring</b> means he is about to fire — hit him right then for a <b>COUNTER!</b><br><small>In trouble, <b>hold</b> the reload button: cover stops his bullets and reloads you</small>", force: 24, when: () => posts.some((p) => p.warnOn && p.warnT > 0), done: (e, t) => e.cover >= 1 || e.counter >= 1 || t > 13 },
     { id: "reload", ko: "<b>재장전</b> 버튼으로 탄창을 갈아요<br><small>키보드는 R</small>", en: "<b>Reload</b> with this button<br><small>R on a keyboard</small>", el: "railReload", force: 18, when: () => weapon === "pistol" && bullets <= Math.ceil(clipMax * 0.5), done: (e, t) => e.reload >= 1 || t > 10 },
     { id: "nade", ko: "<b>수류탄</b>: 엄폐물 뒤에 숨은 적에게 던져요<br><small>키보드는 G</small>", en: "<b>Grenade</b>: for enemies hiding behind cover<br><small>G on a keyboard</small>", el: "railNade", force: 20, when: () => grenades > 0 && posts.filter((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage").length >= 2, done: (e, t) => e.nade >= 1 || t > 8 },
-    { id: "swap", ko: "<b>무기 교체</b>: 특수무기는 <b>Q</b> 또는 이 버튼으로 꺼내고 넣어요<br><small>탄이 남아 있을 때 권총으로 바꿔 아꼈다가 보스·헬기에 몰아 쓰세요</small>", en: "<b>Swap</b>: the special gun waits in slot 2 — <b>Q</b> or this button<br><small>Drop to the pistol to save its rounds, then bring it out on a boss</small>", el: "railSwap", force: 12, when: () => slotReady(), done: (e, t) => e.swap >= 1 || t > 9 },
+    /* (v98) 무기 교체 단계는 첫 훈련에서 뺐다 — 특수무기를 처음 주울 때 swapGuide() 칩이 한 번 알려 준다.
+       (예전에는 force 12초로 특수무기가 없어도 흐린 버튼을 가리켰다) */
     { id: "civ", ko: "<b>손 든 민간인은 쏘지 마세요!</b><br><small>맞히면 −300점 · 무전의 '오사 주의'는 민간인 오인 사격 주의예요</small>", en: "<b>Don't shoot people with their hands up!</b><br><small>−300 points</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
     { id: "boss", ko: "<b>보스전!</b> 보스마다 약점이 달라요. 무전 안내를 잘 들어보세요<br><small>전차는 앞쪽 흡기구, 헬기는 로터, 드론은 편대부터</small>", en: "<b>Boss fight!</b> Every boss has a different weak point — listen to the radio<br><small>Tank: front intake · Gunship: rotor · Drones: the swarm first</small>", when: () => phase === "boss", done: (e, t) => t > 6 },
     { id: "end", ko: "훈련 끝! 이제 작전을 완수하세요", en: "Training done — finish the mission!", done: (e, t) => t > 2.6 }
