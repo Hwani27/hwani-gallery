@@ -4960,7 +4960,7 @@
   const BLDG_CDN = { shop: 28204, window: 28193, balcony: 28203, boarded: 28194,
                      roller: 28192, door: 28190, tank: 28202, ahu: 28201, hut: 28200 };
   /* (v98) set to false once models/ext/bldg_*.glb are in the repo (see GLB_EXT_CDN) */
-  const BLDG_EXT_CDN = true;
+  const BLDG_EXT_CDN = false;
   const BLDG_TPL = {};
   const BLDG_STATE = {};
   window.__bldgState = BLDG_STATE;
@@ -9140,7 +9140,7 @@
      if the file is missing — the app must play offline with no third-party
      request (privacy policy). Fetch the files with tools/fetch-ext-models.ps1
      (or .sh); once they are in the repo, set GLB_EXT_CDN to false. */
-  const GLB_EXT_CDN = true;
+  const GLB_EXT_CDN = false;
   const extGlb = (file, cdn) => GLB_EXT_CDN ? [GLB_BASE + "ext/" + file, cdn] : [GLB_BASE + "ext/" + file];
   const GLB_HELI_URL = extGlb("heli_3dassets_28246.glb", "https://cdn.3dassets.dev/assets/28246/v1/model.glb");
   const GLB_RIFLE_URL = extGlb("rifle_3dassets_28220.glb", "https://cdn.3dassets.dev/assets/28220/v1/model.glb");

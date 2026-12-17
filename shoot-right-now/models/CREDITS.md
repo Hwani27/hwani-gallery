@@ -6,19 +6,18 @@
 | characters/skins/*.png | 위 모델의 UV 배치에 맞춰 이 게임용으로 새로 그린 스킨 | 이 프로젝트 | — |
 | ../vendor/GLTFLoader.js | three.js r128 examples/js/loaders/GLTFLoader.js | three.js authors | MIT |
 | tank_quaternius_cc0.glb, pistol_quaternius_cc0.glb | Quaternius | Quaternius | CC0 1.0 |
-| 헬기 (CDN 로드, v91) | [Light Utility Helicopter](https://3dassets.dev/assets/battle-royale-town-and-airfield-utility-helicopter-7a6086ac) — Battle Royale Town and Airfield 팩, 25,792 tris, `rotor-spin` 클립 | 3DAssets.dev | CC0 1.0 |
-| 돌격소총 (CDN 로드, v91) | [Assault Rifle Loot Spawn](https://3dassets.dev/assets/battle-royale-town-and-airfield-loot-assault-rifle-rar-4644cc5d) — 같은 팩, 25,916 tris, 희귀도 링 제거 후 세워서 사용 | 3DAssets.dev | CC0 1.0 |
-| 건물 모듈 9종 (CDN 로드, v93) | Battle Royale Town and Airfield 팩 — Shop/Balcony/Window/Boarded/Roller Shutter/Steel Door Wall Bay, Rooftop Water Tank/AHU/Access Hut. 스테이지 1 가까운 건물 3동만 | 3DAssets.dev | CC0 1.0 |
-| military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (v91부터 CDN 로드 실패 시 폴백) | Kazuma · Quaternius | CC0 1.0 |
-| 고층 건물 2종 (CDN 로드, v92) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
+| 헬기 (`ext/`, v91·v99 동봉) | [Light Utility Helicopter](https://3dassets.dev/assets/battle-royale-town-and-airfield-utility-helicopter-7a6086ac) — Battle Royale Town and Airfield 팩, 25,792 tris, `rotor-spin` 클립 | 3DAssets.dev | CC0 1.0 |
+| 돌격소총 (`ext/`, v91·v99 동봉) | [Assault Rifle Loot Spawn](https://3dassets.dev/assets/battle-royale-town-and-airfield-loot-assault-rifle-rar-4644cc5d) — 같은 팩, 25,916 tris, 희귀도 링 제거 후 세워서 사용 | 3DAssets.dev | CC0 1.0 |
+| 건물 모듈 9종 (`ext/`, v93·v99 동봉) | Battle Royale Town and Airfield 팩 — Shop/Balcony/Window/Boarded/Roller Shutter/Steel Door Wall Bay, Rooftop Water Tank/AHU/Access Hut. 스테이지 1 가까운 건물 3동만 | 3DAssets.dev | CC0 1.0 |
+| military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (`ext/` 파일을 못 읽을 때 폴백) | Kazuma · Quaternius | CC0 1.0 |
+| 고층 건물 2종 (`ext/`, v92·v99 동봉) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
 
-헬기·소총 신규 모델은 바이너리 GLB를 텍스트 푸시 경로로 올릴 수 없어 출처 CDN
-(`cdn.3dassets.dev`)에서 직접 로드한다. 로드 실패 시 위 로컬 폴백 모델, 그마저
-실패하면 상자 모델이 보인다. 두 모델 모두 실존 브랜드·로고·군 마킹이 없는
-오리지널 디자인이라고 출처 페이지에 명시돼 있고, AI 보조 제작으로 표기돼 있다.
-고층 건물도 같은 방식으로 Mint CDN(`cdn.mint.gg`)에서 직접 로드하고, 실패하면
-기존 커튼월 박스 건물이 그대로 남는다. Mint 모델 역시 AI 생성 후 CC0로 공개된
-것이라고 출처 페이지에 명시돼 있다.
+v99부터 헬기·소총·건물 모듈 9종·고층 2종(13개)은 출처에서 받은 원본 GLB를
+`models/ext/`에 동봉해 앱 안에서 읽는다(외부 요청 없음, 받는 방법은 `tools/fetch-ext-models.ps1`).
+파일을 못 읽으면 위 로컬 폴백 모델이나 상자·커튼월 박스가 그대로 보인다.
+헬기·소총은 실존 브랜드·로고·군 마킹이 없는 오리지널 디자인이라고 출처 페이지에
+명시돼 있고, AI 보조 제작으로 표기돼 있다. Mint 고층 모델 역시 AI 생성 후 CC0로
+공개된 것이라고 출처 페이지에 명시돼 있다.
 
 ## 텍스처 (v66)
 
