@@ -783,7 +783,7 @@
     : { kicker: "20XX · RAIL SHOOTER", sub: "A block-world military rail shooter", go: "START MISSION", goAll: "ALL CLEAR · FROM THE TOP", mode: { op: "CAMPAIGN", practice: "PRACTICE" }, ops: "MISSIONS", toNext: "to next rank", max: "Top rank", next: "Next reward", none: "No record", best: "BEST",
         noteOp: "Lose every life and you can CONTINUE · earns rank XP", notePr: "Practice: no deaths · unlocked missions only · no XP or records", hint: "<span>Tap/click <b>fire</b></span><span><b>R</b> reload</span><span><b>G</b> grenade</span><span>Keys <b>1·2·3</b> weapons</span>", hintT: "<span>Tap <b>fire</b></span><span><b>grenade · reload</b> buttons</span><span>Aim with your thumb</span>" };
 
-  /* (v93) the keyboard line belongs on a machine with a keyboard. A phone, a
+  /* (v94) the keyboard line belongs on a machine with a keyboard. A phone, a
      tablet or an app webview gets the touch line instead — the PC keys were
      showing at the bottom of the lobby on the tester's phone. */
   function hintHtml() {
@@ -827,7 +827,7 @@
   function modal(html, bind) {
     const old = document.getElementById("mgModal"); if (old) old.remove();
     const m = document.createElement("div"); m.id = "mgModal";
-    /* (v93) the panel scrolls, so the "닫기" button at its foot could sit a
+    /* (v94) the panel scrolls, so the "닫기" button at its foot could sit a
        whole screen below the fold and the popup looked like it had no way out
        (바사팔 테스터). A close button now rides in the top-right corner, over
        the scroll, in every popup; the backdrop and the foot button stay. */

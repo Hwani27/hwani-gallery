@@ -358,7 +358,7 @@
       "#mgBanner .mgBanSub{margin:2px 0 0;color:#888;font:600 12px/1.3 inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       "#mgBanner .mgBanPic{flex:none;width:80px;height:80px;background:linear-gradient(160deg,#d8c98a,#6d7a52 55%,#2f3a22);",
       "box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}",
-      /* (v93) the space kept clear below the content follows the banner's real
+      /* (v94) the space kept clear below the content follows the banner's real
          height (a native banner is not always 80 px), plus breathing room, so
          the last lobby row and every pause-menu button stay above it */
       "html.mgHasBanner #mgTitle{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}",
@@ -458,7 +458,7 @@
     el.classList.add("on");
     reserveBannerHeight(el);
   }
-  /* (v93) publish the banner's real height as --mgBannerH so the lobby, the
+  /* (v94) publish the banner's real height as --mgBannerH so the lobby, the
      pause menu and the result card keep their bottom row clear of it */
   function reserveBannerHeight(el) {
     try {
@@ -476,7 +476,7 @@
   } catch (e) {}
   function wantedBannerPlacement() {
     if (pick() === "off") return "";
-    /* (v93) a full-screen popup owns the screen: no banner under it */
+    /* (v94) a full-screen popup owns the screen: no banner under it */
     if (document.getElementById("mgModal")) return "";
     if (document.getElementById("railPauseMenu")) return "pause";
     var t = document.getElementById("mgTitle");

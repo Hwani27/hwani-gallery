@@ -451,7 +451,7 @@
     if (muted()) return;
     const c = ac(); if (!c) return;
     const t = c.currentTime;
-    /* (v93) a touch louder: on a phone speaker the hit tick used to sit under
+    /* (v94) a touch louder: on a phone speaker the hit tick used to sit under
        the rifle crack and the player could not hear a round land */
     band(c, t, 0.05, "bandpass", 1800, 1.4, 0.4, 0.0008, 0.03, bus, 900);
     band(c, t, 0.08, "lowpass", 700, 0.9, 0.34, 0.001, 0.05, bus);
@@ -459,7 +459,7 @@
     ping(c, t + 0.008, 1200, 0.05, 0.07, bus);
   }
 
-  /* (v93) a kill: the hit lands twice — a body thump and a short low tail —
+  /* (v94) a kill: the hit lands twice — a body thump and a short low tail —
      so "he is down" is heard, not only read on the hit marker */
   function kill() {
     if (muted()) return;
