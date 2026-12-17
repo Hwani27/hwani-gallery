@@ -358,8 +358,12 @@
       "#mgBanner .mgBanSub{margin:2px 0 0;color:#888;font:600 12px/1.3 inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       "#mgBanner .mgBanPic{flex:none;width:80px;height:80px;background:linear-gradient(160deg,#d8c98a,#6d7a52 55%,#2f3a22);",
       "box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}",
-      "html.mgHasBanner #mgTitle{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}",
-      "html.mgHasBanner #railPauseMenu{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));box-sizing:border-box}"
+      /* (v94) the space kept clear below the content follows the banner's real
+         height (a native banner is not always 80 px), plus breathing room, so
+         the last lobby row and every pause-menu button stay above it */
+      "html.mgHasBanner #mgTitle{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}",
+      "html.mgHasBanner #railPauseMenu{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px));box-sizing:border-box}",
+      "html.mgHasBanner #railResult{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -422,6 +426,7 @@
     if (!show) {
       el.classList.remove("on");
       el.removeAttribute("data-placement");
+      try { document.documentElement.style.setProperty("--mgBannerH", "0px"); } catch (e0) {}
       try {
         var Toff = window.Toss;
         if (Toff && typeof Toff.syncBanner === "function") Toff.syncBanner((window.MGAds && window.MGAds.tossBannerGroup) || TOSS_TEST_BANNER, el, false);
@@ -438,6 +443,7 @@
         }
       } catch (e) { state.lastError = "toss-banner:" + e; }
       el.classList.add("on");
+      reserveBannerHeight(el);
       return;
     }
     if (mode === "native") {
@@ -445,13 +451,33 @@
       el.classList.add("on");
       /* 네이티브 배너가 웹뷰 하단에 겹쳐 그려지더라도, 슬롯 높이+패딩으로 버튼을 가리지 않는다 */
       setNativeBanner(true, bannerPlacement);
+      reserveBannerHeight(el);
       return;
     }
     fillBannerPlaceholder(el, bannerPlacement);
     el.classList.add("on");
+    reserveBannerHeight(el);
   }
+  /* (v94) publish the banner's real height as --mgBannerH so the lobby, the
+     pause menu and the result card keep their bottom row clear of it */
+  function reserveBannerHeight(el) {
+    try {
+      var h = el && el.getBoundingClientRect ? el.getBoundingClientRect().height : 0;
+      if (!h || h < 20) h = 80;
+      document.documentElement.style.setProperty("--mgBannerH", Math.round(h) + "px");
+    } catch (e) {}
+  }
+  try {
+    window.addEventListener("resize", function () {
+      if (!window.__adBannerOn) return;
+      var el = document.getElementById("mgBanner");
+      if (el) reserveBannerHeight(el);
+    }, { passive: true });
+  } catch (e) {}
   function wantedBannerPlacement() {
     if (pick() === "off") return "";
+    /* (v94) a full-screen popup owns the screen: no banner under it */
+    if (document.getElementById("mgModal")) return "";
     if (document.getElementById("railPauseMenu")) return "pause";
     var t = document.getElementById("mgTitle");
     if (t && t.classList.contains("show")) return "title";

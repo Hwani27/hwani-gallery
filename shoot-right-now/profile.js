@@ -701,7 +701,15 @@
   .mMis .m button.ok{background:#3d6a2a;color:#fff;cursor:pointer;animation:mPulse 1.2s infinite}.mMis .m button.got{background:transparent;color:#7a8a6a}
   #mgModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:14px;font-family:Pretendard,system-ui,sans-serif;color:#fff}
   #mgModal .mc{width:min(520px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:16px}
-  #mgModal h3{margin:0;font-size:20px}#mgModal .bal{float:right;font:900 15px/1.4 ui-monospace,monospace;color:#ffd54a}
+  #mgModal .mcWrap{position:relative;width:min(520px,100%);max-height:calc(100vh - 28px);display:flex}
+  #mgModal .mcWrap>.mc{width:100%}
+  #mgModal .mX{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;display:grid;place-items:center;
+    border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,8,.88);color:#fff;
+    font:900 19px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;
+    box-shadow:0 4px 12px rgba(0,0,0,.45)}
+  #mgModal .mX:active{transform:translateY(1px);filter:brightness(1.2)}
+  #mgModal h3{padding-right:52px}
+  #mgModal h3{margin:0;font-size:20px}#mgModal .bal{float:right;margin-right:50px;font:900 15px/1.4 ui-monospace,monospace;color:#ffd54a}
   #mgModal .tabs{display:flex;gap:6px;margin:12px 0}
   #mgModal .tabs button{flex:1;min-height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.07);color:#bbb;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
   #mgModal .tabs button.on{background:#c9b871;color:#1b1f10}
@@ -771,9 +779,23 @@
   };
   const L = ko
     ? { kicker: "SHOOT RIGHT NOW · 20XX", sub: "남침에서 인천 상륙, 그리고 북진까지 — 블록 세상 레일 슈팅", go: "작전 개시", goAll: "전 작전 완료 · 처음부터", mode: { op: "작전", practice: "연습" }, ops: "작전 선택", toNext: "다음 계급까지", max: "최고 계급", next: "다음 보상", none: "기록 없음", best: "최고",
-        noteOp: "목숨을 다 잃으면 이어하기(CONTINUE) · 계급 경험치 획득", notePr: "연습 모드: 죽지 않음 · 해금된 작전만 선택 · 경험치·기록 없음", hint: "<span>탭/클릭 <b>사격</b></span><span><b>R</b> 재장전</span><span><b>G</b> 수류탄</span><span>숫자키 <b>1·2·3</b> 무기</span>" }
+        noteOp: "목숨을 다 잃으면 이어하기(CONTINUE) · 계급 경험치 획득", notePr: "연습 모드: 죽지 않음 · 해금된 작전만 선택 · 경험치·기록 없음", hint: "<span>탭/클릭 <b>사격</b></span><span><b>R</b> 재장전</span><span><b>G</b> 수류탄</span><span>숫자키 <b>1·2·3</b> 무기</span>", hintT: "<span>화면 탭 <b>사격</b></span><span><b>수류탄·재장전</b> 버튼</span><span>오른손 엄지로 조준</span>" }
     : { kicker: "20XX · RAIL SHOOTER", sub: "A block-world military rail shooter", go: "START MISSION", goAll: "ALL CLEAR · FROM THE TOP", mode: { op: "CAMPAIGN", practice: "PRACTICE" }, ops: "MISSIONS", toNext: "to next rank", max: "Top rank", next: "Next reward", none: "No record", best: "BEST",
-        noteOp: "Lose every life and you can CONTINUE · earns rank XP", notePr: "Practice: no deaths · unlocked missions only · no XP or records", hint: "<span>Tap/click <b>fire</b></span><span><b>R</b> reload</span><span><b>G</b> grenade</span><span>Keys <b>1·2·3</b> weapons</span>" };
+        noteOp: "Lose every life and you can CONTINUE · earns rank XP", notePr: "Practice: no deaths · unlocked missions only · no XP or records", hint: "<span>Tap/click <b>fire</b></span><span><b>R</b> reload</span><span><b>G</b> grenade</span><span>Keys <b>1·2·3</b> weapons</span>", hintT: "<span>Tap <b>fire</b></span><span><b>grenade · reload</b> buttons</span><span>Aim with your thumb</span>" };
+
+  /* (v94) the keyboard line belongs on a machine with a keyboard. A phone, a
+     tablet or an app webview gets the touch line instead — the PC keys were
+     showing at the bottom of the lobby on the tester's phone. */
+  function hintHtml() {
+    let kb = false;
+    try {
+      kb = !!(window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches)
+        && (navigator.maxTouchPoints || 0) === 0
+        && Math.min(window.innerWidth || 0, window.innerHeight || 0) >= 600
+        && !window.Toss && !window.__nativeApp;
+    } catch (e) { kb = false; }
+    return kb ? L.hint : L.hintT;
+  }
 
   function nextStage() {
     for (let i = 0; i < STAGES.length; i++) { const id = STAGES[i].id; if (!(D.best[id] && D.best[id].stars > 0)) return id; }
@@ -805,10 +827,17 @@
   function modal(html, bind) {
     const old = document.getElementById("mgModal"); if (old) old.remove();
     const m = document.createElement("div"); m.id = "mgModal";
-    m.innerHTML = '<div class="mc">' + html + "</div>";
-    m.addEventListener("click", (e) => { if (e.target === m) close(); });
+    /* (v94) the panel scrolls, so the "닫기" button at its foot could sit a
+       whole screen below the fold and the popup looked like it had no way out
+       (바사팔 테스터). A close button now rides in the top-right corner, over
+       the scroll, in every popup; the backdrop and the foot button stay. */
+    m.innerHTML = '<div class="mcWrap"><button class="mX" type="button" aria-label="' +
+      (ko ? "닫기" : "Close") + '">✕</button><div class="mc">' + html + "</div></div>";
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.classList.contains("mcWrap")) close(); });
     const close = () => { m.remove(); refresh(); };
     document.body.appendChild(m);
+    const x = m.querySelector(".mX");
+    if (x) x.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); close(); });
     if (bind) bind(m, close);
     return m;
   }
@@ -1103,7 +1132,7 @@
       })() +
       "</div>" +
       '<div class="mR">' + selHead + pick + strip + '<div class="mList">' + cards + "</div>" +
-      '<p class="mFoot">' + L.hint + '</p><p class="mFoot"><button id="mgTut" type="button" style="background:none;border:0;color:#c9b871;font-family:inherit;font-weight:700;font-size:12px;line-height:1;text-decoration:underline;cursor:pointer;padding:6px">' + (ko ? "훈련(튜토리얼) 다시 보기" : "Replay training") + "</button></p></div>";
+      '<p class="mFoot">' + hintHtml() + '</p><p class="mFoot"><button id="mgTut" type="button" style="background:none;border:0;color:#c9b871;font-family:inherit;font-weight:700;font-size:12px;line-height:1;text-decoration:underline;cursor:pointer;padding:6px">' + (ko ? "훈련(튜토리얼) 다시 보기" : "Replay training") + "</button></p></div>";
     wrap.querySelectorAll(".mSeg button").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault();
       const k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
