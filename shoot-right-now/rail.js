@@ -4015,7 +4015,7 @@
       }
     };
   })();
-  const K_H = { weak: 2.3, throw: 2.3, para: 2.3, tough: 2.74, hostage: 2.27, ally: 1.88, boss: 2.85 };
+  const K_H = { weak: 2.3, throw: 2.3, para: 2.3, tough: 2.74, shield: 2.62, hostage: 2.27, ally: 1.88, boss: 2.85 };
   /* the player's own uniforms (bought in the depot) and their helmets */
   const UNI_HELM = { "u-army": "#4f5538", "u-marine": "#5a5038", "u-sf": "#1e1f1f", "u-desert": "#a8916a", "u-snow": "#dfe3e5", "u-reserve": "#4e5a34", "u-guard": "#eeebe2" };
   /* (v50/v53) the squad's tell-apart props, on the block head (head units:
@@ -4048,7 +4048,7 @@
   function kenneyPerson(role, opt) {
     if (!KCH.ready) return null;
     makeSol();
-    const civ = role === "hostage", tough = role === "tough", ally = role === "ally", boss = role === "boss";
+    const civ = role === "hostage", tough = role === "tough" || role === "shield", ally = role === "ally", boss = role === "boss";
     const uni = opt && opt.uni;
     const skin = (opt && opt.skin) || uni || (ally ? "rok" : civ ? "civ" + (1 + ((Math.random() * 4) | 0)) : boss ? "nko" : tough ? "nkt" : "nk");
     const g = new T.Group(), body = new T.Group();
@@ -4176,7 +4176,7 @@
     const body = new T.Group();
     g.add(body);
     const civ = role === "hostage";
-    const tough = role === "tough";
+    const tough = role === "tough" || role === "shield";
     const boss = role === "boss";
     const uniform = civ ? SOL.civil : boss ? SOL.camoBoss : tough ? SOL.camoDark : SOL.enemyCloth;
     const pants = civ ? SOL.civilPant : SOL.enemyDark;
@@ -6972,12 +6972,14 @@
      whole course is rebuilt from scratch on 작전 개시 / 다시 하기.
      ============================================================ */
 
-  const ROLE = { weak: 1, throw: 1, tough: 1, hostage: 1, boss: 1, para: 1 };
+  /* (v97) shield = 전면 방패병. 판정은 shootRay 의 방패 판이 하고, 이 표는
+     체력·조준·몸집만 정한다(방패 뒤라 조준이 느리고, 머리만 내민다). */
+  const ROLE = { weak: 1, throw: 1, tough: 1, hostage: 1, boss: 1, para: 1, shield: 1 };
   function roleOf(kind) { return ROLE[kind] ? kind : "weak"; }
-  function roleHp(role) { return role === "tough" ? 3 : role === "throw" || role === "para" ? 2 : role === "boss" ? Math.round(16 * (DIFF.boss || 1)) : 1; }
+  function roleHp(role) { return role === "tough" ? 3 : role === "shield" ? 3 : role === "throw" || role === "para" ? 2 : role === "boss" ? Math.round(16 * (DIFF.boss || 1)) : 1; }
   function roleAim(role) { return roleAim0(role) * (DIFF.aim || 1); }
-  function roleAim0(role) { return role === "weak" ? 1.95 : role === "throw" ? 2.25 : role === "para" ? 2.35 : role === "tough" ? 2.65 : role === "boss" ? 1.85 : 99; }
-  function roleScale(role) { return role === "tough" || role === "boss" ? 1.5 : 1.28; }
+  function roleAim0(role) { return role === "weak" ? 1.95 : role === "throw" ? 2.25 : role === "para" ? 2.35 : role === "tough" ? 2.65 : role === "shield" ? 2.85 : role === "boss" ? 1.85 : 99; }
+  function roleScale(role) { return role === "tough" || role === "boss" ? 1.5 : role === "shield" ? 1.42 : 1.28; }
 
   let CLOCK0 = 200;
   const CAM_Y = 1.68;
@@ -7551,6 +7553,10 @@
     const h = cityTurnXZ(T_, k, b.hold[0], b.hold[1]), l = cityTurnXZ(T_, k, b.look[0], b.look[2]);
     st.boss = Object.assign({}, b, { hold: h, look: [l[0], b.look[1], l[1]], yaw: cityYaw(T_, k) });
   }
+  /* (v97) 作전 순서 — 캠페인 중후반(8번째 作전 이후)에 방패병·자폭 드론을
+     배치하기 위한 순서표. STAGES 는 id 로만 키가 잡혀 있어 순서를 따로 둔다. */
+  const STAGE_ORD = [6, 7, 8, 9, 10, 21, 17, 11, 12, 14, 1, 18, 16, 22, 2, 3, 13, 20, 4, 15, 19, 23, 5];
+
   const STAGES = {
     /* ---- CHAPTER 1: 남침 — the line falls back south ---- */
     6: {
@@ -8196,7 +8202,9 @@
   /* the four firing positions every slot shares. Covers are built once, for
      slot 0, and every later slot leans on the same sandbags: eight waves of
      sandbags stacked in the same six metres of street would be a maze. */
-  const SURV_POS = [[-5.2, 9.0, "sandbag"], [-1.8, 11.2, "crate"], [2.2, 9.4, "barrier"], [5.4, 10.8, "crates"]];
+  const SURV_POS = [[-5.2, 9.0, "sandbag"], [-1.8, 11.2, "crate"], [2.2, 9.4, "barrier"], [5.4, 10.8, "crates"], [-3.8, 7.4, ""], [4.0, 7.6, ""]];
+  /* (v97) 방패병 슬롯: 엎드리지 않고 서서 판을 세우는 자리(엄폐물 없음) */
+  const SURV_SHIELD = (k) => ({ role: "shield", lat: SURV_POS[k][0], dep: SURV_POS[k][1], cover: "" });
 
   /* the line the base is held from, and the wall just in front of it */
   function survWaves() {
@@ -8234,9 +8242,9 @@
         radioEn: "Storm troops! Drop them before they reach the wall!"
       }),
       slot(2, "3선 방어", "BASE LINE 3", {
-        members: gnd(["weak", "weak", "tough", "weak"]).concat(rush(1)), drones: 2,
-        radio: "적 드론 편대! 날아오는 드론부터 요격해!",
-        radioEn: "Drone flight inbound — take the drones out first!"
+        members: gnd(["weak", "weak", "tough", "weak"]).concat([SURV_SHIELD(4)], rush(1)), drones: 2,
+        radio: "방패병과 드론 편대! 판 위로 머리를 노려라!",
+        radioEn: "Shield bearer and drones — hit the head above the plate!"
       }),
       slot(3, "기지 정문", "BASE GATE", {
         members: gnd(["weak", "tough", "weak"]).concat([apc(18)], rush(1)),
@@ -8250,12 +8258,12 @@
         radioEn: "Enemy gunship above — bring it down before it settles!"
       }),
       slot(6, "최후 방어선", "LAST LINE", {
-        members: gnd(["tough", "weak", "throw"]).concat(rush(3, 3.4)),
+        members: gnd(["tough", "weak", "throw"]).concat([SURV_SHIELD(5)], rush(3, 3.4)),
         radio: "전원 돌격! 벽이 뚫리면 끝이다!",
         radioEn: "They're all charging! If the wall goes, we go with it!"
       }),
       slot(7, "기지 포위", "ENCIRCLED", {
-        members: gnd(["weak", "tough", "weak"]).concat([apc(22)], rush(1)), drones: 2,
+        members: gnd(["weak", "tough", "weak"]).concat([SURV_SHIELD(4)], [apc(22)], rush(1)), drones: 2,
         radio: "드론에 장갑차까지! 벽과 하늘을 같이 봐라!",
         radioEn: "Drones and armour together — watch the sky and the road!"
       }),
@@ -10555,7 +10563,7 @@
   function buildWaves() {
     buildRail();
     waves.length = 0;
-    WAVE_DEFS.forEach((def, i) => {
+    try { planShieldBearers(); } catch (e) { window.__shieldPlanErr = String(e && e.stack || e); }    WAVE_DEFS.forEach((def, i) => {
       const u = uNear(def.hold[0], def.hold[1]);
       const p = curve.getPointAt(u);
       waves.push({
@@ -10568,6 +10576,29 @@
     bossU = bu;
     bossHold = { x: bp.x, z: bp.z };
     bossYaw = BOSS_DEF.yaw || 0;
+  }
+
+  /* (v97) 캠페인 중후반 作전: 웨이브 편성의 강화병 한 명을 방패병으로 바꾼다.
+     스테이지를 다시 시작해도 이미 shield 면 다시 바꿀 게 없으므로 여러 번
+     불려도 안전하다. 방패병이 너무 많으면 게임이 막힐 것 같아 3~5웨이브에만
+     한 명씩만 둔다. */
+  function planShieldBearers() {
+    if (SURV || v97off("shield")) return 0;
+    const i = STAGE_ORD.indexOf(stageId);
+    if (i < 7 || !WAVE_DEFS || !WAVE_DEFS.length) { window.__shieldPlanned = 0; return 0; }
+    const picks = i >= 14 ? [1, 3, 5] : [2, 4];
+    let n = 0;
+    picks.forEach((wi) => {
+      const def = WAVE_DEFS[wi];
+      if (!def || !def.members) return;
+      const cand = def.members.filter((m) => m && m.role === "tough" && !m.air && !m.run && !m.car);
+      if (!cand.length) return;
+      cand[0].role = "shield";
+      cand[0].cover = "";       /* 판이 곧 엄폐물 — 모래주머니를 세우지 않는다 */
+      n++;
+    });
+    window.__shieldPlanned = n;
+    return n;
   }
 
   function buildBoss(ctx) { /* the commander is spawned by startBoss() */ bossPost = null; }
@@ -11516,6 +11547,16 @@
     posts.push(post);
     if (role === "hostage") {
       post.expose = 1;
+    } else if (role === "shield") {
+      /* (v97) 방패병은 자기 방패가 엄폐물이다 — 모래주머니를 세우지 않고
+         서서 버틴다. 그래서 coverTop 이 없고(숙지 않음), 맞는 곳은 방패 판과
+         그 위로 내민 머리뿐이다. */
+      post.coverG = null;
+      post.coverTop = undefined;
+      post.expose = 1;
+      roleTag(post.e);
+      if (post.e._tag) post.e._tag.style.display = "none";
+      try { addShield(post); } catch (err) { window.__shieldErr = String(err && err.stack || err); }
     } else if (post.runner || m.breach) {
       post.expose = 1;
       roleTag(post.e);
@@ -11990,6 +12031,10 @@
       aim: 1, aimMax: 1, burstN: 0, shotT: 1.2, state: "fly", hitFlash: 0, knock: 0,
       t: 0, dur: 6.0 + k * 0.55, side: k % 2 ? 1 : -1, w0: P0.clone(), visTop: P0.y + 0.42
     };
+    /* (v97) 포스트에 mesh 가 없으면 stepPost·shootRay 가 이 드론을 통째로
+       건너뛴다(제자리에 멈춘 채 맞지도 않는 드론이 된다). makeHeliPost·
+       makeAPCPost 처럼 메시를 포스트에도 달아 준다. */
+    post.mesh = g;
     posts.push(post);
     try { roleTag(post.e); } catch (e) {}
     if (post.e._tag) post.e._tag.style.display = "none";
@@ -11999,6 +12044,8 @@
 
   function droneBlow(ctx, p, hitPlayer) {
     if (!p || p.gone) return;
+    /* (v97) 자폭 드론은 공중에서 터지면 주변 적까지 날린다 */
+    if (p.kamikaze) { kamikazeBlow(ctx, p, !!hitPlayer); return; }
     p.gone = 1;
     p.e.alive = false;
     p.live = false;
@@ -16048,6 +16095,490 @@
     if (p.role === "boss") { try { finish(ctx, true); } catch (e) { window.__stageErr = String(e); } }
   }
 
+  /* ============================================================
+     (v97) 3단계 전투 재미 — 전면 방패병 · 돌진 자폭 드론 · 연쇄 폭발
+     ------------------------------------------------------------
+     세 기믹은 "무엇을 먼저 쏠 것인가"를 매 웨이브 다르게 만든다.
+       ① 방패병 (role:"shield") — 판이 총알을 튕긴다(피해 0). 그 위로 내민
+          머리, 수류탄·RPG·지원 포격·연쇄 폭발만 통한다. 판을 6발 맞으면
+          떨어져 나가 그 뒤로는 평범한 병사가 된다(막힌 채 답답해지지 않게).
+       ② 자폭 드론 (air:"kamikaze") — 붉은 점멸등과 사이렌으로 접근해
+          카메라 앞에서 터진다. 엄폐로 못 막는다. 도착 전에 격추하면 공중
+          폭발로 주변 적까지 함께 날리고 보너스 점수.
+       ③ 연쇄 폭발 — 드럼통·변압기·연료 탱크·주차 차량이 0.18초 간격으로
+          이어 터진다. 한 방으로 방패병 무리를 지우는 쾌감용 장치.
+     ============================================================ */
+
+  /* (v97) 디버그용 토글 — ?v97chain=0 / ?v97shield=0 / ?v97kami=0 으로 각 기믹을 끄고
+     원인을 가려낼 수 있다(실서비스 경로에는 영향 없음). */
+  function v97off(what) {
+    try { return new RegExp("[?&]v97" + what + "=0").test(location.search); } catch (e) { return false; }
+  }
+
+  /* ---- ① 방패병 ----
+     방패 판은 몸에 붙는 3D 메시라서, 판을 맞으면 레이가 몸통보다 판을 먼저
+     맞힌다. 판정은 모델 크기에서 뽑아 쓰므로(방패를 든 병사의 키) 난쟁이나
+     거인 위에 붙어도 판이 머리를 덮거나 배를 비우지 않는다. */
+  function addShield(p, opt) {
+    const u = p.mesh && p.mesh.userData;
+    if (!u) return;
+    const o = opt || {};
+    const block = o.block !== undefined ? !!o.block : p.role === "shield";
+    const body = u.body || p.mesh;
+    p.mesh.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(p.mesh);
+    const ws = new T.Vector3();
+    p.mesh.getWorldScale(ws);
+    const k = ws.x || 1;
+    const H = Math.max(1.2, (bb.max.y - bb.min.y) / k);
+    const W = Math.max(0.5, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / k);
+    /* (v97) 판 꼭대기는 **턱 아래** — 머리가 판 위로 확실히 내밀어야 헤드샷
+       공략이 성립한다. 모델의 머리 상자를 직접 재서 정한다. */
+    let headBottom = H * 0.74;
+    try {
+      const hm = u.kHead || u.headG;
+      if (hm) { const hb = new T.Box3().setFromObject(hm); headBottom = Math.max(H * 0.5, (hb.min.y - bb.min.y) / k); }
+    } catch (e) {}
+    const plateBottom = H * 0.20;
+    const plateTop = Math.max(plateBottom + H * 0.26, headBottom - H * 0.035);
+    const plateH = plateTop - plateBottom;
+    const plateW = Math.max(0.62, Math.min(W * 0.95, H * 0.46)), plateT = Math.max(0.06, H * 0.035);
+    const G = new T.Group();
+    const steel = new T.MeshStandardMaterial({ color: 0x6a7078, roughness: 0.38, metalness: 0.72, envMapIntensity: 0.6 });
+    const steelD = new T.MeshStandardMaterial({ color: 0x3d434a, roughness: 0.55, metalness: 0.6 });
+    const B = (w, h, d, x, y, z, m) => {
+      const q = new T.Mesh(new T.BoxGeometry(w, h, d), m);
+      q.position.set(x, y, z);
+      q.castShadow = true;
+      q.userData.shieldPlate = 1;
+      G.add(q);
+      return q;
+    };
+    /* 판 본체 · 테두리 · 세로 보강재 · 리벳 · 관측창 */
+    B(plateW, plateH, plateT, 0, 0, 0, steel);
+    B(plateW * 1.04, plateH * 0.05, plateT * 1.5, 0, plateH * 0.5, 0, steelD);
+    B(plateW * 1.04, plateH * 0.05, plateT * 1.5, 0, -plateH * 0.5, 0, steelD);
+    B(plateW * 0.05, plateH, plateT * 1.4, -plateW * 0.47, 0, 0, steelD);
+    B(plateW * 0.05, plateH, plateT * 1.4, plateW * 0.47, 0, 0, steelD);
+    B(plateW * 0.06, plateH * 0.92, plateT * 1.7, 0, 0, 0, steelD);
+    [[-0.34, 0.34], [0.34, 0.34], [-0.34, -0.34], [0.34, -0.34]].forEach(([rx, ry]) => B(plateW * 0.06, plateW * 0.06, plateT * 2.2, rx * plateW, ry * plateH, 0, steelD));
+    const slit = new T.Mesh(new T.BoxGeometry(plateW * 0.46, plateH * 0.10, plateT * 0.6), new T.MeshStandardMaterial({ color: 0x14181c, roughness: 0.2, metalness: 0.3 }));
+    slit.position.set(0, plateH * 0.30, plateT * 0.55);
+    slit.userData.shieldPlate = 1;
+    G.add(slit);
+    /* 팔 받침 — 판이 허공에 뜨지 않게 어깨에서 이어 준다 */
+    const brace = new T.Mesh(new T.BoxGeometry(plateW * 0.16, plateW * 0.16, W * 0.34), steelD);
+    brace.position.set(plateW * 0.20, -plateH * 0.06, -W * 0.18);
+    brace.userData.shieldPlate = 1;
+    G.add(brace);
+    G.position.set(-plateW * 0.06, (plateTop + plateBottom) / 2, W * 0.38 + plateT);
+    body.add(G);
+    p.shield = G;
+    p.shieldBlock = block;
+    p.shieldHp = block ? 6 : 0;          /* 판이 버티는 총알 수 */
+    p.shieldDown = 0;
+    if (!block) p.e.hp = (p.e.hp || 4) + 5;   /* v78 호위병은 판이 장식이다 */
+    window.__shields = (window.__shields || 0) + 1;
+    return G;
+  }
+
+  /* 레이가 실제로 맞은 메시가(그 조상 어딘가가) 방패 판인가 */
+  function shieldPlateHit(obj) {
+    let n = obj, d = 0;
+    while (n && d < 8) { if (n.userData && n.userData.shieldPlate) return true; n = n.parent; d++; }
+    return false;
+  }
+
+  /* 판에 맞은 탄을 처리한다. 피해 0 · 스파크 · 금속 팅 · 튕겨 나가는 예광. */
+  function shieldBlock(ctx, p, at) {
+    if (!p || !p.e || p.shieldDown) return false;
+    const sp = screenOf(at, ctx.camera);
+    window.__shieldBlocks = (window.__shieldBlocks || 0) + 1;
+    window.__lastShot = { sort: "shield", role: p.role };
+    p.knock = 0.12;
+    try { impactBurst(ctx.scene, at, "metal"); } catch (e) {}
+    try { burst(ctx.scene, at.x, at.y, at.z, false); } catch (e) {}
+    try { ricochet(ctx, at); } catch (e) {}
+    try { hitMark("block", sp.x, sp.y, false, KO ? "방패에 튕김!" : "RICOCHET!"); } catch (e) {}
+    try { gun("ting"); } catch (e) {}
+    haptic("hit");
+    /* 판이 버티는 만큼만 막는다 — 여섯 발이면 떨어져 나간다 */
+    p.shieldHp = (p.shieldHp || 0) - 1;
+    if (p.shieldHp <= 0) dropShield(ctx, p);
+    if (p.e._tag) { p.e._tag.classList.remove("shieldHit"); void p.e._tag.offsetWidth; p.e._tag.classList.add("shieldHit"); }
+    return true;
+  }
+
+  function dropShield(ctx, p) {
+    if (p.shieldDown) return;
+    p.shieldDown = 1;
+    const g = p.shield;
+    if (g) {
+      /* 떨어져 나간 판은 발치에 쓰러진 채 남는다 */
+      if (p.mesh) {
+        try {
+          const wp = new T.Vector3();
+          g.getWorldPosition(wp);
+          p.mesh.userData.body && p.mesh.userData.body.remove(g);
+          /* 바닥에 떨어진 판은 눕힌다(세워 두면 땅에 반쯤 박힌다) */
+          let ph = 1.2;
+          try { const b = new T.Box3().setFromObject(g); ph = Math.max(0.2, (b.max.y - b.min.y) * 0.5); } catch (e) {}
+          g.position.set(wp.x, Math.max(0.1, ph * 0.12), wp.z);
+          g.rotation.set(-1.45, (p.mesh.rotation.y || 0) + 0.4, 0.12);
+          ctx.scene.add(g);
+        } catch (e) { if (g.parent) g.parent.remove(g); }
+      } else if (g.parent) g.parent.remove(g);
+      p.shield = null;
+    }
+    try { gun("clank"); } catch (e) {}
+    shake = Math.max(shake, 0.24);
+    window.__shieldDown = (window.__shieldDown || 0) + 1;
+    const sp = screenOf(new T.Vector3(p.x, p.y + 1.2, p.z), ctx.camera);
+    try { hitMark("kill", sp.x, sp.y, false, KO ? "방패 격파!" : "SHIELD DOWN!"); } catch (e) {}
+    radio(KO ? "방패병의 방패가 떨어졌다! 지금 쏴라!" : "The shield bearer is exposed — take him!", 2200);
+  }
+
+  /* 튕겨 나간 탄 — 판에서 옆으로 짧게 튀는 예광 한 줄 */
+  let _ricGeo = null, _ricMat = null;
+  function ricochet(ctx, at) {
+    if (!_ricGeo) {
+      _ricGeo = new T.BoxGeometry(0.03, 0.03, 1);
+      _ricMat = new T.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
+    }
+    const m = new T.Mesh(_ricGeo, _ricMat);
+    m.position.copy(at);
+    const ax = (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.5);
+    const ay = 0.35 + Math.random() * 0.5;
+    m.rotation.set(-Math.asin(ay), Math.atan2(ax, 1), 0);
+    ctx.scene.add(m);
+    tracers.push({ mesh: m, life: 0.16, shared: 1, base: 1 });
+  }
+
+  /* ---- ② 돌진 자폭 드론 ---- */
+  const KAMI = { list: [], t: 9, alive: 0 };
+  KAMI.__id = Math.random().toString(36).slice(2, 8);
+  function kamikazeBudget() {
+    if (SURV) return survWave >= 2 ? (survWave >= 8 ? 2 : 1) : 0;
+    const i = STAGE_ORD.indexOf(stageId);
+    if (i < 7) return 0;
+    return i >= 14 ? 2 : 1;
+  }
+  function spawnKamikaze(ctx, opt) {
+    if (!ctx || !ctx.camera || ended || v97off("kami")) return null;
+    const o = opt || {};
+    const cam = ctx.camera.position;
+    const g = makeDroneModel(0);
+    /* 자폭형은 몸집이 크고 탄두가 붙어 있다 — 한 눈에 다르게 보여야 한다 */
+    g.scale.setScalar(2.1);
+    const war = new T.Mesh(new T.CylinderGeometry(0.16, 0.1, 0.26, 8), cmat(0x7a2418, 0.5));
+    war.position.set(0, -0.24, 0);
+    g.add(war);
+    const lens = new T.Mesh(new T.SphereGeometry(0.07, 7, 6), new T.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }));
+    lens.position.set(0, 0.02, 0.34);
+    g.add(lens);
+    g.userData.warhead = war;
+    g.userData.lens = lens;
+    const fx0 = cam.x + Math.sin((o.bearing !== undefined ? o.bearing : 0) + 0) * 0;
+    const fwd = new T.Vector3();
+    try { ctx.camera.getWorldDirection(fwd); } catch (e) { fwd.set(0, 0, -1); }
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
+    fwd.normalize();
+    const right = new T.Vector3(-fwd.z, 0, fwd.x);
+    const lat = o.lat !== undefined ? o.lat : (Math.random() * 2 - 1) * 9;
+    const dist = o.dist || 25;
+    const P0 = new T.Vector3(cam.x + fwd.x * dist + right.x * lat, (o.y || 10) + Math.random() * 3, cam.z + fwd.z * dist + right.z * lat);
+    g.position.copy(P0);
+    ctx.scene.add(g);
+    const post = {
+      e: { kind: "tough", mesh: g, alive: true, hp: 1, h: 0.5, _tag: null },
+      role: "tough", air: "kamikaze", drone: true, kamikaze: true,
+      x: P0.x, y: P0.y, z: P0.z, hpMax: 1, live: true, expose: 1,
+      aim: 1, aimMax: 1, burstN: 0, state: "fly", hitFlash: 0, knock: 0,
+      t: 0, beep: 0, visTop: P0.y + 0.4, w0: P0.clone(), spd: 7.5
+    };
+    post.mesh = g;
+    posts.push(post);
+    KAMI.list.push(post);
+    KAMI.alive = KAMI.list.length;
+    window.__kamikazeMade = (window.__kamikazeMade || 0) + 1;
+    try { radio(KO ? "자폭 드론 접근! 날아오는 놈부터 격추해!" : "Suicide drone inbound — take it out of the air!", 3000); } catch (e) {}
+    return post;
+  }
+  function stepKamikaze(p, ctx, dt) {
+    if (!p || p.e.alive === false || !p.mesh) return;
+    window.__kamiSteps = (window.__kamiSteps || 0) + 1;
+    const cam = ctx.camera.position;
+    p.t += dt;
+    const tgt = new T.Vector3(cam.x, cam.y - 0.45, cam.z + 1.7);
+    const d = p.mesh.position.distanceTo(tgt);
+    /* 접근: 처음 반 초는 조준하듯 떠 있다가 점점 빨라진다 */
+    const spd = p.spd + Math.min(9, p.t * 4.2);
+    const dir = tgt.clone().sub(p.mesh.position).normalize();
+    const wob = Math.sin(p.t * 5.2) * 0.9;
+    p.mesh.position.addScaledVector(dir, spd * dt);
+    p.mesh.position.y += Math.sin(p.t * 3.4) * 0.35 * dt + wob * dt * 0.4;
+    p.x = p.mesh.position.x; p.y = p.mesh.position.y; p.z = p.mesh.position.z;
+    p.mesh.rotation.y = Math.atan2(cam.x - p.x, cam.z - p.z);
+    p.mesh.rotation.z = Math.sin(p.t * 4.1) * 0.2;
+    const rot = p.mesh.userData.rotors || [];
+    for (let i = 0; i < rot.length; i++) rot[i].rotation.y += dt * (34 + i * 8);
+    /* 붉은 점멸등은 가까울수록 빠르게 */
+    const near = Math.max(0, Math.min(1, 1 - d / 26));
+    const bl = p.mesh.userData.blink;
+    if (bl) { bl.visible = Math.sin(p.t * (14 + near * 26)) > 0; bl.scale.setScalar(1 + near * 0.6); }
+    const lens = p.mesh.userData.lens;
+    if (lens) lens.scale.setScalar(0.9 + Math.sin(p.t * 18) * 0.25 + near * 0.8);
+    p.visTop = p.y + 0.4;
+    /* 접근 경고음: 0.42초마다, 가까울수록 높은 음 */
+    p.beep -= dt;
+    if (p.beep <= 0 && p.t > 0.15) { p.beep = 0.42; try { if (window.GunSFX && window.GunSFX.siren) window.GunSFX.siren(near); } catch (e) { window.__kamiSirenErr = String(e); } }
+    if (Math.random() < 0.25) { try { smokeAt(ctx, p.x, p.y - 0.2, p.z, 0x6a6058); } catch (e) {} }
+    if (d < 1.5 || p.t > 9) kamikazeBlow(ctx, p, true);
+  }
+  function kamikazeBlow(ctx, p, hitPlayer) {
+    if (!p || p.gone) return;
+    p.gone = 1;
+    p.e.alive = false;
+    p.live = false;
+    const at = new T.Vector3(p.x, p.y, p.z);
+    if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh);
+    KAMI.list = KAMI.list.filter((q) => q !== p);
+    KAMI.alive = KAMI.list.length;
+    try { boomFlash(ctx, at.x, at.y, at.z, 1.7); } catch (e) {}
+    try { boomAt(ctx, at.x, Math.max(0.5, at.y), at.z); } catch (e) {}
+    try { burst(ctx.scene, at.x, at.y, at.z, true); } catch (e) {}
+    try { smokeAt(ctx, at.x, at.y, at.z, 0x3a3630); } catch (e) {}
+    try { voxBreak(ctx.scene, at.x, Math.max(0.4, at.y - 0.3), at.z, [0x3a3a3a, 0x6a6a60, 0xff9b1e], 12, 1.1); } catch (e) {}
+    shake = Math.max(shake, hitPlayer ? 1.5 : 1.0);
+    hitStop = Math.max(hitStop, 0.06);
+    gun("boom");
+    haptic("boom");
+    if (hitPlayer) {
+      /* (v97) 엄폐로 못 막는 폭발 — 숙여도 카메라 앞에서 터진다 */
+      flashScreen(0.6);
+      try { hurtPlayer(ctx, 14); } catch (e) {}
+      window.__kamikazeHits = (window.__kamikazeHits || 0) + 1;
+      if (SURV) { try { survWallHurt(ctx, 5, { x: p.x }); } catch (e) {} }
+      try { radio(KO ? "자폭 드론에 피격! 하늘도 봐라!" : "Hit by a suicide drone — watch the sky!", 2400); } catch (e) {}
+      return;
+    }
+    /* 공중 격추: 터지면서 주변 적까지 함께 날린다 + 보너스 */
+    window.__kamikazeDown = (window.__kamikazeDown || 0) + 1;
+    addPts(ctx, 400);
+    const R = 4.6;
+    posts.slice().forEach((q) => {
+      if (!q || q === p || !q.e || q.e.alive === false || q.role === "hostage" || q.air === "helikaze") return;
+      if (q.air === "heli" || q.air === "apc" || q.air === "art") return;
+      const qx = q.x, qz = q.z;
+      if (!isFinite(qx) || !isFinite(qz)) return;
+      if (Math.hypot(qx - at.x, qz - at.z) > R) return;
+      q.e.hp = (q.e.hp || 1) - 3;
+      q.hitFlash = 0.12;
+      if (q.e.hp <= 0) { try { killPost(ctx, q, 180); } catch (e) {} }
+      else { q.state = "duck"; q.stateT = 0.34; }
+    });
+    const sp = screenOf(at, ctx.camera);
+    try { hitMark("kill", sp.x, sp.y, true, KO ? "드론 격추!" : "DRONE DOWN!"); } catch (e) {}
+  }
+
+  /* ---- ③ 연쇄 폭발 오브젝트 ----
+     드럼통은 예전부터 dress.barrels 에 있었고, 변압기·연료 탱크·주차 차량은
+     dress.blasts 에 새로 담는다. 터질 때 서로를 0.18초 간격으로 깨우므로
+     한 발로 주차장 한 줄이 날아간다. */
+  function blasts() {
+    if (!dress) return [];
+    if (!dress.blasts) dress.blasts = [];
+    return dress.barrels.concat(dress.blasts);
+  }
+  function blastR(o) {
+    if (!o) return 6.5;
+    if (o.kind === "transformer") return 7.2;
+    if (o.kind === "tank") return 8.4;
+    if (o.kind === "car") return 7.0;
+    return 6.5;
+  }
+  const CHAIN = { q: [], n: 0, at: 0 };
+  function chainFrom(ctx, x, z, R, skip) {
+    const list = blasts();
+    let added = 0;
+    for (let i = 0; i < list.length && added < 6; i++) {
+      const o = list[i];
+      if (!o || o === skip || o.dead) continue;
+      if (Math.hypot(o.x - x, o.z - z) > R) continue;
+      if (CHAIN.q.some((c) => c.o === o)) continue;
+      CHAIN.n++;
+      CHAIN.q.push({ o: o, t: 0.18, sid: stageId });
+      added++;
+    }
+    return added;
+  }
+  function stepChain(ctx, dt) {
+    if (!CHAIN.q.length) return;
+    for (let i = CHAIN.q.length - 1; i >= 0; i--) {
+      const c = CHAIN.q[i];
+      c.t -= dt;
+      if (c.t > 0) continue;
+      CHAIN.q.splice(i, 1);
+      if (c.sid !== stageId || ended) continue;
+      if (!c.o || c.o.dead) continue;
+      blastProp(ctx, c.o, null, true);
+    }
+  }
+  function blastProp(ctx, o, rad, chained) {
+    if (!o || o.dead) return;
+    if (!o.kind || o.kind === "barrel") { boomBarrel(ctx, o, rad); return; }
+    boomProp(ctx, o, rad, chained);
+  }
+  function boomProp(ctx, o, rad, chained) {
+    if (!o || o.dead) return;
+    o.dead = true;
+    const R = rad || blastR(o);
+    const px = o.x, py = (o.y || 0.3) + 0.7, pz = o.z;
+    if (o.mesh) o.mesh.visible = false;
+    try { boomFlash(ctx, px, py, pz, o.kind === "transformer" ? 1.9 : 2.2); } catch (e) {}
+    try { boomFx(ctx, px, py, pz); } catch (e) {}
+    try { smokeColumn(ctx, px, py - 0.4, pz, 1.6); } catch (e) {}
+    if (o.kind === "transformer") {
+      /* 푸른 전기 아크가 사방으로 튄다 */
+      gun("zap");
+      for (let i = 0; i < 12 && fxRoom(sparks, FX_CAP.sparks); i++) {
+        const m = new T.Mesh(fxUnitBox(), fxMat(0x9fd8ff, { transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        m.scale.setScalar(0.09);
+        m.position.set(px, py, pz);
+        m.userData.v = new T.Vector3((Math.random() - 0.5) * 12, Math.random() * 8, (Math.random() - 0.5) * 12);
+        m.userData.life = 0.3 + Math.random() * 0.25;
+        m.userData.fxShared = 1;
+        ctx.scene.add(m);
+        sparks.push(m);
+      }
+    } else {
+      gun("boom");
+    }
+    shake = Math.max(shake, chained ? 1.4 : 1.9);
+    hitStop = Math.max(hitStop, 0.09);
+    flashScreen(o.kind === "transformer" ? 0.55 : 0.8);
+    addPts(ctx, o.kind === "transformer" ? 320 : 280);
+    window.__booms = (window.__booms || 0) + 1;
+    if (!chained) window.__blastStarts = (window.__blastStarts || 0) + 1;
+    window.__blasts = (window.__blasts || 0) + 1;
+    posts.forEach((q) => {
+      if (!q || !q.e || q.e.alive === false || q.role === "hostage") return;
+      if (q.air === "heli" || q.air === "apc" || q.air === "art") return;
+      const qx = q.x, qz = q.z;
+      if (!isFinite(qx) || !isFinite(qz)) return;
+      if (Math.hypot(qx - px, qz - pz) > R) return;
+      q.e.hp = (q.e.hp || 1) - 4;
+      q.hitFlash = 0.12;
+      if (q.e.hp <= 0) { try { killPost(ctx, q, 220); } catch (e) {} }
+      else { q.state = "duck"; q.stateT = 0.34; }
+    });
+    chainFrom(ctx, px, pz, R * 0.85, o);
+  }
+
+  /* 변압기 — 철제 배전함, 방열핀, 애자, 위험 표지. 길가에 선다. */
+  function makeTransformer(S, x, z, yaw) {
+    makeSol();
+    const g = new T.Group();
+    const paint = cmat(0x5a6a5e, 0.62, 0.25);
+    const dark = cmat(0x2e3438, 0.7, 0.3);
+    const B = (w, h, d, px, py, pz, m) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(px, py, pz); q.castShadow = true; q.receiveShadow = true; g.add(q); return q; };
+    B(1.5, 0.16, 1.1, 0, 0.08, 0, dark);              /* pad */
+    B(1.15, 1.5, 0.86, 0, 0.92, 0, paint);           /* cabinet */
+    for (let i = 0; i < 6; i++) B(0.06, 1.2, 0.05, -0.48 + i * 0.19, 0.92, 0.46, dark);   /* cooling fins */
+    B(0.5, 0.34, 0.05, 0, 1.2, 0.46, cmat(0xd8c24a, 0.6));    /* hazard plate */
+    B(0.9, 0.09, 0.7, 0, 1.72, 0, dark);             /* cap */
+    [[-0.32, 0], [0.32, 0]].forEach(([ix]) => {
+      const ins = new T.Mesh(new T.CylinderGeometry(0.09, 0.12, 0.28, 8), cmat(0x6a4a3a, 0.5, 0.1));
+      ins.position.set(ix, 1.9, 0);
+      g.add(ins);
+    });
+    const pipe = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.0, 6), dark);
+    pipe.position.set(0.62, 1.9, -0.1);
+    g.add(pipe);
+    g.position.set(x, 0.3, z);
+    if (yaw) g.rotation.y = yaw;
+    g.userData.h = 2.2;
+    return g;
+  }
+  /* 연료 탱크 — 받침 위 누운 원통, 위험 띠 */
+  function makeFuelTank(S, x, z, yaw) {
+    makeSol();
+    const g = new T.Group();
+    const body = cmat(0xb8b2a4, 0.5, 0.45);
+    const dark = cmat(0x33383c, 0.7, 0.3);
+    const tank = new T.Mesh(new T.CylinderGeometry(0.85, 0.85, 2.4, 14), body);
+    tank.rotation.z = Math.PI / 2;
+    tank.position.y = 1.15;
+    tank.castShadow = true;
+    g.add(tank);
+    [-0.5, 0.5].forEach((bx) => {
+      const st = new T.Mesh(new T.BoxGeometry(0.16, 0.7, 1.2), dark);
+      st.position.set(bx, 0.36, 0);
+      g.add(st);
+    });
+    [-0.55, 0.55].forEach((bx) => {
+      const band = new T.Mesh(new T.CylinderGeometry(0.87, 0.87, 0.18, 14), cmat(0xc8a02a, 0.55, 0.3));
+      band.rotation.z = Math.PI / 2;
+      band.position.set(bx, 1.15, 0);
+      g.add(band);
+    });
+    const valve = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.4, 8), dark);
+    valve.position.set(0, 2.05, 0);
+    g.add(valve);
+    g.position.set(x, 0.3, z);
+    if (yaw) g.rotation.y = yaw;
+    g.userData.h = 2.2;
+    return g;
+  }
+  /* 폭발하는 주차 차량 — 민간 세단(버려진 게 아니라 세워 둔 차) */
+  function makeBoomCar(S, x, z, yaw, paint) {
+    makeSol();
+    const g = new T.Group();
+    const c = paint === 1 ? 0x3a5a8a : paint === 2 ? 0x8a3a3a : 0xb0b4b8;
+    const body = cmat(c, 0.42, 0.28);
+    const glass = cmat(0x1c2630, 0.1, 0.5);
+    const dark = cmat(0x181a1c, 0.7, 0.1);
+    const B = (w, h, d, px, py, pz, m) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(px, py, pz); q.castShadow = true; q.receiveShadow = true; g.add(q); return q; };
+    B(1.78, 0.5, 4.1, 0, 0.72, 0, body);
+    B(1.66, 0.42, 1.9, 0, 1.16, 0.1, body);
+    B(1.58, 0.3, 1.7, 0, 1.2, 0.1, glass);
+    B(1.7, 0.12, 1.5, 0, 1.4, 0.05, body);
+    [[-0.86, -1.32], [0.86, -1.32], [-0.86, 1.34], [0.86, 1.34]].forEach(([wx, wz]) => {
+      const w = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.22, 10), dark);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(wx, 0.36, wz);
+      g.add(w);
+    });
+    B(0.28, 0.16, 0.08, -0.62, 0.82, -2.06, cmat(0xffeec0, 0.4));
+    B(0.28, 0.16, 0.08, 0.62, 0.82, -2.06, cmat(0xffeec0, 0.4));
+    g.position.set(x, 0.3, z);
+    if (yaw) g.rotation.y = yaw;
+    g.userData.h = 1.5;
+    return g;
+  }
+
+  /* ---- 기믹 진행: 자폭 드론 스폰 · 연쇄 폭발 큐 ---- */
+  function stepGimmicks(ctx, dt) {
+    if (!ctx || ended) return;
+    window.__gimmickFrames = (window.__gimmickFrames || 0) + 1;
+    stepChain(ctx, dt);
+    /* (v97) 자폭 드론은 웨이브 사이(이동 구간)에도 날아온다 — stepPost 가
+       전투 단계에서만 돌기 때문에 여기서 직접 돌린다. */
+    if (KAMI.list.length) {
+      KAMI.list.slice().forEach((p) => { try { stepKamikaze(p, ctx, dt); } catch (e) { window.__kamiStepErr = String(e && e.stack || e); } });
+    }
+    if (phase !== "fight" && phase !== "boss") return;
+    if (!active || pauseOpen || contOpen) return;
+    const budget = kamikazeBudget();
+    if (!budget) return;
+    if (KAMI.list.length >= budget) return;
+    KAMI.t -= dt;
+    if (KAMI.t > 0) return;
+    KAMI.t = (SURV ? 15 : 18) + Math.random() * 6;
+    try { spawnKamikaze(ctx); } catch (e) { window.__kamiErr = String(e && e.stack || e); }
+  }
+
   function boomBarrel(ctx, b, rad) {
     if (!b || b.dead) return;
     b.dead = true;
@@ -16089,6 +16620,7 @@
     flashScreen(0.72);
     gun("boom");
     addPts(ctx, 250);
+    window.__booms = (window.__booms || 0) + 1;
     const hurt = (p) => {
       if (!p || p.e.alive === false || p.role === "hostage") return;
       if (p.air === "apc" || p.air === "heli") {
@@ -16102,11 +16634,8 @@
     };
     posts.forEach((p) => { if (Math.hypot(p.x - px, p.z - pz) < R) hurt(p); });
     if (dress) {
-      dress.barrels.forEach((o) => {
-        if (!o.dead && o !== b && Math.hypot(o.x - px, o.z - pz) < RB) {
-          setTimeout(() => boomBarrel(ctx, o), 170);
-        }
-      });
+      /* (v97) 드럼통·변압기·연료 탱크·차량이 한 줄로 이어진다 — 0.18초 시차 */
+      chainFrom(ctx, px, pz, RB, b);
     }
   }
 
@@ -16142,6 +16671,7 @@
       posts.forEach((p) => { if (p.mesh && p.e && p.e.alive !== false && p.role !== "hostage") tgt.push(p.mesh); });
       breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) tgt.push(b.mesh); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) tgt.push(b.mesh); });
+      if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) tgt.push(b.mesh); });
       occluders().forEach((m) => tgt.push(m));
       const hs = ray.intersectObjects(tgt, true);
       if (hs.length && hs[0].distance > 1.2) aimHit = hs[0].point;
@@ -16329,9 +16859,10 @@
       if (q.e.hp <= 0) { try { killPost(ctx, q, 260); } catch (e) { window.__rocketKillErr = String(e); } }
       else if (q.state !== "dead") q.state = "duck";
     });
-    if (dress) dress.barrels.forEach((o) => {
-      if (o && !o.dead && Math.hypot(o.x - p.x, o.z - p.z) < ROCKET_R * 0.8) setTimeout(() => { try { boomBarrel(ctx, o); } catch (e) {} }, 140);
-    });
+    if (dress && !v97off("chain")) {
+      /* (v97) 드럼통뿐 아니라 변압기·탱크·차량까지 연쇄한다 */
+      chainFrom(ctx, p.x, p.z, ROCKET_R * 0.8, null);
+    }
     breakables.forEach((b) => {
       if (b.broken || !b.mesh || !b.mesh.visible) return;
       const w = new T.Vector3(); b.mesh.getWorldPosition(w);
@@ -16479,6 +17010,8 @@
     shots3.forEach((s) => addOwned(s.mesh, s, "shot"));
     pickups.forEach((p) => { if (!p.taken) addOwned(p.mesh, p, p.kind); });
     if (dress) dress.barrels.forEach((b) => { if (!b.dead) addOwned(b.mesh, b, "barrel"); });
+    /* (v97) 변압기·탱크·차량도 직접 쏠 수 있다 */
+    if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) addOwned(b.mesh, b, "blast"); });
     /* and the things that stop a round before it gets there */
     breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) addOwned(b.mesh, b, "break"); });
     occluders().forEach((m) => addOwned(m, null, "block"));
@@ -16567,8 +17100,15 @@
       if (!owner) continue;
       if (owner.sort === "block") { blocked = found[i]; break; }
       const bb = _shotBox.setFromObject(owner.mesh);
-      hit = { at: found[i].point, box: bb, extra: owner.extra, sort: owner.sort };
+      hit = { at: found[i].point, box: bb, extra: owner.extra, sort: owner.sort, obj: found[i].object };
       break;
+    }
+    /* (v97) 방패병: 탄이 강철판에 먼저 닿는다. 판정은 레이가 실제로 맞은
+       메시가 방패 판인지로만 한다 — 판 위로 머리를 맞히면 그대로 명중이고,
+       수류탄·RPG·지원 포격은 이 경로를 타지 않아 그대로 통한다. */
+    if (hit && hit.sort === "foe" && hit.extra && hit.extra.shield && !hit.extra.shieldDown && hit.extra.shieldBlock && shieldPlateHit(hit.obj)) {
+      shieldBlock(ctx, hit.extra, hit.at);
+      return;
     }
     /* (v94) a round that clips the top lip of the sandbag a man is hiding
        behind still takes him: a head and shoulders drawn above the wall are
@@ -16593,6 +17133,9 @@
       const near = [];
       posts.forEach((p) => {
         if (p.live === false || p.e.alive === false || !p.mesh) return;
+        /* (v97) 방패 뒤의 몸통은 빗나간 탄을 끌어오지 않는다 — 판을 피해 머리를
+           직접 맞혀야 한다(판정 보정으로 관통되지 않게) */
+        if (p.role === "shield" && p.shield && !p.shieldDown) return;
         /* (v94) a man with only his head and shoulders above his wall is
            judged by that visible part. The line of sight used to be asked
            about his chest, which is behind the wall, so a round aimed
@@ -16610,6 +17153,7 @@
       });
       pickups.forEach((p) => { if (!p.taken && p.mesh) near.push({ mesh: p.mesh, extra: p, sort: p.kind, lift: 0.3 }); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "barrel", lift: 0.55 }); });
+      if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "blast", lift: 0.9 }); });
       const camP = ctx.camera.position;
       /* (v77) project first, sort by how close each candidate is to the
          crosshair, and only ask about the line of sight for the nearest few:
@@ -16679,6 +17223,7 @@
     shotsHit++;
     window.__lastHitPx = { x: (hit.at.clone().project(ctx.camera).x * 0.5 + 0.5) * innerWidth, y: (-hit.at.clone().project(ctx.camera).y * 0.5 + 0.5) * innerHeight };
     if (hit.sort === "barrel") { hitMark("kill", window.__lastHitPx.x, window.__lastHitPx.y); boomBarrel(ctx, hit.extra); return; }
+    if (hit.sort === "blast") { hitMark("kill", window.__lastHitPx.x, window.__lastHitPx.y); blastProp(ctx, hit.extra); return; }
     if (hit.sort === "shot") {
       hit.extra.mesh.parent && hit.extra.mesh.parent.remove(hit.extra.mesh);
       shots3 = shots3.filter((s) => s !== hit.extra);
@@ -16768,7 +17313,7 @@
        기지 방어에서 HP가 불어난 잡병은 최소 2피해(그래도 2방)로 끊어
        깊은 웨이브에서 카운터가 만능이 되지 않게 한다. */
     if (counter) {
-      const elite = p.role === "boss" || p.role === "tough";
+      const elite = p.role === "boss" || p.role === "tough" || p.role === "shield";
       if (elite) dmg = Math.round(dmg * 2 * 100) / 100;
       else dmg = Math.max(dmg, Math.min(p.e.hp, 2));
     }
@@ -16831,7 +17376,8 @@
     p.hideFrac += (want - p.hideFrac) * k;
 
     /* sideways peek along the camera's right, so he steps out of the cover */
-    const side = (p.peekDir || 1) * 0.66 * ex;
+    /* (v97) 방패병은 좌우로 비켜서지 않는다 — 판을 정면에 세우고 버틴다 */
+    const side = p.role === "shield" ? 0 : (p.peekDir || 1) * 0.66 * ex;
     const rx = -dz, rz = dx;
     p.mesh.position.set(
       p.x + rx * side - dx * (1 - ex) * 0.12,
@@ -16910,6 +17456,7 @@
     if (!p.mesh || !p.e) return;
     if (p.air === "heli") { stepHeli(p, ctx, dt); return; }
     if (p.air === "drone") { stepDroneUnit(p, ctx, dt); return; }
+    if (p.air === "kamikaze") return;   /* (v97) stepGimmicks 가 웨이브와 무관하게 돌린다 */
     if (p.air === "art") {
       if (p.e.alive === false) { stepDyingVehicle(p, ctx, dt); return; }
       stepArt(p, ctx, dt);
@@ -17073,6 +17620,13 @@
     }
 
     // cover state machine: hidden -> peek -> fire (burst) -> duck -> hidden
+    /* (v97) 방패병은 엎드리지 않는다 — 판을 세우고 서서 쏘는 것이 존재감이다.
+       숙으면 판이 땅에 깔려 보이므로 hidden/duck 을 peek 으로 바로 넘긴다. */
+    if (p.role === "shield") {
+      p.expose = 1;
+      if (p.state === "hidden") { p.state = "peek"; p.stateT = 0.4; if (p.e._tag) p.e._tag.style.display = ""; }
+      else if (p.state === "duck") { p.state = "peek"; p.stateT = 0.28; }
+    }
     p.stateT -= dt;
     if (p.state === "hidden") {
       if (p.stateT <= 0) {
@@ -18345,6 +18899,8 @@
     if (dress && dress.anims && dress.anims.length) { dress.animT += dt; dress.anims.forEach((f) => { try { f(dress.animT); } catch (e) {} }); }
     if (!ended) { try { stepEngines(ctx); } catch (e) {} }
     stepNades(ctx, dt);
+    /* (v97) 자폭 드론 스폰·연쇄 폭발 큐 */
+    try { stepGimmicks(ctx, dt); } catch (e) { window.__gimmickErr = String(e && e.stack || e); }
     if (rockets.length) { try { stepRockets(ctx, dt); } catch (e) { window.__rocketStepErr = String(e && e.stack || e); } }
     /* the SMG keeps firing while the trigger is held */
     if (holding && weapon === "smg" && active && !ended && phase !== "intro") fire(ctx);
@@ -24876,6 +25432,52 @@
     });
     window.__battleDrums = n;
     window.__drums = dress.barrels.length;
+    if (v97off("chain")) return;
+    /* (v97) 연쇄 폭발 오브젝트 — 드럼통 옆에 변압기·연료 탱크·폭발 차량을
+       세운다. 한 발로 드럼이 터지면 0.18초 간격으로 옆 것까지 이어지므로,
+      물건이 어디 있는지 보고 던지는 것이 곧 전략이 된다. */
+    if (!dress.blasts) dress.blasts = [];
+    window.__chainProps = 0;
+    const farFromBlast = (x, z, r) => !blasts().some((o) => o && !o.dead && Math.hypot(o.x - x, o.z - z) < r);
+    const put = (kind, x, z, yaw, paint) => {
+      try {
+        let g = null;
+        if (kind === "transformer") g = makeTransformer(dress.root, x, z, yaw);
+        else if (kind === "tank") g = makeFuelTank(dress.root, x, z, yaw);
+        else g = makeBoomCar(dress.root, x, z, yaw, paint);
+        if (!g) return false;
+        dress.root.add(g);
+        g.traverse((o) => { if (o.isMesh) o.userData.noBlock = 1; });
+        dress.blasts.push({ kind: kind, mesh: g, x: x, z: z, y: 0.3, dead: false });
+        window.__chainProps = (window.__chainProps || 0) + 1;
+        return true;
+      } catch (e) { window.__chainPropErr = String(e && e.stack || e); return false; }
+    };
+    waves.forEach((w, i) => {
+      if (!w || !w.hold) return;
+      /* 기지 방어는 9개 슬롯이 같은 사자리라 두 슬롯만 깔아도 충분하다 */
+      if (SURV && i > 1) return;
+      const sgn = i % 2 ? 1 : -1;
+      const cand = [[4.0, 8.4], [-4.0, 8.4], [5.0, 11.4], [-5.0, 11.4], [3.2, 13.6], [-3.2, 13.6]];
+      let placed = 0, firstX = 0, firstZ = 0;
+      for (let k = 0; k < cand.length && placed < 2; k++) {
+        let qx, qz;
+        if (placed === 1) {
+          /* 두 번째 물건은 첫 번째 바로 옆에 — 한 발로 둘이 이어져야 연쇄가 보인다 */
+          const near = [[2.8, 0.6], [-2.8, 0.6], [0.4, 3.0], [0.4, -3.0]];
+          const n = near[(k - 1 + near.length) % near.length];
+          qx = firstX + n[0] * (sgn > 0 ? 1 : -1);
+          qz = firstZ + n[1];
+        } else {
+          const q = waveXY(w, cand[k][0] * (sgn > 0 ? 1 : -1), cand[k][1]);
+          qx = q.x; qz = q.z;
+        }
+        if (insideWall(qx, qz, 0.7)) { window.__chainSkipWall = (window.__chainSkipWall || 0) + 1; continue; }
+        if (!farFromBlast(qx, qz, 2.2)) { window.__chainSkipNear = (window.__chainSkipNear || 0) + 1; continue; }
+        const kind = placed === 0 ? "transformer" : (i % 3 === 0 ? "tank" : "car");
+        if (put(kind, qx, qz, sgn > 0 ? -Math.PI / 2 : Math.PI / 2, 1 + (i % 3))) { placed++; firstX = qx; firstZ = qz; }
+      }
+    });
   }
 
   /* ---------------- (2b) breakable wooden cover ----------------
@@ -25254,6 +25856,8 @@
     wallHit: (n) => { const ctx = window.__railCtx; return ctx ? survWallHurt(ctx, n || 15, null) : -1; },
     breachers: () => posts.filter((p) => p.breach && p.e && p.e.alive !== false).map((p) => ({ i: p.i, x: +p.x.toFixed(1), z: +p.z.toFixed(1), runT: +(p.runT || 0).toFixed(2), dur: p.run ? p.run.dur : 0 })),
     get combo() { return combo; }, get bestCombo() { return bestCombo; }, get lives() { return lives; }, get clock() { return clock; },
+    /* (v97) 검증용 현재 체력 */
+    get hp() { return hp; },
     /* (v70) the layout of the stage now loaded: the bent path, every zone's
        hold, the boss arena and the path length, for the headless checks */
     layout: () => ({
@@ -25265,6 +25869,147 @@
     }),
     begin: (ctx, n) => begin(ctx, n),
     beginStage: (ctx, n) => begin(ctx, n),
+    /* (v97) 기믹 검증용 — 방패병·자폭 드론·연쇄 폭발 */
+    shieldInfo: () => posts.filter((p) => p.role === "shield").map((p) => ({
+      i: p.i, x: +p.x.toFixed(1), z: +p.z.toFixed(1), hp: p.e.hp, alive: p.e.alive !== false,
+      state: p.state, expose: +(p.expose || 0).toFixed(2), plate: !!p.shield, plateHp: p.shieldHp, down: !!p.shieldDown,
+      plateWorldY: (() => { if (!p.shield) return null; const b = new T.Box3().setFromObject(p.shield); return [+b.min.y.toFixed(2), +b.max.y.toFixed(2)]; })(),
+      headTop: +(p.headTop || 0).toFixed(2), blocks: window.__shieldBlocks || 0
+    })),
+    /* 검증용: 카메라 정면에 방패병을 세운다(웨이브 상관없이 판정만 본다) */
+    spawnShield: (lat, dep) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      try {
+        let w = wave && wave.hold ? wave : null;
+        if (!w) {
+          const cam = ctx.camera.position;
+          const f = new T.Vector3();
+          try { ctx.camera.getWorldDirection(f); } catch (e) { f.set(0, 0, -1); }
+          w = { hold: { x: cam.x, z: cam.z }, yaw: Math.atan2(f.x, f.z) };
+        }
+        const p = makePost(w, { role: "shield", lat: lat === undefined ? 0 : lat, dep: dep === undefined ? 9 : dep, cover: "" }, 90);
+        if (!p) return null;
+        p.live = true;
+        p.state = "fire";
+        p.stateT = 8;
+        p.aim = 8;
+        p.aimMax = 8;
+        return { i: posts.length - 1, x: +p.x.toFixed(1), z: +p.z.toFixed(1), plate: !!p.shield, plateHp: p.shieldHp };
+      } catch (e) { window.__spawnShieldErr = String(e && e.stack || e); return null; }
+    },
+    /* 검증용: 해당 웨이브를 무대에 세우고 역할 목록을 돌려준다 */
+    stageWaveI: (i) => {
+      const w = waves[i];
+      if (!w) return null;
+      try { stageWave(w); } catch (e) { return { err: String(e && e.stack || e) }; }
+      const st = w.staged || [];
+      return { i: i, roles: st.map((p) => (p ? p.role : null)), shields: st.filter((p) => p && p.role === "shield" && p.shield).length, plates: st.filter((p) => p && p.shield).length };
+    },
+    /* 검증용: 방패병의 판·머리 world 좌표 */
+    shieldWorld: (i) => {
+      const list = posts.filter((p) => p.role === "shield" && p.e && p.e.alive !== false);
+      const p = list[i || 0];
+      if (!p) return null;
+      const out = { x: p.x, z: p.z, plate: null, head: null, down: !!p.shieldDown };
+      if (p.shield) {
+        const bb = new T.Box3().setFromObject(p.shield);
+        const c = new T.Vector3(); bb.getCenter(c);
+        out.plate = [+c.x.toFixed(3), +c.y.toFixed(3), +c.z.toFixed(3)];
+        out.plateY = [+bb.min.y.toFixed(2), +bb.max.y.toFixed(2)];
+      }
+      const hg = p.mesh && p.mesh.userData && (p.mesh.userData.kHead || p.mesh.userData.headG);
+      if (hg) {
+        const hb = new T.Box3().setFromObject(hg);
+        const c = new T.Vector3(); hb.getCenter(c);
+        out.head = [+c.x.toFixed(3), +(+hb.min.y + (hb.max.y - hb.min.y) * 0.62).toFixed(3), +c.z.toFixed(3)];
+        out.headY = [+hb.min.y.toFixed(2), +hb.max.y.toFixed(2)];
+      }
+      return out;
+    },
+    /* 검증용: world 좌표를 지금 카메라로 조준해 한 발 */
+    shootPoint: (x, y, z) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      try {
+        ctx.camera.updateMatrixWorld(true);
+        const v = new T.Vector3(x, y, z).project(ctx.camera);
+        aimN.x = v.x; aimN.y = v.y;
+        try { fire(ctx); } catch (e) { window.__fireErr = String(e && e.stack || e); }
+        return { px: Math.round((v.x * 0.5 + 0.5) * innerWidth), py: Math.round((-v.y * 0.5 + 0.5) * innerHeight), z: +v.z.toFixed(3), last: window.__lastShot, dmg: window.__lastDmg || null };
+      } catch (e) { window.__shootPointErr = String(e && e.stack || e); return null; }
+    },
+    shieldAim: (i) => {
+      const list = posts.filter((p) => p.role === "shield" && p.e && p.e.alive !== false);
+      const p = list[i || 0];
+      if (!p || !p.shield) return null;
+      const bb = new T.Box3().setFromObject(p.shield);
+      const cam = window.__railCtx.camera;
+      const pl = new T.Vector3(); bb.getCenter(pl);
+      /* 머리: 모델의 머리 그룹 위치를 써서 판 위로 확실히 올린다 */
+      const hd = new T.Vector3();
+      const hg = (p.mesh.userData && (p.mesh.userData.kHead || p.mesh.userData.headG)) || null;
+      let headBox = null;
+      if (hg) {
+        const hb = new T.Box3().setFromObject(hg);
+        headBox = [+hb.min.y.toFixed(2), +hb.max.y.toFixed(2)];
+        hb.getCenter(hd);
+        hd.y = hb.min.y + (hb.max.y - hb.min.y) * 0.55;   /* 머리 안쪽, 판 위 */
+      } else hd.set(p.x, bb.max.y + 0.2, p.z);
+      pl.project(cam); hd.project(cam);
+      return {
+        plate: { x: +((pl.x * 0.5 + 0.5) * innerWidth).toFixed(0), y: +((-pl.y * 0.5 + 0.5) * innerHeight).toFixed(0) },
+        head: { x: +((hd.x * 0.5 + 0.5) * innerWidth).toFixed(0), y: +((-hd.y * 0.5 + 0.5) * innerHeight).toFixed(0) },
+        plateY: [+bb.min.y.toFixed(2), +bb.max.y.toFixed(2)], headY: headBox, x: +p.x.toFixed(2), z: +p.z.toFixed(2)
+      };
+    },
+    kamikaze: (n) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      const k = n === undefined ? 1 : n;
+      for (let i = 0; i < k; i++) spawnKamikaze(ctx);
+      return { alive: KAMI.list.length, made: window.__kamikazeMade || 0, down: window.__kamikazeDown || 0, hits: window.__kamikazeHits || 0 };
+    },
+    kamikazeInfo: () => ({
+      alive: KAMI.list.length, made: window.__kamikazeMade || 0, down: window.__kamikazeDown || 0, hits: window.__kamikazeHits || 0,
+      timer: +KAMI.t.toFixed(2), budget: kamikazeBudget(),
+      list: KAMI.list.map((p) => ({ x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +p.z.toFixed(1), t: +p.t.toFixed(2), hp: p.e.hp, beep: +(p.beep || 0).toFixed(2) }))
+    }),
+    /* 검증용: 날고 있는 자폭 드론의 화면 좌표 */
+    kamikazeScreen: () => {
+      const ctx = window.__railCtx;
+      if (!ctx) return [];
+      return KAMI.list.map((p) => {
+        const v = new T.Vector3(p.x, p.y, p.z).project(ctx.camera);
+        return { x: Math.round((v.x * 0.5 + 0.5) * innerWidth), y: Math.round((-v.y * 0.5 + 0.5) * innerHeight), z: +v.z.toFixed(3), t: +p.t.toFixed(2) };
+      });
+    },
+    blastsInfo: () => ({
+      drums: dress && dress.barrels ? dress.barrels.length : 0,
+      props: dress && dress.blasts ? dress.blasts.length : 0,
+      kinds: (dress && dress.blasts ? dress.blasts : []).map((o) => ({ kind: o.kind, x: +o.x.toFixed(1), z: +o.z.toFixed(1), dead: !!o.dead })),
+      pending: CHAIN.q.length, fired: window.__blasts || 0, starts: window.__blastStarts || 0
+    }),
+    chain: (i) => {
+      const ctx = window.__railCtx;
+      const list = blasts().filter((o) => o && !o.dead);
+      const o = i === undefined ? list[0] : list[i];
+      if (!o || !ctx) return null;
+      blastProp(ctx, o);
+      return { started: o.kind || "barrel", x: +o.x.toFixed(1), z: +o.z.toFixed(1), pending: CHAIN.q.length };
+    },
+    blastAt: (x, z) => {
+      const ctx = window.__railCtx;
+      const list = blasts().filter((o) => o && !o.dead);
+      let best = null, bd = 1e9;
+      list.forEach((o) => { const d = Math.hypot(o.x - x, o.z - z); if (d < bd) { bd = d; best = o; } });
+      if (!best || !ctx) return null;
+      blastProp(ctx, best);
+      return { kind: best.kind || "barrel", x: +best.x.toFixed(1), z: +best.z.toFixed(1), d: +bd.toFixed(2), pending: CHAIN.q.length };
+    },
+    chainInfo: () => ({ pending: CHAIN.q.length, fired: window.__blasts || 0, starts: window.__blastStarts || 0, n: CHAIN.n, booms: window.__booms || 0 }),
+    /* 검증용: 시야를 가리는 연쇄 오브젝트를 잡았는지 확인하려고 잠시 숨긴다 */
+    hideChain: () => { if (dress && dress.blasts) dress.blasts.forEach((o) => { if (o.mesh) o.mesh.visible = false; }); return (dress && dress.blasts ? dress.blasts.length : 0); },
     /* (fix) verification hooks: the opening camera of the stage as it will
        really fly (after sanitizeIntro), and how crowded the rail corridor was */
     intro: () => (STAGE && STAGE.introCam ? STAGE.introCam.map((q) => q.slice()) : null),
