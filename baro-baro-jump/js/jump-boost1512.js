@@ -101,7 +101,7 @@
   function linkFor(info) {
     var base;
     try { base = (window.Toss && window.Toss.inToss) ? "intoss://jump-right-now" : (location.origin + location.pathname); } catch (e) { base = "intoss://jump-right-now"; }
-    var code = (info.score | 0) + "-" + (info.cleared | 0) + "-" + ((info.skin && info.skin.id) || "steve");
+    var code = (info.score | 0) + "-" + (info.cleared | 0) + "-" + ((info.skin && info.skin.id) || "baro");
     return base + (base.indexOf("?") >= 0 ? "&" : "?") + "c=" + encodeURIComponent(code);
   }
   function roundRect(g, x, y, w, h, r) {
