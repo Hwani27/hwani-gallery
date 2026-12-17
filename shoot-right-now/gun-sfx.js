@@ -537,6 +537,55 @@
     band(c, t + 0.012, 0.34, "highpass", 5200, 0.7, 0.1, 0.004, 0.3, bus, 4200);
   }
 
+  /* (v97) 방패에 맞은 탄: 강철판이 튕겨 나가는 소리 — 짧고 단단한 "팅"에
+     삐잉 하는 금속 잔향을 얹는다. 총성에 묻히지 않게 배음이 높고 짧다. */
+  function ting() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    const v = 0.94 + Math.random() * 0.12;
+    band(c, t, 0.03, "highpass", 5200 * v, 0.8, 0.32, 0.0005, 0.02, bus);
+    ping(c, t, 2450 * v, 0.13, 0.2, bus);
+    ping(c, t + 0.004, 3680 * v, 0.1, 0.13, bus);
+    ping(c, t + 0.012, 5160 * v, 0.07, 0.08, bus);
+    thump(c, t, 320, 150, 0.06, 0.13, bus, "triangle");
+  }
+
+  /* (v97) 자폭 드론의 접근 경고: 조여 오는 두 음 사이렌. distance(0~1)가
+     가까울수록 음이 올라간다. 드론이 부를 때만 울리므로 남발되지 않는다. */
+  function siren(near) {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    const k = Math.max(0, Math.min(1, near || 0));
+    const f = 760 + k * 620;
+    const o = c.createOscillator();
+    o.type = "square";
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.34, t + 0.1);
+    o.frequency.linearRampToValueAtTime(f, t + 0.2);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05 + k * 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f * 1.6; bp.Q.value = 1.1;
+    o.connect(bp); bp.connect(g); g.connect(bus);
+    o.start(t); o.stop(t + 0.26);
+  }
+
+  /* (v97) 변압기가 터질 때의 전기 아크: 푸른 지직임 여러 갈래 + 짧은 폭음 */
+  function zap() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    for (let i = 0; i < 5; i++) {
+      band(c, t + i * 0.035, 0.06, "bandpass", 2600 + Math.random() * 3600, 3.5, 0.16, 0.0005, 0.04, bus);
+    }
+    band(c, t, 0.2, "highpass", 4200, 0.7, 0.22, 0.001, 0.12, bus);
+    ping(c, t, 1900, 0.12, 0.1, bus);
+    thump(c, t, 120, 46, 0.26, 0.4, bus, "sine");
+  }
+
   /* a headshot: a bright, short metallic tink two octaves above the hit
      thud, so a skull hit is heard before it is read on the screen */
   function crit() {
@@ -949,6 +998,9 @@
     crit,
     warn,
     counter,
+    ting,
+    siren,
+    zap,
     boom,
     playHitGrunt,
     grunt: playHitGrunt,
