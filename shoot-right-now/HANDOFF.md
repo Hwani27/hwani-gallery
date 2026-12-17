@@ -1,8 +1,39 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v94, 2026-12-17)
+# 지금 바로 쏴! — 공동작업 인수인계 (v95, 2026-12-17)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v95 변경 요약 (2026-12-17, 1단계 전투 재미 — 엄폐 회피 · 적 조준 경고 · 카운터 크리티컬)
+
+타임 크라이시스식 세 박자를 이 게임의 문법(탭 사격 + 하단 원형 버튼)에 맞춰 넣었다. 셋은 `warnT`(이 적이 몇 초 뒤 총을 쏘는가) 한 값으로 물려 있다. **캠페인 23개 작전과 기지 방어(sv)가 같은 코드로 돈다** — 무대별 분기 없음.
+
+- **① 적 조준 경고(텔레그래프)** — `stepPost`의 `warnT` / `warnRig` / `stepWarnFx` / `onWarnStart`
+  - 적이 `fire` 상태에서 조준을 마무리하는 마지막 **0.6~0.98초**에 `p.warnOn`이 켜진다. `warnT = p.aim / max(0.25, seenK(p))`라 **화면 밖 적은 경고도, 사격도 없다**(v41 공정 사격 규칙 유지).
+  - **3D 수축 타겟 링**(`T.RingGeometry`+점+4틱, 가산 혼합): 경고가 시작되면 1.62배에서 0.72배로 조여들고, 60%를 넘으면 색이 붉은색→금빛(`WR.hot`)으로 바뀐다. 적의 **보이는 부분**(엄폐물 위 머리·어깨)에 붙고 0.14 m 카메라 쪽으로 띄워 벽에 파묻히지 않는다. `depthWrite:false`·`noBlock`이라 사격 판정과 무관.
+  - 총구 글린트(`p.glint`)의 표시 구간을 "마지막 0.55초"에서 **경고 창 전체**로 넓혔다.
+  - **경고음** `GunSFX.warn()`: 2500 Hz 밴드 틱 + 1660→2260 Hz 상승 핑(짧고 건조). 6명이 동시에 조준해도 230 ms에 한 번만 울린다.
+  - 태그(`.railThreat`)에 **금빛 `COUNTER` 라벨**. 화면에 **가장 급한 한 명**(`p.urgentWarn`)에게만 붙어 복잡해지지 않는다.
+  - **난이도·리듬**: `warnWindow()` = 훈련 0.98 / 보통 0.85 / 정예 0.72초, 기지 방어는 웨이브마다 −0.012(하한 −0.18), 캠페인은 9번째 작전부터 −0.019(하한 −0.14), 최소 0.6초. 즉 초반은 여유, 후반은 조여든다.
+- **② 엄폐 회피(숙이기 + 자동 재장전)** — `COVER` / `coverBegin` / `coverEnd` / `stepCover`
+  - **우측 하단 `#railReload`를 누르고 있는 동안** 엄폐한다. **짧게 탭(175 ms 이하)하면 예전처럼 재장전** — 버튼 하나가 두 동작을 겸한다.
+  - PC는 **`Space` 또는 `S` 홀드**로 같게(탭은 재장전, 기존 Space 재장전 동작 유지). `R`은 그대로 재장전.
+  - `stepCover`는 **지수 접근 스프링**: 카메라 Y `−0.62 m`(16/s로 내려가고 12/s로 올라온다), 권총은 한 박자 늦은 `COVER.k2`(8/s)로 `−0.14 m` 내려와 무게가 생긴다. 판정용 `coverDown()`은 `k > 0.55`(충분히 숙였을 때만 탄을 막는다).
+  - **화면**: `#railCover` 모래주머니 실루엣(두 줄 스캘럽, 높이 128 px·가로 92 px) + `#railCoverVig` 가장자리 비네팅 + 재장전 버튼 위 **`COVER` 칩**(`.railCov`, 맞으면 금빛 `hit`). 셋 다 `body.railCoverOn` 하나로 켜진다.
+  - **자동 재장전**: 숨은 동안 탄창이 계속 찬다(`stepCover`에서 `reload()`). 엄폐 중 사격은 `fire()` 첫머리에서 막힌다(`__coverDry` 카운터).
+  - **회피 범위**: `enemyFire`(지상 소총)·`heliFire`(기관포)·투척탄(shots3 도착)은 `coverDown()`이면 `coverBlocked()`로 막힌다(불꽃·`엄폐!` 표시·clank, 95 ms 스로틀). **수류탄·드럼통 폭발·드론 자폭·돌격병 폭파·보스 포탄(bossShots)은 그대로 맞는다** — 엄폐가 만능 버튼이 되면 게임이 죽는다.
+  - 일시정지·결과·스토리·CONTINUE로 판이 멈추면 `COVER.on`을 강제로 내려(누르지 않았는데 숙이고 있는 상태가 남지 않는다). `begin()`에서 판마다 초기화.
+- **③ 카운터 크리티컬 & 처치 연출** — `shootRay`의 `counter` / `counterFx`
+  - `p.warnOn && warnT>0 && state==="fire"`인 적을 맞히면 카운터. **일반병은 한 방**(`dmg = max(dmg, min(hp, 2))`, 기지 방어에서 HP가 불어난 잡병은 2방), **강화병(tough)·보스는 2배 피해**. 죽이지 못해도 `p.aim = aimMax`로 **조준을 깨뜨린다**.
+  - 연출: **`COUNTER!` 팝업**(금빛, `CRITICAL`/`역습 적중` 부제, 0.66초), **크로스헤어 `.crit.counter`**(금빛 펄스+확산 링), `GunSFX.counter()` **3레이어**(타격 썸프 + 금속 링 1.18/1.77/2.65/3.54 kHz + 상승 심머), `hitStop 0.09`·`shake 0.22`, 보스는 슬로모 0.16/0.5. 점수 **+200**(처치) / **+120**(미처치).
+- **④ 첫 5초 직관성**
+  - `TUT_STEPS`에 **`counter` 단계**를 `enemy` 다음에 추가: "붉은 링은 곧 쏜다는 신호 · 그 순간 맞히면 카운터! · 급하면 재장전 버튼을 꾹". `e.cover>=1 || e.counter>=1 || t>13`으로 통과.
+  - **기기당 1회**(`srn_cover`) `HOLD COVER` 유도 칩이 재장전 버튼 위에 4.6초 떴다 사라진다. 첫 경고(`onWarnStart`)에서 호출.
+- **⑤ 조작 안내(ko/en)** — `profile.js` `hintHtml`: 데스크톱 `Space·S 꾹 누르면 엄폐`, 터치 `재장전 버튼을 꾹 = 엄폐`.
+- **검증 훅**: `RAIL.coverHold(true|false)` · `RAIL.coverState()`(on/k/k2/down/blocks/camY/dom) · `RAIL.warnInfo()` · `RAIL.warnWindow()` · `RAIL.counterShot()`(경고 중인 적을 실제 `fire()` 경로로 쏜다) · `RAIL.combatFeel()`(counters/warns/coverBlocks/coverDry/hp/hits).
+- 캐시 버스터 v94→v95 (`index.html`·`en.html` 8개 스크립트).
+- **검증(2026-12-17, Playwright 390×844 · 1280×720, `?gfx=low&shadow=low&relief=0&warm=0`)**: 엄폐 홀드 `k 0.96~1.0`·카메라 `1.68→1.06`·`COVER` 칩/실루엣/비네팅 표시·해제 시 `1.681` 복귀, 엄폐 중 `coverBlocks 2~9`에 `hp 100 · hits 0`, 경고 `warnT 0.33/0.83 · len 0.85 · urgent 1`, `counterShot` → `counter 1 · dmg 1 · popup true · xCls "crit counter"`, `__frameErr/__coverErr/__counterErr/__warnErr` 모두 null. 스크린샷 `downloads/shoot-v95-cover-counter/`.
+- **이 환경의 한계(기록)**: 헤드리스 SwiftShader는 실측 0.4~1.6 fps라 0.85초 경고 창을 실시간으로 잡을 수 없다 → 게임 로직만 도는 `RAIL.frame()`을 `__railSpeed`와 함께 손으로 돌려(렌더 없음) 시간을 앞으로 보내고, `__railGod`로 피해만 막아 CONTINUE 정지를 피했다. 또 1280×720에서 **20~40초 뒤 WebGL 컨텍스트가 죽는다**(v94 `main`에서도 동일 재현 — 이 환경의 GPU 프로세스 문제). 컨텍스트 복구 뒤 three r128이 프로그램을 다시 컴파일하며 `THREE.WebGLProgram: shader error` 로그가 남지만, 게임 로직 오류(`__frameErr` 등)는 0건이고 390×844 전체 플로에서는 콘솔 오류도 0건이었다. 실기기 체감은 미확인.
 
 ## v93 변경 요약 (2026-12-17, 가까운 건물 일부만 모델 교체 — 게임플레이 무변경, 해상도 무변경)
 

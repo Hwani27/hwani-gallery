@@ -489,6 +489,37 @@
     ping(c, t + 0.06, 6400 * v, 0.04, 0.03, bus);
   }
 
+  /* (v95) an enemy locking on: two short, dry pips above the radio band —
+     audible on a phone speaker, never louder than the rifle that follows.
+     Rate-limited by the caller, so six men aiming at once beep once. */
+  function warn() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    band(c, t, 0.045, "bandpass", 2500, 3.4, 0.11, 0.001, 0.038, bus);
+    ping(c, t, 1660, 0.045, 0.085, bus);
+    ping(c, t + 0.078, 2260, 0.05, 0.07, bus);
+    band(c, t + 0.078, 0.09, "bandpass", 240, 1.1, 0.09, 0.005, 0.07, bus);
+  }
+
+  /* (v95) a counter kill: three layers — the round landing, a bright gold
+     metallic ring over it (it counted for more than one man), and a fast
+     rising shimmer that says "you read him". Deliberately the brightest cue
+     in the mix, so the reward reads through a busy firefight. */
+  function counter() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    band(c, t, 0.05, "bandpass", 1900, 1.2, 0.46, 0.0008, 0.03, bus, 820);
+    thump(c, t, 430, 108, 0.15, 0.52, bus, "sine");
+    thump(c, t + 0.03, 240, 90, 0.2, 0.26, bus, "triangle");
+    ping(c, t, 1180, 0.09, 0.15, bus);
+    ping(c, t + 0.03, 1770, 0.12, 0.13, bus);
+    ping(c, t + 0.06, 2650, 0.16, 0.105, bus);
+    ping(c, t + 0.095, 3540, 0.2, 0.062, bus);
+    band(c, t + 0.012, 0.34, "highpass", 5200, 0.7, 0.1, 0.004, 0.3, bus, 4200);
+  }
+
   /* a headshot: a bright, short metallic tink two octaves above the hit
      thud, so a skull hit is heard before it is read on the screen */
   function crit() {
@@ -898,6 +929,8 @@
     hit,
     kill,
     crit,
+    warn,
+    counter,
     boom,
     playHitGrunt,
     grunt: playHitGrunt,

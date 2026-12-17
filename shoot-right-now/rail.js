@@ -363,7 +363,7 @@
       #mgStory .sRoll small{margin-top:28px;font-size:12px;color:#9a9480}
       @keyframes mgRollUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
       #mgStory .sEp{position:absolute;top:calc(9vh + 18px + env(safe-area-inset-top));left:16px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
-      body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railEdge{visibility:hidden!important}
+      body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
       #railShield{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(90,190,255,.55);animation:railShield .25s steps(2) infinite}
       @keyframes railShield{50%{opacity:.35}}
@@ -520,7 +520,56 @@
       #railX i:nth-child(2){left:20px;bottom:0;width:6px;height:12px}
       #railX i:nth-child(3){top:20px;left:0;width:12px;height:6px}
       #railX i:nth-child(4){top:20px;right:0;width:12px;height:6px}
+      /* 경고 중인 적 중 가장 급한 한 명에게만 붙는 금빛 카운터 라벨 */
+      .railThreat .cw{display:none;position:absolute;left:50%;top:-20px;transform:translateX(-50%);font:900 9px/1 ui-monospace,monospace;letter-spacing:.16em;color:#ffe6a0;text-shadow:0 1px 0 rgba(0,0,0,.9),0 0 9px rgba(255,186,50,.85);white-space:nowrap;pointer-events:none}
+      .railThreat.counter .cw{display:block;animation:railCwBlink .4s steps(2,end) infinite}
+      @keyframes railCwBlink{50%{opacity:.42}}
       #railX b{position:absolute;inset:12px;border:4px solid #ff2a2a;border-radius:50%;box-shadow:0 0 0 2px #1a0505}
+
+      /* ---- (v95) 엄폐 · 조준 경고 · 카운터 ---- */
+      /* 엄폐 중 화면 가장자리를 눌러 주는 비네팅: 가운데(조준·적)는 건드리지 않는다 */
+      #railCoverVig{position:fixed;inset:0;z-index:38;pointer-events:none;opacity:0;transition:opacity .2s ease-out;
+        background:radial-gradient(118% 86% at 50% 44%,rgba(0,0,0,0) 44%,rgba(0,0,0,.26) 78%,rgba(0,0,0,.52) 100%)}
+      body.railCoverOn #railCoverVig{opacity:1}
+      /* 화면 하단 모래주머니 실루엣 — 위쪽이 둥글게 파인 두 줄 */
+      #railCover{position:fixed;left:-2%;right:-2%;bottom:0;height:128px;z-index:39;pointer-events:none;opacity:0;transform:translateY(30px);
+        transition:opacity .12s ease-out,transform .15s cubic-bezier(.18,.9,.24,1);
+        background:
+          radial-gradient(26px 15px at 50% 3px,#2f3529 97%,rgba(0,0,0,0) 100%) 0 0/52px 17px repeat-x,
+          radial-gradient(23px 13px at 50% 2px,#252b21 97%,rgba(0,0,0,0) 100%) 26px 7px/46px 15px repeat-x,
+          linear-gradient(180deg,rgba(26,31,23,.94),rgba(8,10,8,.99) 62%);
+        box-shadow:0 -6px 18px rgba(0,0,0,.45)}
+      body.railCoverOn #railCover{opacity:1;transform:translateY(0)}
+      #railCover:after{content:"";position:absolute;left:0;right:0;top:0;height:22px;
+        background:linear-gradient(180deg,rgba(196,210,166,.22),rgba(196,210,166,0))}
+      @media (max-height:520px){#railCover{height:92px}}
+      /* COVER 상태 칩 — 재장전 버튼 바로 위 */
+      .railCov{position:fixed;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 78px);z-index:43;pointer-events:none;display:none;
+        padding:6px 10px;border-radius:9px;background:rgba(9,15,11,.84);border:2px solid rgba(150,206,150,.66);
+        font:900 11px/1 ui-monospace,monospace;letter-spacing:.16em;color:#cdead0;text-shadow:0 1px 0 rgba(0,0,0,.75);white-space:nowrap}
+      @media (orientation:landscape){.railCov{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 86px)}}
+      .railCov.on{display:block;animation:railCovIn .16s ease-out}
+      .railCov.hit{border-color:#ffe6a0;color:#fff6cf;box-shadow:0 0 14px rgba(255,214,90,.8)}
+      @keyframes railCovIn{from{opacity:0;transform:translateY(4px)}}
+      /* 처음 한 번: 버튼을 꾹 누르라는 유도 */
+      .railHold{position:fixed;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 76px);z-index:44;pointer-events:none;
+        padding:7px 11px;border-radius:10px;background:rgba(38,26,6,.9);border:2px solid #ffc24a;
+        font:900 11px/1.25 ui-monospace,monospace;letter-spacing:.12em;color:#ffe6a8;text-align:center;white-space:nowrap;
+        box-shadow:0 0 16px rgba(255,180,60,.45);animation:railHoldPulse 1.1s ease-in-out infinite}
+      @media (orientation:landscape){.railHold{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 84px)}}
+      .railHold small{display:block;margin-top:3px;font:800 9px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd98a;opacity:.9}
+      @keyframes railHoldPulse{0%,100%{transform:translateY(0);box-shadow:0 0 12px rgba(255,180,60,.32)}50%{transform:translateY(-3px);box-shadow:0 0 20px rgba(255,180,60,.6)}}
+      /* 카운터 팝업 */
+      .railCounter{position:fixed;z-index:45;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;text-align:center;
+        font:900 clamp(19px,4.9vw,29px)/1 ui-monospace,monospace;letter-spacing:.05em;color:#fff6cf;
+        text-shadow:0 0 16px rgba(255,198,64,.95),0 0 3px #7a4a00,0 2px 0 rgba(58,36,0,.9);
+        animation:railCounterPop .66s cubic-bezier(.16,1,.3,1) forwards}
+      .railCounter small{display:block;margin-top:5px;font:900 clamp(8px,.9vw,10px)/1 ui-monospace,monospace;letter-spacing:.3em;color:#ffd24a}
+      @keyframes railCounterPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.62)}13%{opacity:1;transform:translate(-50%,-62%) scale(1.16)}32%{transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-116%) scale(.94)}}
+      /* 카운터가 터질 때 조준선에 한 번 번지는 금빛 링 */
+      #railX.counter i,#railX.counter b{border-color:#ffe6a0;background:#ffe6a0;box-shadow:0 0 14px rgba(255,214,90,.95),0 0 0 2px #4a3400}
+      #railX.counter:after{content:"";position:absolute;inset:-9px;border:2px solid rgba(255,214,90,.9);border-radius:50%;animation:railCritRing .34s ease-out forwards}
+      #railX.counter{animation:railCritPulse .26s ease-out}
     `;
     document.head.appendChild(st);
   }
@@ -9752,7 +9801,7 @@
   function roleTag(el) {
     const d = document.createElement("div");
     d.className = "railThreat";
-    d.innerHTML = "<i class='rtArc'></i><b class='rtDot'>!</b>";
+    d.innerHTML = "<i class='rtArc'></i><b class='rtDot'>!</b><s class='cw'>COUNTER</s>";
     d.style.setProperty("--rtp", "0");
     d.style.setProperty("--rtc", "#3ee06a");    document.body.appendChild(d);
     el._tag = d;
@@ -10524,6 +10573,9 @@
   function tagOff(p) {
     if (p.e && p.e._tag) { p.e._tag.remove(); p.e._tag = null; }
     if (p.glint) { p.glint.parent && p.glint.parent.remove(p.glint); p.glint = null; }
+    /* (v95) 조준 경고 링도 함께 거둔다 */
+    if (p.warnG) { if (p.warnG.parent) p.warnG.parent.remove(p.warnG); p.warnG = null; }
+    p.warnOn = 0; p.warnT = 0;
   }
 
   function clearStage(ctx) {
@@ -10598,6 +10650,12 @@
   function showHud(on) {
     if (hud) hud.style.display = on ? "" : "none";
     if (!on) threatEls.forEach((d) => { d.style.display = "none"; });
+    /* (v95) 결과 카드 뒤로 엄폐 화면이 남지 않게 */
+    if (!on) {
+      COVER.on = false;
+      document.body.classList.remove("railCoverOn");
+      if (coverEls && coverEls.chip) coverEls.chip.classList.remove("on");
+    }
     const xh = document.getElementById("railX");
     if (xh) xh.style.display = on ? "" : "none";
     const rb = document.getElementById("railReload");
@@ -10846,7 +10904,15 @@
       '<path d="M17 18h6M17 21.5h6M17 25h6" stroke="#5f7080" stroke-width="1.4"/><path d="M9.5 20a10.5 10.5 0 0 1 17.6-7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
       '<path d="M28.6 8.6l-.6 5.4-5.2-1.2z" fill="#7fd0ff"/><path d="M30.5 20a10.5 10.5 0 0 1-17.6 7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M11.4 31.4l.6-5.4 5.2 1.2z" fill="#7fd0ff"/></svg>';
     btn.setAttribute("aria-label", "reload");
-    btn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.RAIL.reload(); });
+    /* (v95) 누르고 있으면 엄폐 — 손을 떼면 일어선다. 짧게 탭하면 예전처럼 재장전 */
+    btn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.__btnRescueT = performance.now(); coverBegin(); });
+    const relUp = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } coverEnd(); };
+    btn.addEventListener("pointerup", relUp);
+    btn.addEventListener("pointercancel", relUp);
+    btn.addEventListener("lostpointercapture", relUp);
+    addEventListener("pointerup", () => { if (COVER.on) coverEnd(); });
+    addEventListener("pointercancel", () => { if (COVER.on) coverEnd(); });
+    addEventListener("blur", () => { if (COVER.on) coverEnd(); });
     btn.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
     btn.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
     document.body.appendChild(btn);
@@ -10958,14 +11024,24 @@
         const tag = (e.target && e.target.tagName) || "";
         if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
  if (e.code === "KeyG" || (e.key || "").toLowerCase() === "g" || e.key === "ㅎ") { e.preventDefault(); if (!e.repeat) window.RAIL.grenade(); return; }
-        const isR = e.code === "KeyR" || (e.key || "").toLowerCase() === "r" || e.key === "ㄱ"
-          || e.code === "Space" || e.key === " " || e.key === "Spacebar";
+        const isR = e.code === "KeyR" || (e.key || "").toLowerCase() === "r" || e.key === "ㄱ";
+        /* (v95) Space·S 는 '누르고 있으면 엄폐'. 탭은 재장전(예전 Space 동작 유지) */
+        const isCover = e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.code === "KeyS" || (e.key || "").toLowerCase() === "s" || e.key === "ㄴ";
+        if (isCover) {
+          e.preventDefault();
+          if (!e.repeat) coverBegin();
+          return;
+        }
         if (!isR) return;
         /* hold-R repeats are one reload, and R must not reach the browser's
            own shortcuts (Ctrl+R is filtered above; this keeps the page still) */
         e.preventDefault();
         if (e.repeat) return;
         window.RAIL.reload();
+      });
+      addEventListener("keyup", (e) => {
+        const isCover = e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.code === "KeyS" || (e.key || "").toLowerCase() === "s" || e.key === "ㄴ";
+        if (isCover && COVER.on) coverEnd();
       });
     }
     if (ctx.pl) ctx.pl.inv = 99999;
@@ -11023,6 +11099,11 @@
   }
   function begin(ctx, stageIdIn) {
     TUT.checked = false; TUT.on = false; tutHide();
+    /* (v95) 엄폐 상태는 판마다 초기화 */
+    COVER.on = false; COVER.k = 0; COVER.k2 = 0; COVER.v = 0; COVER.shown = false; COVER.blocks = 0;
+    document.body.classList.remove("railCoverOn");
+    try { if (coverEls && coverEls.chip) coverEls.chip.classList.remove("on"); } catch (e) {}
+    _warnKey = "";
     threatEls.forEach((d) => { d.style.display = "none"; });
     try { applyArmUni(); } catch (e) {}
     if (!ctx || !ctx.scene || !ctx.camera) return false;
@@ -13521,6 +13602,249 @@
   }
 
   let invulT = 0;
+
+  /* ============================================================
+     (v95) 1단계 전투 재미 — 엄폐 회피 · 적 조준 경고 · 카운터 크리티컬
+     ------------------------------------------------------------
+     타임 크라이시스식 세 박자를 이 게임의 문법(탭 사격 + 하단 원형 버튼)에
+     맞춰 넣었다. 셋은 서로 물려 있다.
+       ① 적이 방아쇠를 당기기 직전 붉은 수축 링으로 예고한다 (0.6~0.98초)
+       ② 그 순간을 맞히면 카운터 — 일반병은 한 방, 강화병·보스는 2배 피해
+       ③ 맞기 싫으면 재장전 버튼을 꾹 눌러 엄폐 — 사격은 막히지만 총알은 피한다
+     수리탄·드럼 폭발·자폭·보스 포탄은 엄폐로 막히지 않는다(엄폐가 만능
+     버튼이 되면 게임이 죽는다). 판정은 전부 "지금 화면에 몇 초 뒤 총알이
+     꿜리는가"라는 한 값(warnT)에서 나오므로 캠퍈 23종과 기지 방어가 같은
+     코드로 돌아간다.
+     ============================================================ */
+  const COVER = { on: false, k: 0, k2: 0, v: 0, t0: 0, tapMs: 175, shown: false, blocks: 0, blockT: 0, down: false };
+  const COVER_DBG = { on: false, k: 0, blocks: 0 };
+  let coverEls = null;
+  function coverDom() {
+    /* DOM 요소에는 three.js 처럼 .parent 가 없다 — isConnected 로 확인한다.
+       (v95 개발 중 .parent 로 확인해 매 프레임 132벌을 새로 만들었던 버그) */
+    if (coverEls && coverEls.vig && coverEls.vig.isConnected) return coverEls;
+    const wrap = () => {
+      const vig = document.createElement("div"); vig.id = "railCoverVig";
+      const cover = document.createElement("div"); cover.id = "railCover";
+      const chip = document.createElement("div"); chip.className = "railCov"; chip.id = "railCoverTag";
+      chip.textContent = "COVER";
+      [vig, cover, chip].forEach((e) => document.body.appendChild(e));
+      return { vig: vig, cover: cover, chip: chip, hold: null };
+    };
+    coverEls = wrap();
+    window.__cover = COVER_DBG;
+    return coverEls;
+  }
+  function coverActive() {
+    return !!(COVER.on && booted && active && !ended && !finishing && !pauseOpen && !contOpen && !STORY.on && (phase === "fight" || phase === "boss"));
+  }
+  /* 엄폐에 실제로 숨어 있는가 — 카메라가 충분히 내려왔을 때만 탄을 막는다 */
+  function coverDown() { return COVER.k > 0.55; }
+  function coverBegin() {
+    if (!booted || !active || ended || pauseOpen || STORY.on || finishing) return;
+    coverDom();
+    if (COVER.on) return;
+    COVER.on = true; COVER.t0 = performance.now();
+    tutEv("cover");
+    coverGuide();
+    const rbt = document.getElementById("railReload");
+    if (rbt) rbt.classList.add("down");
+    haptic("reload");
+    /* 엄폐에 들어가면 탄창부터 채운다 — 숨은 동안은 계속 채워진다 */
+    if (weapon === "pistol" && bullets < clipMax && !reloading) { try { window.RAIL.reload(); } catch (e) {} }
+    window.__coverOn = 1;
+  }
+  function coverEnd() {
+    if (!COVER.on) return;
+    const held = performance.now() - COVER.t0;
+    COVER.on = false;
+    const rbt = document.getElementById("railReload");
+    if (rbt) rbt.classList.remove("down");
+    /* 짧게 탭하면 예전 그대로 '재장전', 꾹 누르면 '엄폐' */
+    if (held < COVER.tapMs) { try { window.RAIL.reload(); } catch (e) {} }
+    window.__coverOn = 0;
+  }
+  /* 부드러운 카메라 스프링: 숙일 때와 일어설 때 무게가 다르고, 총은 카메라보다
+     한 박자 늦게 따라와 무게가 생긴다. 지수 접근이라 프레임률과 무관하다. */
+  function stepCover(ctx, dt) {
+    if (!coverDom()) return;
+    /* 일시정지·결과·스토리로 판이 멈추면 손을 땐 것으로 본다(재개했을 때
+       누르지 않았는데 숙이고 있으면 안 된다) */
+    if (COVER.on && (pauseOpen || ended || finishing || !active || STORY.on || contOpen)) {
+      window.__coverReset = "pause=" + pauseOpen + " ended=" + ended + " fin=" + finishing + " active=" + active + " story=" + STORY.on + " cont=" + contOpen;
+      COVER.on = false;
+      const rbt = document.getElementById("railReload");
+      if (rbt) rbt.classList.remove("down");
+    }
+    const want = coverActive() ? 1 : 0;
+    const prev = COVER.k;
+    COVER.k += (want - COVER.k) * (1 - Math.exp(-(want ? 16 : 12) * dt));
+    if (COVER.k < 0) COVER.k = 0; else if (COVER.k > 1) COVER.k = 1;
+    COVER.v = dt > 0 ? (COVER.k - prev) / dt : 0;
+    COVER.k2 += (COVER.k - COVER.k2) * (1 - Math.exp(-8 * dt));
+    const on = COVER.k > 0.05;
+    if (on !== COVER.shown) {
+      COVER.shown = on;
+      document.body.classList.toggle("railCoverOn", on);
+      if (coverEls.chip) coverEls.chip.classList.toggle("on", on);
+    }
+    /* 손을 떼기 전까지 자동 재장전 */
+    if (COVER.on && weapon === "pistol" && !reloading && bullets < clipMax) { try { window.RAIL.reload(); } catch (e) {} }
+    COVER_DBG.on = !!COVER.on; COVER_DBG.k = +COVER.k.toFixed(3); COVER_DBG.blocks = COVER.blocks;
+  }
+  /* 탄이 엄폐물에 박혔을 때의 피드백 */
+  function coverBlocked(ctx) {
+    COVER.blocks++;
+    window.__coverBlocks = COVER.blocks;
+    const now = performance.now();
+    if (now - COVER.blockT < 95) return;
+    COVER.blockT = now;
+    try { gun("clank"); } catch (e) {}
+    shake = Math.max(shake, 0.14);
+    const sx = innerWidth * (0.5 + (Math.random() - 0.5) * 0.1), sy = innerHeight * 0.9;
+    try { hitMark("block", sx, sy, false, KO ? "엄폐!" : "COVER!"); } catch (e) {}
+    if (coverEls && coverEls.chip) { const c = coverEls.chip; c.classList.remove("hit"); void c.offsetWidth; c.classList.add("hit"); }
+  }
+  /* 처음 한 번: 버튼을 꾹 누르라는 유도 칩 (기기당 1회) */
+  function coverGuide() {
+    try { if (localStorage.getItem("srn_cover") === "1") return; } catch (e) {}
+    if (coverEls && coverEls.hold) return;
+    coverDom();
+    if (coverEls.hold) return;
+    const el = document.createElement("div");
+    el.className = "railHold";
+    el.innerHTML = (KO ? "꾻 누르면 엄폐" : "HOLD COVER") + "<small>" + (KO ? "재장전 버튼 · 탄창도 자동" : "reload button · auto-reload") + "</small>";
+    document.body.appendChild(el);
+    coverEls.hold = el;
+    try { localStorage.setItem("srn_cover", "1"); } catch (e) {}
+    setTimeout(() => { if (el.parentNode) el.remove(); if (coverEls && coverEls.hold === el) coverEls.hold = null; }, 4600);
+  }
+
+  /* ---- 적 조준 경고(텔레그래프) ----
+     적이 `fire` 상태에서 조준을 마무리하는 마지막 0.6~0.98초. 난이도와
+     진행도에 따라 창을 좁혀 후반에도 긴장감을 남긴다. */
+  function warnWindow() {
+    let w = diffKey === "easy" ? 0.98 : diffKey === "hard" ? 0.72 : 0.85;
+    if (SURV) w -= Math.min(0.18, Math.max(0, survWave - 1) * 0.012);
+    else {
+      let idx = 0;
+      try { idx = Math.max(0, STAGES.findIndex((s) => s.id === stageId)); } catch (e) { idx = 0; }
+      if (idx >= 8) w -= Math.min(0.14, (idx - 7) * 0.019);
+    }
+    return Math.max(0.6, w);
+  }
+  let _warnKey = "", _warnVal = 0.85;
+  function warnNow() {
+    const key = diffKey + "|" + (SURV ? "sv" + survWave : stageId);
+    if (key !== _warnKey) { _warnKey = key; _warnVal = warnWindow(); }
+    return _warnVal;
+  }
+  let WR = null;
+  function warnRig(p, ctx) {
+    if (p.warnG && p.warnG.parent) return p.warnG;
+    if (!WR) {
+      WR = {
+        ring: new T.RingGeometry(0.44, 0.55, 26),
+        dot: new T.CircleGeometry(0.065, 12),
+        tick: new T.PlaneGeometry(0.24, 0.045),
+        /* 같은 톤의 기존 muzzleHalo(가산 혼합)와 같은 재질 설정만 쓴다.
+           side/toneMapped 를 더하면 r128+SwiftShader 에서 프로그램이 하나 더 늘어난다. */
+        mat: new T.MeshBasicMaterial({ color: 0xff3a1e, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }),
+        hot: new T.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending })
+      };
+    }
+    const g = new T.Group();
+    g.userData.noBlock = 1;
+    const add = (geo) => { const m = new T.Mesh(geo, WR.mat); m.userData.noBlock = 1; g.add(m); return m; };
+    add(WR.ring);
+    const dot = add(WR.dot);
+    dot.userData.isDot = 1;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const t = add(WR.tick);
+      t.position.set(Math.sin(a) * 0.73, Math.cos(a) * 0.73, 0);
+      t.rotation.z = -a;
+    }
+    g.visible = false;
+    try { (ctx && ctx.scene ? ctx.scene : SCENE).add(g); } catch (e) { return null; }
+    p.warnG = g;
+    return g;
+  }
+  function warnRigOff(p) {
+    if (p.warnG) { p.warnG.visible = false; if (p.warnG.parent) p.warnG.parent.remove(p.warnG); p.warnG = null; }
+    p.warnOn = 0; p.warnT = 0;
+  }
+  function stepWarnFx(p, ctx) {
+    if (!p || !p.warnOn || !(p.warnT > 0) || !p.mesh || p.e.alive === false) {
+      if (p && p.warnG && p.warnG.visible) p.warnG.visible = false;
+      return;
+    }
+    if (!seenK(p)) { if (p.warnG && p.warnG.visible) p.warnG.visible = false; return; }
+    const g = warnRig(p, ctx);
+    if (!g) return;
+    const cam = ctx.camera.position;
+    const top = p.visTop !== undefined ? p.visTop : p.y + 1.7;
+    let y = p.y + 1.12;
+    if (p.coverTop !== undefined && top > p.coverTop + 0.02) y = Math.min(top - 0.08, Math.max(p.coverTop + 0.14, (p.coverTop + top) * 0.55));
+    g.position.set(p.mesh.position.x, Math.max(p.y + 0.5, y), p.mesh.position.z);
+    const dx = cam.x - g.position.x, dz = cam.z - g.position.z;
+    const dl = Math.hypot(dx, dz) || 1;
+    g.position.x += (dx / dl) * 0.14;
+    g.position.z += (dz / dl) * 0.14;
+    g.quaternion.copy(ctx.camera.quaternion);
+    const len = Math.max(0.06, p.warnLen || warnNow());
+    const k = Math.max(0, Math.min(1, 1 - p.warnT / len));
+    const puls = 1 + Math.sin(performance.now() / 62) * 0.035;
+    g.scale.setScalar((1.62 - 0.9 * k) * puls * (p.scale || 1));
+    const hot = k > 0.6;
+    for (let i = 0; i < g.children.length; i++) g.children[i].material = hot ? WR.hot : WR.mat;
+    g.visible = true;
+    window.__warnFxN = (window.__warnFxN || 0) + 1;
+  }
+  function onWarnStart(ctx, p) {
+    p.warnLen = Math.max(0.06, p.warnT);
+    if (!seenK(p)) return;
+    const now = performance.now();
+    if (now - (window.__warnBeepT || 0) > 230) {
+      window.__warnBeepT = now;
+      try { gun("warn"); } catch (e) {}
+    }
+    window.__warnTotal = (window.__warnTotal || 0) + 1;
+    coverGuide();
+  }
+
+  /* ---- 카운터 크리티컬 ----
+     적이 조준 경고 중일 때 그를 맞히면 역습 성공. 일반병은 한 방,
+     강화병(tough)·보스는 2배 피해를 주고 조준을 깨뜨린다. */
+  function counterFx(ctx, p, head) {
+    window.__counters = (window.__counters || 0) + 1;
+    MS.counters = (MS.counters || 0) + 1;
+    tutEv("counter");
+    const at = new T.Vector3(p.mesh ? p.mesh.position.x : p.x, (p.visTop !== undefined ? p.visTop : p.y + 1.7) - 0.25, p.mesh ? p.mesh.position.z : p.z);
+    let sx = innerWidth / 2, sy = innerHeight * 0.4;
+    try { const sp = screenOf(at, ctx.camera); sx = sp.x; sy = sp.y; } catch (e) {}
+    const d = document.createElement("div");
+    d.className = "railCounter";
+    d.style.left = Math.max(58, Math.min(innerWidth - 58, sx)) + "px";
+    d.style.top = Math.max(70, Math.min(innerHeight - 70, sy)) + "px";
+    d.innerHTML = "COUNTER!" + (head ? "<small>CRITICAL</small>" : "<small>" + (KO ? "역습 적중" : "COUNTER HIT") + "</small>");
+    document.body.appendChild(d);
+    setTimeout(() => { if (d.parentNode) d.remove(); }, 720);
+    const xh = document.getElementById("railX");
+    if (xh) {
+      xh.classList.remove("crit", "counter");
+      void xh.offsetWidth;
+      xh.classList.add("crit", "counter");
+      clearTimeout(critT);
+      critT = setTimeout(() => xh.classList.remove("crit", "counter"), 330);
+    }
+    try { impactBurst(ctx.scene, at, "head"); } catch (e) {}
+    try { gun("counter"); } catch (e) {}
+    haptic("head");
+    hitStop = Math.max(hitStop, 0.09);
+    shake = Math.max(shake, 0.22);
+    if (p.role === "boss") { slowmo = Math.max(slowmo, 0.16); slowK = 0.5; }
+  }
   function hurtPlayer(ctx, dmg) {
     if (ended || contOpen || finishing || pauseOpen || invulT > 0 || window.__railGod) return;
     hitTaken++;
@@ -15858,6 +16182,8 @@
 
   function fire(ctx) {
     if (!ctx || !booted || reloading || ended) return;
+    /* (v95) 엄폐 중에는 총이 나가지 않는다 — 숨는 댓가 */
+    if (coverDown()) { if (performance.now() - (window.__coverDryT || 0) > 420) { window.__coverDryT = performance.now(); window.__coverDry = (window.__coverDry || 0) + 1; } return; }
     /* the Stage 2 camera intro has no gun in hand: a click there must not spend a round */
     if (phase === "intro") return;
     tutEv("fire");
@@ -16226,6 +16552,8 @@
       return;
     }
     const p = hit.extra;
+    /* (v95) 카운터: 방아쇠를 당기기 직전(조준 경고 중)에 맞혔는가 */
+    const counter = !!(p && p.warnOn && p.warnT > 0 && !p.air && p.state === "fire" && p.e && p.e.alive !== false);
     const h = hit.box.max.y - hit.box.min.y;
     const head = hit.at.y > hit.box.min.y + h * 0.74;
     const quick = p.aim > p.aimMax * 0.45;
@@ -16268,9 +16596,18 @@
     if (upDmgAdd) dmg += upDmgAdd;
     if (p.role === "boss" && upBossAdd) dmg += upBossAdd;
     if (PART_AP && p.role === "boss") dmg = Math.round(dmg * 1.4 * 100) / 100;
+    /* (v95) 카운터 보상: 일반병은 한 방, 강화병·보스는 2배 피해.
+       기지 방어에서 HP가 불어난 잡병은 최소 2피해(그래도 2방)로 끊어
+       깊은 웨이브에서 카운터가 만능이 되지 않게 한다. */
+    if (counter) {
+      const elite = p.role === "boss" || p.role === "tough";
+      if (elite) dmg = Math.round(dmg * 2 * 100) / 100;
+      else dmg = Math.max(dmg, Math.min(p.e.hp, 2));
+    }
     /* (v87) incendiary rounds leave him burning for a moment */
     if (PART_INC && p.role !== "boss" && !p.air) p.burnT = 1.8;
-    window.__lastDmg = { role: p.role, head: head, dmg: dmg, fever: feverT > 0, up: upDmgAdd, part: PART.slice() };    p.e.hp = (p.e.hp || 1) - dmg;
+    window.__lastDmg = { role: p.role, head: head, dmg: dmg, fever: feverT > 0, up: upDmgAdd, part: PART.slice(), counter: counter ? 1 : 0 };    p.e.hp = (p.e.hp || 1) - dmg;
+    if (counter) { try { counterFx(ctx, p, head); } catch (e) { window.__counterErr = String(e && e.stack || e); } }
     if (p.commander && p.e.hp > 0) bossPhaseCheck(ctx, p);
     if (p.e.hp > 0) {
       // suppressed: he drops back behind cover instead of standing there
@@ -16279,6 +16616,8 @@
       p.expose = Math.min(p.expose, 0.85);
       grunt(false);
       gun("hit");
+      /* (v95) 카운터는 죽이지 못해도 조준을 깨뜨린다 */
+      if (counter) { p.aim = p.aimMax; p.warnOn = 0; p.warnT = 0; addPts(ctx, 120); }
       return;
     }
     hitMark("kill", window.__lastHitPx.x, window.__lastHitPx.y, head, head ? "HEADSHOT!" : null);
@@ -16289,6 +16628,8 @@
     let pts = 100 + ((combo + 1) > 1 ? (combo + 1) * 40 : 0);
     if (head) pts += 250 * ((CHX && CHX.fx.head) || 1);
     if (quick) pts += 100;
+    /* (v95) 카운터 처치는 점수도 한 단계 위 */
+    if (counter) pts += 200;
     killPost(ctx, p, pts);
     gun(p.role === "boss" ? "boom" : "kill");
   }
@@ -16626,6 +16967,16 @@
 
     if (p.droneOp) { try { stepDroneOp(p, ctx, dt); } catch (e) { window.__droneOpStepErr = String(e && e.stack || e); } }
 
+    /* (v95) 조준 경고: "이 적이 몇 초 뒤에 쏘는가"를 한 값으로 모은다.
+       화면 밖에서 쏘는 적은 seenK=0 이라 조준이 멈추므로 경고도 뜨지 않는다. */
+    {
+      const wl = p.state === "fire" && p.burstN === 0 && p.aim > 0 ? p.aim / Math.max(0.25, seenK(p)) : 0;
+      p.warnT = wl;
+      if (wl > 0 && wl <= warnNow()) {
+        if (!p.warnOn) { p.warnOn = 1; try { onWarnStart(ctx, p); } catch (e) { window.__warnErr = String(e && e.stack || e); } }
+      } else p.warnOn = 0;
+    }
+
     posePost(p, cam, dt);
 
     const u = p.mesh.userData;
@@ -16634,8 +16985,9 @@
       p.nextThrow -= dt;
       if (p.nextThrow <= 0) { p.nextThrow = 1.4; throwShot(ctx, p); }
     }
-    /* the glint that runs the last half second before his burst */
-    const warm = p.state === "fire" && p.burstN === 0 && p.aim > 0 && p.aim < 0.55;
+    /* (v95) the glint runs through the whole aim warning, not only the last
+       half second: it is the muzzle telling you a round is coming */
+    const warm = !!p.warnOn && p.warnT > 0;
     if (warm) {
       if (!p.glint) { p.glint = makeGlint(); ctx.scene.add(p.glint); }
       const u2 = p.mesh.userData;
@@ -16646,7 +16998,7 @@
       toCam.multiplyScalar(0.14 / dCam);
       p.glint.position.copy(from).add(toCam);
       p.glint.quaternion.copy(ctx.camera.quaternion);
-      const k = 1 - p.aim / 0.55;
+      const k = Math.max(0, Math.min(1, 1 - p.warnT / Math.max(0.06, p.warnLen || warnNow())));
       const puls = 0.72 + 0.28 * Math.sin(performance.now() / 48);
       p.glint.visible = true;
       p.glint.scale.setScalar(0.65 + k * 1.15);
@@ -16956,6 +17308,8 @@
   }
   function enemyFire(ctx, p, dmg) {
     if (dmg && !seenK(p)) dmg = 0;
+    /* (v95) 숨어 있으면 일반 사격은 엄폐물에 박힌다 */
+    if (dmg && coverDown()) { try { coverBlocked(ctx); } catch (e) {} dmg = 0; }
     const u = p.mesh && p.mesh.userData;
     const from = new T.Vector3(p.mesh.position.x, p.y + 1.2, p.mesh.position.z);
     if (u && u.muzzle) {
@@ -17176,6 +17530,7 @@
   const TUT_STEPS = [
     { id: "shoot", ko: "<b>화면을 탭</b>하면 그곳으로 쏴요<br><small>꾹 누른 채 드래그하면 조준이 따라가요</small>", en: "<b>Tap the screen</b> to shoot there<br><small>Hold and drag to keep aiming</small>", tap: 1, done: (e) => e.fire >= 2 },
     { id: "enemy", ko: "적 머리 위 <b>게이지가 차면</b> 적이 쏴요. 먼저 맞히세요!<br><small>머리를 맞히면 헤드샷 · 점수 2배</small>", en: "When the <b>gauge</b> over an enemy fills, he fires. Hit him first!<br><small>Headshots score double</small>", when: () => posts.some((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage" && (p.state === "fire" || p.state === "peek")), done: (e, t) => MS.kills >= 1 || t > 9 },
+    { id: "counter", ko: "<b>붉은 링</b>은 곧 쏙다는 신호예요. 그 순간 맞히면 <b>카운터!</b> 한 방<br><small>급하면 재장전 버튼을 <b>꾹</b> — 엄폐하면 총알은 엄폐물에 박히고 탄창도 자동으로 채워져요</small>", en: "A <b>red ring</b> means he is about to fire — hit him right then for a <b>COUNTER!</b><br><small>In trouble, <b>hold</b> the reload button: cover stops his bullets and reloads you</small>", force: 24, when: () => posts.some((p) => p.warnOn && p.warnT > 0), done: (e, t) => e.cover >= 1 || e.counter >= 1 || t > 13 },
     { id: "reload", ko: "<b>재장전</b> 버튼으로 탄창을 갈아요<br><small>키보드는 R</small>", en: "<b>Reload</b> with this button<br><small>R on a keyboard</small>", el: "railReload", force: 18, when: () => weapon === "pistol" && bullets <= Math.ceil(clipMax * 0.5), done: (e, t) => e.reload >= 1 || t > 10 },
     { id: "nade", ko: "<b>수류탄</b>: 엄폐물 뒤에 숨은 적에게 던져요<br><small>키보드는 G</small>", en: "<b>Grenade</b>: for enemies hiding behind cover<br><small>G on a keyboard</small>", el: "railNade", force: 20, when: () => grenades > 0 && posts.filter((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage").length >= 2, done: (e, t) => e.nade >= 1 || t > 8 },
     { id: "civ", ko: "<b>손 든 민간인은 쏘지 마세요!</b><br><small>맞히면 −300점 · 무전의 '오사 주의'는 민간인 오인 사격 주의예요</small>", en: "<b>Don't shoot people with their hands up!</b><br><small>−300 points</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
@@ -17186,7 +17541,7 @@
     TUT.on = false;
     if (practice || window.__noTut) return;
     try { if (localStorage.getItem("srn_tut") === "1") return; } catch (e) {}
-    TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.ev = { fire: 0, reload: 0, nade: 0 }; TUT.shown = false;
+    TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.ev = { fire: 0, reload: 0, nade: 0, cover: 0, counter: 0 }; TUT.shown = false;
   }
   function tutEv(k) { if (TUT.on) TUT.ev[k] = (TUT.ev[k] || 0) + 1; }
   function tutHide() {
@@ -17311,6 +17666,8 @@
     if (TUT.on) tutStep(ctx, dt);
     const t = (nowMs - t0) / 1000;
     clock = Math.max(0, CLOCK0 - t);
+    /* (v95) 엄폐 스프링은 카메라보다 먼저 돈다 (같은 프레임의 카메라가 이 값을 읽는다) */
+    try { stepCover(ctx, dt); } catch (e) { window.__coverErr = String(e && e.stack || e); }
     /* (v80) the clock used to be display-only: it could hit 0 and nothing
        happened. Time up now ends the run like losing all lives (the
        CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
@@ -17470,7 +17827,7 @@
     const sway = Math.sin(nowMs / 2400) * 0.0016;
     cam.position.x += sx + kickV.x;
     cam.position.z += sz + kickV.z;
-    if (phase !== "intro") cam.position.y = CAM_Y + sy + Math.sin(nowMs / 1700) * 0.006 + (chase ? Math.sin(nowMs / 90) * 0.012 : 0) + (chase && chase.para ? paraAlt(pathU) : 0) + (chase && chase.heli ? heliAlt(pathU) + Math.sin(nowMs / 700) * 0.12 : chase && chase.train ? 1.2 + Math.sin(nowMs / 140) * 0.015 : 0);
+    if (phase !== "intro") cam.position.y = CAM_Y + sy + Math.sin(nowMs / 1700) * 0.006 + (chase ? Math.sin(nowMs / 90) * 0.012 : 0) + (chase && chase.para ? paraAlt(pathU) : 0) + (chase && chase.heli ? heliAlt(pathU) + Math.sin(nowMs / 700) * 0.12 : chase && chase.train ? 1.2 + Math.sin(nowMs / 140) * 0.015 : 0) - 0.62 * COVER.k;
     /* (fix) the rail never lets the eye sit inside a wall: shake, kick, side
        step and the combat lean can all push it a hand's width into a shed,
        and one frame of that is a screen full of wall */
@@ -17495,6 +17852,19 @@
     if (phase === "fight" || phase === "boss") {
       waveT -= dt;
       posts.forEach((p) => stepPost(p, ctx, dt));
+      /* (v95) 조준 경고 이펙트 + 가장 급한 한 명 표시 */
+      {
+        let urgent = null, uw = 9;
+        for (let i = 0; i < posts.length; i++) {
+          const p = posts[i];
+          if (p.warnOn && p.warnT > 0 && p.warnT < uw) { uw = p.warnT; urgent = p; }
+        }
+        for (let i = 0; i < posts.length; i++) {
+          const p = posts[i];
+          p.urgentWarn = p === urgent;
+          try { stepWarnFx(p, ctx); } catch (e) { window.__warnFxErr = String(e && e.stack || e); }
+        }
+      }
       try { stepBossWeakGlow(ctx); } catch (e) { window.__weakFxErr = String(e && e.stack || e); }
       stepAlly(ctx, dt);
       shots3.forEach((s) => {
@@ -17502,7 +17872,7 @@
         s.mesh.position.set(s.x, s.y, s.z);
       });
       shots3 = shots3.filter((s) => {
-        if (s.x < cam.position.x + 0.8) { hurtPlayer(ctx, 10); s.mesh.parent && s.mesh.parent.remove(s.mesh); return false; }
+        if (s.x < cam.position.x + 0.8) { if (coverDown()) { try { coverBlocked(ctx); } catch (e) {} } else hurtPlayer(ctx, 10); s.mesh.parent && s.mesh.parent.remove(s.mesh); return false; }
         return true;
       });
       const left = livingHostiles().length;
@@ -17642,7 +18012,7 @@
       const swayY = aimN.y * 0.004 + Math.cos(nowMs / 960) * 0.0025;
       pistol.position.x = baseX + swayX;
       pistol.position.z = pistolBase.z + kick * 0.045 + dip * 0.03;
-      pistol.position.y = baseY - kick * 0.018 - dip * 0.1 + swayY;
+      pistol.position.y = baseY - kick * 0.018 - dip * 0.1 + swayY - COVER.k2 * 0.14;
       /* (v69) the slide/bolt really cycles with each round: the pistol's slide
          runs back inside the hand, the rifle's bolt follows it, the shotgun's
          fore-end gets pumped */
@@ -17916,6 +18286,9 @@
     d.style.setProperty("--rtc", col);
     const urgent = pr >= 0.78;
     if (urgent !== p.e._tagUrgent) { p.e._tagUrgent = urgent; d.classList.toggle("urgent", urgent); }
+    /* (v95) 경고 중 가장 급한 한 명에게만 COUNTER 라벨 */
+    const cw = !!(p.warnOn && p.urgentWarn);
+    if (cw !== p.e._tagCw) { p.e._tagCw = cw; d.classList.toggle("counter", cw); }
     p.e._tagCol = col;
   }
 
@@ -23004,6 +23377,8 @@
     toCam.multiplyScalar(Math.max(0.2, (d - 5) / d));
     tracerTo(ctx, from, new T.Vector3(from.x + toCam.x, from.y + toCam.y, from.z + toCam.z), 0xffe0a0, 0.05);
     gun("rifle");
+    /* (v95) 기관포탄도 엄폐물에 막힌다 */
+    if (coverDown()) { try { coverBlocked(ctx); } catch (e) {} return; }
     hurtPlayer(ctx, dmg == null ? 11 : dmg);
   }
 
@@ -24959,6 +25334,36 @@
     pickupSpots: () => pickups.filter((p) => !p.taken && p.mesh).map((p) => ({ kind: p.kind, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z })),
     giveWeapon: (w) => { if (w === "grenade") grenades += 2; else setWeapon(w); },
     ammo: () => ({ bullets: bullets, clipMax: clipMax, weapon: weapon, reloading: reloading }),
+    /* (v95) 검증 훅: 엄폐·조준 경고·카운터 */
+    coverHold: (on) => { if (on === false) coverEnd(); else coverBegin(); return { on: COVER.on, k: +COVER.k.toFixed(3) }; },
+    coverState: () => ({ on: !!COVER.on, k: +COVER.k.toFixed(3), k2: +COVER.k2.toFixed(3), down: coverDown(), blocks: COVER.blocks, camY: +window.__railCtx.camera.position.y.toFixed(3), camBase: CAM_Y,
+      dom: { nCover: document.querySelectorAll('#railCover').length, nChip: document.querySelectorAll('#railCoverTag').length,
+             chipCls: coverEls && coverEls.chip ? coverEls.chip.className : null,
+             same: !!(coverEls && coverEls.chip === document.getElementById('railCoverTag')),
+             body: document.body.className } }),
+    warnInfo: () => posts.filter((p) => p && p.mesh && p.e && p.e.alive !== false && p.role !== "hostage")
+      .map((p, i) => ({ i: i, role: p.role, state: p.state, warnT: +(p.warnT || 0).toFixed(3), on: !!p.warnOn, len: +(p.warnLen || 0).toFixed(3), urgent: !!p.urgentWarn, coverTop: p.coverTop, visTop: p.visTop })),
+    warnWindow: () => +warnNow().toFixed(3),
+    /* 가장 급한 경고 중인 적의 보이는 부분을 조준해 한 발 쏴 본다 — 사진을 거치지 않고 실제 fire() 경로를 탄다 */
+    counterShot: () => {
+      const ctx = window.__railCtx;
+      if (!ctx) return "no ctx";
+      let best = null, bw = 9;
+      posts.forEach((p) => {
+        if (!p || !p.mesh || !p.e || p.e.alive === false || p.role === "hostage" || !p.warnOn || !(p.warnT > 0)) return;
+        if (p.warnT < bw) { bw = p.warnT; best = p; }
+      });
+      if (!best) return { shot: false, warn: null };
+      const top = best.visTop !== undefined ? best.visTop : best.y + 1.7;
+      let y = Math.max(best.y + 0.6, top - 0.3);
+      if (best.coverTop !== undefined && top > best.coverTop) y = (best.coverTop + Math.min(top, best.coverTop + 0.9)) * 0.5;
+      const v = new T.Vector3(best.mesh.position.x, y, best.mesh.position.z).project(ctx.camera);
+      aimN.x = v.x; aimN.y = v.y;
+      const before = window.__counters || 0;
+      try { fire(ctx); } catch (e) { return String(e && e.stack || e); }
+      return { shot: true, role: best.role, warnT: +bw.toFixed(3), counter: (window.__counters || 0) - before, lastDmg: window.__lastDmg || null, last: window.__lastShot || null };
+    },
+    combatFeel: () => ({ counters: window.__counters || 0, warns: window.__warnTotal || 0, warnFx: window.__warnFxN || 0, coverBlocks: window.__coverBlocks || 0, coverDry: window.__coverDry || 0, hp: hp, hits: hitTaken, err: window.__counterErr || window.__warnErr || null }),
     reload: () => {
       if (!booted || !active || reloading || ended) return;
       /* (v53) a special weapon has no magazine: the button used to do
