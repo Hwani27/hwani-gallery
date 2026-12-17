@@ -4964,6 +4964,45 @@
   const BLDG_TPL = {};
   const BLDG_STATE = {};
   window.__bldgState = BLDG_STATE;
+  /* (v100) these modules ship KHR_mesh_quantization: normals and uvs as
+     normalized 8/16-bit integers. three r128's getX() returns the raw integer
+     (it does not undo the normalization), so mergeStatic() copied normals of
+     length ~127 into Float32 and the lit walls blew up to infinity in the HDR
+     buffer; bloom spread that over the whole frame and the stage went black
+     (seen on iPhone the moment the bundled models started to load in v99).
+     Every attribute is turned back into plain Float32 right after loading. */
+  function glbDequant(root) {
+    const den = (a) => {
+      const arr = a.isInterleavedBufferAttribute ? a.data.array : a.array;
+      if (!a.normalized) return 1;
+      if (arr instanceof Int8Array) return 1 / 127;
+      if (arr instanceof Uint8Array) return 1 / 255;
+      if (arr instanceof Int16Array) return 1 / 32767;
+      if (arr instanceof Uint16Array) return 1 / 65535;
+      return 1;
+    };
+    root.traverse((o) => {
+      const geo = o.geometry;
+      if (!geo || !geo.attributes) return;
+      Object.keys(geo.attributes).forEach((name) => {
+        const a = geo.attributes[name];
+        const arr = a.isInterleavedBufferAttribute ? a.data.array : a.array;
+        if (!a.isInterleavedBufferAttribute && arr instanceof Float32Array && !a.normalized) return;
+        const n = a.count, sz = a.itemSize, k = den(a), signed = arr instanceof Int8Array || arr instanceof Int16Array;
+        const out = new Float32Array(n * sz);
+        const get = [a.getX, a.getY, a.getZ, a.getW];
+        for (let i = 0; i < n; i++) {
+          for (let c = 0; c < sz; c++) {
+            let v = get[c].call(a, i) * k;
+            if (signed && a.normalized && v < -1) v = -1;
+            out[i * sz + c] = v;
+          }
+        }
+        geo.setAttribute(name, new T.BufferAttribute(out, sz));
+      });
+      try { geo.computeBoundingSphere(); geo.computeBoundingBox(); } catch (e) {}
+    });
+  }
   function bldgLoad(key, cb) {
     if (BLDG_TPL[key]) { cb(BLDG_TPL[key]); return; }
     if (BLDG_STATE[key] === "fail") { cb(null); return; }
@@ -4982,7 +5021,7 @@
     if (BLDG_EXT_CDN) urls.push("https://cdn.3dassets.dev/assets/" + BLDG_CDN[key] + "/v1/model.glb");
     const tryAt = (i) => {
       try {
-        new T.GLTFLoader().load(urls[i], (g) => done(g.scene), undefined,
+        new T.GLTFLoader().load(urls[i], (g) => { try { glbDequant(g.scene); } catch (e) { window.__bldgErr = String(e && e.stack || e); } done(g.scene); }, undefined,
           () => { if (i + 1 < urls.length) tryAt(i + 1); else done(null); });
       } catch (e) { if (i + 1 < urls.length) tryAt(i + 1); else done(null); }
     };
