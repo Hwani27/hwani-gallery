@@ -1,6 +1,6 @@
 # 지금 바로 점프 — 구글플레이(Android WebView) 광고 연결 안내
 
-웹 쪽(`play-admob-ads.js`)은 이미 준비돼 있습니다. 안드로이드 래퍼에서 `AndroidAds` 인터페이스만 붙이면
+웹 쪽(`js/play-admob-ads.js`)은 이미 준비돼 있습니다. 안드로이드 래퍼에서 `AndroidAds` 인터페이스만 붙이면
 이어하기·행운 상자 광고가 AdMob으로 나갑니다. **앱인토스 판(`toss-jump-ads.js`)과 웹(GitHub Pages)은 지금 그대로입니다.**
 
 ## 1. 광고가 나가는 자리
@@ -69,5 +69,76 @@ private fun finishAd(id: String, earned: Boolean) {
 
 ## 5. 자산 위치
 
-`play-admob-ads.js` 는 `index.html`·`en.html` 과 같은 폴더에 있어야 합니다.
-WebView 자산(`assets/www`)에 이 파일까지 함께 넣어 주세요. 빠지면 광고만 조용히 꺼지고 게임은 정상 동작합니다.
+게임은 `js/play-admob-ads.js` 를 불러옵니다(`index.html`·`en.html` 의 `<script src="./js/play-admob-ads.js">`).
+WebView 자산(`assets/www`)에 `baro-baro-jump` 폴더를 통째로 넣어 주세요(`js/`·`fonts/`·`icons/`·`licenses/` 포함).
+`js/play-admob-ads.js` 가 빠지면 광고만 조용히 꺼지고 게임은 정상 동작합니다.
+(예전에 폴더 맨 위에 있던 `play-admob-ads.js` 사본은 v6.9.7에서 지웠습니다. 게임은 원래부터 `js/` 쪽만 썼습니다.)
+
+## 6. 광고 동의(UMP)·개인정보 옵션·외부 링크 — v6.9.7
+
+유럽경제지역(EEA)·영국·스위스 이용자에게 AdMob 광고를 보이려면 Google 인증 동의 도구가 필요합니다.
+개인정보처리방침(`baro-baro-jump-privacy/`)에도 "광고 전에 동의를 묻고, 설정 → 광고 개인정보 설정에서 바꿀 수 있다"고
+적어 두었으니 **이 항목을 넣은 래퍼로 출시해 주세요.**
+
+1. AdMob 콘솔 → 개인정보 보호 및 메시지 → **GDPR 메시지**를 만들고 이 앱에 게시합니다.
+2. 래퍼에 UMP SDK(`com.google.android.ump:user-messaging-platform`, 최신 버전)를 넣고, 광고 SDK 초기화 **전에** 동의를 받습니다.
+
+```kotlin
+private lateinit var consentInformation: ConsentInformation
+private val adsStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    // … WebView 준비 …
+    consentInformation = UserMessagingPlatform.getConsentInformation(this)
+    consentInformation.requestConsentInfoUpdate(
+        this, ConsentRequestParameters.Builder().build(),
+        {
+            UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) { _ ->
+                if (consentInformation.canRequestAds()) startAds()
+            }
+        },
+        { _ -> /* 동의 정보를 못 받아도 아래 줄이 지난번 동의로 판단 */ }
+    )
+    if (consentInformation.canRequestAds()) startAds()
+}
+
+private fun startAds() {
+    if (adsStarted.getAndSet(true)) return
+    MobileAds.initialize(this) {}
+}
+```
+
+3. `AndroidAds` 인터페이스에 아래 세 함수를 더합니다. 게임 설정 화면이 이 함수들을 찾아서 버튼을 보여 줍니다.
+
+```kotlin
+// 설정 → 「🛡️ 광고 개인정보 설정」 버튼은 이 값이 true 일 때만 보입니다.
+@JavascriptInterface fun isPrivacyOptionsRequired(): Boolean =
+    consentInformation.privacyOptionsRequirementStatus ==
+        ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+
+@JavascriptInterface fun showPrivacyOptionsForm() {
+    activity.runOnUiThread { UserMessagingPlatform.showPrivacyOptionsForm(activity) { _ -> } }
+}
+
+// 설정 → 개인정보처리방침·라이선스 창의 「브라우저에서 열기」. https 주소만 엽니다.
+@JavascriptInterface fun openUrl(url: String) {
+    if (!url.startsWith("https://")) return
+    activity.runOnUiThread {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+}
+```
+
+- `openUrl` 이 없으면 게임은 방침을 게임 위 창(iframe)으로 보여 주고, 「브라우저에서 열기」는 `target="_blank"` 링크로 남습니다.
+  WebView에서 새 창 링크가 아무 반응이 없다면 `WebChromeClient.onCreateWindow` 나 `shouldOverrideUrlLoading` 에서 외부 브라우저로 넘겨 주세요.
+- 방침 창은 `https://hwani27.github.io/hwani-gallery/…` 페이지를 iframe으로 엽니다. 래퍼가 외부 주소 iframe을 막고 있다면 열어 주세요.
+
+## 7. 플레이 콘솔 설정과 맞춰 둘 것
+
+- **타겟층 및 콘텐츠**: 개인정보처리방침에 "만 13세 미만 아동을 대상으로 하지 않으며 대상 연령은 13세 이상"이라고 적었습니다.
+  콘솔의 대상 연령도 **13세 이상 구간만** 고르세요. 13세 미만 구간을 고르면 가족 정책(맞춤 광고 금지, 가족용 인증 광고 설정)을 따라야 해서
+  방침과 광고 설정을 다시 바꿔야 합니다.
+- **데이터 보안 양식**: 개인정보처리방침 2항과 같게 — 기기 또는 기타 ID(광고), 대략적인 위치(광고), 앱 상호작용(광고·분석), 진단(앱 기능·분석),
+  모두 "Google AdMob SDK가 수집·공유", 전송 중 암호화, 개발자 수집 데이터 없음.
+- **개인정보처리방침 URL**: `https://hwani27.github.io/hwani-gallery/baro-baro-jump-privacy/`
