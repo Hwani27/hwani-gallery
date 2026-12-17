@@ -451,10 +451,26 @@
     if (muted()) return;
     const c = ac(); if (!c) return;
     const t = c.currentTime;
-    band(c, t, 0.05, "bandpass", 1800, 1.4, 0.3, 0.0008, 0.03, bus, 900);
-    band(c, t, 0.08, "lowpass", 700, 0.9, 0.26, 0.001, 0.05, bus);
-    thump(c, t, 520, 150, 0.09, 0.22, bus, "triangle");
-    ping(c, t + 0.008, 1200, 0.05, 0.05, bus);
+    /* (v93) a touch louder: on a phone speaker the hit tick used to sit under
+       the rifle crack and the player could not hear a round land */
+    band(c, t, 0.05, "bandpass", 1800, 1.4, 0.4, 0.0008, 0.03, bus, 900);
+    band(c, t, 0.08, "lowpass", 700, 0.9, 0.34, 0.001, 0.05, bus);
+    thump(c, t, 520, 150, 0.09, 0.3, bus, "triangle");
+    ping(c, t + 0.008, 1200, 0.05, 0.07, bus);
+  }
+
+  /* (v93) a kill: the hit lands twice — a body thump and a short low tail —
+     so "he is down" is heard, not only read on the hit marker */
+  function kill() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    band(c, t, 0.04, "bandpass", 1500, 1.2, 0.42, 0.0008, 0.03, bus, 700);
+    band(c, t, 0.1, "lowpass", 620, 0.8, 0.4, 0.001, 0.07, bus);
+    thump(c, t, 380, 92, 0.16, 0.5, bus, "sine");
+    thump(c, t + 0.085, 240, 70, 0.2, 0.32, bus, "triangle");
+    ping(c, t + 0.01, 900, 0.06, 0.06, bus);
+    band(c, t + 0.05, 0.28, "lowpass", 380, 0.5, 0.14, 0.01, 0.2, bus, 160);
   }
 
   /* (v69) the sniper: one heavy crack with a long tail down the street, a
@@ -880,6 +896,7 @@
     song: (k) => { SEQ.song = k; },
     reload,
     hit,
+    kill,
     crit,
     boom,
     playHitGrunt,

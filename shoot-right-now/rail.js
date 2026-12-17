@@ -12466,7 +12466,14 @@
      cover props this round, and the walls of the course */
   function occluders() {
     const out = [];
-    if (coverRoot) out.push(coverRoot);
+    /* (v93) a cover prop the zone culling has switched off (further than 42 m
+       along the rail) is not in the picture — a raycast still meets its
+       triangles, so a prop nobody can see used to stop a round aimed at a man
+       who was standing in plain sight. Only the props that are drawn block. */
+    if (coverRoot) {
+      if (coverRoot.children.length) coverRoot.children.forEach((g) => { if (g.visible !== false) out.push(g); });
+      else out.push(coverRoot);
+    }
     for (let i = 0; i < wallList.length; i++) out.push(wallList[i]);
     return out;
   }
@@ -12493,6 +12500,11 @@
         if (sy < 0.45) return;                         // kerbs, paint, road sheets
         if (sx < 0.12 && sz < 0.12) return;            // thin poles, aerials
         if (sx > 60 || sz > 60) return;                // whole-block backdrops
+        /* (v93) remember which cover group this box belongs to, so a
+           sight line can ignore the props the zone culling has hidden */
+        let n = o, gc = null, d = 0;
+        while (n && d < 6) { if (n.userData && n.userData.cover) { gc = n; break; } n = n.parent; d++; }
+        if (gc) bb.gc = gc;
         wallBoxes.push(bb);
       });
     });
@@ -12738,7 +12750,11 @@
     const k = 1 - 0.03 / len;
     const ex = dx * k, ey = dy * k, ez = dz * k;
     for (let i = 0; i < wallBoxes.length; i++) {
-      if (segBox(wallBoxes[i], cam.x, cam.y, cam.z, ex, ey, ez)) return true;
+      const b = wallBoxes[i];
+      /* (v93) a cover group the zone culling has hidden is not in the
+         picture, so it cannot hide the man behind it either */
+      if (b.gc && b.gc.visible === false) continue;
+      if (segBox(b, cam.x, cam.y, cam.z, ex, ey, ez)) return true;
     }
     return false;
   }
@@ -15512,9 +15528,28 @@
       const t = (0.3 - ray.ray.origin.y) / d.y;
       tx = ray.ray.origin.x + d.x * t; tz = ray.ray.origin.z + d.z * t;
     } else { tx = cam.position.x + d.x * 18; tz = cam.position.z + d.z * 18; }
+    /* (v93) where the crosshair actually is: a man, a crate, a drum or the
+       wall he is hiding behind. The throw used to be aimed at the spot where
+       the sight line met the road — which, for a squad behind sandbags 12 m
+       out, is 10 m past them, so the grenade burst behind the cover and the
+       dead centre of the screen was untouched (바사팔 테스터: "수류탄이 안
+       맞는다"). It now lands at the feet of what the crosshair is on. */
+    let aimHit = null;
+    try {
+      ray.far = 34;
+      const tgt = [];
+      posts.forEach((p) => { if (p.mesh && p.e && p.e.alive !== false && p.role !== "hostage") tgt.push(p.mesh); });
+      breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) tgt.push(b.mesh); });
+      if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) tgt.push(b.mesh); });
+      occluders().forEach((m) => tgt.push(m));
+      const hs = ray.intersectObjects(tgt, true);
+      if (hs.length && hs[0].distance > 1.2) aimHit = hs[0].point;
+    } catch (e) { window.__nadeAimErr = String(e); }
+    if (aimHit) { tx = aimHit.x; tz = aimHit.z; }
     let dx = tx - cam.position.x, dz = tz - cam.position.z, dist = Math.hypot(dx, dz) || 1;
     const want = Math.max(5, Math.min(22, dist));
     tx = cam.position.x + dx / dist * want; tz = cam.position.z + dz / dist * want;
+    window.__nadeTarget = { x: +tx.toFixed(2), z: +tz.toFixed(2), aim: !!aimHit, want: +want.toFixed(2) };
     if (!NADEGEO) { NADEGEO = new T.BoxGeometry(0.16, 0.2, 0.16); NADEMAT = new T.MeshStandardMaterial({ color: 0x3d4a2a, roughness: 0.6, metalness: 0.3 }); }
     const m = new T.Mesh(NADEGEO, NADEMAT);
     const from = new T.Vector3(0.25, -0.2, -0.5).applyMatrix4(cam.matrixWorld);
@@ -15779,6 +15814,48 @@
 
   const _shotRay = new T.Raycaster(), _shotNdc = new T.Vector2(), _shotBox = new T.Box3();
   const _wpos = new T.Vector3(), _pproj = new T.Vector3();
+
+  /* (v93) the man standing right behind this piece of cover whose head and
+     shoulders are drawn above it: a round that clipped the wall's top lip is
+     handed to him instead. Deliberately tight — his own prop only, the impact
+     within a palm's width of its measured top, and he has to be the nearest
+     man to the impact — so nothing is ever shot through a barrier. */
+  function grazeFoe(blockedHit, origin) {
+    const GRAZE = 0.26;
+    if (!blockedHit || !blockedHit.object || !origin) return null;
+    let prop = null, node = blockedHit.object, d = 0;
+    while (node && d < 8) { if (node.userData && node.userData.cover) { prop = node; break; } node = node.parent; d++; }
+    if (!prop) return null;                       /* a wall, not a cover prop */
+    const top = prop.userData.topY;
+    if (top === undefined) return null;
+    const pt = blockedHit.point;
+    if (pt.y < top - GRAZE) return null;          /* the face of the wall, not its lip */
+    let best = null, bd = 1e9;
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      if (!p || p.live === false || !p.e || p.e.alive === false || p.role === "hostage" || !p.mesh || p.air) continue;
+      if (p.coverG !== prop) continue;            /* somebody else's wall */
+      if (p.coverTop === undefined || p.visTop === undefined) continue;
+      if (p.visTop < p.coverTop - 0.02) continue; /* he is not drawn above it */
+      if (pt.y < p.coverTop - GRAZE) continue;
+      /* only the top of what he is showing: a round that skips off the wall
+         may take his head and shoulders, never a man standing 2 m tall shot
+         in the legs through the sandbags */
+      if (pt.y < p.visTop - 0.55) continue;
+      const dd = Math.hypot(p.x - pt.x, p.z - pt.z);
+      if (dd > 1.15) continue;
+      const manD = Math.hypot(p.x - origin.x, p.y + 1.0 - origin.y, p.z - origin.z);
+      if (manD < blockedHit.distance - 0.3) continue;   /* he is in front of the wall: not this case */
+      if (dd < bd) { bd = dd; best = p; }
+    }
+    if (!best) return null;
+    let box = null;
+    try { box = _shotBox.setFromObject(best.mesh); } catch (e) { return null; }
+    const y = Math.min(best.visTop - 0.02, Math.max(best.coverTop + 0.05, pt.y + 0.03));
+    window.__graze = (window.__graze || 0) + 1;
+    return { at: new T.Vector3(best.x, y, best.z), box: box, extra: best, sort: "foe", graze: 1 };
+  }
+
   function shootRay(ctx, quiet) {
     const now = performance.now();
     /* (v77) the renderer walks the whole scene tree once a frame anyway, so the
@@ -15890,6 +15967,16 @@
       hit = { at: found[i].point, box: bb, extra: owner.extra, sort: owner.sort };
       break;
     }
+    /* (v93) a round that clips the top lip of the sandbag a man is hiding
+       behind still takes him: a head and shoulders drawn above the wall are
+       what the eye aims at, and a crosshair sitting a hair low used to spend
+       the round on the wall two centimetres under his chin (바사팔 테스터:
+       "엄폐물 뒤 머리 보이는데 총이 안 맞음"). Only the man's own cover, only
+       within a palm's width of its measured top. */
+    if (blocked && !hit) {
+      const gz = grazeFoe(blocked, ray.ray.origin);
+      if (gz) { hit = gz; blocked = null; }
+    }
     window.__lastBlocked = blocked ? { x: +blocked.point.x.toFixed(2), y: +blocked.point.y.toFixed(2) } : null;
     if (hit && hit.sort === "break") {
       window.__lastShot = { sort: "break", kind: hit.extra.kind };
@@ -15903,13 +15990,20 @@
       const near = [];
       posts.forEach((p) => {
         if (p.live === false || p.e.alive === false || !p.mesh) return;
+        /* (v93) a man with only his head and shoulders above his wall is
+           judged by that visible part. The line of sight used to be asked
+           about his chest, which is behind the wall, so a round aimed
+           straight at the head he was showing was thrown away as a miss. */
+        let lift = 0.8;
         if (p.role !== "hostage") {
-          /* only the part of him that stands above his cover counts, and only
-             if no wall is in the way */
           const top = p.visTop || p.y + p.headTop;
           if (p.coverTop !== undefined && top < p.coverTop - 0.02) return;
+          if (p.coverTop !== undefined && top > p.coverTop + 0.02) {
+            const mid = Math.min(top - 0.04, Math.max(p.coverTop + 0.12, (p.coverTop + top) * 0.5));
+            lift = Math.max(0.3, mid - (p.mesh.position.y || p.y));
+          }
         }
-        near.push({ mesh: p.mesh, extra: p, sort: "foe", lift: 0.8 });
+        near.push({ mesh: p.mesh, extra: p, sort: "foe", lift: lift });
       });
       pickups.forEach((p) => { if (!p.taken && p.mesh) near.push({ mesh: p.mesh, extra: p, sort: p.kind, lift: 0.3 }); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "barrel", lift: 0.55 }); });
@@ -16078,11 +16172,14 @@
     }
     hitMark("kill", window.__lastHitPx.x, window.__lastHitPx.y, head, head ? "HEADSHOT!" : null);
     haptic("kill");
+    /* (v93) a kill is heard as one: its own fatter thud instead of the plain
+       hit tick, plus a two-frame stop that puts weight behind it */
+    try { hitStop = Math.max(hitStop, 0.035); shake = Math.max(shake, 0.16); } catch (e) {}
     let pts = 100 + ((combo + 1) > 1 ? (combo + 1) * 40 : 0);
     if (head) pts += 250 * ((CHX && CHX.fx.head) || 1);
     if (quick) pts += 100;
     killPost(ctx, p, pts);
-    gun(p.role === "boss" ? "boom" : "hit");
+    gun(p.role === "boss" ? "boom" : "kill");
   }
 
   /* ---------------- per frame ---------------- */
@@ -24551,6 +24648,14 @@
       aimN.x = (x / innerWidth) * 2 - 1;
       aimN.y = -(y / innerHeight) * 2 + 1;
       try { fire(ctx); } catch (err) { window.__fireErr = String(err && err.stack || err); }
+    },
+    /* (v93) checks only: put the crosshair on a pixel without pulling the
+       trigger, so a grenade or a rocket can be aimed the same way a player
+       would aim it */
+    aimAt: (x, y) => {
+      aimN.x = (x / innerWidth) * 2 - 1;
+      aimN.y = -(y / innerHeight) * 2 + 1;
+      return { x: aimN.x, y: aimN.y };
     },
     hurt: (n) => { invulT = 0; const ctx = window.__railCtx; if (ctx) hurtPlayer(ctx, n || 10); },
     /* test hook: advance the effect pools (fireball, smoke column, debris,
