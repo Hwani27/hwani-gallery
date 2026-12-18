@@ -271,11 +271,11 @@
     var dir = new T.DirectionalLight(0xfff2d8, 1.35);
     dir.position.set(2.6, 4.2, 3.2);
     dir.castShadow = true;
-    dir.shadow.mapSize.set(1024, 1024);                 // quality.js가 화질 단계로 스케일한다
-    dir.shadow.camera.left = -1.7; dir.shadow.camera.right = 1.7;
-    dir.shadow.camera.top = 2.6; dir.shadow.camera.bottom = -0.4;
+    dir.shadow.mapSize.set(2048, 2048);                 // quality.js가 화질 단계로 스케일한다 (낮음 512)
+    dir.shadow.camera.left = -2.2; dir.shadow.camera.right = 2.2;
+    dir.shadow.camera.top = 2.9; dir.shadow.camera.bottom = -0.6;
     dir.shadow.camera.near = 0.5; dir.shadow.camera.far = 12;
-    dir.shadow.bias = -0.0005; dir.shadow.normalBias = 0.02; dir.shadow.radius = 4;
+    dir.shadow.bias = -0.0005; dir.shadow.normalBias = 0.02; dir.shadow.radius = 6;
     scene.add(dir);
     var rim = new T.DirectionalLight(0x86b4ff, 0.75);
     rim.position.set(-3.2, 2.4, -2.6);
@@ -283,16 +283,27 @@
     var bounce = new T.DirectionalLight(0xffd9a8, 0.28);
     bounce.position.set(-1.5, 0.8, 3.5);
     scene.add(bounce);
+    if (opts.office !== false) {
+      // 창문 쪽에서 들어오는 빛: 밤에는 차가운 달빛, 낮에는 따뜻한 햇빛이 어깨를 감싼다
+      var night = opts.room === 'night';
+      var win = new T.PointLight(night ? 0x7fa6ff : 0xffcf96, night ? 0.55 : 0.7, 4.2, 1.6);
+      win.position.set(0.75, 1.45, -0.55);
+      scene.add(win);
+    }
     var camera = new T.PerspectiveCamera(32, 1, 0.4, 14);
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var wide = opts.office !== false && !opts.close && !opts.walk && opts.pose !== 'tattle';
     var loop = opts.motion !== false;   // false: 한 프레임만 그린다 (동작 줄이기 · 낮은 화질)
     var ready = false;
+    var headTop = 2.18;                 // 캐릭터를 만든 뒤 실제 머리 끝으로 바꾼다
     function frameWide() {
-      var y0 = -0.18, y1 = 2.18, mid = (y0 + y1) / 2, dist = 4.15;
-      var span = (y1 - y0) * 1.06;
-      camera.fov = 2 * Math.atan(span / 2 / dist) * 180 / Math.PI;
-      camera.position.set(0.04, mid, dist);
+      // 머리 위 여백을 두고 발끝까지, 그리고 가로로는 책상·창문이 보일 만큼 물러선다
+      var y0 = -0.12, y1 = headTop + 0.16, mid = (y0 + y1) / 2;
+      var fov = 30, t = Math.tan(fov * Math.PI / 360), asp = camera.aspect || 1;
+      var dist = Math.max((y1 - y0) * 1.04 / 2 / t, 1.0 / (t * asp));
+      dist = Math.min(dist, 6.4);
+      camera.fov = fov;
+      camera.position.set(0.05, mid + 0.06, dist);
       camera.lookAt(0, mid, 0.12);
     }
     function fit() {
@@ -311,13 +322,14 @@
     if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
     var shop = workshop(T);
     shop.own(bgTex); if (envTex) shop.own(envTex);
-    if (opts.office !== false) buildOffice(shop, T, scene, opts.rank);
+    if (opts.office !== false) buildOffice(shop, T, scene, opts.rank, opts.room);
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
     var rig = buildBody(shop, L, plain);
     var baseY = opts.office === false ? 0 : (L.kid ? 0.048 : 0.115);
     rig.root.position.y = baseY;
     scene.add(rig.root);
+    try { var bb = new T.Box3().setFromObject(rig.root); if (isFinite(bb.max.y) && bb.max.y > 0.3) { headTop = bb.max.y; fit(); } } catch (e) {}
     var contact = new T.Mesh(new T.PlaneGeometry(1.35, 0.9),
       new T.MeshBasicMaterial({ map: contactTex(T), transparent: true, depthWrite: false, opacity: 0.85 }));
     contact.rotation.x = -Math.PI / 2;
@@ -696,10 +708,71 @@
     return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: 0.76 };
   }
 
-  function buildOffice(shop, T, scene, rank) {
+  // 벽: 위는 밝은 벽지, 아래는 나무 징두리 판넬, 위쪽에 천장 조명이 번지는 빛
+  function wallTex(T, hex) {
+    var c = new T.Color(hex), cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    var g = cv.getContext('2d');
+    var css = function (col) { return '#' + col.getHexString(); };
+    var up = c.clone().offsetHSL(0, -0.05, 0.22), lo = c.clone().offsetHSL(0.02, 0.05, 0.10);
+    var gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, css(up.clone().offsetHSL(0, 0, 0.06))); gr.addColorStop(0.62, css(up));
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 166);
+    for (var i = 0; i < 256; i += 8) { g.fillStyle = 'rgba(255,255,255,' + (i % 16 ? 0.025 : 0.05) + ')'; g.fillRect(i, 0, 1, 166); }
+    g.fillStyle = css(lo); g.fillRect(0, 166, 256, 90);
+    for (var j = 0; j < 256; j += 32) { g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(j, 170, 2, 86); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(j + 2, 170, 1, 86); }
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, 164, 256, 3);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 248, 256, 8);
+    var glow = g.createRadialGradient(128, -10, 10, 128, -10, 170);
+    glow.addColorStop(0, 'rgba(255,244,222,0.30)'); glow.addColorStop(1, 'rgba(255,244,222,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 256, 166);
+    var tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
+    return tex;
+  }
+
+  // 창밖: 낮 하늘·노을·밤 야경 위로 빌딩 실루엣과 불 켜진 창
+  function viewTex(T, mode) {
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+    var g = cv.getContext('2d');
+    var sky = mode === 'night' ? ['#0b1430', '#1d2a55', '#3b3f6e'] : mode === 'dusk' ? ['#2f3c78', '#d9786a', '#ffc27a'] : ['#6fa8dc', '#a9d0ee', '#e6f2fb'];
+    var gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, sky[0]); gr.addColorStop(0.6, sky[1]); gr.addColorStop(1, sky[2]);
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+    if (mode === 'night') for (var s = 0; s < 40; s++) { g.fillStyle = 'rgba(255,255,255,' + (0.3 + (s % 5) * 0.12) + ')'; g.fillRect((s * 53) % 256, (s * 29) % 60, 1, 1); }
+    else if (mode !== 'dusk') { g.fillStyle = 'rgba(255,255,255,0.75)'; [[40, 26, 30], [150, 18, 40], [210, 34, 24]].forEach(function (c) { g.beginPath(); g.ellipse(c[0], c[1], c[2], c[2] * 0.32, 0, 0, Math.PI * 2); g.fill(); }); }
+    var far = mode === 'night' ? '#1a2240' : mode === 'dusk' ? '#5a4a6e' : '#8fa7bf';
+    var near = mode === 'night' ? '#0d1226' : mode === 'dusk' ? '#33294a' : '#5f7891';
+    var lit = mode === 'night' ? 'rgba(255,214,140,0.95)' : mode === 'dusk' ? 'rgba(255,206,130,0.8)' : 'rgba(220,236,250,0.55)';
+    [[far, 70, 0.55], [near, 95, 1]].forEach(function (layer, li) {
+      var x = li ? -6 : 4;
+      while (x < 256) {
+        var w = 18 + ((x * 7 + li * 13) % 22), h = layer[1] * (0.35 + ((x * 13 + li * 5) % 50) / 80);
+        g.fillStyle = layer[0]; g.fillRect(x, 128 - h, w, h);
+        if (li || mode !== 'day') for (var yy = 128 - h + 5; yy < 124; yy += 7) for (var xx = x + 3; xx < x + w - 3; xx += 5)
+          if (((xx * 31 + yy * 17) % 7) < (mode === 'day' ? 2 : 3)) { g.fillStyle = lit; g.fillRect(xx, yy, 2, 3); }
+        x += w + 3;
+      }
+    });
+    var tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
+    return tex;
+  }
+
+  function buildOffice(shop, T, scene, rank, room) {
     shop.usePattern(0, {});
     var g = new T.Group();
-    shop.box(g, 3.2, 0.08, 2.4, 0x3a3228, 0, 0, 0.2);                        // 바닥
+    // 창밖은 장면의 장소(room)로만 정한다. 직급과 상관없이 아침 로비는 낮, 야근 장면은 밤이다.
+    var mode = room === 'night' ? 'night' : room === 'roof' ? 'dusk' : 'day';
+    var wt = wallTex(T, roomColor(rank, room)), vt = viewTex(T, mode);
+    shop.own(wt); shop.own(vt);
+    if (room !== 'roof') {
+      var wall = new T.Mesh(new T.PlaneGeometry(4.4, 3.2), new T.MeshStandardMaterial({ map: wt, roughness: 0.92, metalness: 0 }));
+      wall.position.set(0, 1.5, -1.0); wall.receiveShadow = true; g.add(wall);
+      shop.own(wall.geometry); shop.own(wall.material);
+    }
+    var view = new T.Mesh(new T.PlaneGeometry(room === 'roof' ? 6.0 : 0.86, room === 'roof' ? 2.6 : 0.46), new T.MeshBasicMaterial({ map: vt }));
+    if (room === 'roof') view.position.set(0, 1.2, -1.6); else view.position.set(0.7, 1.35, -0.808);
+    g.add(view); shop.own(view.geometry); shop.own(view.material);
+    shop.box(g, 3.6, 0.08, 3.6, 0x3a3228, 0, 0, 0.8);                        // 바닥 (카메라가 물러서도 끝이 안 보이게)
     shop.box(g, 1.7, 0.025, 1.25, 0x27435f, 0, 0.045, 0.25);                  // 러그
     shop.box(g, 1.5, 0.028, 1.05, 0x2f5073, 0, 0.048, 0.25);
     shop.box(g, 1.3, 0.08, 0.62, 0x6b5340, 0, 0.72, -0.55);                   // 책상
@@ -713,7 +786,7 @@
     shop.box(g, 0.30, 0.04, 0.22, 0xf4f1ea, 0.30, 0.78, -0.38);               // 서류
     shop.box(g, 0.46, 0.7, 0.46, 0x2a241c, -0.98, 0.40, -0.15);               // 캐비닛
     shop.box(g, 1.1, 0.70, 0.06, 0xc9d4e0, 0.7, 1.35, -0.9);                  // 창틀
-    shop.box(g, 0.86, 0.46, 0.04, 0x8eb4d4, 0.7, 1.35, -0.83);                // 창밖 하늘
+    shop.box(g, 1.16, 0.05, 0.12, 0xdfe6ee, 0.7, 0.99, -0.86);                // 창턱
     shop.box(g, 0.05, 0.46, 0.045, 0xc9d4e0, 0.7, 1.35, -0.825);
     shop.box(g, 0.22, 0.26, 0.22, 0x9a5a3a, 1.05, 0.17, -0.35);               // 화분
     shop.sphere(g, 0.21, 0x3e7d4a, 1.05, 0.48, -0.35);

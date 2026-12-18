@@ -388,7 +388,7 @@ function initThree(){
   // filmic tone mapping + sRGB output: richer contrast, no blown-out whites
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.05;
+  renderer.toneMappingExposure=1.16;
   renderer.physicallyCorrectLights=false;
   scene.environment=makeStudioEnv(renderer);
   app.appendChild(renderer.domElement);
@@ -405,6 +405,7 @@ function initThree(){
   scene.add(key);
   const fill=new THREE.DirectionalLight(0xbcd4ff,.45);fill.position.set(-7,6,-5);scene.add(fill);
   const rim=new THREE.DirectionalLight(0xffffff,.55);rim.position.set(0,5,-12);scene.add(rim);
+  if(!(window.GQ&&GQ.level==='low')){const lamp=new THREE.SpotLight(0xffd7a6,.7,40,0.6,0.95,1.2);lamp.position.set(1.5,14,7);lamp.target.position.set(0,0,0);scene.add(lamp);scene.add(lamp.target);}
 
   boardGroup=new THREE.Group();scene.add(boardGroup);
   pieceGroup=new THREE.Group();scene.add(pieceGroup);

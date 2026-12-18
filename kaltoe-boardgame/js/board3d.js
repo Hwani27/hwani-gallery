@@ -316,6 +316,9 @@ function makeBoard3D(opts){
     scene.add(key);
     const fill=new THREE.DirectionalLight(0x9db8ff,.55);fill.position.set(-8,6,-4);scene.add(fill);
     const rim=new THREE.DirectionalLight(0xcfe0ff,.85);rim.position.set(-2,5,-12);scene.add(rim);
+    // 책상 스탠드처럼 판 가운데에 따뜻한 빛 웅덩이를 하나 더 (그림자 없음, 화질 '낮음'에서는 생략)
+    if(_gqLv()!=='low'){const lamp=new THREE.SpotLight(0xffd7a6,.75,span*4,0.62,0.95,1.2);lamp.position.set(span*0.15,span*1.5,span*0.75);
+      lamp.target.position.set(0,0,0);scene.add(lamp);scene.add(lamp.target);}
     // table: walnut with a soft light pool baked in (fades to black at the edges)
     const T=span*4.2;
     const tw=_woodMaps(1024,'#3a2416','rgba(20,10,4,1)','rgba(120,78,44,1)',{lines:340,wavy:9,knots:2,wide:true,repeat:[3,3]});
@@ -358,7 +361,7 @@ function makeBoard3D(opts){
     const depth=0.62, bev=0.05;
     const geo=new THREE.ExtrudeGeometry(roundedRect(baseW-bev*2,baseH-bev*2,0.12),{depth:depth-bev*2,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:6});
     geo.rotateX(-Math.PI/2);geo.translate(0,TOPY-depth+bev,0);
-    const slabMat=_pbrMat(THREE,{color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.011,roughnessMap:wm.rough,roughness:.78,metalness:0,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.6});
+    const slabMat=_pbrMat(THREE,{color:0xffffff,map:wm.map,bumpMap:wm.bump,bumpScale:0.016,roughnessMap:wm.rough,roughness:.74,metalness:0,clearcoat:.32,clearcoatRoughness:.38,envMapIntensity:.75});
     slabMat.userData._lin=1;
     const slab=new THREE.Mesh(geo,slabMat);slab.castShadow=true;slab.receiveShadow=true;boardGroup.add(slab);
     // dark lacquered skirt + feet so the board reads as a heavy object
