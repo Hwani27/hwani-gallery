@@ -900,7 +900,7 @@ const Uno=(function(){
 
   // ---------- 규칙 배우기: 규칙 안내 + 하우스룰 (다른 게임의 규칙 줄과 같은 자리) ----------
   function rulesSheet(){
-    const tour=()=>{ if(window.RulesTour)RulesTour.open('uno'); else if(window.UnoTutorial)UnoTutorial.open(); };
+    const tour=()=>{ if(typeof UnoTutorial!=='undefined')UnoTutorial.open(); else if(window.RulesTour)RulesTour.open('uno'); };
     const src=document.getElementById('unoQuickBody');
     if(!window.Meta||!Meta.sheet||!src){ tour(); return; }
     const box=document.createElement('div'); box.className='uno-quick';

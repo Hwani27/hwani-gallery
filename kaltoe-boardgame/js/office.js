@@ -53,6 +53,7 @@
       + '.of-layer{position:fixed;inset:0;z-index:9600;display:none;background:#10140f;color:#1a140e}'
       + '.of-layer.show{display:flex;flex-direction:column}'
       + '#ofSheet{background:#e6e6e6;color:#222}'
+      + '#ofSheet.of-pop{background:rgba(8,6,4,.72);align-items:center;justify-content:center;padding:18px;overflow:auto}'
       + '.xl{display:flex;flex-direction:column;height:100%;background:#fff;color:#222;font-family:var(--ux-font,system-ui)}'
       + '.xl-title{display:flex;align-items:center;height:40px;padding:0 12px;background:#2c3338;color:#fff;font-size:14px}'
       + '.xl-title b{font-weight:700}.xl-title span{margin-left:auto;color:#f0cf7a;font-weight:800}'
@@ -176,7 +177,7 @@
   function openSheet(why) {
     if (adLock) return;
     style(); sheetWhy = why || 'idle'; hold(true);
-    var n = layer('ofSheet');
+    var n = layer('ofSheet'); n.classList.remove('of-pop');
     n.innerHTML = sheetHtml();
     n.classList.add('show');
     n.onclick = function () { closeTop(); };
@@ -269,7 +270,9 @@
     }).join('') + '<button type="button" class="ghost" id="ofHint">' + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '힌트</button><button type="button" class="ghost" id="ofClose">닫기</button></div>';
   }
   function openList() {
-    style(); var n = layer('ofSheet'); n.innerHTML = listHtml(); n.classList.add('show'); sheetWhy = 'list';
+    style(); var n = layer('ofSheet'); n.innerHTML = listHtml(); n.classList.add('show', 'of-pop'); sheetWhy = 'list';
+    // 출퇴근 3분은 엑셀 위장 화면이 아니라 가운데 뜨는 카드 — 바깥을 누르면 닫히게 (위장 화면의 onclick이 남아 있으면 카드 안을 눌러도 닫혔다)
+    n.onclick = function (e) { if (e.target === n) closeTop(); };
     n.querySelector('#ofClose').onclick = function () { closeTop(); };
     n.querySelectorAll('[data-min]').forEach(function (b) {
       b.onclick = function () {

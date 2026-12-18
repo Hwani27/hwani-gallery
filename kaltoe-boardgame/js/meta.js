@@ -383,9 +383,11 @@ const Meta = (function () {
     if (window.Cast3D) { try { Cast3D.draw2d(top.querySelector('canvas'), n); } catch (e) {} }
   }
   function openRules() {
-    if (ID === 'janggi' && window.JanggiTutorial) { JanggiTutorial.open(); return; }
-    if (ID === 'baduk' && window.BadukTutorial) { BadukTutorial.open(); return; }
-    if (ID === 'uno' && window.Uno && Uno.rulesSheet) { Uno.rulesSheet(); return; }
+    // 장기·바둑 강의와 원카드는 스크립트 최상위 const라 window에 안 붙는다 — window.X로 찾으면 늘 없어서
+    // '규칙 배우기'를 눌러도 아무것도 안 열렸다. typeof로 찾는다.
+    if (ID === 'janggi' && typeof JanggiTutorial !== 'undefined') { JanggiTutorial.open(); return; }
+    if (ID === 'baduk' && typeof BadukTutorial !== 'undefined') { BadukTutorial.open(); return; }
+    if (ID === 'uno' && typeof Uno !== 'undefined' && Uno.rulesSheet) { Uno.rulesSheet(); return; }
     if (window.RulesTour) RulesTour.open(ID);
   }
   function startLocal() {
@@ -437,11 +439,11 @@ const Meta = (function () {
   }
   function closeTutorial() {
     const jt = document.getElementById('janggiTutorial');
-    if (jt && jt.classList.contains('show') && window.JanggiTutorial) { JanggiTutorial.close(); return true; }
+    if (jt && jt.classList.contains('show') && typeof JanggiTutorial !== 'undefined') { JanggiTutorial.close(); return true; }
     const bt = document.getElementById('badukTutorial');
-    if (bt && bt.classList.contains('show') && window.BadukTutorial) { BadukTutorial.close(); return true; }
+    if (bt && bt.classList.contains('show') && typeof BadukTutorial !== 'undefined') { BadukTutorial.close(); return true; }
     const ut = document.getElementById('unoTutorial');
-    if (ut && ut.classList.contains('show') && window.UnoTutorial && UnoTutorial.close) { UnoTutorial.close(); return true; }
+    if (ut && ut.classList.contains('show') && typeof UnoTutorial !== 'undefined' && UnoTutorial.close) { UnoTutorial.close(); return true; }
     return false;
   }
   function closeSub() {

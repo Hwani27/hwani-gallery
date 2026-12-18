@@ -67,7 +67,7 @@ dict: {
 "처음 추천": "Start here",
 "가로·세로·대각선으로 5개 먼저 잇기": "First to five in a row, any direction", "상대 궁을 먼저 잡으면 이겨요": "Capture the enemy General to win", "9줄부터 시작하는 집 짓기": "Build territory, starting on 9×9",
 "킹을 체크메이트하면 이겨요": "Checkmate the King to win", "한 장 남으면 칼퇴!를 외쳐요": "One card left? Call Clock out!",
-"승진 도전 · {n}단계 / 10단계": "Promotion Ladder · Lv.{n} of 10", "상대 {who}": "vs {who}", "{n}단계 상대": "Lv.{n} opponent", "{n}단계 상대 · {lv}": "Lv.{n} opponent · {lv}", "이기면 다음 단계가 열려요": "Win to unlock the next level",
+"승진 도전 · {n}단계 / 10단계": "Promotion Ladder · Lv.{n} of 10", "CPU {n}단계": "CPU Lv.{n}", "승진 {n}단계": "Promotion Lv.{n}", "오늘의 상대 · {who}": "Today's rival · {who}", "출석": "Check-in", "상대 {who}": "vs {who}", "{n}단계 상대": "Lv.{n} opponent", "{n}단계 상대 · {lv}": "Lv.{n} opponent · {lv}", "이기면 다음 단계가 열려요": "Win to unlock the next level",
 "도전하기": "Challenge", "단계 전체 보기": "See all levels", "단계 접기": "Hide levels", "두던 판으로 돌아가요": "Back to your game in progress",
 "오늘의 문제 3개 · 풀면 코인": "3 daily puzzles · coins for solving", "하루 한 문제 · 풀면 코인": "One puzzle a day · coins for solving",
 "실력에 맞는 상대와 한 판": "A game against someone at your level", "실력에 맞는 상대와 한 판 · {pay}": "A game against someone at your level · {pay}",

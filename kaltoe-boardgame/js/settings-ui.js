@@ -93,11 +93,12 @@
 
   /* ---------------- settings state ---------------- */
   function soundOn() {
-    try { if (window.SFX && SFX.isOn) return !!SFX.isOn(); var v = localStorage.getItem('sfx_on'); return v !== '0'; } catch (e) { return true; }
+    try { if (typeof SFX !== 'undefined' && SFX.isOn) return !!SFX.isOn(); var v = localStorage.getItem('sfx_on'); return v !== '0'; } catch (e) { return true; }
   }
   function setSound(on) {
     try {
-      if (window.SFX && SFX.isOn) { if (SFX.isOn() !== on) SFX.toggle(); if (on && SFX.select) SFX.select(); }
+      // SFX는 core.js 최상위 const라 window.SFX가 없다 — 예전엔 설정에서 소리를 꺼도 새로고침 전까지 계속 났다
+      if (typeof SFX !== 'undefined' && SFX.isOn) { if (SFX.isOn() !== on) SFX.toggle(); if (on && SFX.select) SFX.select(); }
       else localStorage.setItem('sfx_on', on ? '1' : '0');
     } catch (e) {}
     // 화면에 있는 사운드 버튼 라벨도 같이 맞춘다
