@@ -39,16 +39,17 @@
   }
   paintSound();
 
-  /* ---- graphics switch: auto -> high -> low (post.js) ---- */
+  /* ---- graphics switch: auto -> high -> mid -> low (post.js) ---- */
   let gfxBtn = document.getElementById("mgGfx");
-  const GFX = ko ? { auto: "그래픽 자동", high: "그래픽 높음", low: "그래픽 낮음" }
-                 : { auto: "Graphics: auto", high: "Graphics: high", low: "Graphics: low" };
+  const GFX = ko ? { auto: "그래픽 자동", high: "그래픽 높음", mid: "그래픽 중간", low: "그래픽 낮음" }
+                 : { auto: "Graphics: auto", high: "Graphics: high", mid: "Graphics: mid", low: "Graphics: low" };
+  const GFXQ = ko ? { high: "높음", mid: "중간", low: "낮음" } : { high: "high", mid: "mid", low: "low" };
   function paintGfx() {
     if (!gfxBtn) return;
     if (!window.MGPost) { gfxBtn.hidden = true; return; }
     const p = window.MGPost.pref;
     const t = gfxBtn.querySelector(".tGfxTxt") || gfxBtn;
-    t.textContent = GFX[p] + (p === "auto" ? " · " + (window.MGPost.quality === "high" ? (ko ? "높음" : "high") : (ko ? "낮음" : "low")) : "");
+    t.textContent = (GFX[p] || GFX.auto) + (p === "auto" ? " · " + (GFXQ[window.MGPost.quality] || GFXQ.low) : "");
     gfxBtn.title = t.textContent;
     gfxBtn.setAttribute("aria-label", t.textContent);
     gfxBtn.classList.toggle("off", p === "low");
@@ -61,8 +62,8 @@
     gfxBtn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const order = ["auto", "high", "low"];
-      window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % 3]);
+      const order = ["auto", "high", "mid", "low"];
+      window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]);
       paintGfx();
     });
   }
@@ -162,6 +163,9 @@
     try { forced = new URLSearchParams(location.search).get("shadow"); } catch (e) {}
     if (forced && SHADOWS[forced]) return forced;
     if (window.MGPost && window.MGPost.quality === "low") return "low";
+    /* (v105) the mid preset pairs with the 1024 PCF shadow tier on every
+       device, phones with few cores included */
+    if (window.MGPost && window.MGPost.quality === "mid") return "mid";
     const cores = navigator.hardwareConcurrency || 4;
     /* (v67) a phone never takes the desktop tier: 2048 PCFSoft is the single
        most expensive thing in the frame there. 1024 + PCF reads the same at

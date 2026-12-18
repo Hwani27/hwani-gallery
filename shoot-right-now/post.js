@@ -1,30 +1,46 @@
 /* post.js — screen pass for 지금 바로 쏴! (three.js r128, no examples/ files)
 
-   high : the scene is drawn into a 4x MSAA target (WebGL2), then
-          bright pass -> two blurred mips (1/4 and 1/8) -> composite with
-          bloom, a light colour grade and a vignette.
+   high : the scene is drawn into a 4x MSAA target (WebGL2), then AO depth
+          pre-pass -> bright pass -> three blurred mips (1/4, 1/8, 1/16) ->
+          composite with bloom, sun shafts, aerial fog, grain and vignette.
+   mid  : (v105) the scene is drawn once into a plain target and a single
+          light pass applies FXAA-lite, clarity, the stage grade and the
+          vignette. No AO, bloom, shafts, fog or grain — near 60 fps.
    low  : straight to the screen, as before (pixel ratio capped lower).
+
+   auto starts at mid and drops to low when two 90-frame windows miss 40 fps.
 
    The materials already tone-map (ACES) and encode to sRGB inside their own
    shaders when the target texture says sRGB, so the composite works on
    display-ready colour and writes it out unchanged apart from the grade.
 
    window.MGPost = { render(renderer, scene, camera), resize(renderer),
-                     quality, setQuality('auto'|'high'|'low'), sample(dtMs) } */
+                     quality, pref, setQuality('auto'|'high'|'mid'|'low'), sample(dtMs) } */
 (function () {
   "use strict";
   const T = window.THREE;
   if (!T) return;
 
   const KEY = "mgGfx";
+  const PREFS = ["auto", "high", "mid", "low"];
   let pref = "auto";
-  try { pref = localStorage.getItem(KEY) || "auto"; } catch (e) {}
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s === "high" || s === "mid" || s === "low" || s === "auto") pref = s;
+  } catch (e) {}
   try {
     const q = new URLSearchParams(location.search).get("gfx");
-    if (q === "high" || q === "low" || q === "auto") pref = q;
+    if (q === "high" || q === "mid" || q === "low" || q === "auto") pref = q;
   } catch (e) {}
 
-  let level = pref === "low" ? "low" : "high";
+  /* (v105) auto starts at the mid pass (one light grade pass) instead of
+     the full high chain: most phones hold near 60 fps there, and only a
+     device that still misses 40 fps twice in a row falls back to low. */
+  function levelFor(p) {
+    if (p === "high" || p === "mid" || p === "low") return p;
+    return "mid";
+  }
+  let level = levelFor(pref);
   let ready = false;
   let broken = false;
   /* (v81) `broken` used to be set by any init/render failure and never
@@ -35,16 +51,17 @@
   let initTries = 0;
   let rtScene = null, rtB0 = null, rtB1 = null, rtC0 = null, rtC1 = null, rtE0 = null, rtE1 = null; /* v90 wide bloom mip */
   let rtD = null, rtA0 = null, rtA1 = null, rtG = null;
+  let rtM = null, mMid = null, readyMid = false, midTries = 0; /* v105 mid single pass */
   let quad = null, qScene = null, qCam = null;
   let mBright = null, mBlur = null, mComp = null, mAO = null, mAOBlur = null, mRays = null, depthOnly = null;
   /* (v24) screen-space extras: ambient occlusion from a half-res depth
      pre-pass, sun shafts from the bloom bright pass, a hurt pulse */
-  const FX = { ao: 0.78, rays: 0.6, hurt: 0, aoOn: true }; /* v90: deeper contact AO, stronger shafts */
+  const FX = { ao: 0.78, rays: 0.20, hurt: 0, aoOn: true }; /* v105: shafts held back so daylight stays solid */
   /* (v46) the mood grade: the scene is already ACES tone-mapped by the
      materials, so this only nudges contrast, saturation and a colour cast on
      the display-ready image — the stage sets it (war = warm and heavy, snow =
      cool and flat, dusk = magenta shadows) without touching the lights */
-  const TONE = { sat: 1.07, con: 1.045, tint: [0.018, 0.008, -0.014], bloom: 0.6, vig: 0.26, rays: 0.55 };
+  const TONE = { sat: 1.07, con: 1.045, tint: [0.018, 0.008, -0.014], bloom: 0.26, vig: 0.26, rays: 0.20 }; /* v105: restrained glow (was 0.6 / 0.55) */
   function setTone(o) {
     if (!o) return;
     if (o.sat != null) TONE.sat = o.sat;
@@ -170,7 +187,10 @@
         "void main(){vec3 c=(s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.25;" +
         "float l=dot(c,vec3(.2126,.7152,.0722))+.35*max(c.r,max(c.g,c.b));float k=smoothstep(thr,thr+.13,l);" + /* v90 soft knee */
         "gl_FragColor=vec4(c*k*(.6+.4*k),1.);}",
-        { tSrc: { value: null }, px: { value: new T.Vector2() }, thr: { value: 0.90 } });
+        /* (v105) was 0.90: the luma+0.35*max metric lifts ordinary sky, facades
+           and cloth past that, so the whole frame bloomed white. 1.20 keeps
+           only lamps, sun disc, muzzle flashes and explosions in the glow. */
+        { tSrc: { value: null }, px: { value: new T.Vector2() }, thr: { value: 1.20 } });
 
       mBlur = shader(
         "uniform sampler2D tSrc;uniform vec2 dir;varying vec2 vUv;" +
@@ -193,7 +213,7 @@
         "float eMin=min(lC,min(min(lN,lS),min(lE,lW))),eMax=max(lC,max(max(lN,lS),max(lE,lW)));float eK=smoothstep(.08,.28,eMax-eMin)*.45;c=mix(c,(texture2D(tScene,vUv+vec2(0.,px.y)).rgb+texture2D(tScene,vUv-vec2(0.,px.y)).rgb+texture2D(tScene,vUv+vec2(px.x,0.)).rgb+texture2D(tScene,vUv-vec2(px.x,0.)).rgb)*.25,eK);" +
         "c*=mix(1.,texture2D(tAO,vUv).r,aoK);" +
         "c+=texture2D(tG,vUv).rgb*raysK;" +
-        "vec3 b=texture2D(tB,vUv).rgb*.6+texture2D(tC,vUv).rgb*.5+texture2D(tE,vUv).rgb*.42;" + /* v90 wide third mip: glow falls off in three scales */
+        "vec3 b=texture2D(tB,vUv).rgb*.46+texture2D(tC,vUv).rgb*.26+texture2D(tE,vUv).rgb*.16;" + /* v90 wide third mip: glow falls off in three scales; v105 sum 1.52→0.88 */
         /* screen-blend the glow so whites never clip into flat blocks */
         "c=1.-(1.-c)*(1.-b*bloom);" +
         /* grade: a touch of contrast and colour, cool shadows / warm highlights */
@@ -219,14 +239,16 @@
         "if(dbg>.5)c=vec3(texture2D(tAO,vUv).r);gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
         { tScene: { value: null }, tB: { value: null }, tC: { value: null }, tE: { value: null }, tAO: { value: null }, tG: { value: null }, tD: { value: null },
           cn: { value: 0.06 }, cf: { value: 320 }, fogK: { value: 0 }, fogNear: { value: 60 }, fogFar: { value: 300 }, fogCol: { value: new T.Vector3(0.8, 0.87, 0.93) },
-          bloom: { value: 0.6 }, vig: { value: 0.26 }, aspect: { value: 1 }, aoK: { value: 0 }, hurt: { value: 0 }, raysK: { value: 0 }, dbg: { value: 0 },
+          bloom: { value: 0.26 }, vig: { value: 0.26 }, aspect: { value: 1 }, aoK: { value: 0 }, hurt: { value: 0 }, raysK: { value: 0 }, dbg: { value: 0 },
           sat: { value: 1.07 }, con: { value: 1.045 }, grain: { value: 0 }, px: { value: new T.Vector2() }, tint: { value: new T.Vector3(0.018, 0.008, -0.014) } });
 
-      qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      qScene = new T.Scene();
-      quad = new T.Mesh(new T.PlaneGeometry(2, 2), mBright);
-      quad.frustumCulled = false;
-      qScene.add(quad);
+      if (!qCam) {
+        qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        qScene = new T.Scene();
+        quad = new T.Mesh(new T.PlaneGeometry(2, 2), mBright);
+        quad.frustumCulled = false;
+        qScene.add(quad);
+      }
       ready = true;
     } catch (err) {
       if (++initTries >= 3) broken = true;
@@ -236,10 +258,70 @@
     return ready;
   }
 
+  /* (v105) mid: the scene is drawn once into a plain (non-MSAA, 1x) target
+     and one light pass applies FXAA-lite, a touch of clarity, the stage
+     grade, the vignette and the hurt pulse. None of the heavy second scene
+     render (AO depth pre-pass + 16-tap AO), 36-tap sun shafts, 3-level wide
+     bloom, double aerial fog, chromatic split or film grain run here. The
+     canvas never sees a 4x MSAA target, so the frame stays near 60 fps. */
+  function initMid(renderer) {
+    if (readyMid) return true;
+    if (broken) return false;
+    try {
+      if (!renderer.capabilities.isWebGL2) { level = "low"; broken = true; return false; }
+      renderer.getDrawingBufferSize(size);
+      const w = Math.max(1, size.x), h = Math.max(1, size.y);
+      rtM = new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false });
+      rtM.texture.generateMipmaps = false;
+      /* sRGB on the scene target: lit materials encode for display exactly
+         as when the high path draws into its MSAA target */
+      if (T.sRGBEncoding) rtM.texture.encoding = T.sRGBEncoding;
+      mMid = shader(
+        "uniform sampler2D tScene;uniform vec2 px;uniform float sat,con,vig,hurt,aspect;uniform vec3 tint;varying vec2 vUv;" +
+        "float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}" +
+        "void main(){vec2 ox=vec2(px.x,0.),oy=vec2(0.,px.y);" +
+        "vec3 c0=texture2D(tScene,vUv).rgb,cN=texture2D(tScene,vUv+oy).rgb,cS=texture2D(tScene,vUv-oy).rgb,cE=texture2D(tScene,vUv+ox).rgb,cW=texture2D(tScene,vUv-ox).rgb;" +
+        /* FXAA-lite: blend the four neighbours only where luma steps */
+        "float l0=lum(c0),lN=lum(cN),lS=lum(cS),lE=lum(cE),lW=lum(cW);" +
+        "float eMin=min(l0,min(min(lN,lS),min(lE,lW))),eMax=max(l0,max(max(lN,lS),max(lE,lW)));" +
+        "float eK=smoothstep(.08,.28,eMax-eMin)*.45;vec3 avg=(cN+cS+cE+cW)*.25;vec3 c=mix(c0,avg,eK);" +
+        /* clarity: a light unsharp so the flat pass stays crisp */
+        "c+=(c0-avg)*(.16+.10*(1.-abs(l0-.5)*2.));" +
+        /* stage grade, same numbers as the high composite */
+        "float l=lum(c);c=mix(vec3(l),c,sat);c=(c-.45)*con+.45;" +
+        "c=mix(c,smoothstep(0.,1.,c),clamp((con-1.)*1.1,0.,.18));" +
+        "c+=vec3(-.02,-.004,.028)*(1.-l)*(1.-l)+vec3(.03,.014,-.024)*l*l+tint*(.11*(.5-l)+.05);" +
+        "c-=max(c-.88,0.)*.16;" +
+        /* vignette + hurt pulse */
+        "vec2 d=(vUv-.5)*vec2(aspect,1.);float r=length(d)/length(vec2(aspect,1.)*.5);" +
+        "c*=1.-(vig+hurt*.35)*smoothstep(.55-hurt*.2,1.05,r);c=mix(c,c*vec3(1.25,.7,.65),hurt*.35*smoothstep(.4,1.,r));" +
+        "float dth=fract(dot(gl_FragCoord.xy,vec2(.7548776662,.5698402909)))-.5;c+=dth/255.;" +
+        "gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
+        { tScene: { value: null }, px: { value: new T.Vector2() }, sat: { value: 1.07 }, con: { value: 1.045 }, vig: { value: 0.26 },
+          hurt: { value: 0 }, aspect: { value: 1 }, tint: { value: new T.Vector3(0.018, 0.008, -0.014) } });
+      if (!qCam) {
+        qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        qScene = new T.Scene();
+        quad = new T.Mesh(new T.PlaneGeometry(2, 2), mMid);
+        quad.frustumCulled = false;
+        qScene.add(quad);
+      }
+      readyMid = true;
+      return true;
+    } catch (err) {
+      if (++midTries >= 3) broken = true;
+      level = "low";
+      window.__postErr = String(err && err.stack || err);
+      return false;
+    }
+  }
+
   function resize(renderer) {
-    if (!ready) return;
+    if (!ready && !readyMid) return;
     renderer.getDrawingBufferSize(size);
     const w = Math.max(1, size.x), h = Math.max(1, size.y);
+    if (rtM) rtM.setSize(w, h);
+    if (!ready) return;
     rtScene.setSize(w, h);
     rtB0.setSize(w >> 2 || 1, h >> 2 || 1);
     rtB1.setSize(w >> 2 || 1, h >> 2 || 1);
@@ -336,7 +418,8 @@
           try {
             if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
               if (typeof m.envMapIntensity === "number") {
-                m.envMapIntensity = Math.min(1.25, m.envMapIntensity * 1.3 + 0.04);
+                /* (v105) was ×1.3 + 0.04: it broke past daylight into glare */
+                m.envMapIntensity = Math.min(1.1, m.envMapIntensity * 1.08 + 0.02);
               }
               if (typeof m.metalness === "number" && m.metalness > 0.4 &&
                   typeof m.roughness === "number" && m.roughness > 0.5) {
@@ -406,7 +489,43 @@
 
   function render(renderer, scene, camera) {
     polishScene(renderer, scene);
-    if (level !== "high" || !init(renderer)) {
+    if (level === "low") {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      return;
+    }
+    /* (v105) mid: one plain scene render + one light composite pass */
+    if (level === "mid") {
+      if (!initMid(renderer)) {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+        return;
+      }
+      try {
+        renderer.getDrawingBufferSize(size);
+        if (!rtM || rtM.width !== size.x || rtM.height !== size.y) resize(renderer);
+        renderer.setRenderTarget(rtM);
+        renderer.clear();
+        renderer.render(scene, camera);
+        FX.hurt *= 0.9;
+        mMid.uniforms.tScene.value = rtM.texture;
+        mMid.uniforms.px.value.set(1 / rtM.width, 1 / rtM.height);
+        mMid.uniforms.sat.value = TONE.sat;
+        mMid.uniforms.con.value = TONE.con;
+        mMid.uniforms.tint.value.set(TONE.tint[0], TONE.tint[1], TONE.tint[2]);
+        mMid.uniforms.vig.value = FX.vig != null ? FX.vig : TONE.vig;
+        mMid.uniforms.hurt.value = Math.min(1, FX.hurt);
+        mMid.uniforms.aspect.value = rtM.width / Math.max(1, rtM.height);
+        pass(renderer, mMid, null);
+      } catch (err) {
+        window.__postErr = String(err && err.stack || err);
+        level = "low";
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+      }
+      return;
+    }
+    if (!init(renderer)) {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
       return;
@@ -517,7 +636,7 @@
         mComp.uniforms.fogCol.value.set(Math.pow(fc.r, 0.4545), Math.pow(fc.g, 0.4545), Math.pow(fc.b, 0.4545));
         mComp.uniforms.fogNear.value = scene.fog.near * 1.15;
         mComp.uniforms.fogFar.value = scene.fog.far;
-        mComp.uniforms.fogK.value = aoOk ? 0.17 : 0;
+        mComp.uniforms.fogK.value = aoOk ? 0.05 : 0; /* v105: was 0.17 — the aerial veil washed daylight grey */
       } else mComp.uniforms.fogK.value = 0;
       mComp.uniforms.aspect.value = rtScene.width / Math.max(1, rtScene.height);
       pass(renderer, mComp, null);
@@ -531,10 +650,10 @@
     }
   }
 
-  /* auto: if a phone can't hold ~40 fps with the pass on, drop it once */
+  /* auto: starts at mid; if a phone can't hold ~40 fps there, drop once to low */
   let acc = 0, n = 0, slow = 0;
   function sample(dtMs) {
-    if (pref !== "auto" || level !== "high") return;
+    if (pref !== "auto" || level !== "mid") return;
     if (!(dtMs > 0) || dtMs > 250) return;
     acc += dtMs; n++;
     if (n < 90) return;
@@ -548,12 +667,12 @@
   function fire() { subs.forEach((f) => { try { f(level, pref); } catch (e) {} }); }
 
   function setQuality(q) {
-    pref = q === "high" || q === "low" ? q : "auto";
+    pref = (q === "high" || q === "mid" || q === "low") ? q : "auto";
     try { localStorage.setItem(KEY, pref); } catch (e) {}
-    /* (v81) an explicit "high" is a retry: clear a transient failure so
+    /* (v81) an explicit "high"/"mid" is a retry: clear a transient failure so
        the pass can come back. (WebGL2-missing still sets broken in init.) */
-    if (q === "high") { broken = false; initTries = 0; }
-    level = pref === "low" || broken ? "low" : "high";
+    if (q === "high" || q === "mid") { broken = false; initTries = 0; midTries = 0; }
+    level = pref === "low" || broken ? "low" : levelFor(pref);
     slow = 0; acc = 0; n = 0;
     fire();
   }
@@ -568,7 +687,8 @@
     get tone() { return window.__tone || TONE; },
     get quality() { return level; },
     get pref() { return pref; },
-    get mats() { return { mBright, mBlur, mComp }; },
+    get prefs() { return PREFS.slice(); },
+    get mats() { return { mBright, mBlur, mComp, mMid }; },
     fx: FX,
     hurt: (k) => { FX.hurt = Math.min(1.5, FX.hurt + (k || 1)); }
   };
