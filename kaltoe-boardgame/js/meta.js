@@ -55,8 +55,8 @@ const Meta = (function () {
   const UNLOCK = [   // [필요 횟수(대국+문제), 열리는 것들, 이름]
     [1, ['attend', 'stats', 'chest'], '출석 체크 · 코인'],
     [2, ['card:arcade', 'overtime'], '승진 도전 · 오늘의 특근'],
-    [3, ['rush', 'card:pvp'], ID === 'uno' ? '인원·난이도 고르기' : '퍼즐 러시'],
-    [5, ['friend', 'invite'], ID === 'uno' ? '친구 초대' : '친구 대국'],
+    [3, ['rush', 'card:pvp'], ID === 'uno' ? '하우스룰' : '퍼즐 러시'],
+    [5, ['friend', 'invite'], '친구 대국'],
     [7, ['other'], '다른 게임'],
   ].filter(u => !(window.APP_MODE && u[1][0] === 'other'));
   const GATED = {}; UNLOCK.forEach(([n, acts]) => acts.forEach(a => { GATED[a] = n; }));
@@ -268,7 +268,6 @@ const Meta = (function () {
       if (a === 'rules') { openRules(); return; }
       if (a === 'life') { lifeSheet(); return; }
       if (a === 'local') { startLocal(); return; }
-      if (a === 'uquick') { if (G && G.quickSheet) G.quickSheet(); return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
       if (a === 'daily' && daily) daily.open(st.solvedToday);
       if (a === 'rank') { const t = T(); if (t && window.PLATFORM === 'toss') t.openLeaderboard().then(ok => { if (!ok) toast('순위는 토스 앱에서 볼 수 있어요'); }); else if (typeof recordSheet === 'function') recordSheet(); }
@@ -306,11 +305,10 @@ const Meta = (function () {
     let rows = '';
     const resume = hubParts.find(p => p.act === 'resume');
     if (resume) { let card = ''; try { card = resume.html() || ''; } catch (e) {} if (card) rows += row('resume', '이어하기', '계속'); }
-    // 원카드: 오늘의 문제·친구 대국·같이 두기 대신 「바로 한 판」(인원·난이도·하우스룰) 한 줄
+    // 원카드도 다른 네 게임과 같은 목록·순서 (오늘의 문제 = 오늘의 칼퇴, 같이 두기 = 같이 하기)
     const card = ID === 'uno';
-    if (card) rows += row('uquick', '바로 한 판', G && G.quickLabel ? G.quickLabel() : '시작');
-    const commute = !card && window.Office && Office.foldDaily && Office.foldDaily();
-    if (card) { /* 오늘의 문제 없음 */ } else if (commute) {
+    const commute = window.Office && Office.foldDaily && Office.foldDaily();
+    if (commute) {
       const brief = Office.commuteBrief ? Office.commuteBrief() : '';
       rows += row('min3', '출퇴근 문제', brief ? '오늘의 문제 · ' + brief : '오늘의 문제');
     } else if (daily) {
@@ -318,10 +316,8 @@ const Meta = (function () {
     }
     const rating = d.prog && d.prog.r;
     rows += row('rated', '레이팅전', rating && window.Office && Office.payText ? Office.payText(rating) : '시작');
-    if (!card) {
-      rows += row('friend', '친구 대국', isOpen('friend') ? '시작' : '잠김');
-      rows += row('local', '같이 두기', '한 화면');
-    }
+    rows += row('friend', '친구 대국', isOpen('friend') ? '시작' : '잠김');
+    rows += row('local', card ? '같이 하기' : '같이 두기', '한 화면');
     rows += row('life', '회사 생활', lifeSide());
     const myRec = d.records && d.records.byGame && d.records.byGame[ID];
     rows += row('records', '전적', myRec ? recLine(myRec) : '기록 없음');
@@ -333,6 +329,7 @@ const Meta = (function () {
   function openRules() {
     if (ID === 'janggi' && window.JanggiTutorial) { JanggiTutorial.open(); return; }
     if (ID === 'baduk' && window.BadukTutorial) { BadukTutorial.open(); return; }
+    if (ID === 'uno' && window.Uno && Uno.rulesSheet) { Uno.rulesSheet(); return; }
     if (window.RulesTour) RulesTour.open(ID);
   }
   function startLocal() {
@@ -341,6 +338,7 @@ const Meta = (function () {
       else if (ID === 'janggi') Janggi.start('pvp');
       else if (ID === 'baduk') Baduk.start('pvp');
       else if (ID === 'chess') ChessApp.start('pvp');
+      else if (ID === 'uno') Uno.localSheet();
     } catch (e) {}
   }
 

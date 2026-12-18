@@ -54,7 +54,7 @@
       <div class="mcard" onclick="Uno.openStages()"><div class="ic">🏆</div><h3>승진 도전</h3><small>잼꼬마부터 잼사장까지</small></div>
       <div class="mcard" onclick="UnoTutorial.open()"><div class="ic">📖</div><h3>규칙 배우기</h3><small>처음이라면 여기부터</small></div>
     </div>
-    <!-- 바로 한 판 설정: 화면에는 숨겨 두고, 모드 화면 목록의 「바로 한 판」이 시트로 띄운다 (Uno.quickSheet) -->
+    <!-- 설정 묶음: 화면에는 숨겨 두고 시트로 띄운다. 하우스룰은 「규칙 배우기」 줄(Uno.rulesSheet)이 쓴다 -->
     <template id="unoQuickBody">
       <p style="font-size:13px;color:#c39a3e;margin:-4px 0 0">인원 수</p>
       <div class="diffrow" id="unoPlayerRow">
@@ -112,6 +112,9 @@
 <script defer src="../js/uix.js"></script>
 <script defer src="../js/touch-guard.js"></script>
 <script defer src="../js/meta.js"></script>
+<script defer src="../js/social.js"></script>
+
+
 <script defer src="../js/monetize.js"></script>
 <script defer src="../js/progress.js"></script>
 <script defer src="../js/characters.js"></script>

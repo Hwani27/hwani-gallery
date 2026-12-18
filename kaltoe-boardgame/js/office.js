@@ -417,8 +417,10 @@
     try { if (new URLSearchParams(location.search).get('min') === '1') rawTimeout(openList, 500); } catch (e) {}
     readChal();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  // window.Office 를 boot() 보다 먼저 둔다: 웹 빌드(defer)에서는 boot() 가 바로 돌며 모드 화면을 다시 그리는데,
+  // 그때 Office 가 없으면 레이팅전 줄에 연봉 대신 '시작'이 나왔다 (원카드처럼 나중에 다시 그릴 일이 없는 게임에서 보였다).
   window.Office = { pay: pay, payText: payText, payDelta: payDelta, titleOf: titleOf, foldDaily: foldDaily, commuteBrief: commuteBrief, bossOn: bossOn, holding: holding, closeTop: closeTop, nudge: nudge, paintHome: paintHome, openList: openList,
     demoCompare: function () { window.__officeLast = { solved: 1, ms: 5200 }; compare(['chess', '3', '1', '3100']); },
     demoCaught: function () { caught(); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

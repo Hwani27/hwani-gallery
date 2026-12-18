@@ -112,7 +112,7 @@ var refreshLauncher=safe(function(){
     cv.innerHTML='<span class="cv">'+ic('play')+'</span><span><b>'+(playedThisSession[last.g]?'이어서 하기':'다시 플레이')+' · '+NAME[last.g]+'</b><small>'+(last.m?last.m+' · ':'')+when+'</small></span><span class="go">시작'+ic('next')+'</span>';
     cv.style.display='';}else cv.style.display='none';}
 });
-function modeLabel(g){var s=ST[g];if(!s)return '';if(g==='uno'){var ut=(document.getElementById('unoStatus')||{}).textContent||'';var sm=ut.match(/^S(\d+)/);if(sm)return '스테이지 '+sm[1];if(!s.mode)return '';return 'CPU'+(s.lv?' '+LVK[s.lv]:'')+(s.n?' · '+s.n+'인':'');}if(!s.mode)return '';var m=s.mode;return m==='pvp'?'2인 대전':m==='cpu'?'CPU '+(LVK[s.lv]||''):m==='arcade'?'스테이지':m==='training'?'퍼즐':m==='cpu2'?'CPU 대전':m;}
+function modeLabel(g){var s=ST[g];if(!s)return '';if(g==='uno'){var ut=(document.getElementById('unoStatus')||{}).textContent||'';var sm=ut.match(/^S(\d+)/);if(sm)return '스테이지 '+sm[1];if(!s.mode)return '';if(s.mode==='pvp')return '같이 하기'+(s.n?' · '+s.n+'인':'');if(s.mode==='mail')return '친구 대국';if(s.mode==='puzzle')return '오늘의 칼퇴';return 'CPU'+(s.lv?' '+LVK[s.lv]:'')+(s.n?' · '+s.n+'인':'');}if(!s.mode)return '';var m=s.mode;return m==='pvp'?'2인 대전':m==='cpu'?'CPU '+(LVK[s.lv]||''):m==='arcade'?'스테이지':m==='training'?'퍼즐':m==='cpu2'?'CPU 대전':m;}
 
 /* ================= TRANSITION ================= */
 var curtain=null;
@@ -398,7 +398,8 @@ var unoInit=safe(function(){
 function wrapObj(o,name,after,before){if(!o||typeof o[name]!=='function'||o[name].__uix)return;var f=o[name];var w=function(){try{before&&before.apply(this,arguments);}catch(e){}var r=f.apply(this,arguments);try{after&&after.apply(this,arguments);}catch(e){}return r;};w.__uix=1;o[name]=w;}
 var wrapGames=safe(function(){
   ['omok','janggi','baduk','uno'].forEach(function(g){var Gm=G(g);if(!Gm||Gm.__uixw)return;try{Gm.__uixw=1;}catch(e){}
-    if(g==='uno'){wrapObj(Gm,'start',function(){resetGame('uno','cpu');});wrapObj(Gm,'setLevel',function(lv){ST.uno.lv=lv;});wrapObj(Gm,'setPlayers',function(n){ST.uno.n=n;});}
+    if(g==='uno'){wrapObj(Gm,'start',function(){resetGame('uno','cpu');});wrapObj(Gm,'setLevel',function(lv){ST.uno.lv=lv;});wrapObj(Gm,'setPlayers',function(n){ST.uno.n=n;});
+      wrapObj(Gm,'startLocal',function(n){resetGame('uno','pvp');ST.uno.n=n||2;});wrapObj(Gm,'startMail',function(){resetGame('uno','mail');});wrapObj(Gm,'startPuzzle',function(){resetGame('uno','puzzle');});}
     else wrapObj(Gm,'start',function(mode,lv){resetGame(g,mode,typeof lv==='number'?lv:null);});
     wrapObj(Gm,'restart',function(){resetGame(g);});
     wrapObj(Gm,'startStage',function(){resetGame(g,'arcade');});

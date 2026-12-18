@@ -16,12 +16,21 @@ const Uno=(function(){
       ['skip','reverse','draw2'].forEach(t=>{deck.push({color:col,type:t});deck.push({color:col,type:t});});
     });
     for(let i=0;i<4;i++){deck.push({color:'wild',type:'wild'});deck.push({color:'wild',type:'wild4'});}
-    if(RULES.bomb)for(let i=0;i<4;i++)deck.push({color:'wild',type:'wild4'});   // 야근 폭탄 데이
+    if(R().bomb)for(let i=0;i<4;i++)deck.push({color:'wild',type:'wild4'});   // 야근 폭탄 데이
+    deck.forEach((c,i)=>{c.id=i;});   // 카드마다 번호: 친구 대국(링크)·오늘의 문제가 카드를 번호로 주고받는다
     return deck;
   }
+  // 친구 대국은 두 휴대폰이 같은 판을 다시 만들어야 해서, 판 번호로 씨앗을 정한 난수를 쓴다 (다른 모드는 Math.random)
+  function seedRng(str){
+    let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+    let a=h>>>0;
+    const f=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+    f.state=()=>a; f.set=v=>{a=v;}; return f;
+  }
+  let rng=Math.random;
   function shuffle(deck){
     const d=deck.slice();
-    for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+    for(let i=d.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
     return d;
   }
   function canPlay(card,top,activeColor){
@@ -43,6 +52,9 @@ const Uno=(function(){
 
   // 하우스룰: stack = 추가 업무/야근 폭탄 받아치기, seven = 7 내면 가장 적게 든 사람과 손패 교환, zero = 0 내면 모두 옆으로 넘기기
   const RULES={stack:true,seven:false,zero:false,bomb:false};
+  // 친구 대국은 두 사람 규칙이 같아야 하고, 오늘의 문제는 받아치기 없이 푼다
+  const MAIL_RULES={stack:true,seven:false,zero:false,bomb:false}, PUZ_RULES={stack:false,seven:false,zero:false,bomb:false};
+  const R=()=>mode==='mail'?MAIL_RULES:mode==='puzzle'?PUZ_RULES:RULES;
   try{Object.assign(RULES,JSON.parse(localStorage.getItem('uno_rules')||'{}'));RULES.bomb=false;}catch(e){}
   let pend=0, pendType=null;     // stacked draw penalty waiting for the next player
   let numPlayers=2;          // includes me (seat 0)
@@ -52,6 +64,9 @@ const Uno=(function(){
   let mustCallUno=false, unoCalledBy=new Set();
   let g3d=null, ready=false, view2D=false;
 
+  // 친구 대국을 처음부터 다시 둘 때(replaying)는 소리·말풍선·화면 갱신 없이 상태만 맞춘다
+  let quiet=false, replaying=false;
+  const SX=new Proxy({},{get:(_,k)=>(...a)=>{ if(quiet||typeof SFX==='undefined'||typeof SFX[k]!=='function')return; return SFX[k](...a); }});
   function ensure(){ if(ready)return; setupScene(); loadProgress(); openSetup(); ready=true; }
 
   // ---------- 3D scene (implements the shared-renderer instance contract) ----------
@@ -288,7 +303,7 @@ const Uno=(function(){
     return sp;
   }
   function draw(){
-    if(!inited||!hands.length)return;
+    if(quiet||!inited||!hands.length)return;
     while(cardGroup.children.length)cardGroup.remove(cardGroup.children[0]);
     while(markGroup.children.length){const o=markGroup.children[0];markGroup.remove(o);if(o.material&&o.material.dispose&&o.isSprite)o.material.dispose();}
     animated.length=0;
@@ -473,8 +488,8 @@ const Uno=(function(){
   const cpuLevel=()=>mode==='arcade'?CARD_STAGES[stage].lv:level>10?CARD_STAGES[Math.min(10,level-10)].lv:level;
   // host hooks: game end (Meta) and table events (characters)
   let endHook=null, evHook=null;
-  const emit=info=>{try{endHook&&endHook(Object.assign({mode:mode==='arcade'?'arcade':'cpu',level,stage,plies:myTurns},info));}catch(e){console.error(e);}};
-  const ev=(k,d)=>{try{evHook&&evHook(k,d||{});}catch(e){}};
+  const emit=info=>{ if(replaying||mode==='puzzle')return; try{endHook&&endHook(Object.assign({mode:mode==='arcade'?'arcade':mode==='mail'?'mail':mode==='local'?'pvp':'cpu',level,stage,plies:myTurns},info));}catch(e){console.error(e);} };
+  const ev=(k,d)=>{ if(quiet||mode==='local'||mode==='mail'||mode==='puzzle')return; try{evHook&&evHook(k,d||{});}catch(e){} };
 
   // official +4 rule: only when you hold no card of the current color
   function isLegal(card,hand){
@@ -485,9 +500,14 @@ const Uno=(function(){
   }
   const iga=w=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28>0?'이':'가');};
   let seatNames=null;
-  const seatName=s=>s===0?'나':(seatNames&&seatNames[s])||('P'+(s+1));
+  let viewBase=0;   // 같이 하기·친구 대국: 지금 화면 아래(0번 자리)에 앉은 사람의 원래 자리
+  const absSeat=s=>(s+viewBase)%numPlayers;
+  const seatName=s=>mode==='local'?'P'+(absSeat(s)+1):mode==='mail'?(s===0?'나':'친구'):s===0?'나':(seatNames&&seatNames[s])||('P'+(s+1));
   function status(msg){
-    let t = msg || (turn===0 ? (pend>0?'🔥 +'+pend+' — 받아치거나 [+'+pend+'장 받기]':drewThisTurn?'뽑은 카드를 내거나 [넘기기]를 누르세요':'내 차례') : (seatName(turn)+' 차례'));
+    if(quiet)return;
+    const meTxt=mode==='local'?seatName(0)+' 차례':mode==='puzzle'?'🧩 이번 턴에 모두 내기':'내 차례';
+    const otherTxt=mode==='mail'?(mail&&mail.pending?'📨 친구에게 보내 주세요':'친구 차례 — 친구가 보내면 이어져요'):(seatName(turn)+' 차례');
+    let t = msg || (turn===0 ? (pend>0?'🔥 +'+pend+' — 받아치거나 [+'+pend+'장 받기]':drewThisTurn?'뽑은 카드를 내거나 [넘기기]를 누르세요':meTxt) : otherTxt);
     if(!msg&&mode==='arcade')t='S'+stage+' · '+t;
     document.getElementById('unoStatus').textContent=t;
     const seats=document.getElementById('unoSeats');
@@ -498,11 +518,12 @@ const Uno=(function(){
     }
     const db=document.getElementById('unoDrawBtn'); if(db)db.textContent=pend>0&&turn===0?'+'+pend+'장 받기':drewThisTurn?'넘기기':'카드 뽑기';
   }
-  function banner(t){const b=document.getElementById('unoWin');b.textContent=t;b.style.display='block';}
+  function banner(t){if(quiet)return;const b=document.getElementById('unoWin');b.textContent=t;b.style.display='block';}
   function hideBanner(){document.getElementById('unoWin').style.display='none';}
-  function flash(t,ms){banner(t);const g=gen;setTimeout(()=>{if(!over&&g===gen)hideBanner();},ms||1700);}
+  function flash(t,ms){if(quiet)return;banner(t);const g=gen;setTimeout(()=>{if(!over&&g===gen)hideBanner();},ms||1700);}
 
   function deal(){
+    SX.shuffle&&SX.shuffle();
     const deck=shuffle(buildDeck());
     hands=Array.from({length:numPlayers},()=>[]);
     let idx=0;
@@ -517,11 +538,22 @@ const Uno=(function(){
     while(first.type==='wild4'){ rejected.push(first); first=drawPile.pop(); }
     if(rejected.length) drawPile=rejected.concat(drawPile);
     discardPile.push(first);
-    activeColor = first.color==='wild' ? COLORS[Math.floor(Math.random()*4)] : first.color;
+    activeColor = first.color==='wild' ? COLORS[Math.floor(rng()*4)] : first.color;
+    resetFlags();
+  }
+  function resetFlags(){
     turn=0; dir=1; over=false; mustCallUno=false; pend=0; pendType=null; unoCalledBy=new Set(); cpuUncalled=new Set();
-    drewThisTurn=false; drawnCard=null; hintIdx=-1; myTurns=1;
+    drewThisTurn=false; drawnCard=null; hintIdx=-1; myTurns=1; lastPlay=null;
     voids=Array.from({length:numPlayers},()=>new Set());
     snaps=[]; takeSnap();
+  }
+  // 같이 하기·친구 대국: 자리를 돌려서 지금 차례인 사람이 화면 아래(0번)에 오게 한다 (순서·방향은 그대로)
+  function rotate(k){
+    k=((k%numPlayers)+numPlayers)%numPlayers; if(!k)return;
+    const rot=a=>a.slice(k).concat(a.slice(0,k)), ms=set=>new Set([...set].map(x=>(x-k+numPlayers)%numPlayers));
+    hands=rot(hands); voids=rot(voids); unoCalledBy=ms(unoCalledBy); cpuUncalled=ms(cpuUncalled);
+    turn=(turn-k+numPlayers)%numPlayers; if(lastPlay)lastPlay.seat=(lastPlay.seat-k+numPlayers)%numPlayers;
+    viewBase=(viewBase+k)%numPlayers; Object.keys(plateCache).forEach(x=>delete plateCache[x]);
   }
   function reshuffleIfNeeded(){
     if(drawPile.length===0&&discardPile.length>1){
@@ -541,26 +573,36 @@ const Uno=(function(){
   function takeSnap(){
     snaps.push({hands:hands.map(h=>h.slice()),drawPile:drawPile.slice(),discardPile:discardPile.slice(),
       turn,dir,activeColor,mustCallUno,unoCalledBy:new Set(unoCalledBy),cpuUncalled:new Set(cpuUncalled),
-      voids:voids.map(v=>new Set(v)),myTurns,pend,pendType});
+      voids:voids.map(v=>new Set(v)),myTurns,pend,pendType,rs:rng.state?rng.state():0,cur:mail?mail.cur.slice():null});
     if(snaps.length>40)snaps.shift();
     actedSinceSnap=false;
   }
   function undo(){
+    if(mode==='mail'){ mailUndo(); return; }
+    if(mode==='puzzle'&&puzzle&&puzzle.done)return;
     if(!snaps.length)return;
     if(!actedSinceSnap&&turn===0&&!over&&snaps.length>1)snaps.pop();   // nothing done yet this turn → go one turn further back
-    const sn=snaps[snaps.length-1];
+    restore(snaps[snaps.length-1]);
+    flash('↩ 이전 내 차례로 되돌렸어요');
+  }
+  function restore(sn){
     gen++; over=false; closeColorPicker(); document.getElementById('unoStageEnd').style.display='none';
+    if(sn.rs&&rng.set)rng.set(sn.rs); if(mail&&sn.cur)mail.cur=sn.cur.slice();
     hands=sn.hands.map(h=>h.slice());drawPile=sn.drawPile.slice();discardPile=sn.discardPile.slice();
     turn=sn.turn;dir=sn.dir;activeColor=sn.activeColor;mustCallUno=sn.mustCallUno;unoCalledBy=new Set(sn.unoCalledBy);
     cpuUncalled=new Set(sn.cpuUncalled);voids=sn.voids.map(v=>new Set(v));myTurns=sn.myTurns;pend=sn.pend||0;pendType=sn.pendType||null;
     drewThisTurn=false;drawnCard=null;hintIdx=-1;actedSinceSnap=false;
-    draw();status();flash('↩ 이전 내 차례로 되돌렸어요');
+    draw();status();
   }
 
   function afterTurnChange(){
     draw();status();
     if(over)return;
     if(turn===0){ takeSnap(); return; }
+    if(replaying)return;
+    if(mode==='puzzle'){ puzzleEnd(false); return; }
+    if(mode==='local'){ toNextHuman(); return; }
+    if(mode==='mail'){ mailTurnEnd(); return; }
     const g=gen;
     // give the human a moment to call 칼퇴 — or to catch a CPU that forgot
     const wait=((hands[0].length===1&&mustCallUno&&!unoCalledBy.has(0))||cpuUncalled.size)?1600:650;
@@ -569,15 +611,18 @@ const Uno=(function(){
   function drawCard(){ humanDraw(); }   // also used by clicking the draw pile
   function humanDraw(){
     if(over||turn!==0||!hands.length)return;
-    if(pend>0){ const n=pend; actedSinceSnap=true; giveCards(0,n); voids[0].clear(); pend=0; pendType=null; SFX.check(); flash('😵 +'+n+'장을 받았어요'); ev('took',{seat:0,n}); advanceTurn(); return; }
+    if(mode==='puzzle'){ flash('이 문제는 카드를 뽑지 않고 풀어요 — 손에 든 카드로만!',2000); return; }
+    rec(600);
+    if(pend>0){ const n=pend; actedSinceSnap=true; giveCards(0,n); voids[0].clear(); pend=0; pendType=null; SX.check(); flash('😵 +'+n+'장을 받았어요'); ev('took',{seat:0,n}); advanceTurn(); return; }
     if(drewThisTurn){ advanceTurn(); return; }          // second press = pass
     reshuffleIfNeeded();
     if(!drawPile.length){ flash('더미에 남은 카드가 없어요 — 턴을 넘깁니다'); advanceTurn(); return; }
     actedSinceSnap=true; hintIdx=-1; clearUncalledExcept(0);
     if(!hands[0].some(c=>canPlay(c,discardPile[discardPile.length-1],activeColor)))voids[0].add(activeColor);
-    const c=drawPile.pop(); hands[0].push(c); SFX.place();
+    const c=drawPile.pop(); hands[0].push(c); SX.place();
     unoCalledBy.delete(0); mustCallUno=false;
     if(isLegal(c,hands[0])){ drewThisTurn=true; drawnCard=c; draw(); status(); }
+    else if(replaying){ advanceTurn(); }
     else { draw(); status('뽑은 '+cardName(c)+'은(는) 낼 수 없어요 — 턴이 넘어갑니다');
       const g=gen; setTimeout(()=>{ if(g===gen&&!over&&turn===0)advanceTurn(); },800); }
   }
@@ -614,25 +659,27 @@ const Uno=(function(){
   function closeColorPicker(){ const el=document.getElementById('unoColorPicker'); if(el)el.style.display='none'; pendingWildIndex=null; }
   function playCard(seat,idx,chosenColor){
     const card=hands[seat].splice(idx,1)[0];
+    if(seat===0)rec(card.id*5+(card.color==='wild'?COLORS.indexOf(chosenColor)+1:0));
     discardPile.push(card);
     lastPlay={seat,n:discardPile.length,t:performance.now()};
     activeColor = card.color==='wild' ? chosenColor : card.color;
     if(card.color!=='wild')voids[seat].delete(card.color);
     hintIdx=-1; drewThisTurn=false; drawnCard=null;
-    SFX.move();
+    SX.move();
     if(hands[seat].length===0){ endRound(seat); return; }
-    if(card.type==='num'&&card.value===7&&RULES.seven){
+    if(card.type==='num'&&card.value===7&&R().seven){
       let tg=-1;for(let k=0;k<numPlayers;k++){if(k!==seat&&(tg<0||hands[k].length<hands[tg].length))tg=k;}
       if(tg>=0){const tmp=hands[seat];hands[seat]=hands[tg];hands[tg]=tmp;voids[seat].clear();voids[tg].clear();unoCalledBy=new Set();cpuUncalled=new Set();mustCallUno=false;
         flash('🔁 '+seatName(seat)+' ↔ '+seatName(tg)+' 손패 교환!',1900);ev('swap',{from:seat,to:tg});}
-    } else if(card.type==='num'&&card.value===0&&RULES.zero){
+    } else if(card.type==='num'&&card.value===0&&R().zero){
       const nh=new Array(numPlayers);for(let k=0;k<numPlayers;k++)nh[nextPlayer(k)]=hands[k];hands=nh;voids.forEach(v=>v.clear());unoCalledBy=new Set();cpuUncalled=new Set();mustCallUno=false;
       flash('🔄 모두 손패를 '+(dir>0?'다음':'이전')+' 사람에게 넘겨요!',1900);ev('rotate',{});
     }
     if(hands[seat].length===1){
-      if(seat===0){ if(!unoCalledBy.has(0))mustCallUno=true; }
+      if(mode==='puzzle'){ unoCalledBy.add(seat); flash('칼퇴!'); }
+      else if(seat===0||mode==='local'||mode==='mail'){ if(seat===0&&!unoCalledBy.has(0))mustCallUno=true; }   // 사람은 직접 [칼퇴!]
       else if(Math.random()<[0,0.35,0.12,0][cpuLevel()]) cpuUncalled.add(seat);   // forgot!
-      else { unoCalledBy.add(seat); flash(seatName(seat)+': 칼퇴!'); SFX.pop&&SFX.pop(); ev('onecard',{seat}); }
+      else { unoCalledBy.add(seat); flash(seatName(seat)+': 칼퇴!'); SX.pop&&SX.pop(); ev('onecard',{seat}); }
     }
     applyEffectAndAdvance(card,seat);
   }
@@ -643,7 +690,7 @@ const Uno=(function(){
     } else if(card.type==='skip'){
       ev('attack',{from:fromSeat,to:nextPlayer(fromSeat),n:0});
       turn=nextPlayer(nextPlayer(fromSeat));
-    } else if((card.type==='draw2'||card.type==='wild4')&&RULES.stack){
+    } else if((card.type==='draw2'||card.type==='wild4')&&R().stack){
       const victim=nextPlayer(fromSeat), n=card.type==='draw2'?2:4;
       pend+=n; pendType=card.type;
       if(victim===0)flash((card.type==='draw2'?'📎 추가 업무':'🌙 야근 폭탄')+' +'+pend+'! 받아치거나 받기',1800);
@@ -678,7 +725,7 @@ const Uno=(function(){
       const cnt={red:0,yellow:0,green:0,blue:0};rest.forEach(x=>{if(x.color!=='wild')cnt[x.color]++;});
       let sc;
       if(c.type==='num'){ sc=10+c.value*0.3+cnt[c.color]*1.5;
-        if(c.value===7&&RULES.seven&&lv>=2){ let mn=99;for(let k=0;k<numPlayers;k++)if(k!==seat)mn=Math.min(mn,hands[k].length); sc+=mn<rest.length?(rest.length-mn)*4:-12; } }
+        if(c.value===7&&R().seven&&lv>=2){ let mn=99;for(let k=0;k<numPlayers;k++)if(k!==seat)mn=Math.min(mn,hands[k].length); sc+=mn<rest.length?(rest.length-mn)*4:-12; } }
       else if(c.type==='wild'){ sc=3+(nNext<=2?10:0); }                 // keep wilds for when you're stuck
       else if(c.type==='wild4'){ sc=1+(nNext<=2?32:0); }
       else {
@@ -709,16 +756,16 @@ const Uno=(function(){
     const seat=turn, lv=cpuLevel();
     if(mustCallUno&&!unoCalledBy.has(0)&&hands[0].length===1){   // you forgot to call 칼퇴
       mustCallUno=false;
-      if(Math.random()<[0,0.4,0.75,1][lv]){ giveCards(0,2); SFX.check(); flash(seatName(seat)+': "칼퇴 안 외치셨죠?" — 야근! 2장 더',2200); ev('caughtMe',{seat}); draw(); status(); }
+      if(Math.random()<[0,0.4,0.75,1][lv]){ giveCards(0,2); SX.check(); flash(seatName(seat)+': "칼퇴 안 외치셨죠?" — 야근! 2장 더',2200); ev('caughtMe',{seat}); draw(); status(); }
     }
     clearUncalledExcept(seat);
     let ch=chooseCard(seat,lv);
-    if(!ch&&pend>0){ const n=pend; giveCards(seat,n); voids[seat].clear(); pend=0; pendType=null; SFX.check(); flash('😵 '+seatName(seat)+' +'+n+'장!',1500); ev('took',{seat,n}); advanceTurn(); return; }
+    if(!ch&&pend>0){ const n=pend; giveCards(seat,n); voids[seat].clear(); pend=0; pendType=null; SX.check(); flash('😵 '+seatName(seat)+' +'+n+'장!',1500); ev('took',{seat,n}); advanceTurn(); return; }
     if(!ch){
       if(!hands[seat].some(c=>canPlay(c,discardPile[discardPile.length-1],activeColor)))voids[seat].add(activeColor);
       reshuffleIfNeeded();
       if(drawPile.length){
-        hands[seat].push(drawPile.pop()); SFX.place(); unoCalledBy.delete(seat);
+        hands[seat].push(drawPile.pop()); SX.place(); unoCalledBy.delete(seat);
         const k=hands[seat].length-1;
         if(isLegal(hands[seat][k],hands[seat]))ch={idx:k,color:pickColor(seat,k,lv)};
       }
@@ -728,10 +775,11 @@ const Uno=(function(){
   }
   function hint(){
     if(over||turn!==0||!hands.length)return;
+    if(mode==='puzzle'){ const k=puzzleFirst(); SX.select(); if(k>=0){hintIdx=k;draw();flash('💡 초록색 카드부터 내 보세요',2200);} return; }
     let ch;
     if(drewThisTurn){ ch={idx:hands[0].indexOf(drawnCard),color:pickColor(0,hands[0].indexOf(drawnCard),3)}; }
     else ch=chooseCard(0,3);
-    SFX.select();
+    SX.select();
     if(!ch){ hintIdx=-1; draw(); flash(pend>0?'💡 받아칠 카드가 없어요 — [+'+pend+'장 받기]':'💡 낼 카드가 없어요 — 카드를 뽑으세요',2200); return; }
     hintIdx=ch.idx; draw();
     let t='💡 추천: '+cardName(hands[0][ch.idx])+(ch.color?' → '+COLOR_KO[ch.color]+' 지정':'');
@@ -740,6 +788,16 @@ const Uno=(function(){
   }
   function endRound(winnerSeat){
     over=true;
+    if(mode==='puzzle'){ draw(); status('칼퇴 성공!'); banner('🧩 정답! 한 턴에 다 냈어요'); puzzleEnd(true); return; }
+    if(mode==='local'){
+      const who=seatName(winnerSeat); draw(); status(who+' 칼퇴 성공!');
+      emit({result:absSeat(winnerSeat)===0?'win':'lose'}); banner('🏆 '+who+' 승리! 먼저 칼퇴했어요 ('+myTurns+'턴)'); SX.win(); return;
+    }
+    if(mode==='mail'){
+      const won=winnerSeat===0; draw(); status(won?'칼퇴 성공!':'친구가 먼저 칼퇴');
+      if(!replaying){ emit({result:won?'win':'lose'}); mailSend(true,won); }
+      banner(won?'🏆 칼퇴 성공! 친구보다 먼저 다 냈어요':'친구가 먼저 칼퇴… 오늘은 야근이에요'); won?SX.win():SX.lose(); return;
+    }
     draw();status(winnerSeat===0?'칼퇴 성공!':seatName(winnerSeat)+' 먼저 칼퇴');
     emit({result:winnerSeat===0?'win':'lose'});
     if(mode==='arcade'){
@@ -747,21 +805,22 @@ const Uno=(function(){
       if(lastCleared){
         if(stage>=stageCleared)stageCleared=Math.min(10,stage+1);
         const prev=stageBest[stage];if(prev===undefined||myTurns<prev)stageBest[stage]=myTurns;
-        saveProgress();banner('스테이지 '+stage+' 클리어! ⭐ ('+myTurns+'턴)');SFX.win();
-      } else { banner('스테이지 '+stage+' 실패… '+iga(seatName(winnerSeat))+' 먼저 칼퇴했어요'); SFX.lose(); }
+        saveProgress();banner('스테이지 '+stage+' 클리어! ⭐ ('+myTurns+'턴)');SX.win();
+      } else { banner('스테이지 '+stage+' 실패… '+iga(seatName(winnerSeat))+' 먼저 칼퇴했어요'); SX.lose(); }
       setTimeout(showStageEnd,900);
-    } else if(winnerSeat===0){ banner('🏆 칼퇴 성공! 카드를 다 냈어요 ('+myTurns+'턴)'); SFX.win(); }
-    else { banner(iga(seatName(winnerSeat))+' 먼저 칼퇴… 오늘은 야근이에요'); SFX.lose(); }
+    } else if(winnerSeat===0){ banner('🏆 칼퇴 성공! 카드를 다 냈어요 ('+myTurns+'턴)'); SX.win(); }
+    else { banner(iga(seatName(winnerSeat))+' 먼저 칼퇴… 오늘은 야근이에요'); SX.lose(); }
   }
   function callUno(){
     if(over||!hands.length)return;
+    if(mode==='mail'&&!replaying&&(!mail||mail.pending))return;   // 친구에게 보낸 뒤에는 못 외친다
     const caught=[...cpuUncalled].filter(s=>hands[s]&&hands[s].length===1);
     if(caught.length){
-      caught.forEach(s=>{giveCards(s,2);voids[s].clear();}); cpuUncalled.clear(); SFX.capture();
+      caught.forEach(s=>{giveCards(s,2);voids[s].clear();}); cpuUncalled.clear(); SX.capture();
       flash('야근! '+iga(caught.map(s=>seatName(s)).join('·'))+' 칼퇴를 안 외쳤어요 — 2장 더',2200); ev('caught',{seats:caught}); draw(); status(); return;
     }
     const n=hands[0].length;
-    if(n===1||(n===2&&turn===0)){ unoCalledBy.add(0); mustCallUno=false; flash('칼퇴! 외쳤어요'); SFX.pop&&SFX.pop(); ev('called',{}); return; }
+    if(n===1||(n===2&&turn===0)){ if(unoCalledBy.has(0))return; rec(602); unoCalledBy.add(0); mustCallUno=false; flash('칼퇴! 외쳤어요'); SX.pop&&SX.pop(); ev('called',{}); return; }
     flash('칼퇴는 한 장 남았을 때(또는 두 장에서 내기 직전) 외쳐요');
   }
 
@@ -780,7 +839,9 @@ const Uno=(function(){
     for(let s=1;s<=10;s++){
       const cell=document.createElement('div'),cfg=CARD_STAGES[s];
       cell.className='scell'+(s<stageCleared?' cleared':'');
-      cell.innerHTML=s+'<small>'+(stageBest[s]!==undefined?stageBest[s]+'턴':cfg.p+'인')+'</small>';
+      // 다른 게임과 같은 칸: 숫자는 <b>(잼 캐릭터로 바뀜), 아래 작게 기록 또는 난이도 · 원카드만의 인원 수
+      const lvName=['','초급','중급','고급'][cfg.lv];
+      cell.innerHTML='<b>'+s+'</b><small>'+(stageBest[s]!==undefined?stageBest[s]+'턴':lvName)+' · '+cfg.p+'인</small>';
       cell.onclick=()=>startStage(s);
       grid.appendChild(cell);
     }
@@ -817,7 +878,7 @@ const Uno=(function(){
     el.appendChild(mk('스테이지 선택',()=>{el.style.display='none';openSetup();openStages();},'ghost'));
   }
   function start(m,lv){
-    mode=m||'quick'; gen++;
+    mode=m||'quick'; gen++; viewBase=0; rng=Math.random; mail=null; puzzle=null; hideHandoff();
     if(mode==='cpu'&&lv>10){ level=lv; numPlayers=CARD_STAGES[Math.min(10,lv-10)].p; }
     else if(mode==='cpu'&&lv){ level=lv; }
     if(mode==='quick'){ mode='cpu'; if(level>10)level=2; }
@@ -828,13 +889,168 @@ const Uno=(function(){
     if(!inited)setupScene();
     draw();status();
   }
-  function restart(){ if(!hands.length||!mode){ openSetup(); return; } if(mode==='arcade')startStage(stage); else start('cpu',level); }
+  function restart(){ if(!hands.length||!mode){ openSetup(); return; } if(mode==='mail'||mode==='puzzle')return; if(mode==='local'){ startLocal(numPlayers); return; } if(mode==='arcade')startStage(stage); else start('cpu',level); }
+  function beginTable(){
+    gen++; hideHandoff(); closeColorPicker(); hideBanner();
+    document.getElementById('unoSetup').classList.add('hidden');
+    document.getElementById('unoStageEnd').style.display='none';
+  }
+
+  // ---------- 규칙 배우기: 규칙 안내 + 하우스룰 (다른 게임의 규칙 줄과 같은 자리) ----------
+  function rulesSheet(){
+    const tour=()=>{ if(window.RulesTour)RulesTour.open('uno'); else if(window.UnoTutorial)UnoTutorial.open(); };
+    const src=document.getElementById('unoQuickBody');
+    if(!window.Meta||!Meta.sheet||!src){ tour(); return; }
+    const box=document.createElement('div'); box.className='uno-quick';
+    const go=document.createElement('button'); go.type='button'; go.className='btn uno-go'; go.textContent='📖 규칙 배우기';
+    go.onclick=()=>{ Meta.closeSheet(); setTimeout(tour,80); };
+    box.appendChild(go);
+    const open=!Meta.isOpen||Meta.isOpen('card:pvp');
+    const rules=src.content?src.content.querySelector('.unorules'):src.querySelector('.unorules');
+    const h=document.createElement('p'); h.className='uno-quick-h'; h.textContent='하우스룰'; box.appendChild(h);
+    if(open&&rules){ box.appendChild(rules.cloneNode(true)); const n=document.createElement('p'); n.className='uno-quick-lock'; n.textContent='하우스룰은 CPU 대국·승진 도전·같이 하기에 적용돼요. 친구 대국과 오늘의 칼퇴는 기본 규칙이에요.'; box.appendChild(n); }
+    else { const n=document.createElement('p'); n.className='uno-quick-lock'; n.textContent='🔒 몇 판 더 하면 하우스룰(받아치기·7 교환·0 돌리기)을 고를 수 있어요.'; box.appendChild(n); }
+    Meta.sheet('🃏 원카드 규칙', box);
+    unoRuleBtns();
+  }
+
+  // ---------- 같이 하기: 한 화면에서 2~4명이 휴대폰을 넘겨 가며 ----------
+  function localSheet(){
+    if(!window.Meta||!Meta.sheet){ startLocal(2); return; }
+    const box=document.createElement('div'); box.className='uno-quick';
+    box.innerHTML='<p class="uno-quick-lock">한 휴대폰으로 같이 해요. 차례가 끝나면 다음 사람에게 넘겨 주세요.</p><div class="diffrow"><button type="button" class="btn" data-n="2">2인</button><button type="button" class="btn" data-n="3">3인</button><button type="button" class="btn" data-n="4">4인</button></div>';
+    box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ Meta.closeSheet(); setTimeout(()=>api.startLocal(+b.dataset.n),80); });   // api 쪽을 불러야 화면 표시(uix)가 모드를 안다
+    Meta.sheet('🃏 같이 하기', box);
+  }
+  function startLocal(n){
+    mode='local'; numPlayers=n||2; seatNames=null; viewBase=0; rng=Math.random; mail=null; puzzle=null;
+    beginTable(); deal(); if(!inited)setupScene(); draw(); status();
+    flash('P1부터 시작해요 · 차례가 끝나면 휴대폰을 넘겨 주세요',2400);
+  }
+  // 한 장 남기고 [칼퇴!]를 안 외친 채 차례가 끝나면 야근 (사람끼리는 자동으로 잡는다)
+  function uncalledPenalty(){
+    const miss=hands[0].length===1&&!unoCalledBy.has(0); mustCallUno=false;
+    if(!miss)return false;
+    giveCards(0,2); voids[0].clear(); SX.check();
+    flash('야근! '+(mode==='local'?iga(seatName(0))+' ':'')+'칼퇴를 안 외쳤어요 — 2장 더',2000); return true;
+  }
+  function toNextHuman(){
+    const g=gen, wait=hands[0].length===1&&!unoCalledBy.has(0)?1500:700;
+    setTimeout(()=>{ if(g!==gen||over)return; const pen=uncalledPenalty(); draw(); status();
+      setTimeout(()=>{ if(g===gen&&!over)showHandoff(); },pen?1300:0); },wait);
+  }
+  function showHandoff(){
+    let el=document.getElementById('unoHandoff');
+    if(!el){ el=document.createElement('div'); el.id='unoHandoff'; el.className='uno-handoff'; document.body.appendChild(el); }
+    const who='P'+(absSeat(turn)+1);
+    el.innerHTML='<div class="uno-ho-card"><div class="uno-ho-ic" aria-hidden="true">🃏</div><b>'+who+' 차례예요</b><p>휴대폰을 '+who+'에게 넘겨 주세요. 다른 사람 카드는 보지 않기!</p><button type="button" class="btn uno-go">'+who+' 카드 보기</button></div>';
+    el.classList.add('show');
+    el.querySelector('button').onclick=()=>{ el.classList.remove('show'); rotate(turn); snaps=[]; takeSnap(); hintIdx=-1; draw(); status(); };
+  }
+  function hideHandoff(){ const el=document.getElementById('unoHandoff'); if(el)el.classList.remove('show'); }
+
+  // ---------- 친구 대국: 한 턴씩 링크로 주고받기 (social.js) ----------
+  // 판 번호로 덱을 똑같이 섞고, 한 턴에 한 일을 2글자(36진수) 코드로 이어 붙여 보낸다.
+  //   카드 내기 = 카드 번호×5 + 지정 부서(0 없음, 1~4) · 600 = [카드 뽑기/넘기기/받기] · 602 = [칼퇴!]
+  let mail=null;
+  const enc2=c=>c.toString(36).padStart(2,'0');
+  function rec(code){ if(mode==='mail'&&mail&&!replaying)mail.cur.push(code); }
+  function applyCode(c){
+    if(c===600){ humanDraw(); return; }
+    if(c===602){ callUno(); return; }
+    const id=Math.floor(c/5),col=c%5,idx=hands[0].findIndex(x=>x.id===id); if(idx<0)return;
+    playCard(0,idx,col?COLORS[col-1]:null);
+  }
+  function startMail(moves,color,hook,id){
+    mode='mail'; numPlayers=2; seatNames=null; viewBase=0; puzzle=null;
+    rng=seedRng('uno:'+(id||'x'));
+    mail={color,hook,cur:[],moves:[],locked:false,pending:false,start:null};
+    beginTable();
+    quiet=true; replaying=true;
+    try{
+      deal();
+      for(const tok of moves||[]){
+        if(over)break;
+        rotate(turn);                                   // 이 턴을 둔 사람을 0번 자리로
+        for(let i=0;i+1<tok.length;i+=2)applyCode(parseInt(tok.substr(i,2),36));
+        if(!over)uncalledPenalty();
+        mail.moves.push(tok);
+      }
+    }finally{ quiet=false; replaying=false; }
+    rotate((color===1?0:1)-viewBase);                   // 내 자리를 화면 아래로
+    mail.cur=[]; mail.locked=over||turn!==0;
+    drewThisTurn=false; drawnCard=null; hintIdx=-1; snaps=[]; takeSnap(); mail.start=snaps[0];
+    if(!inited)setupScene(); draw(); status();
+    if(over){ const won=hands[0].length===0; banner(won?'🏆 칼퇴 성공! 친구보다 먼저 다 냈어요':'친구가 먼저 칼퇴… 오늘은 야근이에요'); }
+    else if(turn===0&&moves&&moves.length)flash('내 차례예요 · 다 내고 나면 친구에게 보내요',2000);
+  }
+  function mailTurnEnd(){
+    const g=gen, wait=hands[0].length===1&&!unoCalledBy.has(0)?1500:450;
+    mail.locked=true;
+    setTimeout(()=>{ if(g!==gen||over)return; uncalledPenalty(); mailSend(false); draw(); status(); },wait);
+  }
+  function mailSend(isOver,won){
+    mail.moves.push(mail.cur.map(enc2).join('')); mail.cur=[]; mail.pending=!isOver; mail.locked=true;
+    try{ mail.hook&&mail.hook({moves:mail.moves.slice(),over:!!isOver,won}); }catch(e){}
+  }
+  // 보내기 전이면 이번 턴을 처음부터 다시 (친구에게 간 턴은 못 무른다)
+  function mailUndo(){
+    if(!mail||over||!mail.start)return;
+    const wasPending=mail.pending;
+    if(!wasPending&&turn!==0&&!mail.cur.length){ flash('친구 차례예요'); return; }
+    if(wasPending){ mail.moves.pop(); mail.pending=false; }
+    restore(mail.start); mail.cur=[]; mail.locked=false; snaps=[mail.start];
+    if(wasPending){ try{ mail.hook&&mail.hook({moves:mail.moves.slice(),over:false,undo:true}); }catch(e){} }
+    flash('↩ 이번 턴 처음으로 되돌렸어요');
+  }
+
+  // ---------- 오늘의 칼퇴 (daily-puzzle.js): 이번 턴에 손패를 모두 내기 ----------
+  // 상대는 한 장 남아서, 내 차례가 넘어가면 진다. 반차·반려·추가 업무·야근 폭탄을 내면 차례가 다시 나에게 온다.
+  let puzzle=null;
+  function startPuzzle(pz,cb){
+    mode='puzzle'; numPlayers=2; seatNames=null; viewBase=0; rng=Math.random; mail=null;
+    puzzle={pz,cb,done:false};
+    beginTable();
+    const deck=buildDeck(), byId=id=>deck[id], used=new Set(pz.hand.concat([pz.opp,pz.top]));
+    hands=[pz.hand.map(byId),[byId(pz.opp)]];
+    drawPile=shuffle(deck.filter(c=>!used.has(c.id))); discardPile=[byId(pz.top)]; activeColor=pz.color;
+    resetFlags();
+    if(!inited)setupScene(); draw(); status();
+    flash('🧩 이번 턴에 '+pz.hand.length+'장을 모두 내면 칼퇴!',2200);
+  }
+  function puzzleEnd(ok){
+    if(!puzzle||puzzle.done)return; puzzle.done=true; over=true; draw();
+    if(!ok){ status('차례가 넘어갔어요'); banner('친구 차례로 넘어갔어요 — 상대가 먼저 칼퇴해요'); }
+    const cb=puzzle.cb; setTimeout(()=>{ try{cb&&cb({solved:ok});}catch(e){} },ok?700:1100);
+  }
+  // 이번 턴에 모두 내는 순서 (깊이 우선). 숫자·부서 이동은 마지막 한 장만 될 수 있다.
+  function solveTurn(hand,top,color){
+    const keep=c=>c.type==='skip'||c.type==='reverse'||c.type==='draw2'||c.type==='wild4';
+    const legal=(c,h,tp,col)=>{ if(!canPlay(c,tp,col))return false; if(c.type==='wild4'&&h.some(x=>x!==c&&x.color===col))return false; return true; };
+    const go=(h,tp,col)=>{
+      for(let i=0;i<h.length;i++){ const c=h[i]; if(!legal(c,h,tp,col))continue;
+        const rest=h.filter((_,k)=>k!==i);
+        if(!rest.length)return [{c,col:c.color==='wild'?col:null}];
+        if(!keep(c))continue;
+        const cols=c.color==='wild'?COLORS:[c.color];
+        for(const nc of cols){ const r=go(rest,c,nc); if(r)return [{c,col:c.color==='wild'?nc:null}].concat(r); }
+      }
+      return null;
+    };
+    return go(hand,top,color);
+  }
+  function puzzleFirst(){
+    if(mode!=='puzzle'||!hands.length)return -1;
+    const sol=solveTurn(hands[0],discardPile[discardPile.length-1],activeColor);
+    return sol?hands[0].indexOf(sol[0].c):-1;
+  }
 
   const api = {
     ensure, openSetup, setPlayers, setLevel, openStages, quickSheet, quickLabel, startStage, start, restart, drawCard:()=>humanDraw(), callUno, hint, undo,
+    rulesSheet, localSheet, startLocal, startMail, startPuzzle, puzzleFirst, markHint:k=>{ if(k>=0&&hands[0]&&k<hands[0].length){hintIdx=k;draw();} },
     onEnd:f=>{endHook=f;}, onEvent:f=>{evHook=f;},
     rules:()=>Object.assign({},RULES), setRules:o=>{Object.assign(RULES,o);try{const k=Object.assign({},RULES);delete k.bomb;localStorage.setItem('uno_rules',JSON.stringify(k));}catch(e){}}, setSeatNames:n=>{seatNames=n;Object.keys(plateCache).forEach(k=>delete plateCache[k]);draw();status();},
-    state:()=>({mode,level,stage,over,turn,plies:myTurns,players:numPlayers,cards:hands.map(h=>h.length)}),
+    state:()=>({mode,level,stage,over,turn,plies:myTurns,players:numPlayers,cards:hands.map(h=>h.length),mail:mail&&{color:mail.color,locked:mail.locked}}),
     zoom:_zoom, toggle2D,
     resetView(){ resetView(); const b=document.getElementById('uno2dBtn'); if(b)b.textContent='2D 보기'; },
     toggle2DBtn(){ const on=toggle2D(); const b=document.getElementById('uno2dBtn'); if(b)b.textContent=on?'3D 보기':'2D 보기'; },

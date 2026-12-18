@@ -18,6 +18,9 @@
     chess: { title: '오늘의 메이트', icon: '♛', kind: '체스 메이트 문제', start: (pz, cb) => G.startPuzzle(pz.b, pz.moves, cb),
       goal: n => n + '수 안에 메이트', fail: '체크를 이어가며 킹이 도망칠 칸을 하나씩 없애 보세요.',
       tier: m => (m <= 1 ? 0 : m === 2 ? 1 : m === 3 ? 2 : 3) },
+    uno: { title: '오늘의 칼퇴', icon: '🃏', kind: '원카드 문제', start: (pz, cb) => G.startPuzzle(pz, cb),
+      goal: n => '한 턴에 ' + n + '장 모두 내기', fail: '반차·반려·추가 업무·야근 폭탄을 내면 차례가 다시 나에게 와요. 숫자 카드는 마지막에 내세요.',
+      tier: m => (m <= 3 ? 0 : m === 4 ? 1 : m === 5 ? 2 : 3) },
   }[ID];
   // the engine's first move for the puzzle on the board right now (shown after a rewarded ad)
   const FIRST = {
@@ -25,11 +28,13 @@
     janggi: async () => (await JanggiAI.run('move', { board: Janggi.board(), side: 0, maxDepth: 64, noise: 0, ms: 1500 })).move,
     baduk: async () => { const b = Baduk.board(), t = Baduk.state().target; for (let k = 1; k <= 5; k++) { const r = GoTactics.capture(b, 9, t, 1, k); if (r.move >= 0) return r.move; } return -1; },
     chess: async () => (await ChessAI.run('move', Object.assign(ChessApp.engineState(), { maxDepth: 64, noise: 0, ms: 1500 }))).move,
+    uno: async () => Uno.puzzleFirst(),
   }[ID];
+  const FIRSTW = ID === 'uno' ? '첫 장' : '첫 수';
   async function hintFirst(i, kind, paid) {
     if (!paid && !(window.Monetize ? await Monetize.reward('puzzle_hint') : true)) return;
     play(i, kind, sess && sess.challenge);
-    setTimeout(async () => { const mv = await FIRST(); if (mv >= 0 && G.markHint) { G.markHint(mv); Meta.toast('💡 초록색이 첫 수예요', 2600); } }, 900);
+    setTimeout(async () => { const mv = await FIRST(); if (mv >= 0 && G.markHint) { G.markHint(mv); Meta.toast(ID === 'uno' ? '💡 초록색 카드부터 내 보세요' : '💡 초록색이 첫 수예요', 2600); } }, 900);
   }
   const TIER = ['쉬움', '보통', '어려움', '최고 난도'];
   if (!P.length) { Meta.init(G); return; }
@@ -69,7 +74,7 @@
     if (!r.solved) {
       Meta.modal({
         icon: '🤔', kicker: (kind === 'practice' ? '연습 문제' : CFG.title) + ' · ' + level(pz), title: '아쉬워요', sub: CFG.fail + '\n' + CFG.goal(pz.moves) + '가 목표예요.',
-        actions: [{ label: '다시 풀기', fn: () => play(i, kind, sess && sess.challenge) }, { label: (window.Monetize && Monetize.adsOK && !Monetize.adsOK() ? '💡 ' : '🎬 ') + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '첫 수 힌트', fn: () => hintFirst(i, kind) }, { label: '🪙 20코인으로 첫 수 힌트', fn: () => { if (Meta.spend(20, 'puzzle_hint')) hintFirst(i, kind, true); } }, { label: '그만하기', fn: () => G.openSetup() }],
+        actions: [{ label: '다시 풀기', fn: () => play(i, kind, sess && sess.challenge) }, { label: (window.Monetize && Monetize.adsOK && !Monetize.adsOK() ? '💡 ' : '🎬 ') + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + FIRSTW + ' 힌트', fn: () => hintFirst(i, kind) }, { label: '🪙 20코인으로 ' + FIRSTW + ' 힌트', fn: () => { if (Meta.spend(20, 'puzzle_hint')) hintFirst(i, kind, true); } }, { label: '그만하기', fn: () => G.openSetup() }],
       });
       return;
     }
