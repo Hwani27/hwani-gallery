@@ -52,14 +52,14 @@
 .qk-hud{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:inherit;transition:opacity .2s}
 .qk-hud>*{pointer-events:auto}
 body.qk-setup .qk-hud,body.qk-res-on .qk-hud{opacity:0;pointer-events:none}
-.qk-clock{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;align-items:center;gap:6px;
+.qk-clock{position:absolute;top:calc(10px + var(--sat, env(safe-area-inset-top,0px)));right:12px;display:flex;align-items:center;gap:6px;
   height:42px;padding:0 12px;border-radius:14px;background:rgba(24,19,14,.84);border:1px solid rgba(255,226,170,.16);
   box-shadow:0 10px 30px rgba(0,0,0,.45);color:#f6eedb;font-size:13px;font-weight:900;letter-spacing:-.02em}
 .qk-clock span{font-size:14px}
 .qk-clock.low{border-color:rgba(255,107,94,.6);color:#ffb4ad;animation:qkLow 1s ease-in-out infinite}
 @keyframes qkLow{50%{box-shadow:0 0 0 2px rgba(255,107,94,.25),0 10px 30px rgba(0,0,0,.45)}}
 
-.qk-chance{position:absolute;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.qk-chance{position:absolute;right:12px;bottom:calc(84px + var(--sab, env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .qk-cbtn{display:flex;align-items:center;gap:6px;height:46px;padding:0 14px 0 12px;border-radius:99px;cursor:pointer;
   border:1px solid rgba(240,207,122,.5);background:linear-gradient(180deg,rgba(58,45,28,.96),rgba(28,21,14,.97));
   color:#ffe7a6;font-family:inherit;font-size:13.5px;font-weight:900;box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 18px rgba(240,207,122,.14)}
@@ -115,7 +115,7 @@ body.qk-setup .qk-hud,body.qk-res-on .qk-hud{opacity:0;pointer-events:none}
 .qk-pa button:active{transform:scale(.97)}
 
 /* ---------- 토스트 ---------- */
-.qk-toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);z-index:9700;
+.qk-toast{position:fixed;left:50%;bottom:calc(150px + var(--sab, env(safe-area-inset-bottom,0px)));transform:translate(-50%,10px);z-index:9700;
   padding:11px 18px;border-radius:99px;font-size:13px;font-weight:900;color:#fff6da;white-space:nowrap;
   background:rgba(20,15,10,.94);border:1px solid rgba(240,207,122,.4);box-shadow:0 12px 30px rgba(0,0,0,.5);
   opacity:0;pointer-events:none;transition:.22s;font-family:inherit}

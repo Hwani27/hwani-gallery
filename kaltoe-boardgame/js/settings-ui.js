@@ -73,7 +73,7 @@
       '.su-toast{position:fixed;left:50%;bottom:calc(26px + var(--sab,env(safe-area-inset-bottom,0px)));transform:translate(-50%,10px);z-index:9700;max-width:86vw;padding:10px 16px;border-radius:14px;background:rgba(20,16,12,.95);border:1px solid rgba(255,226,170,.25);color:#f6eedb;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif}',
       '.su-toast.show{opacity:1;transform:translate(-50%,0)}',
       '.su-row.danger b{color:#ffb3a4}',
-      '.su-gear{position:absolute;top:calc(8px + var(--ux-st, env(safe-area-inset-top, 0px)));right:12px;z-index:40;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(240,207,122,.5);background:#1a140e;color:#f0cf7a;cursor:pointer;font-family:inherit}',
+      '.su-gear{position:absolute;top:calc(8px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))));right:12px;z-index:40;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(240,207,122,.5);background:#1a140e;color:#f0cf7a;cursor:pointer;font-family:inherit}',
       '.su-gear svg{display:block}',
       '.hh .su-gear{position:absolute;top:0;right:0}',
       '.hh{position:relative}'

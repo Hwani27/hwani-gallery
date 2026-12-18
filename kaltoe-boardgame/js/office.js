@@ -46,7 +46,7 @@
   function style() {
     if (document.getElementById('ofCss')) return;
     var s = document.createElement('style'); s.id = 'ofCss';
-    s.textContent = '.of-btn{position:fixed;right:14px;bottom:calc(118px + env(safe-area-inset-bottom,0px));z-index:8200;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:15px}'
+    s.textContent = '.of-btn{position:fixed;right:14px;bottom:calc(118px + var(--sab, env(safe-area-inset-bottom,0px)));z-index:8200;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:15px}'
       + '.of-fig{position:fixed;right:8px;top:34%;width:132px;height:196px;z-index:8200;pointer-events:none;border-radius:12px;overflow:hidden;background:#243044;box-shadow:0 8px 24px rgba(0,0,0,.45)}'
       + '.of-fig canvas{display:block;width:100%;height:100%}'
       + '.of-hold .mount3d,.of-hold #app{pointer-events:none}'

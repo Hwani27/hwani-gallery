@@ -79,8 +79,8 @@ body.tg-reviewing .uix-dock,body.tg-reviewing .uix-status,body.tg-reviewing .win
 .tg-prog{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 4px}.tg-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6a440,#ffe39a);transition:width .2s}
 #chess #setup .tg-hub{margin-top:8px}
 /* Toss nav (back / ••• / ×) covers the top of the webview. Keep mode-screen content, including the 화질 pill, below it. */
-body.toss-app .setupmodal,body.toss-app #chess #setup{padding-top:calc(16px + var(--ux-st, env(safe-area-inset-top, 0px)))!important}
-#chess #setup{justify-content:flex-start!important;padding-top:calc(16px + var(--ux-st, env(safe-area-inset-top, 0px)))!important;padding-bottom:24px!important}
+body.toss-app .setupmodal,body.toss-app #chess #setup{padding-top:calc(16px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))!important}
+#chess #setup{justify-content:flex-start!important;padding-top:calc(16px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))!important;padding-bottom:24px!important}
 #chess #modeCards{flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;gap:12px!important;width:min(560px,100%)}
 #chess #modeCards .card{width:calc(50% - 8px)!important;max-width:270px;box-sizing:border-box}
 .tg-other{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--ux-mute,#b9ab8d)}
@@ -106,7 +106,7 @@ body.toss-app .setupmodal,body.toss-app #chess #setup{padding-top:calc(16px + va
 .tg-rushcard{border-color:rgba(255,170,90,.45)!important;background:linear-gradient(120deg,rgba(255,150,70,.18),rgba(0,0,0,.2)),rgba(34,27,19,.85)!important}
 .tg-rushcard .tg-d-ic{background:linear-gradient(180deg,#ffc58a,#e07a2e)!important;color:#2a1306!important}
 .tg-rushcard .tg-d-st{color:#ffc58a!important}
-.tg-rush{position:fixed;left:50%;top:calc(58px + var(--ux-st, env(safe-area-inset-top,0px)));transform:translateX(-50%);z-index:8400;display:flex;gap:12px;align-items:center;
+.tg-rush{position:fixed;left:50%;top:calc(58px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))));transform:translateX(-50%);z-index:8400;display:flex;gap:12px;align-items:center;
   padding:9px 16px;border-radius:99px;background:rgba(20,15,10,.92);border:1px solid rgba(255,170,90,.5);color:#ffe7c6;font-weight:900;font-size:14px;font-family:var(--ux-font,system-ui);box-shadow:0 10px 26px rgba(0,0,0,.45);white-space:nowrap}
 .tg-rush b{color:#ffc58a}.tg-rush .hot{color:#ff7a6a;animation:tgBlink .5s steps(2) infinite}.tg-rush .sc{color:#8ff0a4}
 @keyframes tgBlink{50%{opacity:.4}}
@@ -114,7 +114,7 @@ body.toss-app .setupmodal,body.toss-app #chess #setup{padding-top:calc(16px + va
 .tg-rush-pop.ok{color:#8ff0a4;text-shadow:0 4px 18px rgba(0,0,0,.6)}.tg-rush-pop.bad{font-size:60px}
 @keyframes tgPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
 /* CPU 말풍선 */
-.tg-bubble{position:fixed;right:10px;top:calc(150px + var(--ux-st, env(safe-area-inset-top,0px)));transform:translateY(-8px);z-index:8450;display:flex;gap:9px;align-items:center;max-width:min(78vw,340px);
+.tg-bubble{position:fixed;right:10px;top:calc(150px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))));transform:translateY(-8px);z-index:8450;display:flex;gap:9px;align-items:center;max-width:min(78vw,340px);
   padding:9px 14px 9px 9px;border-radius:18px 6px 18px 18px;background:rgba(255,250,240,.96);color:#2a1d08;box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s;font-family:var(--ux-font,system-ui)}
 .tg-bubble.show{opacity:1;transform:none}
 .tg-bubble .ic{font-size:26px;line-height:1}.tg-bubble .tx{display:flex;flex-direction:column;font-size:14px;font-weight:700;line-height:1.35}.tg-bubble b{font-size:11px;color:#8a6a2c}
@@ -218,7 +218,7 @@ html[lang="en"] .scell.tg-ch small,html[lang="en"] .stage-cell.tg-ch small{font-
 .tg-ntc-act .pri{border:0;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08}
 /* ===== 스토리 장면 ===== */
 html.platform-toss{--toss-bar:52px}
-#tgScene{position:fixed;inset:0;z-index:9300;display:none;flex-direction:column;justify-content:flex-start;padding:calc(8px + var(--ux-st, env(safe-area-inset-top,0px))) 0 0;color:#f6eedb;cursor:pointer;-webkit-user-select:none;user-select:none}
+#tgScene{position:fixed;inset:0;z-index:9300;display:none;flex-direction:column;justify-content:flex-start;padding:calc(8px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px)))) 0 0;color:#f6eedb;cursor:pointer;-webkit-user-select:none;user-select:none}
 #tgScene.show{display:flex;animation:scIn .3s ease}
 @keyframes scIn{from{opacity:0}to{opacity:1}}
 #tgScene.bg-lobby{background:linear-gradient(180deg,#3a4a66,#1c2333 60%,#0e1219)}#tgScene.bg-desk{background:linear-gradient(180deg,#4b5563,#252b35 60%,#11151b)}
@@ -261,9 +261,9 @@ html.platform-toss .subback{display:none!important}
 #chess:has(#setup:not([style*="none"]) .diff.show) .backbar{display:none}
 .setupmodal:has(.subpanel:not(.hidden))>:not(.subpanel:not(.hidden)):not(.su-gear){display:none!important}
 html.platform-web .setupmodal,
-html.platform-web #chess #setup{padding-top:calc(64px + var(--ux-st, env(safe-area-inset-top, 0px)))!important}
+html.platform-web #chess #setup{padding-top:calc(64px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))!important}
 html.platform-toss .setupmodal,
-html.platform-toss #chess #setup{padding-top:calc(56px + var(--ux-st, env(safe-area-inset-top, 0px)))!important}
+html.platform-toss #chess #setup{padding-top:calc(56px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))!important}
 .subpanel{display:flex;flex-direction:column;align-items:center;gap:12px}
 .subpanel.hidden{display:none!important}
 .subnote{max-width:340px;margin:0;padding:8px 12px;border-radius:12px;background:#1a140e;color:#f6eedb;font-size:14px;font-weight:700;line-height:1.45;white-space:normal}

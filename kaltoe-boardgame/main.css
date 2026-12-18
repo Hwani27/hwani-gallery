@@ -1,5 +1,5 @@
 /* 하단 안전 여백: env() 가 0인 Android edge-to-edge WebView 는 --sab-js(빌드가 넣는 보정 스크립트)로 채운다 */
-:root{--sab:max(env(safe-area-inset-bottom,0px),var(--sab-js,0px))}
+:root{--sab:max(env(safe-area-inset-bottom,0px),var(--sab-js,0px));--sat:max(env(safe-area-inset-top,0px),var(--sat-js,0px))}
 :root{--gold:#c39a3e;--ink:#221d16;--line:#4a3f30;--paper:#efe7d6;}
   *{box-sizing:border-box;}
   html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#1a1712;color:#f0e8d6;}

@@ -2,8 +2,8 @@
 body{word-break:keep-all;overflow-wrap:break-word}
 @font-face{font-family:'Pretendard';src:url(./fonts/Pretendard-Medium.subset.woff2) format('woff2');font-weight:100 600;font-display:swap}@font-face{font-family:'Pretendard';src:url(./fonts/Pretendard-Bold.subset.woff2) format('woff2');font-weight:700 900;font-display:swap}
 /* 홈 화면은 uix.css 를 링크하지 않으므로 위 @font-face 를 여기에도 둔다(dist/fonts/*.woff2, 경로는 uix.css 와 동일). */
-:root{--sab:max(env(safe-area-inset-bottom,0px),var(--sab-js,0px))}
-:root{--gold:#f0cf7a;--ink:#f6eedb;--mute:#b9ab8d;--st:env(safe-area-inset-top,0px);--sb:var(--sab);--ux-nav:0px}
+:root{--sab:max(env(safe-area-inset-bottom,0px),var(--sab-js,0px));--sat:max(env(safe-area-inset-top,0px),var(--sat-js,0px))}
+:root{--gold:#f0cf7a;--ink:#f6eedb;--mute:#b9ab8d;--st:var(--sat);--sb:var(--sab);--ux-nav:0px}
 html.platform-toss{--ux-nav:80px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:radial-gradient(120% 70% at 50% 0%,#3a2a18 0%,#17110b 55%,#0d0a07 100%) fixed;color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none}

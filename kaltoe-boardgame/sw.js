@@ -1,5 +1,5 @@
 /* 칼퇴 보드게임 웹/PWA 서비스 워커 (2026-12-17 iOS 캐시 강제 갱신) */
-const CACHE = "kaltoe-web-mxspgniu";
+const CACHE = "kaltoe-web-mxspvhs5";
 /* 첫 설치 때 전부 내려받지 않는다: 홈 화면에 필요한 것만 미리 캐시하고,
    게임·퍼즐·three.min.js·폰트·효과음은 처음 쓸 때 아래 fetch 핸들러가 런타임 캐시에 넣는다. */
 const FILES = ["./index.html","./home.css","./quick.css","./manifest.webmanifest","./icons/icon-192.png","./js/i18n.js","./js/toss-bridge.js","./js/three-loader.js","./js/cast3d.js?v=20261217-ios2","./js/office.js","./js/office-bg.js","./office-bg/still-p.webp","./office-bg/still-l.webp","./js/settings-ui.js","./js/quick.js","./js/home.js"];
