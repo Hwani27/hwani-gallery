@@ -5692,22 +5692,25 @@
   /* (v46) the grade each mood asks post.js for: war runs warm and heavy, dusk
      puts magenta in the shadows, snow goes cool and flat, a clear day stays
      almost neutral. Applied on top of ACES, never instead of it. */
+  /* (v105) bloom was 0.55~0.86: with the old 0.90 bright threshold the whole
+     daylight frame glowed and washed out. Now 0.22~0.35 sits only on lamps,
+     sun disc, muzzle flashes and explosions. */
   const TONES = {
-    day: { bloom: 0.58, vig: 0.24, sat: 1.06, con: 1.04, tint: [0.02, 0.01, -0.012] },
-    war: { bloom: 0.74, vig: 0.28, sat: 1.13, con: 1.07, tint: [0.11, 0.02, -0.06] },
-    dusk: { bloom: 0.70, vig: 0.30, sat: 1.10, con: 1.05, tint: [0.09, 0.005, -0.015] },
-    morning: { bloom: 0.62, vig: 0.25, sat: 1.08, con: 1.04, tint: [0.06, 0.018, -0.028] },
-    overcast: { bloom: 0.55, vig: 0.27, sat: 1.01, con: 1.03, tint: [0.0, 0.01, 0.03] },
-    snow: { bloom: 0.58, vig: 0.29, sat: 0.97, con: 1.03, tint: [-0.045, 0.0, 0.05] },
-    rain: { bloom: 0.64, vig: 0.33, sat: 0.93, con: 1.06, tint: [-0.022, 0.004, 0.05] },
-    night: { bloom: 0.86, vig: 0.4, sat: 1.04, con: 1.12, tint: [-0.01, 0.0, 0.085] }
+    day: { bloom: 0.26, vig: 0.24, sat: 1.06, con: 1.04, tint: [0.02, 0.01, -0.012] },
+    war: { bloom: 0.33, vig: 0.28, sat: 1.13, con: 1.07, tint: [0.11, 0.02, -0.06] },
+    dusk: { bloom: 0.31, vig: 0.30, sat: 1.10, con: 1.05, tint: [0.09, 0.005, -0.015] },
+    morning: { bloom: 0.28, vig: 0.25, sat: 1.08, con: 1.04, tint: [0.06, 0.018, -0.028] },
+    overcast: { bloom: 0.24, vig: 0.27, sat: 1.01, con: 1.03, tint: [0.0, 0.01, 0.03] },
+    snow: { bloom: 0.24, vig: 0.29, sat: 0.97, con: 1.03, tint: [-0.045, 0.0, 0.05] },
+    rain: { bloom: 0.28, vig: 0.33, sat: 0.93, con: 1.06, tint: [-0.022, 0.004, 0.05] },
+    night: { bloom: 0.35, vig: 0.4, sat: 1.04, con: 1.12, tint: [-0.01, 0.0, 0.085] }
   };
   let combatTone = 0;
   function applyTone(name) {
     const t = TONES[name] || TONES.day;
     try {
       if (window.MGPost && window.MGPost.setTone) {
-        window.MGPost.setTone({ sat: t.sat, con: t.con, tint: t.tint, bloom: t.bloom + combatTone * 0.08, vig: t.vig + combatTone * 0.05 });
+        window.MGPost.setTone({ sat: t.sat, con: t.con, tint: t.tint, bloom: t.bloom + combatTone * 0.04, vig: t.vig + combatTone * 0.05 });
       }
     } catch (e) { window.__toneErr = String(e && e.stack || e); }
     window.__stageTone = name;
@@ -10939,8 +10942,8 @@
     const gfxLabel = () => {
       const pref = (window.MGPost && window.MGPost.pref) || "auto";
       const map = ko
-        ? { auto: "그래픽 자동", high: "그래픽 높음", low: "그래픽 낮음" }
-        : { auto: "Graphics: auto", high: "Graphics: high", low: "Graphics: low" };
+        ? { auto: "그래픽 자동", high: "그래픽 높음", mid: "그래픽 중간", low: "그래픽 낮음" }
+        : { auto: "Graphics: auto", high: "Graphics: high", mid: "Graphics: mid", low: "Graphics: low" };
       return "🖥 " + (map[pref] || map.auto);
     };
     box.innerHTML = '<div class="pc"><p class="k">' + (STAGE.label || "") + " · " + (STAGE.city ? "" : "") + (ko ? "작전 일시정지" : "PAUSED") + "</p><h2>" + (ko ? "일시정지" : "PAUSED") + "</h2>" +
@@ -10973,7 +10976,7 @@
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
-      else if (a === "gfx") { const order = ["auto", "high", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % 3]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
+      else if (a === "gfx") { const order = ["auto", "high", "mid", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
     });
     box.__resume = resume;
   }
