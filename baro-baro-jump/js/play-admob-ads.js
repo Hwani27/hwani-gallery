@@ -150,11 +150,11 @@
     st.id = "jumpAdCss";
     /* 토스 판(toss-jump-ads.js)과 같은 여백 — 네이티브 배너가 버튼을 가리지 않게 */
     st.textContent = [
-      "html.jumpHasBanner #baMap{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important}",
+      "html.jumpHasBanner #baMap{padding-bottom:calc(118px + var(--sab,env(safe-area-inset-bottom,0px))) !important}",
       "html.jumpHasBanner #baMap .mp{max-height:calc(100dvh - 190px);overflow-y:auto}",
-      "html.jumpHasBanner #baSelect{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important}",
-      "html.jumpHasBanner #baOver{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px)) !important}",
-      "html.jumpHasBanner #baOver .ba-panel{max-height:calc(100dvh - 132px - env(safe-area-inset-bottom,0px));overflow-y:auto}"
+      "html.jumpHasBanner #baSelect{padding-bottom:calc(118px + var(--sab,env(safe-area-inset-bottom,0px))) !important}",
+      "html.jumpHasBanner #baOver{padding-bottom:calc(108px + var(--sab,env(safe-area-inset-bottom,0px))) !important}",
+      "html.jumpHasBanner #baOver .ba-panel{max-height:calc(100dvh - 132px - var(--sab,env(safe-area-inset-bottom,0px)));overflow-y:auto}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
