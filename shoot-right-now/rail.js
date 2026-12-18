@@ -397,7 +397,7 @@
       #mgStory .sRoll small{margin-top:28px;font-size:12px;color:#9a9480}
       @keyframes mgRollUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
       #mgStory .sEp{position:absolute;top:calc(9vh + 18px + env(safe-area-inset-top));left:16px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
-      body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
+      body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railCivTag,body.mgStoryOn #railCivRemind,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
       #railShield{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(90,190,255,.55);animation:railShield .25s steps(2) infinite}
       @keyframes railShield{50%{opacity:.35}}
@@ -558,6 +558,21 @@
       .railThreat .cw{display:none;position:absolute;left:50%;top:-20px;transform:translateX(-50%);font:900 9px/1 ui-monospace,monospace;letter-spacing:.16em;color:#ffe6a0;text-shadow:0 1px 0 rgba(0,0,0,.9),0 0 9px rgba(255,186,50,.85);white-space:nowrap;pointer-events:none}
       .railThreat.counter .cw{display:block;animation:railCwBlink .4s steps(2,end) infinite}
       @keyframes railCwBlink{50%{opacity:.42}}
+      /* (v101) 체력 2 이상 적의 머리 위 체력 핍(강화병 · 수류탄병 · 방패병 판 6칸) */
+      .railThreat .rtHp{display:none;position:absolute;left:50%;top:29px;transform:translateX(-50%);padding:2px 5px;border-radius:6px;background:rgba(10,8,6,.72);font:900 10px/1 ui-monospace,monospace;letter-spacing:.04em;color:#ffe6a0;text-shadow:0 1px 0 rgba(0,0,0,.9);white-space:nowrap;pointer-events:none}
+      .railThreat .rtHp.on{display:block}
+      .railThreat.shieldHit .rtHp{color:#ff9a6a}
+      /* (v101) 민간인 표식 — 청록 = 쏘지 마, 주황 = 적. 머리 위 칩 + 발밑 청록 링이 한 쌍이다 */
+      .railCivTag{position:fixed;z-index:39;pointer-events:none;transform:translate(-50%,-50%);display:none;padding:3px 9px;border-radius:999px;background:rgba(4,44,42,.88);border:1.5px solid #2ee6d6;color:#d6fffa;font:900 11px/1.2 Pretendard,system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 0 11px rgba(46,230,214,.6),0 2px 6px rgba(0,0,0,.55)}
+      .railCivTag b{font-size:12px;margin-right:3px}
+      #railCivRemind{position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(4,26,26,.92);border:2px solid #2ee6d6;color:#e8fffb;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}
+      #railCivRemind small{font-weight:700;color:#9fe8de;font-size:12px}
+      #railCivRemind .k{display:block;font:900 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:#2ee6d6;margin-bottom:5px}
+      #railCivRemind.out{opacity:0;transition:opacity .45s ease-out}
+      #railResult .civKill{margin:8px 0 0;font:900 13px/1.3 inherit;color:#ff8f7e}
+      #railResult .civKill small{font-weight:700;color:#ffb3a6;margin-left:4px}
+      .railHit.civ b{background:#ff6a58;width:5px;height:15px}
+      .railHit.civ span{color:#ff8f7e;text-shadow:0 2px 0 #2a0000,0 0 6px rgba(255,60,40,.6)}
       #railX b{position:absolute;inset:12px;border:4px solid #ff2a2a;border-radius:50%;box-shadow:0 0 0 2px #1a0505}
 
       /* ---- (v95) 엄폐 · 조준 경고 · 카운터 ---- */
@@ -3897,11 +3912,14 @@
   }
   /* (v34) a civilian with both hands up — "don't shoot": arms high and a
      little apart, shaking, palms toward the guns */
+  /* (v101) 팔을 더 높이(-3.02 rad, 머리 위까지) 들고 좌우로 넓게(∓0.55) 벌려
+     번갈아 흔든다 — 원거리에서도 "두 팔 든" 실루엣이 한눈에 읽히게. */
   function kHandsUp(u, t, shake) {
     if (!u.armL || !u.armR) return;
-    const w = Math.sin(t * 7.3) * 0.07 * (shake || 1), w2 = Math.sin(t * 6.1 + 1.3) * 0.07 * (shake || 1);
-    u.armL.rotation.set(-2.85 + w, 0, -0.45);
-    u.armR.rotation.set(-2.85 + w2, 0, 0.45);
+    const sh = shake || 1;
+    const w = Math.sin(t * 4.2) * 0.13 * sh, w2 = Math.sin(t * 4.2 + Math.PI) * 0.13 * sh;
+    u.armL.rotation.set(-3.02 + w, 0, -0.55);
+    u.armR.rotation.set(-3.02 + w2, 0, 0.55);
     if (u.headG) u.headG.rotation.set(0.12, Math.sin(t * 0.9) * 0.12, 0);
   }
   /* the rifle rides in the trigger hand, barrel along his facing, pitched */
@@ -9912,7 +9930,7 @@
   function roleTag(el) {
     const d = document.createElement("div");
     d.className = "railThreat";
-    d.innerHTML = "<i class='rtArc'></i><b class='rtDot'>!</b><s class='cw'>COUNTER</s>";
+    d.innerHTML = "<i class='rtArc'></i><b class='rtDot'>!</b><s class='cw'>COUNTER</s><em class='rtHp'></em>";
     d.style.setProperty("--rtp", "0");
     d.style.setProperty("--rtc", "#3ee06a");    document.body.appendChild(d);
     el._tag = d;
@@ -9920,6 +9938,50 @@
     el._tagP = -1;
     el._tagDia = 0;
     return d;
+  }
+
+  /* (v101) 민간인 전용 표식 — 머리 위 청록 "🙌 민간인" 칩 + 발밑 청록 링.
+     적의 주황 림과 반대로, 청록 표식이 붙은 쪽은 쏘지 않는다.
+     인질(post.role==="hostage")과 거리를 지나는 피난민(AMB) 모두 쓴다. */
+  function civTag(el) {
+    if (el._civTag && el._civTag.isConnected) return el._civTag;
+    if (el._civTag) el._civTag.remove();
+    const ko = (document.documentElement.lang || "ko").toLowerCase().indexOf("ko") === 0;
+    const d = document.createElement("div");
+    d.className = "railCivTag";
+    d.innerHTML = "<b>🙌</b>" + (ko ? "민간인" : "CIVILIAN");
+    document.body.appendChild(d);
+    el._civTag = d;
+    return d;
+  }
+  let _civRingGeo = null, _civRingMat = null;
+  function addCivRing(p) {
+    if (!p || !p.mesh || p._civRing) return;
+    try {
+      if (!_civRingGeo) _civRingGeo = new T.RingGeometry(0.46, 0.6, 28);
+      if (!_civRingMat) _civRingMat = new T.MeshBasicMaterial({ color: 0x2ee6d6, transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false });
+      const r = new T.Mesh(_civRingGeo, _civRingMat);
+      r.rotation.x = -Math.PI / 2;
+      r.position.y = 0.05;
+      r.renderOrder = 3;
+      r.userData.noBlock = 1;
+      p.mesh.add(r);
+      p._civRing = r;
+    } catch (e) {}
+  }
+  function placeCivTag(p, ctx, on) {
+    const d = p.e && p.e._civTag;
+    if (!d) return;
+    if (!on) { if (d.style.display !== "none") d.style.display = "none"; return; }
+    const x = p.mesh ? p.mesh.position.x : p.x;
+    const z = p.mesh ? p.mesh.position.z : p.z;
+    const y = (p.visTop !== undefined ? p.visTop : p.y + 2.0) + 0.32;
+    tmpV.set(x, y, z);
+    tmpV.project(ctx.camera);
+    if (tmpV.z > 1 || tmpV.z < -1) { d.style.display = "none"; return; }
+    d.style.display = "inline-block";
+    d.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + "px";
+    d.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + "px";
   }
 
   /* ---------------- course dressing ---------------- */
@@ -10706,6 +10768,9 @@
 
   function tagOff(p) {
     if (p.e && p.e._tag) { p.e._tag.remove(); p.e._tag = null; }
+    /* (v101) 민간인 칩과 발밑 청록 링도 함께 거둔다 */
+    if (p.e && p.e._civTag) { p.e._civTag.remove(); p.e._civTag = null; }
+    if (p._civRing) { if (p._civRing.parent) p._civRing.parent.remove(p._civRing); p._civRing = null; }
     if (p.glint) { p.glint.parent && p.glint.parent.remove(p.glint); p.glint = null; }
     /* (v95) 조준 경고 링도 함께 거둔다 */
     if (p.warnG) { if (p.warnG.parent) p.warnG.parent.remove(p.warnG); p.warnG = null; }
@@ -11562,7 +11627,7 @@
       }
     }
     const post = {
-      e: { kind: role, mesh: new T.Object3D(), alive: true, hp: roleHp(role), h: 1.4 * sc, _tag: null },
+      e: { kind: role, mesh: new T.Object3D(), alive: true, hp: roleHp(role), hpMax: roleHp(role), h: 1.4 * sc, _tag: null },
       role, i,
       x: sx, z: sz, y: (m.elev || 0) + 0.3,
       elev: m.elev || 0,
@@ -11614,6 +11679,8 @@
     posts.push(post);
     if (role === "hostage") {
       post.expose = 1;
+      /* (v101) 민간인 전용 청록 표식: 머리 위 칩 + 발밑 링 */
+      try { civTag(post.e); addCivRing(post); } catch (e) {}
     } else if (role === "shield") {
       /* (v97) 방패병은 자기 방패가 엄폐물이다 — 모래주머니를 세우지 않고
          서서 버틴다. 그래서 coverTop 이 없고(숙지 않음), 맞는 곳은 방패 판과
@@ -11732,7 +11799,7 @@
     const cam = ctx.camera;
     cam.updateMatrixWorld(true);
     if (!cam.projectionMatrix || !cam.aspect) return 0;
-    let moved = 0;
+    let moved = 0, movedCover = 0;
     const v = new T.Vector3(), right = new T.Vector3(), fwd = new T.Vector3();
     right.set(1, 0, 0).applyQuaternion(cam.quaternion); right.y = 0;
     fwd.set(0, 0, -1).applyQuaternion(cam.quaternion); fwd.y = 0;
@@ -11753,10 +11820,36 @@
       if (Math.abs(d) < 0.05) return;
       const nx = p.x + right.x * d, nz = p.z + right.z * d;
       const free = wallBoxes.length ? pushOutOfWalls(nx, nz, 0.4, { x: right.x, z: right.z }) : { x: nx, z: nz };
+      const ox = p.x, oz = p.z;
       p.x = free.x; p.z = free.z;
+      const mx = p.x - ox, mz = p.z - oz;
       if (p.mesh) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; }
+      /* (v101) 사람만 옮기고 그의 엄폐물을 두면 보이는 그림과 coverTop 판정이
+         어긋난다 — 엄폐물(과 앞의 나무 상자)도 같은 거리만큼 함께 옮기고
+         coverCX/CZ 을 갱신한다. 엄폐물이 없는 자리(발코니 난간 등)는
+         coverTop 을 비워 눈에 보이는 그대로 판정하게 둔다. */
+      if (p.coverG) {
+        p.coverG.position.x += mx; p.coverG.position.z += mz;
+        if (p.coverG.userData && p.coverG.userData.centerX !== undefined) {
+          p.coverG.userData.centerX += mx; p.coverG.userData.centerZ += mz;
+        }
+        if (p.coverTop !== undefined) {
+          p.coverCX = (p.coverCX !== undefined ? p.coverCX : ox) + mx;
+          p.coverCZ = (p.coverCZ !== undefined ? p.coverCZ : oz) + mz;
+        }
+        if (p.crate && p.crate.mesh) {
+          p.crate.mesh.position.x += mx; p.crate.mesh.position.z += mz;
+          p.crate.x += mx; p.crate.z += mz;
+          p.coverCX = (p.coverCX !== undefined ? p.coverCX : ox) + mx;
+          p.coverCZ = (p.coverCZ !== undefined ? p.coverCZ : oz) + mz;
+        }
+        movedCover++;
+      } else if (p.coverTop !== undefined) {
+        p.coverTop = undefined; p.coverCX = undefined; p.coverCZ = undefined;
+      }
       moved++;
     });
+    if (movedCover) { try { rebuildWallBoxes(); } catch (e) {} }
     return moved;
   }
 
@@ -11810,6 +11903,8 @@
       p.burstN = 0;
       p.recoil = 0;
     });
+    /* (v101) 인질이 이 웨이브에 있으면 안내 카드를 다시 띄운다 */
+    try { if (w.staged.some((p) => p && p.live !== false && p.role === "hostage")) civRemind(); } catch (e) {}
     if (w.def && w.def.radio) {
       /* (v85) in the base defence the wave call waits a beat so the supply
          report of the wave just cleared is not wiped off the radio */
@@ -11835,7 +11930,7 @@
           }
         }
         const extra = Math.min(3, survCycle);
-        if (extra > 0) posts.forEach((p) => { if (p && !p.air && p.e && p.e.alive !== false) p.e.hp = (p.e.hp || 1) + extra; });
+        if (extra > 0) posts.forEach((p) => { if (p && !p.air && p.e && p.e.alive !== false) { p.e.hp = (p.e.hp || 1) + extra; p.e.hpMax = Math.max(p.e.hpMax || 0, p.e.hp); } });
         window.__survWave = survWave;
         window.__survCycle = survCycle;
       } catch (err) { window.__survErr = String(err && err.stack || err); }
@@ -15601,6 +15696,8 @@
     /* (v75) the three star goals, met or not, right under the stars */
     const sg = practice ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
     const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
+    /* (v101) 이번 판에 민간인을 쏘았으면 결과 카드에 사살 수를 분명히 적는다 */
+    const civHtml = hostageHits > 0 ? "<p class=civKill>" + (ko ? "민간인 사살 " : "CIVILIANS SHOT ") + hostageHits + "<small>" + (ko ? "−300점 · 쏘지 마세요" : "−300 pts · hold fire") + "</small></p>" : "";
     if (SURV) {
       /* (v85) the base defence card: the wave it stood to, the wall it held
          with, and the best wave ever — no stars, no next mission */
@@ -15611,7 +15708,7 @@
         "<p class=meta>" + (ko ? "기지 방어 작전" : "BASE DEFENSE") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") + (survUpN ? " · UPG " + survUpN : "") + "</p>" +
         "<div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
         "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "처치" : "KILLS") + "</span><b>" + (MS.kills || 0) +
-        "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + rankHtml +
+        "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + rankHtml +
         "<div class=btns>" + svAdB + "<button class=primary data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
@@ -15619,7 +15716,7 @@
       "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
-      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + rankHtml +
+      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + rankHtml +
       "<div class=btns>" + adB + chB + nextB + "<button" + (nextB ? "" : " class=primary") + " data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
       "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
       "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
@@ -17023,6 +17120,25 @@
   }
 
   const _shotRay = new T.Raycaster(), _shotNdc = new T.Vector2(), _shotBox = new T.Box3();
+  const _vtBox = new T.Box3(), _vtTmp = new T.Box3();
+  /* (v101) 지금 눈에 보이는 메시들의 꼭대기(world y) — 숨긴 소총 같은 메시는 빼고
+     실제로 그려진 그림의 정수리만 잰다. */
+  function visibleTopY(root) {
+    let top = -Infinity;
+    if (!root) return top;
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      let n = o, vis = true, d = 0;
+      while (n && n !== root && d < 30) { if (n.visible === false) { vis = false; break; } n = n.parent; d++; }
+      if (!vis || o.visible === false) return;
+      if (!o.geometry.boundingBox) { try { o.geometry.computeBoundingBox(); } catch (e) { return; } }
+      if (!o.geometry.boundingBox) return;
+      _vtTmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      if (_vtTmp.max.y > top) top = _vtTmp.max.y;
+    });
+    return top;
+  }
   const _wpos = new T.Vector3(), _pproj = new T.Vector3();
 
   /* (v94) the man standing right behind this piece of cover whose head and
@@ -17031,7 +17147,10 @@
      within a palm's width of its measured top, and he has to be the nearest
      man to the impact — so nothing is ever shot through a barrier. */
   function grazeFoe(blockedHit, origin) {
-    const GRAZE = 0.26;
+    /* (v101) 허용폭 확대: 13 m 거리에서 0.26 m 는 화면 8 px 뿐이라 폰 손가락으로
+       맞출 수 없었다. 엄폐물 꼭대기 위 0.45 m · 좌우 1.6 m · 아래로는 꼭대기
+       -0.12 m 까지 — 그림에 보이는 머리·어깨 슬리버에 링하는 탄을 거둔다. */
+    const GRAZE = 0.45;
     if (!blockedHit || !blockedHit.object || !origin) return null;
     let prop = null, node = blockedHit.object, d = 0;
     while (node && d < 8) { if (node.userData && node.userData.cover) { prop = node; break; } node = node.parent; d++; }
@@ -17051,9 +17170,9 @@
       /* only the top of what he is showing: a round that skips off the wall
          may take his head and shoulders, never a man standing 2 m tall shot
          in the legs through the sandbags */
-      if (pt.y < p.visTop - 0.55) continue;
+      if (pt.y < p.coverTop - 0.12) continue;
       const dd = Math.hypot(p.x - pt.x, p.z - pt.z);
-      if (dd > 1.15) continue;
+      if (dd > 1.6) continue;
       const manD = Math.hypot(p.x - origin.x, p.y + 1.0 - origin.y, p.z - origin.z);
       if (manD < blockedHit.distance - 0.3) continue;   /* he is in front of the wall: not this case */
       if (dd < bd) { bd = dd; best = p; }
@@ -17075,7 +17194,7 @@
     const ray = _shotRay;
     _shotNdc.set(aimN.x, aimN.y);
     ray.setFromCamera(_shotNdc, ctx.camera);
-    ray.far = (chase && chase.para) ? 90 : 34;
+    ray.far = (chase && chase.para) ? 90 : 60;
     const owned = [], ownedMeshes = [];
     const addOwned = (mesh, extra, sort) => { if (mesh) { owned.push({ mesh, extra, sort }); ownedMeshes.push(mesh); } };
     /* every man who could be on screen, whether he is peeking or ducked; his
@@ -17120,7 +17239,7 @@
         if (!s || s.dead || !s.mesh) continue;
         const cp = s.mesh.position;
         const t = cp.clone().sub(ro).dot(rd);
-        if (t < 1.2 || t > (ray.far || 34)) continue;
+        if (t < 1.2 || t > (ray.far || 60)) continue;
         const perp = cp.clone().sub(ro.clone().addScaledVector(rd, t)).length();
         if (perp > 1.6) continue;
         if (!shotHit || t < shotHit.t) shotHit = { t: t, s: s };
@@ -17140,6 +17259,7 @@
       const r = civHit.r;
       r.dead = 1;
       window.__civHits = (window.__civHits || 0) + 1;
+      hostageHits++;
       window.__lastShot = { sort: "civ", role: "hostage" };
       combo = 0;
       addPts(ctx, -100);
@@ -17196,6 +17316,10 @@
       const gz = grazeFoe(blocked, ray.ray.origin);
       if (gz) { hit = gz; blocked = null; }
     }
+    /* (v101) 벽에 맞은 탄(blocked)도 아래 "조준 보정" 경로로 이어진다. 보정 후보는
+       전부 blockedFromCamera(시야선 AABB) 검사를 거치므로 벽 너머를 관통해 맞히는
+       일은 없다 — 엄폐물 위로 보이는 머리·어깨에만 붙는다. */
+    const assistPx = blocked ? 125 : 105;
     window.__lastBlocked = blocked ? { x: +blocked.point.x.toFixed(2), y: +blocked.point.y.toFixed(2) } : null;
     if (hit && hit.sort === "break") {
       window.__lastShot = { sort: "break", kind: hit.extra.kind };
@@ -17244,7 +17368,7 @@
         const x = (_pproj.x * 0.5 + 0.5) * innerWidth;
         const y = (-_pproj.y * 0.5 + 0.5) * innerHeight;
         const d = Math.hypot(x - cx, y - cy);
-        if (d > 105) return;    /* the same 105 px fudge the old scan stopped at */
+        if (d > assistPx) return;    /* (v101) 엄폐물에 막힌 탄은 125 px, 빗나간 탄은 105 px */
         cand.push({ at: at, d: d, n: n });
       });
       cand.sort((a, b) => a.d - b.d);
@@ -17257,7 +17381,7 @@
         break;
       }
       window.__miss = bestPx;
-      if (bestPx > 105) hit = null;
+      if (bestPx > assistPx) hit = null;
     }
     if (!hit) {
       if (!quiet) combo = 0;
@@ -17347,13 +17471,28 @@
     const head = hit.at.y > hit.box.min.y + h * 0.74;
     const quick = p.aim > p.aimMax * 0.45;
     if (p.role === "hostage") {
+      /* (v101) 인질을 쐈을 때도 "맞았다는 표시"를 반드시 남긴다 —
+         엑스 마크 · 붉은 비네트 · −300 팝업 · 무전 한 줄 · 결과 카드 집계. */
       hostageHits++;
       waveClean = false;
       combo = 0;
+      window.__hostageHits = hostageHits;
+      const hx = window.__lastHitPx ? window.__lastHitPx.x : innerWidth / 2;
+      const hy = window.__lastHitPx ? window.__lastHitPx.y : innerHeight / 2;
       addPts(ctx, -300);
+      try { hitMark("civ", hx, hy, false, KO ? "민간인!" : "CIVILIAN!"); } catch (e) {}
+      try { ctx.hitFlash && ctx.hitFlash(p.e); } catch (e) {}
+      try { impactBurst(ctx.scene, hit.at, "flesh"); } catch (e) {}
+      try { flashScreen(0.55, "radial-gradient(circle at 50% 50%,rgba(255,90,70,.55),rgba(200,30,20,.32) 55%,rgba(120,0,0,0) 82%)"); } catch (e) {}
+      try { shake = Math.max(shake, 0.42); } catch (e) {}
+      try { haptic("hurt"); } catch (e) {}
+      try { radio(KO ? "민간인 오사! 청록 표식이 붙은 사람은 쏘지 마라!" : "Civilian shot! Hold fire on anyone with the cyan marker!", 2600); } catch (e) {}
+      p.hitFlash = 0.09;
+      p.knock = 0.2;
       p.e.alive = false;
       p.state = "dead";
       p.dying = 0.7;
+      p.dieDur = 0.7;
       tagOff(p);
       gun("dry");
       return;
@@ -17476,7 +17615,10 @@
     const want3 = p.state === "fire" ? 1 : p.state === "peek" ? 0.72 : 0.1;
     p.armK += (Math.max(want3, ex * 0.92) - p.armK) * k;
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 5.5);
-    const ak = p.armK, rc = p.recoil || 0;
+    /* (v101) 사격 자세라도 팔·어깨 블렌드를 0.68로 묶어 둔다 — 예전에는 rig 의
+       holding-both-shoot 클립이 한쪽 팔을 머리 옆까지 올려, 민간인의 "두 팔 든"
+       자세와 먼 거리에서 구분되지 않았다. */
+    const ak = Math.min(0.68, p.armK), rc = p.recoil || 0;
     if (u.armR) u.armR.rotation.set(-0.72 - 0.62 * ak + rc * 0.30, 0, -0.20 - 0.10 * ak);
     if (u.armL) u.armL.rotation.set(-1.05 - 0.35 * ak + rc * 0.22, 0, 0.42 - 0.12 * ak);
     if (u.rifle) {
@@ -17500,6 +17642,13 @@
       kApply(u, "holding-both", 0, K_ARMS, Math.min(1, Math.max(ak, ex) * 2));
       kApply(u, "holding-both-shoot", 0.4, K_UPPER, ak);
       if (rc) { u.armL.rotateX(rc * 0.35); u.armR.rotateX(rc * 0.3); }
+      /* (v101) 위 클립들은 정면을 향한 적의 팔을 어깨선 높이(머리 옆)까지 올려
+         "손 든 민간인"과 실루엣이 겹쳤다. 적의 사격 자세 팔은 어깨선 아래로
+         내려(가슴 높이 전방) 두어 두 자세가 한눈에 갈리게 한다. */
+      if (u.armL && u.armR && p.role !== "hostage") {
+        u.armL.rotation.set(-0.95 - 0.25 * ak + rc * 0.22, 0, 0.34 - 0.10 * ak);
+        u.armR.rotation.set(-0.70 - 0.30 * ak + rc * 0.30, 0, -0.22 - 0.08 * ak);
+      }
       /* (v38) he kneels behind the wall instead of being squashed: the legs
          fold back under him and the hips drop to the knees; only what the
          kneel cannot hide is taken off by a gentle squash */
@@ -17523,7 +17672,14 @@
     }
 
     /* keep the visible top around for the tag and for the hit test */
-    p.visTop = p.y + p.headTop * sy;
+    /* (v101) 정수리 높이는 그림 그대로 메시에서 실측한다 — 상수 추정(최대 0.32 m
+       어긋남) 때문에 태그·보정 경로가 보이는 머리와 다른 높이를 쓰던 문제. */
+    let vt = p.y + p.headTop * sy;
+    try {
+      const mt = visibleTopY(p.mesh);
+      if (isFinite(mt) && mt > p.y + 0.3) vt = Math.min(p.y + p.headTop + 0.45, mt);
+    } catch (e) {}
+    p.visTop = vt;
   }
 
   function stepPost(p, ctx, dt) {
@@ -17553,6 +17709,13 @@
         kHandsUp(p.mesh.userData, p.bob * 2, 1.2);
         if (p.body) { p.body.rotation.x = 0.08; p.body.position.y = -0.04 + Math.sin(p.bob * 9) * 0.008; }
       }
+      /* (v101) 민간인 표식: 청록 칩은 머리(든 손) 위, 청록 링은 발밑 */
+      addCivRing(p);
+      try {
+        const vt = visibleTopY(p.mesh);
+        if (isFinite(vt) && vt > p.y + 0.3) p.visTop = vt;
+      } catch (e) {}
+      placeCivTag(p, ctx, true);
       return;
     }
 
@@ -18333,7 +18496,7 @@
     { id: "nade", ko: "<b>수류탄</b>: 엄폐물 뒤에 숨은 적에게 던져요<br><small>키보드는 G</small>", en: "<b>Grenade</b>: for enemies hiding behind cover<br><small>G on a keyboard</small>", el: "railNade", force: 20, when: () => grenades > 0 && posts.filter((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage").length >= 2, done: (e, t) => e.nade >= 1 || t > 8 },
     /* (v98) 무기 교체 단계는 첫 훈련에서 뺐다 — 특수무기를 처음 주울 때 swapGuide() 칩이 한 번 알려 준다.
        (예전에는 force 12초로 특수무기가 없어도 흐린 버튼을 가리켰다) */
-    { id: "civ", ko: "<b>손 든 민간인은 쏘지 마세요!</b><br><small>맞히면 −300점 · 무전의 '오사 주의'는 민간인 오인 사격 주의예요</small>", en: "<b>Don't shoot people with their hands up!</b><br><small>−300 points</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
+    { id: "civ", ko: "<b>청록 표식이 붙은 손 든 민간인은 쏘지 마세요!</b><br><small>청록 = 민간인 · 주황 = 적 · 맞히면 −300점</small>", en: "<b>Don't shoot anyone with a cyan marker and hands up!</b><br><small>Cyan = civilian · Orange = enemy · −300 pts</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
     { id: "boss", ko: "<b>보스전!</b> 보스마다 약점이 달라요. 무전 안내를 잘 들어보세요<br><small>전차는 앞쪽 흡기구, 헬기는 로터, 드론은 편대부터</small>", en: "<b>Boss fight!</b> Every boss has a different weak point — listen to the radio<br><small>Tank: front intake · Gunship: rotor · Drones: the swarm first</small>", when: () => phase === "boss", done: (e, t) => t > 6 },
     { id: "end", ko: "훈련 끝! 이제 작전을 완수하세요", en: "Training done — finish the mission!", done: (e, t) => t > 2.6 }
   ];
@@ -18405,6 +18568,30 @@
     }
   }
   window.__tut = TUT;
+
+  /* (v101) 인질이 등장하는 웨이브마다 "손 든 민간인은 쏘지 마세요" 카드를 다시
+     띄운다(기기당 한 번짜리 첫 훈련 카드는 두 번째 판부터 다시 보이지 않았다).
+     첫 훈련(TUT) 중에는 훈련 카드가 같은 내용을 가르치므로 그때는 쉬고 한 번만 보인다. */
+  let civRemindT = 0;
+  function civRemind() {
+    if (practice || window.__noTut) return;
+    if (TUT.on) return;
+    const now = performance.now();
+    if (now - civRemindT < 15000) return;
+    civRemindT = now;
+    const prev = document.getElementById("railCivRemind");
+    if (prev) prev.remove();
+    const ko = TKO();
+    const d = document.createElement("div");
+    d.id = "railCivRemind";
+    d.innerHTML = "<span class='k'>" + (ko ? "오사 주의" : "HOLD FIRE") + "</span>" +
+      (ko ? "<b>손 든 민간인은 쏘지 마세요!</b><br><small>청록 표식 = 민간인 · 주황 = 적 · 맞히면 −300점</small>"
+          : "<b>Don't shoot people with their hands up!</b><br><small>Cyan marker = civilian · Orange = enemy · −300 pts</small>");
+    document.body.appendChild(d);
+    window.__civRemind = (window.__civRemind || 0) + 1;
+    setTimeout(() => { try { d.classList.add("out"); } catch (e) {} }, 5200);
+    setTimeout(() => { if (d.parentNode) d.remove(); }, 5800);
+  }
 
   const _skyV = new T.Vector3();
   const nowSky = () => performance.now();
@@ -19099,6 +19286,28 @@
     d.style.setProperty("--rtp", (pr * 100).toFixed(1));
     const col = pr < 0.45 ? "#3ee06a" : pr < 0.78 ? "#ffb02e" : "#ff2a1a";
     d.style.setProperty("--rtc", col);
+    /* (v101) 체력 2 이상(강화병·수류탄병·방패병)은 남은 체력을 핍으로 보여 준다 —
+       맞아도 쓰러지지 않는 적이 "안 맞았다"로 읽히지 않게. 방패병은 판 6칸. */
+    const hpEl = p.e._tagHp || (p.e._tagHp = d.querySelector(".rtHp"));
+    if (hpEl) {
+      const maxHp = p.e.hpMax = Math.max(p.e.hpMax || 0, Math.ceil(p.e.hp || 0));
+      const hpNow = Math.max(0, Math.ceil(p.e.hp || 0));
+      let txt = "", hpOn = false;
+      if (p.role === "shield" && !p.shieldDown && p.shield && p.shieldHp > 0) {
+        const sh = Math.max(0, Math.min(6, p.shieldHp | 0));
+        txt = "\u25AE".repeat(sh) + "\u25AF".repeat(6 - sh) + " " + sh + "/6";
+        hpOn = true;
+      } else if (p.role !== "boss" && p.role !== "hostage" && maxHp >= 2) {
+        const n = Math.min(maxHp, 8), f = Math.min(n, hpNow);
+        txt = "\u25AE".repeat(f) + "\u25AF".repeat(Math.max(0, n - f)) + " " + hpNow + "/" + maxHp;
+        hpOn = true;
+      }
+      if (p.e._tagHpS !== txt || p.e._tagHpOn !== hpOn) {
+        p.e._tagHpS = txt; p.e._tagHpOn = hpOn;
+        hpEl.textContent = txt;
+        hpEl.classList.toggle("on", hpOn);
+      }
+    }
     const urgent = pr >= 0.78;
     if (urgent !== p.e._tagUrgent) { p.e._tagUrgent = urgent; d.classList.toggle("urgent", urgent); }
     /* (v95) 경고 중 가장 급한 한 명에게만 COUNTER 라벨 */
@@ -24478,6 +24687,8 @@
       m.userData.fwd = [d.x, d.z];
       m.traverse((o) => { o.userData.noBlock = 1; });
       ctx.scene.add(m);
+      /* (v101) 피난민도 민간인 — 청록 칩 + 발밑 청록 링 */
+      try { civTag(m.userData); addCivRing({ mesh: m }); } catch (e) {}
       AMB.refs.push({ m: m, ph: 0, spd: 0.9 });
       window.__civN = (window.__civN || 0) + 1;
       return { x: +x.toFixed(1), z: +z.toFixed(1) };
@@ -24551,13 +24762,14 @@
           m.userData.fwd = [fx, fz];
           m.traverse((o) => { o.userData.noBlock = 1; });
           ctx.scene.add(m);
+          try { civTag(m.userData); addCivRing({ mesh: m }); } catch (e) {}
           AMB.refs.push({ m: m, ph: Math.random() * 6, spd: (0.9 + Math.random() * 0.4) * (child ? 1.15 : 1), child: !!child });
           window.__civN = (window.__civN || 0) + 1;
         }
       } catch (e) {}
     }
     AMB.refs = AMB.refs.filter((r) => {
-      if (r.dead) return false;
+      if (r.dead) { if (r.m && r.m.userData && r.m.userData._civTag) r.m.userData._civTag.remove(); return false; }
       const fw = r.m.userData.fwd || [0, 1];
       /* (v52) gunfire makes them run: a burst in the street and the family
          hurries for the corner instead of strolling */
@@ -24570,7 +24782,9 @@
       if (u.armR) u.armR.rotation.x = Math.sin(r.ph) * 0.4;
       if (u.body) u.body.position.y = Math.abs(Math.sin(r.ph)) * 0.04;
       if (u.kN) { kApply(u, "walk", r.ph / (Math.PI * 2), K_LEGS, 1); kHandsUp(u, r.ph * 0.7, 0.6); }
-      if ((r.m.position.x - cam.x) * fw[0] + (r.m.position.z - cam.z) * fw[1] < -6 || Math.hypot(r.m.position.x - cam.x, r.m.position.z - cam.z) > 90) { r.m.parent && r.m.parent.remove(r.m); return false; }
+      /* (v101) 피난민 머리 위 청록 "민간인" 칩 따라가기 */
+      try { placeCivTag({ mesh: r.m, visTop: r.m.position.y + 2.55 * (r.m.scale.x || 1), y: r.m.position.y, e: u }, ctx, true); } catch (e) {}
+      if ((r.m.position.x - cam.x) * fw[0] + (r.m.position.z - cam.z) * fw[1] < -6 || Math.hypot(r.m.position.x - cam.x, r.m.position.z - cam.z) > 90) { if (u._civTag) u._civTag.remove(); r.m.parent && r.m.parent.remove(r.m); return false; }
       return true;
     });
     /* (v52) is one of them walking into the sightline? */
@@ -24596,7 +24810,7 @@
   function clearAmbient() {
     AMB.jets.forEach((j) => j.m.parent && j.m.parent.remove(j.m));
     AMB.chutes.forEach((c) => c.m.parent && c.m.parent.remove(c.m));
-    AMB.refs.forEach((r) => r.m.parent && r.m.parent.remove(r.m));
+    AMB.refs.forEach((r) => { if (r.m && r.m.userData && r.m.userData._civTag) r.m.userData._civTag.remove(); if (r.m.parent) r.m.parent.remove(r.m); });
     AMB.jets = []; AMB.chutes = []; AMB.refs = []; AMB.jetT = 6; AMB.chuteT = 3;
   }
 
@@ -25983,6 +26197,21 @@
       const st = w.staged || [];
       return { i: i, roles: st.map((p) => (p ? p.role : null)), shields: st.filter((p) => p && p.role === "shield" && p.shield).length, plates: st.filter((p) => p && p.shield).length };
     },
+    /* (v101) 검증용: 인질(민간인) 표식·스킨·판정 상태 */
+    civInfo: () => posts.filter((p) => p.role === "hostage").map((p) => ({
+      i: p.i, x: +p.x.toFixed(1), z: +p.z.toFixed(1), live: p.live !== false, alive: p.e.alive !== false,
+      skin: (p.mesh && p.mesh.userData && p.mesh.userData.kSkin) || null,
+      chip: !!(p.e._civTag && p.e._civTag.isConnected), chipShown: !!(p.e._civTag && p.e._civTag.style.display !== "none"),
+      ring: !!(p._civRing && p._civRing.parent), visTop: p.visTop !== undefined ? +p.visTop.toFixed(2) : null,
+      hostageHits: hostageHits, chipText: p.e._civTag ? p.e._civTag.textContent : null
+    })),
+    /* 검증용: 체력 2 이상 적의 태그 핍 문자열 */
+    hpTags: () => posts.filter((p) => p.e && p.e._tag && p.e.alive !== false && p.role !== "hostage").map((p) => ({
+      i: p.i, role: p.role, hp: p.e.hp, hpMax: p.e.hpMax || null, plateHp: p.shieldHp, state: p.state,
+      tagShown: p.e._tag.style.display !== "none", hpText: p.e._tagHpS || "", hpOn: !!p.e._tagHpOn, visTop: p.visTop !== undefined ? +p.visTop.toFixed(2) : null
+    })),
+    /* 검증용: 인질 등장 안내 카드 횟수 */
+    civRemindCount: () => window.__civRemind || 0,
     /* 검증용: 방패병의 판·머리 world 좌표 */
     shieldWorld: (i) => {
       const list = posts.filter((p) => p.role === "shield" && p.e && p.e.alive !== false);
