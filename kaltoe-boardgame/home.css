@@ -88,3 +88,5 @@ body.leaving{opacity:.4}
 .hscore-box button{width:100%;height:48px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font:inherit;font-size:16px;font-weight:800}
 .hs>#hAttWrap,.hid{cursor:pointer}
 .hpromo[hidden],.hc[hidden]{display:none!important}
+/* 다섯 번째 게임(원카드)처럼 홀수 칸으로 남는 마지막 게임은 두 칸 너비로 */
+.hgrid .hg:last-child:nth-child(odd){grid-column:1/-1}

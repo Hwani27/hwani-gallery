@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko" class="platform-web"><head>
+<meta charset="utf-8">
+<script src="../js/i18n.js"></script><script>(function(){var d=document.documentElement;function probe(){var e=document.createElement('div');e.style.cssText='position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';(document.body||d).appendChild(e);var v=e.offsetHeight||0;e.remove();return v;}function apply(){var px=0;try{if(/Android/i.test(navigator.userAgent)&&!probe()){var sh=screen.height,ih=window.innerHeight;if(ih>=sh-2){var nav=sh-screen.availHeight;px=(nav>0&&nav<=96)?nav:(Math.min(screen.width,screen.height)>=600?48:24);}}}catch(e){}d.style.setProperty('--sab-js',px+'px');}document.addEventListener('DOMContentLoaded',apply);addEventListener('resize',apply);addEventListener('orientationchange',function(){setTimeout(apply,300);});})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14100c">
+<meta name="description" content="인턴부터 사장까지, 한 판씩 이겨서 칼퇴하자">
+<title>칼퇴 보드게임 · 원카드</title>
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="../uix.css">
+<link rel="stylesheet" href="../nosel.css">
+<link rel="stylesheet" href="../meta.css">
+<link rel="stylesheet" href="../onecard.css">
+<link rel="stylesheet" href="../idcard.css">
+</head>
+<body class="toss-app game-uno app-mode">
+<div id="uno" class="screen active">
+  <div class="backbar"><button class="backbtn" onclick="backToLauncher()">← 메뉴</button></div>
+  <div class="g2d">
+    <div class="mount3d" id="unoMount"></div>
+    <div class="hudtop">
+      <h1>원카드</h1>
+      <div class="status"><span id="unoStatus">카드를 골라보세요</span></div>
+      <div class="status" id="unoSeats" style="font-size:12px;font-weight:600;padding:3px 12px;gap:4px"></div>
+      <div class="status" id="unoTop" style="font-size:12px;font-weight:600;padding:3px 12px"></div>
+      <div class="toolbar">
+        <button id="unoSndBtn" onclick="unoToggleSnd()">🔊</button>
+        <button onclick="UnoTutorial.open()">❓ 규칙</button>
+        <button onclick="Uno.hint()">💡 힌트</button>
+        <button id="unoDrawBtn" onclick="Uno.drawCard()">카드 뽑기</button>
+        <button id="unoCallBtn" onclick="Uno.callUno()">칼퇴!</button>
+        <button id="uno2dBtn" onclick="Uno.toggle2DBtn()">2D 보기</button>
+        <button onclick="Uno.undo()">무르기</button>
+        <button onclick="Uno.restart()">다시</button>
+        <button onclick="Uno.openSetup()">모드</button>
+      </div>
+    </div>
+    <div id="unoHand" aria-label="내 카드"></div>
+    <div class="zoom3d">
+      <button onclick="Uno.zoom(-1)">+</button>
+      <button onclick="Uno.zoom(1)">−</button>
+      <button onclick="Uno.resetView()">⟲</button>
+    </div>
+  </div>
+  <div class="winbanner" id="unoWin"></div>
+  <div class="setupmodal" id="unoSetup">
+    <h2>원카드</h2>
+    <div class="modes">
+      <div class="mcard" onclick="Uno.quickSheet()"><div class="ic">🃏</div><h3>바로 한 판</h3><small>인원·난이도 고르기</small></div>
+      <div class="mcard" onclick="Uno.openStages()"><div class="ic">🏆</div><h3>승진 도전</h3><small>잼꼬마부터 잼사장까지</small></div>
+      <div class="mcard" onclick="UnoTutorial.open()"><div class="ic">📖</div><h3>규칙 배우기</h3><small>처음이라면 여기부터</small></div>
+    </div>
+    <!-- 바로 한 판 설정: 화면에는 숨겨 두고, 모드 화면 목록의 「바로 한 판」이 시트로 띄운다 (Uno.quickSheet) -->
+    <template id="unoQuickBody">
+      <p style="font-size:13px;color:#c39a3e;margin:-4px 0 0">인원 수</p>
+      <div class="diffrow" id="unoPlayerRow">
+        <button class="btn ghost unosize" data-n="2" onclick="Uno.setPlayers(2)">2인</button>
+        <button class="btn ghost unosize" data-n="3" onclick="Uno.setPlayers(3)">3인</button>
+        <button class="btn ghost unosize" data-n="4" onclick="Uno.setPlayers(4)">4인</button>
+      </div>
+      <p style="font-size:13px;color:#c39a3e;margin:2px 0 0">CPU 난이도</p>
+      <div class="diffrow">
+        <button class="btn ghost unolv" data-lv="1" onclick="Uno.setLevel(1)">쉬움</button>
+        <button class="btn ghost unolv" data-lv="2" onclick="Uno.setLevel(2)">보통</button>
+        <button class="btn ghost unolv" data-lv="3" onclick="Uno.setLevel(3)">어려움</button>
+      </div>
+      <p style="font-size:13px;color:#c39a3e;margin:2px 0 0">하우스룰</p>
+      <div class="unorules">
+        <button type="button" class="unorule" data-r="stack" onclick="unoRule(this)"><b>🔥 받아치기</b><small>+2·+4를 맞으면 같은 카드로 넘기기</small><i>ON</i></button>
+        <button type="button" class="unorule" data-r="seven" onclick="unoRule(this)"><b>🔁 7 교환</b><small>7을 내면 가장 적게 든 사람과 손패 교환</small><i>OFF</i></button>
+        <button type="button" class="unorule" data-r="zero" onclick="unoRule(this)"><b>🔄 0 돌리기</b><small>0을 내면 모두 손패를 옆으로</small><i>OFF</i></button>
+      </div>
+      <p style="font-size:11px;color:#9a8c70;max-width:300px;margin:0 0 4px">인원은 나를 포함한 수예요. 어려움 CPU는 부서 이동 카드를 아껴 두고, 상대에게 없는 부서를 기억해 노려요.</p>
+    </template>
+    <div id="unoStages" class="ladder">
+      <p class="ladder-h">승진 도전 <span id="unoProgress"></span></p>
+      <div class="stage-grid2" id="unoStageGrid"></div>
+    </div>
+  </div>
+  <div class="stage-end2" id="unoStageEnd"></div>
+  <div class="unotut" id="unoTutorial">
+    <div class="unotut-box">
+      <div class="unotut-progress" id="unoTutProgress"></div>
+      <h2 id="unoTutTitle"></h2>
+      <div class="unotut-visual" id="unoTutVisual"></div>
+      <p id="unoTutBody"></p>
+      <div class="unotut-nav">
+        <button class="btn ghost" id="unoTutSkip" onclick="UnoTutorial.close()">건너뛰기</button>
+        <div style="flex:1"></div>
+        <button class="btn ghost" id="unoTutPrev" onclick="UnoTutorial.prev()">← 이전</button>
+        <button class="btn" id="unoTutNext" onclick="UnoTutorial.next()">다음 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>window.APP_MODE=true;window.APP_PLATFORM="web";window.GAME_ID="uno";window.APP_NAME="kaltoe-boardgame";window.AD_GROUP_ID="ait.v2.live.0e05728cf6304647";window.BANNER_AD_GROUP_ID="ait.v2.live.094d2907f14849b3";window.REWARD_AD_GROUP_ID="ait.v2.live.02a26293252949fe";window.NOADS_SKU="";window.ENABLE_IAP=false;window.ADMOB_REWARD_UNIT="";window.ADMOB_INTERSTITIAL_UNIT="";window.ADMOB_BANNER_UNIT="";window.ADMOB_PUBLISHER="";window.ADMOB_APP_ID="";window.TURN_API="";window.TURN_AGREEMENT="";window.PROMO={"attend":{"code":"","amount":1},"firstGame":{"code":"","amount":1},"invite":{"code":"","amount":1}};window.VIRAL_MODULE="";window.KALTOE_QUICK_LV=(function(){var m=/[?&]quick=(\d)/.exec(location.search),v=m?+m[1]:0;return v>=1&&v<=3?v:0;})();if(window.KALTOE_QUICK_LV)document.documentElement.classList.add('kaltoe-quick');window.KALTOE_FROM_HOME=(function(){try{var k='kaltoe_fh_'+window.GAME_ID,e=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{};if(e.type==='reload'||e.type==='back_forward')return sessionStorage.getItem(k)==='1';var t=+sessionStorage.getItem('kaltoe_left_home')||0,v=Date.now()-t<20000;sessionStorage.removeItem('kaltoe_left_home');sessionStorage.setItem(k,v?'1':'0');return v;}catch(x){return false;}})();window.kaltoeGoHome=function(){try{if(window.KALTOE_FROM_HOME){var n=(window.__kaltoeStack?window.__kaltoeStack():0)+1;history.go(-n);return;}}catch(x){}location.replace('../index.html');};window.kaltoeGoGame=function(g,q){try{if(window.KALTOE_FROM_HOME)sessionStorage.setItem('kaltoe_left_home',String(Date.now()));}catch(x){}location.replace('../'+g+'/index.html'+(q||''));};</script>
+<script defer src="../js/toss-bridge.js"></script>
+<script defer src="../js/play-admob-ads.js"></script>
+<script defer src="../js/launcher.js"></script>
+<script defer src="../js/core.js"></script>
+<script defer src="../js/sfx-pack.js"></script>
+<script defer src="../js/board3d.js"></script>
+<script defer src="../js/game-uno.js"></script>
+<script defer src="../js/three.min.js"></script>
+<script defer src="../js/quality.js"></script>
+<script defer src="../js/uix.js"></script>
+<script defer src="../js/touch-guard.js"></script>
+<script defer src="../js/meta.js"></script>
+<script defer src="../js/monetize.js"></script>
+<script defer src="../js/progress.js"></script>
+<script defer src="../js/characters.js"></script>
+<script defer src="../js/chest.js"></script>
+<script defer src="../js/growth.js"></script>
+<script defer src="../js/story.js"></script>
+<script defer src="../js/fun.js"></script>
+
+<script defer src="../js/settings-ui.js"></script>
+<script defer src="../js/resume.js"></script>
+<script defer src="../js/cast3d.js?v=20261217-ios2"></script>
+
+<script defer src="../js/office.js"></script>
+<script defer src="../js/app-shell.js"></script>
+<script>/* 첫 로딩 경량화: 오늘의 문제·퍼즐 데이터·복기·러시·사원증·규칙은 첫 화면에
+   필요하지 않다. 화면이 먼저 뜬 뒤 유휴 시간에 순서대로 불러온다(순서 = 원래 script 순서).
+   해상도·화질 설정은 건드리지 않는다. */
+(function(){var files=["../js/puzzles-uno.js","../js/daily-puzzle.js","../js/review.js","../js/rush.js","../js/idcard.js","../js/rules.js"],done=false;
+function load(i){if(i>=files.length)return;var el=document.createElement('script');
+el.src=files[i];el.async=false;try{el.fetchPriority='low';}catch(e){}
+el.onload=el.onerror=function(){load(i+1);};document.head.appendChild(el);}
+function go(){if(done)return;done=true;load(0);}
+if(window.requestIdleCallback){addEventListener('load',function(){requestIdleCallback(go,{timeout:1500});});}
+else{addEventListener('load',function(){setTimeout(go,600);});}
+addEventListener('pointerdown',go,{once:true,passive:true});})();</script>
+<script>if('serviceWorker' in navigator){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadCtl)return;try{var last=+sessionStorage.getItem('kaltoe-sw-reload')||0;if(Date.now()-last<30000)return;sessionStorage.setItem('kaltoe-sw-reload',String(Date.now()));}catch(e){}location.reload();});addEventListener('load',function(){navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).then(function(r){return r.update();}).catch(function(){});});}</script>
+</body></html>

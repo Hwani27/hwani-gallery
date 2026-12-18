@@ -74,7 +74,7 @@
   .lbempty{text-align:center;color:#a89c82;font-size:13px;line-height:1.6;margin:14px 0;}
   .lbclose{align-self:center;background:transparent;color:#d5c8ad;border:1px solid var(--line);border-radius:8px;padding:8px 18px;cursor:pointer;}
   @media (max-width:420px){.lbrow{grid-template-columns:28px 1fr 40px;}.lbgames{grid-column:2 / 4;grid-row:2;}}
-  /* UNO: my hand as readable HTML cards */
+  /* 원카드: my hand as readable HTML cards */
   #unoHand{position:absolute;left:64px;right:8px;bottom:calc(10px + var(--sab));z-index:7;display:flex;flex-wrap:wrap;
     justify-content:center;align-content:flex-end;gap:6px;max-height:40vh;overflow-y:auto;padding-top:14px;pointer-events:none;}
   #unoHand .uc{pointer-events:auto;position:relative;flex:0 0 auto;width:clamp(44px,12vw,64px);aspect-ratio:5/7.2;padding:0;border-radius:9px;
@@ -82,12 +82,12 @@
     font:900 clamp(19px,5.6vw,28px)/1 "Arial Black","Helvetica Neue",Arial,sans-serif;color:#fff;transition:transform .12s,filter .12s;
     -webkit-tap-highlight-color:transparent;}
   #unoHand .uc{overflow:hidden;}
-  #unoHand .uc::before{content:"";position:absolute;left:12%;right:12%;top:16%;bottom:16%;background:#f7f3ea;border-radius:50%;transform:rotate(-24deg);
-    box-shadow:inset 0 0 0 2px rgba(0,0,0,.06);}
+  /* 카드 앞면(부서 띠·사무용지)은 onecard.css 가 그린다 */
+  #unoHand .uc::before{content:"";position:absolute;left:0;right:0;top:0;height:22%;background:var(--cc,#444);}
   #unoHand .uc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,0) 42%,rgba(0,0,0,.18));pointer-events:none;}
   #unoHand .uc .sym{position:relative;z-index:1;color:var(--cc,#222);-webkit-text-stroke:1.5px rgba(0,0,0,.45);text-shadow:0 2px 0 rgba(0,0,0,.25);}
   #unoHand .uc.red{--cc:#b8261d}#unoHand .uc.yellow{--cc:#b58700}#unoHand .uc.green{--cc:#1d7e3a}#unoHand .uc.blue{--cc:#1f52b0}
-  #unoHand .uc.wild::before{background:conic-gradient(#b8261d 0 25%,#c99700 0 50%,#1d7e3a 0 75%,#1f52b0 0);box-shadow:0 0 0 3px #111;}
+  #unoHand .uc.wild::before{display:none}
   #unoHand .uc.wild{background:#16161a}
   #unoHand .uc.wild .sym{color:#fff;-webkit-text-stroke:1.5px #000;text-shadow:0 0 6px #000;}
   #unoHand .uc small{z-index:1;}
@@ -174,7 +174,7 @@
   #v1confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;}
   .winbanner{animation:v1pop .5s cubic-bezier(.2,1.4,.4,1) both;}
   @keyframes v1pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-  /* ===== v1 UNO polish ===== */
+  /* ===== v1 원카드 polish ===== */
   #uno::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%);}
   #unoHand .uc{transition:transform .18s cubic-bezier(.2,.9,.3,1.3),box-shadow .2s,filter .2s;box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.35);}
   #unoHand .uc.ok:hover{transform:translateY(-16px) rotate(-2deg) scale(1.06);box-shadow:0 0 0 3px #7ff08c,0 0 22px rgba(127,240,140,.55),0 14px 22px rgba(0,0,0,.6);}

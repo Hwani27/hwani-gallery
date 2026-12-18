@@ -145,7 +145,7 @@ const Progress = (function () {
     janggi: ['상대 궁(漢)을 외통으로 잡으면 이겨요', '말을 누르면 갈 수 있는 자리가 표시돼요', '처음이면 "장기 배우기"로 말 움직임부터 익혀요'],
     baduk: ['돌로 집(빈 땅)을 더 많이 둘러싸면 이겨요', '숨 쉴 곳(활로)이 모두 막힌 돌은 따내져요', '처음엔 9줄 바둑판으로 시작해요'],
     chess: ['상대 킹을 체크메이트하면 이겨요', '말을 누르면 갈 수 있는 칸이 표시돼요', '막히면 💡힌트 — 첫 판은 무제한이에요'],
-    uno: ['같은 부서(색)나 같은 숫자 카드를 내요', '손패를 먼저 다 내면 이겨요 — 한 장 남으면 [원카드!]', '🏖️반차 ↩️반려 📎+2 🌙+4 특수 카드로 상대를 괴롭혀요'],
+    uno: ['같은 부서(색)나 같은 숫자 카드를 내요', '손패를 먼저 다 내면 칼퇴 — 한 장 남으면 [칼퇴!], 안 외치면 야근!', '🏖️반차 ↩️반려 📎+2 🌙+4 특수 카드로 상대를 괴롭혀요'],
   }[ID] || [];
   function onboarding() {
     if (window.KALTOE_QUICK_LV || /[?&]quick=\d/.test(location.search)) return;   // 휴게실 빠른 한판: 첫 안내 없이 바로 대국
@@ -186,6 +186,7 @@ const Progress = (function () {
     const r = prevNames && prevNames(g); if (r) return r;
     if (g !== ID) return null; const st = G.state(); if (st.mode !== 'cpu' || !(st.level > 10)) return null;
     const S = { omok: ['흑', '백'], janggi: ['초', '한'], baduk: ['흑', '백'], chess: ['은색', '검은색'] }[ID];
+    if (!S) return null;   // 원카드는 자리 이름(잼 캐릭터)을 따로 쓴다
     return [['나', S[0]], ['CPU ' + (st.level - 10) + '단계', S[1]]];
   };
   const ready = Meta.init(G).then(() => { p(); Meta.renderHub(); onboarding(); });

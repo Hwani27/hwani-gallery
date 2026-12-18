@@ -1,9 +1,9 @@
 /* ===== 칼퇴 보드게임 — story scenes and endings =====
-   One story shared by all four games of the combined app (오목·장기·바둑·체스). A stage scene plays every time that stage starts.
+   One story shared by all five games of the combined app (오목·장기·바둑·체스·원카드). A stage scene plays every time that stage starts.
    - prologue: first time a game opens
    - pre-stage scene: before 승진 도전 stage N (the games call window.StoryGate from startStage)
    - post-win line: after beating stage N for the first time, then the 인사 발령 공문 (fun.js)
-   - stage 10 → ending choice (🏢 사장 / 🍗 퇴사); all four games' 잼사장 beaten (BOSS_GAMES) → 👑 hidden ending
+   - stage 10 → ending choice (🏢 사장 / 🍗 퇴사); all five games' 잼사장 beaten (BOSS_GAMES) → 👑 hidden ending
    Seen scenes and endings live in Meta.data.growth.story (shared across the combined app). */
 const Story = (function () {
   const ID = window.GAME_ID;
@@ -30,11 +30,13 @@ const Story = (function () {
       ['나', '사장 자리는 괜찮습니다. 저는… 그냥 칼퇴가 하고 싶었어요'], ['@', '1년 뒤, 동네에 치킨집 「잼닭」이 문을 열었다'],
       ['잼차장', '허허, 회사 때려치고 치킨집 하자던 말이 진짜가 됐구먼'], ['@', '가게 문 안내: 영업시간 ~ 저녁 6시 (칼퇴)']] },
     hidden: { place: '꼭대기층 · 아무도 모르던 회장실', bg: 'gold', ending: '👑 히든 엔딩 · 회장님의 호출', lines: [
-      ['잼회장', '오목, 장기, 바둑, 체스까지… 자네가 다 이겼다며?'], ['잼꼬마', '할아버지!! 이 형이 나 맨날 이겨!'],
+      ['잼회장', '오목, 장기, 바둑, 체스에 원카드까지… 자네가 다 이겼다며?'], ['잼꼬마', '할아버지!! 이 형이 나 맨날 이겨!'],
       ['잼회장', '자네가 이 회사의 진짜 주인일세. 주 4일제, 해 보겠나?'], ['@', '사원증에 「명예 회장」이 새겨졌다']] },
   };
-  // 히든 엔딩 조건: 합본 앱에 들어 있는 네 게임의 잼사장을 모두 격파 (원카드는 합본에서 빠져 있어 세지 않아요)
-  const BOSS_GAMES = ['omok', 'janggi', 'baduk', 'chess'];
+  // 히든 엔딩 조건: 합본 앱에 들어 있는 다섯 게임의 잼사장을 모두 격파
+  const BOSS_GAMES = ['omok', 'janggi', 'baduk', 'chess', 'uno'];
+  // 원카드는 판을 '두지' 않으니 장면 대사의 '대국'을 '판'으로 읽는다
+  const W = t => ID === 'uno' ? String(t).replace(/대국/g, '판') : t;
   const WHO = n => n === '나' ? ME : n === '방송' ? { ic: '📢', name: '사내 방송' } : n === '잼회장' ? { ic: '🧓', name: '잼회장' }
     : ((window.Characters && Characters.list.find(c => c.name === n)) || { ic: '💬', name: n });
   const st = () => { const d = Meta.data; d.growth = d.growth || {}; const g = d.growth; g.story = g.story || { seen: {}, end: {}, boss: {} }; return g.story; };
@@ -55,7 +57,7 @@ const Story = (function () {
       return hit ? hit.s[0] : (name === '나' ? 2 : 7);
     };
     const draw = () => {
-      const [w, t] = lines[i], who = WHO(w), nar = w === '@';
+      const [w, t0] = lines[i], t = W(t0), who = WHO(w), nar = w === '@';
       const line = nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`;
       // 무대(.sc-stage)는 장면 하나에 하나만 만든다: 대사마다 캔버스를 새로 만들면 WebGL 컨텍스트가
       // 한 줄에 하나씩 쌓여(모바일은 16개가 한도) 결국 보드 화면까지 하얗게 날아간다.
@@ -65,7 +67,7 @@ const Story = (function () {
         view = el.querySelector('.sc-stage');
       }
       el.querySelector('.sc-dock').innerHTML = line +
-        `<div class="sc-hint">${lines.map((_, k) => k === i ? '●' : '○').join(' ')} · ${i + 1 >= lines.length ? '화면을 누르면 대국 시작' : '화면을 누르면 다음'}</div>` +
+        `<div class="sc-hint">${lines.map((_, k) => k === i ? '●' : '○').join(' ')} · ${i + 1 >= lines.length ? (ID === 'uno' ? '화면을 누르면 카드 돌리기' : '화면을 누르면 대국 시작') : '화면을 누르면 다음'}</div>` +
         `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>`;
       var tattle = w === '잼꼬마' && /이를|메롱/.test(t);
       if (window.Cast3D) {
@@ -165,7 +167,7 @@ const Story = (function () {
     box.insertAdjacentHTML('beforeend', `<p class="tg-note">엔딩 ${Object.keys(g.end).length} / 3 · 장면은 처음 볼 때 자동으로 담겨요</p>`);
     row('boss', '🏢 사장 엔딩', '잼사장을 이기고 사장이 된다', !!g.end.boss);
     row('quit', '🍗 퇴사 엔딩', '잼사장을 이기고 사직서를 낸다', !!g.end.quit);
-    row('hidden', '👑 히든 엔딩', '4개 게임 모두에서 잼사장 격파 (' + BOSS_GAMES.filter(x => g.boss[x]).length + '/4)', !!g.end.hidden);
+    row('hidden', '👑 히든 엔딩', BOSS_GAMES.length + '개 게임 모두에서 잼사장 격파 (' + BOSS_GAMES.filter(x => g.boss[x]).length + '/' + BOSS_GAMES.length + ')', !!g.end.hidden);
     row('pro', '프롤로그 · 첫 출근', '보드게임 주식회사 로비', !!g.seen.pro);
     for (let s = 1; s <= 10; s++) { const c = WHO(S[s].lines.find(l => l[0] !== '나')[0]); row(s, s + '단계 · ' + c.ic + ' ' + c.name, S[s].place, !!g.seen[s]); }
     Meta.sheet('📔 회사 생활 앨범', box);

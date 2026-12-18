@@ -258,7 +258,7 @@
     terms: {
       title: '이용약관',
       html: '<p>시행일 2026년 11월 20일 · 제공자 김정환</p>' +
-        '<h4>1. 서비스</h4><p>칼퇴 보드게임(이하 "게임")은 오목·장기·바둑·체스 보드게임을 ' + (PLATFORM === 'toss' ? '앱인토스 미니앱으로' : '앱과 웹으로') + ' 무료 제공합니다.</p>' +
+        '<h4>1. 서비스</h4><p>칼퇴 보드게임(이하 "게임")은 오목·장기·바둑·체스·원카드 보드게임을 ' + (PLATFORM === 'toss' ? '앱인토스 미니앱으로' : '앱과 웹으로') + ' 무료 제공합니다.</p>' +
         '<h4>2. 게임 재화</h4><ol><li>코인·레이팅·출석 기록은 게임 안에서만 쓰는 재화이며 현금으로 환전하거나 다른 사람에게 양도할 수 없습니다.</li><li>광고 시청 보상은 광고를 끝까지 본 경우에만 지급됩니다.</li></ol>' +
         '<h4>3. 이용자의 의무</h4><p>비정상적인 방법으로 기록을 조작하거나 다른 이용자의 이용을 방해하는 행위는 제한될 수 있습니다.</p>' +
         '<h4>4. 서비스 변경·중단</h4><p>점검, 정책 변경, 플랫폼 사정으로 서비스 내용이 바뀌거나 중단될 수 있으며, 중요한 변경은 앱 안에서 알립니다.</p>' +
@@ -330,7 +330,7 @@
     var keys = [];
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (isRecordKey(k)) keys.push(k); } } catch (e) {}
     // 토스 저장소에만 남아 있고 이 기기 localStorage 에는 없는 키(예: 다른 기기에서 이어서 플레이)도 지운다.
-    ['app_wallet'].concat(['omok', 'janggi', 'baduk', 'chess'].map(function (id) { return id + '_meta'; })).forEach(function (k) {
+    ['app_wallet'].concat(['omok', 'janggi', 'baduk', 'chess', 'uno'].map(function (id) { return id + '_meta'; })).forEach(function (k) {
       var f = STORE_PREFIX + k; if (keys.indexOf(f) < 0) keys.push(f);
     });
     return keys;
@@ -423,7 +423,7 @@
       return false;
     }
     function subOpen() {
-      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'janggiDiff', 'badukDiff', 'unoStages'];   // 사다리(*Stages)는 모드 화면의 일부
+      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'janggiDiff', 'badukDiff'];   // 사다리(*Stages)는 모드 화면의 일부
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i]);
         if (!el || ancestorHidden(el)) continue;
