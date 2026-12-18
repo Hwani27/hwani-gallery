@@ -185,6 +185,8 @@
   let shotsFired = 0;
   let shotsHit = 0;
   let hostageHits = 0;
+  /* (v102) 이번 판에 민간인 오사로 깎인 점수 합계(인질 −300, 거리 피난민 −100) */
+  let civPenalty = 0;
   let aimN = { x: 0, y: 0.1 };
   let phase = "move";
   let waves = [];
@@ -9984,6 +9986,26 @@
     d.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + "px";
   }
 
+  /* (v102) 민간인 머리가 카메라에서 가려졌는가: 벽(시야선 AABB)과 동행 아군 메시 */
+  const _civHead = new T.Vector3(), _civDir = new T.Vector3(), _civRay = new T.Raycaster();
+  function civOccluded(p, ctx) {
+    if (!p || !p.mesh || !ctx || !ctx.camera) return false;
+    const cam = ctx.camera.position;
+    const hg = p.mesh.userData && p.mesh.userData.headG;
+    if (hg) hg.getWorldPosition(_civHead);
+    else _civHead.set(p.mesh.position.x, (p.visTop !== undefined ? p.visTop : p.y + 2) - 0.5, p.mesh.position.z);
+    if (blockedFromCamera(_civHead, cam)) return true;
+    const a = dress && dress.ally;
+    if (!a || !a.parent || a.visible === false) return false;
+    _civDir.copy(_civHead).sub(cam);
+    const len = _civDir.length();
+    if (len < 0.2) return false;
+    _civDir.multiplyScalar(1 / len);
+    _civRay.set(cam, _civDir);
+    _civRay.near = 0.05; _civRay.far = len - 0.15;
+    return _civRay.intersectObject(a, true).length > 0;
+  }
+
   /* ---------------- course dressing ---------------- */
 
   function darkMat(col) {
@@ -11111,7 +11133,7 @@
     try { updSwapDom(); } catch (e) {}
     try { upgradeReset(); } catch (e) { window.__upResetErr = String(e); }
     if (LOAD && LOAD.start) setWeapon(LOAD.start, LOAD.start === "smg" ? 90 : LOAD.start === "rpg" ? 4 : 16);
-    combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0;
+    combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0; civPenalty = 0;
     hitTaken = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
     lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0;
@@ -11838,10 +11860,10 @@
           p.coverCZ = (p.coverCZ !== undefined ? p.coverCZ : oz) + mz;
         }
         if (p.crate && p.crate.mesh) {
+          /* (v102) 상자 중심(coverCX/CZ)은 위에서 이미 한 번 옮겼다 — 두 번 더하면
+             숨는 높이(hideTop) 계산이 어긋난다 */
           p.crate.mesh.position.x += mx; p.crate.mesh.position.z += mz;
           p.crate.x += mx; p.crate.z += mz;
-          p.coverCX = (p.coverCX !== undefined ? p.coverCX : ox) + mx;
-          p.coverCZ = (p.coverCZ !== undefined ? p.coverCZ : oz) + mz;
         }
         movedCover++;
       } else if (p.coverTop !== undefined) {
@@ -15697,7 +15719,7 @@
     const sg = practice ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
     const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
     /* (v101) 이번 판에 민간인을 쏘았으면 결과 카드에 사살 수를 분명히 적는다 */
-    const civHtml = hostageHits > 0 ? "<p class=civKill>" + (ko ? "민간인 사살 " : "CIVILIANS SHOT ") + hostageHits + "<small>" + (ko ? "−300점 · 쏘지 마세요" : "−300 pts · hold fire") + "</small></p>" : "";
+    const civHtml = hostageHits > 0 ? "<p class=civKill>" + (ko ? "민간인 사살 " : "CIVILIANS SHOT ") + hostageHits + "<small>" + (ko ? "−" + civPenalty.toLocaleString() + "점 · 쏘지 마세요" : "−" + civPenalty.toLocaleString() + " pts · hold fire") + "</small></p>" : "";
     if (SURV) {
       /* (v85) the base defence card: the wave it stood to, the wall it held
          with, and the best wave ever — no stars, no next mission */
@@ -17260,6 +17282,7 @@
       r.dead = 1;
       window.__civHits = (window.__civHits || 0) + 1;
       hostageHits++;
+      civPenalty += 100;
       window.__lastShot = { sort: "civ", role: "hostage" };
       combo = 0;
       addPts(ctx, -100);
@@ -17333,6 +17356,9 @@
       const near = [];
       posts.forEach((p) => {
         if (p.live === false || p.e.alive === false || !p.mesh) return;
+        /* (v102) 손 든 민간인은 조준 보정 대상이 아니다 — 빗나간 탄이나 벽에 막힌
+           탄이 근처 민간인에게 끌려가 −300점이 되던 문제. 직접 맞혔을 때만 맞는다. */
+        if (p.role === "hostage") return;
         /* (v97) 방패 뒤의 몸통은 빗나간 탄을 끌어오지 않는다 — 판을 피해 머리를
            직접 맞혀야 한다(판정 보정으로 관통되지 않게) */
         if (p.role === "shield" && p.shield && !p.shieldDown) return;
@@ -17474,6 +17500,7 @@
       /* (v101) 인질을 쐈을 때도 "맞았다는 표시"를 반드시 남긴다 —
          엑스 마크 · 붉은 비네트 · −300 팝업 · 무전 한 줄 · 결과 카드 집계. */
       hostageHits++;
+      civPenalty += 300;
       waveClean = false;
       combo = 0;
       window.__hostageHits = hostageHits;
@@ -17715,7 +17742,11 @@
         const vt = visibleTopY(p.mesh);
         if (isFinite(vt) && vt > p.y + 0.3) p.visTop = vt;
       } catch (e) {}
-      placeCivTag(p, ctx, true);
+      /* (v102) 머리가 벽이나 앞을 지나는 아군에게 가려지면 칩을 숨긴다 — 칩은 HTML이라
+         가린 사람 머리 위에 뜬 것처럼 보였다(아군이 "민간인"으로 읽힘). 0.2초마다 잰다. */
+      p._civOccT = (p._civOccT || 0) - dt;
+      if (p._civOccT <= 0) { p._civOccT = 0.2; try { p._civOcc = civOccluded(p, ctx); } catch (e) { p._civOcc = false; } }
+      placeCivTag(p, ctx, !p._civOcc);
       return;
     }
 
