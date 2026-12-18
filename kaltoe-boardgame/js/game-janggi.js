@@ -291,7 +291,7 @@ const Janggi=(function(){
     const n0=history.length;banner('💡 수를 읽는 중…');
     const m=await engineMove(turn,{maxDepth:64,noise:0,ms:1000});
     if(over||history.length!==n0){hideBanner();return;}
-    if(m){hintMove=m;draw();startPulse();SFX.select();
+    if(m){hintMove=m;draw();startPulse();(SFX.chime||SFX.select)();
       const p=board[m[0]][m[1]];banner('💡 추천: '+HAN[p.t]+' 이동');
       setTimeout(()=>{if(!over)hideBanner();},2000);}
   }
@@ -421,7 +421,7 @@ const Janggi=(function(){
   let quickSkipArm=false;
   function quickPassBanner(){
     banner('👔 부장님 출장 중! 이번 턴은 그냥 넘어갑니다');
-    try{if(SFX.select)SFX.select();}catch(e){}
+    try{(SFX.chime||SFX.select)();}catch(e){}
     setTimeout(()=>{if(!over)hideBanner();},1800);
   }
   function quickSkipTake(){                       // 수를 둔 직후 CPU 차례가 됐을 때 한 번만

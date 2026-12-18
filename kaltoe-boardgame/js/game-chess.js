@@ -1829,7 +1829,7 @@ function markHint(m){if(m<0)return;hintSquares=decodeMove(m).slice(0,4);refreshH
 let quickSkipArm=false;
 function quickPassBanner(){
   showMsg("👔 부장님 출장 중! 이번 턴은 그냥 넘어갑니다");
-  try{if(Sound.select)Sound.select();}catch(e){}
+  try{(Sound.chime||Sound.select)();}catch(e){}
   setTimeout(()=>{if(!gameOver)hideMsg();},1800);
 }
 function quickSkipTake(){                       // 수를 둔 직후 CPU 차례가 됐을 때 한 번만

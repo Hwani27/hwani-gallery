@@ -1,17 +1,22 @@
 /* ===== 효과음 팩 — recorded-style samples (tools/gen-sounds.py, tools/gen-place-sounds.py) replace the synth beeps =====
    Loaded right after core.js so the UI layer (uix.js) wraps these methods as before.
-   Each game gets its own material: 돌(오목·바둑) · 나무 말(장기) · 체스 말 · 카드(원카드).
+   Each game gets its own material: 돌(오목·바둑) · 체스 말(체스·장기) · 카드(원카드).
    Falls back to the original synth sound until a sample is decoded. */
 (function () {
   if (typeof SFX === 'undefined') return;
   const ID = window.GAME_ID;
   // 놓는 소리 (tools/gen-place-sounds.py): 바둑돌·나무 말은 짧고 단단한 '딱', 원카드는 카드를 내려놓는 '착'.
   // 예전 공용 '톡'(deep_tok)은 낮은 울림이 길게 남아 '띵' 하고 들렸다.
-  const MAT = { omok: 'stone', baduk: 'stone', janggi: 'wood', chess: 'chess', uno: 'card' }[ID] || 'stone';
+  // 바둑은 오목과 똑같은 돌 소리, 장기는 체스와 똑같은 말 소리를 쓴다 (정환님 12-18).
+  const MAT = { omok: 'stone', baduk: 'stone', janggi: 'chess', chess: 'chess', uno: 'card' }[ID] || 'stone';
+  // 말을 고를 때도 놓을 때와 같은 '딱' 소리 (체스·장기). 오목·바둑의 select 는 힌트 표시용이라 그대로 둔다.
+  const PIECE_SELECT = MAT === 'chess';
+  // 돌 게임은 따낼 때도 오목처럼 놓는 소리 한 번만 (따내기 전용 소리를 겹치지 않는다).
+  const STONE = MAT === 'stone';
   const VARIANTS = MAT === 'card' ? ['card1', 'card2', 'card3'] : [1, 2, 3].map(i => 'dak_' + MAT + i);
   const CAPTURE = MAT === 'card' ? 'card1' : 'dak_' + MAT + '_cap';
   const EXTRA = MAT === 'card' ? ['card_draw', 'card_shuffle'] : [];
-  const NAMES = VARIANTS.concat(MAT === 'card' ? [] : [CAPTURE], EXTRA, ['select', 'tap', 'check', 'win', 'lose', 'draw', 'solve', 'levelup', 'achieve', 'reward', 'hint', 'pop']);
+  const NAMES = VARIANTS.concat(MAT === 'card' || MAT === 'stone' ? [] : [CAPTURE], EXTRA, ['select', 'tap', 'check', 'win', 'lose', 'draw', 'solve', 'levelup', 'achieve', 'reward', 'hint', 'pop']);
 
   let ctx = null, master = null; const buf = {};
   function ac() {
@@ -53,8 +58,10 @@
   // 원카드: place = 더미에서 한 장 끌어오기(스윽), move = 카드 내기(착)
   wrap('place', () => { haptic('tickWeak'); return MAT === 'card' ? play('card_draw', { vary: .06 }) : play(pick(VARIANTS), { vary: .05 }); });
   wrap('move', () => { haptic('tickWeak'); return play(pick(VARIANTS), { vary: .05 }); });
-  wrap('capture', () => { haptic('basicWeak'); return play(CAPTURE, { vary: .04 }); });
-  wrap('select', () => play('select', { vary: .08, gain: .8 }));
+  wrap('capture', () => { haptic('basicWeak'); return STONE ? true : play(CAPTURE, { vary: .04 }); });
+  wrap('select', () => { if (PIECE_SELECT) { haptic('tickWeak'); return play(pick(VARIANTS), { vary: .05 }); } return play('select', { vary: .08, gain: .8 }); });
+  // 알림용 '띵' (부장님 출장·힌트 표시) — 말 고르는 소리와 따로 둔다
+  SFX.chime = () => play('select', { vary: .08, gain: .8 });
   wrap('check', () => { haptic('basicMedium'); return play('check'); });
   wrap('win', () => play('win'));
   wrap('lose', () => play('lose'));
