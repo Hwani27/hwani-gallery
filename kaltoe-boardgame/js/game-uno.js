@@ -273,7 +273,9 @@ const Uno=(function(){
     const angleFor = { 2:[Math.PI/2, -Math.PI/2],
                         3:[Math.PI/2, Math.PI/2+2*Math.PI/3, Math.PI/2-2*Math.PI/3],
                         4:[Math.PI/2, Math.PI, -Math.PI/2, 0] }[n];
-    const a=angleFor[seat];
+    // 카메라는 +z 쪽(앞)에서 탁자를 본다. z=-sin(a) 이므로 각도를 뒤집어야 내 자리(seat 0)가 앞(+z),
+    // 상대가 건너편·양옆에 온다. 예전엔 앞뒤가 뒤집혀 상대 카드도 내 쪽(아래)에서 날아왔다.
+    const a=-angleFor[seat];
     return {x:Math.cos(a)*radius, z:-Math.sin(a)*radius, angle:a};
   }
   // deterministic per-index jitter so piles look tossed but never jump around between redraws

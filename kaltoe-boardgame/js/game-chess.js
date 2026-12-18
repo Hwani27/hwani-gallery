@@ -564,11 +564,13 @@ function pieceMaterial(col){
     ? {color:c,metalness:1,roughness:0.24,clearcoat:0.4,clearcoatRoughness:0.15,envMapIntensity:1.05}
     : {color:c,metalness:0.1,roughness:0.36,clearcoat:0.8,clearcoatRoughness:0.08,envMapIntensity:0.4+hsl.l*0.6});
   // light side reads as marble, dark side as lacquered wood; the theme colour still multiplies the map
+  // 재질 값은 화질과 상관없이 같게 둔다. 예전엔 무늬를 끄는 '낮음'(자동 화질이 판 도중 내려가는 경우 포함)에서
+  // 흰 말이 금속(metalness 1)으로 바뀌어 주변을 비추며 회색·반투명처럼 보였다. 이제 화질은 무늬 유무만 바꾼다.
+  if(hsl.l>0.55){mat.metalness=Math.min(mat.metalness,0.16);mat.roughness=0.2;if('clearcoat' in mat){mat.clearcoat=0.82;mat.clearcoatRoughness=0.14;}}
+  else{mat.metalness=Math.min(mat.metalness,0.08);mat.roughness=0.4;if('clearcoat' in mat){mat.clearcoat=Math.max(mat.clearcoat,0.7);mat.clearcoatRoughness=0.16;}}
   if(window.MatTex&&!MatTex.flat()){
     const tx=hsl.l>0.55?MatTex.marble():MatTex.wood();
     mat.map=tx.map;mat.bumpMap=tx.bump;mat.bumpScale=0.012;
-    if(hsl.l>0.55){mat.metalness=Math.min(mat.metalness,0.16);mat.roughness=0.2;mat.clearcoat=0.82;mat.clearcoatRoughness=0.14;}
-    else{mat.metalness=Math.min(mat.metalness,0.08);mat.roughness=0.4;mat.clearcoat=Math.max(mat.clearcoat,0.7);mat.clearcoatRoughness=0.16;}
   }
   return mat;
 }
