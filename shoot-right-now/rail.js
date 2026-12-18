@@ -726,6 +726,15 @@
     if (hudGateOff === null) { try { hudGateOff = new URLSearchParams(location.search).get("hud") === "0"; } catch (e) { hudGateOff = false; } }
     return hudGateOff;
   }
+  /* (v104) 난이도 글자가 무기 교체 칩 위에 붙으므로 칩이 나타나거나 움직이면 다시 그린다 */
+  function swapSig() {
+    try {
+      const se = document.getElementById("railSwap");
+      if (!se || !se.getClientRects().length) return 0;
+      const r = se.getBoundingClientRect();
+      return Math.round(r.top) + "," + Math.round(r.right);
+    } catch (e) { return 0; }
+  }
   function hudSignature() {
     const w = Math.max(280, innerWidth), h = Math.max(160, (hud && hud.clientHeight) || innerHeight);
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -741,7 +750,7 @@
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
             SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
-            SURV ? survUpN : 0, turretG ? 1 : 0].join("|");
+            SURV ? survUpN : 0, turretG ? 1 : 0, swapSig()].join("|");
   }
 
   function drawHud() {
@@ -853,7 +862,20 @@
     blit(g, "GRENADE X" + grenades, m, by - (weapon === "pistol" ? 28 : 12) * sc, sc * 0.8, grenades ? "#ffd36a" : "#7a7060", "#1a1204");
     const cred = practice ? "PRACTICE" : continues ? "CONTINUE " + continues : (DIFF.en || "NORMAL");
     const edge = m + 172;
-    blit(g, cred, w - edge - textW(cred, sc), h - m - 12 * sc, sc, "#f7f7f7", "#111");
+    let credX = w - edge - textW(cred, sc), credY = h - m - 12 * sc;
+    /* (v104) 난이도 글자가 무기 교체 칩(#railSwap, v96) 밑에 깔려 반쯤 가려졌다.
+       칩이 보이면 칩 바로 위, 칩 오른쪽 끝에 맞춰 쓴다. */
+    try {
+      const se = document.getElementById("railSwap");
+      if (se && se.getClientRects().length) {
+        const r = se.getBoundingClientRect(), hr = hud.getBoundingClientRect();
+        if (r.width > 0 && r.top > hr.top + 40) {
+          credX = Math.max(m, Math.min(w - m - textW(cred, sc), r.right - hr.left - textW(cred, sc)));
+          credY = r.top - hr.top - 7 * sc - 8;
+        }
+      }
+    } catch (e) {}
+    blit(g, cred, credX, credY, sc, "#f7f7f7", "#111");
     if (combo > 1) blit(g, "COMBO " + combo, m, m + (SURV ? 56 : 32) * sc, sc, "#ffe14a", "#2a2204");
     /* (v52) a refugee has walked into the shot: say so before the round goes */
     if (civWarn > 0 && phase !== "result") {
