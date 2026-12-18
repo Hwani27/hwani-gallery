@@ -769,11 +769,135 @@
   .railRk.S{background:linear-gradient(180deg,#ffe98a,#d8a520);color:#2a1e04;box-shadow:0 0 16px rgba(255,214,90,.5)}
   .railRk.A{background:linear-gradient(180deg,#d8e8f4,#8aa8c0);color:#141c24}
   .railRk.B{background:linear-gradient(180deg,#c9b08a,#8a6a3e);color:#1c1408}
-  .railRk.C{background:#3a3f34;color:#cfd6c4}`;
+  .railRk.C{background:#3a3f34;color:#cfd6c4}
+  /* ===== (v106) title menu renewal: glass panels over the live 3D dusk city ===== */
+  #mgMenu{position:relative;width:min(560px,100%);margin:auto;text-align:left;word-break:keep-all}
+  .mHead{position:relative;text-align:center;margin:2px 0 16px}
+  .mEmblem{width:68px;height:68px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;
+    background:radial-gradient(120% 120% at 30% 0%,rgba(255,232,170,.2),rgba(201,184,113,.05) 60%),rgba(10,18,16,.5);
+    border:1px solid rgba(232,208,138,.42);
+    box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16),0 0 30px rgba(240,196,110,.12);
+    -webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+  .mEmblem svg{display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+  .mHead .tKicker{margin:0 0 10px;font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.32em;color:#e2cd8c;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  .mHead .tKicker:before,.mHead .tKicker:after{content:"";display:inline-block;width:24px;height:1px;background:linear-gradient(90deg,transparent,#e2cd8c);vertical-align:middle;margin:0 10px;opacity:.85}
+  .mHead .tKicker:after{transform:scaleX(-1)}
+  .mHead h1{color:transparent}
+  .mHead h1 em{font-style:normal;color:transparent}
+  .mHead .tSub{margin:14px auto 0;max-width:420px;font-size:clamp(13px,3.5vw,15px);line-height:1.5;color:#d3d8c4;text-shadow:0 1px 10px rgba(0,0,0,.65)}
+  /* primary CTA */
+  .mGo{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 20px 12px 14px;border-radius:22px;
+    border:1px solid rgba(255,236,176,.72);color:#fff;cursor:pointer;touch-action:manipulation;text-align:left;font:inherit;
+    background:linear-gradient(180deg,#75893c 0%,#465a22 52%,#2a3718 100%);
+    box-shadow:0 20px 40px rgba(0,0,0,.55),0 0 0 1px rgba(8,12,6,.6),inset 0 1px 0 rgba(255,255,255,.28),0 0 36px rgba(201,184,113,.18);
+    transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+  .mGo:hover{filter:brightness(1.08)}
+  .mGo:active{transform:translateY(1px)}
+  .mGo:focus-visible,.mSurv:focus-visible,.mOps:focus-visible,.mIco:focus-visible,.mSeg button:focus-visible,.mCard:focus-visible,.mChip:focus-visible,.mPick button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+  .mGo .pl{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#1f2911;
+    background:linear-gradient(180deg,#fff0bd,#e2c169 60%,#b08b3d);box-shadow:0 4px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.65)}
+  .mGo .pl svg{width:24px;height:24px;margin-left:2px}
+  .mGo b{display:block;font-size:clamp(19px,5.2vw,23px);font-weight:900;letter-spacing:.01em}
+  .mGo small{display:block;margin-top:5px;font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;color:#e9e0b4}
+  /* secondary modes: base defence + mission select */
+  .mSecs{display:grid;gap:9px;margin-top:10px}
+  .mSurv{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;margin:0;padding:10px 14px;border-radius:18px;
+    border:1px solid rgba(128,196,234,.5);color:#fff;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;
+    background:linear-gradient(180deg,rgba(40,76,98,.62),rgba(10,24,34,.78));
+    -webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15);
+    box-shadow:0 12px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)}
+  .mSurv:active{transform:translateY(1px)}
+  .mSurv .ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;line-height:1;background:rgba(255,255,255,.08);border:1px solid rgba(160,214,240,.25)}
+  .mSurv .tx{flex:1;min-width:0}
+  .mSurv b{display:block;font-size:clamp(15px,4.2vw,17px);font-weight:900}
+  .mSurv small{display:block;margin-top:3px;font:700 10px/1.25 ui-monospace,monospace;letter-spacing:.1em;color:#a8d4e6}
+  .mSurv em{font-style:normal;font:900 12px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd54a;white-space:nowrap;padding:7px 10px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,213,74,.35)}
+  .mOps{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border-radius:18px;color:#f2ecd2;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;
+    border:1px solid rgba(232,208,138,.26);background:linear-gradient(180deg,rgba(30,40,30,.58),rgba(10,16,13,.74));
+    -webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15);
+    box-shadow:0 10px 26px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.08)}
+  .mOps:active{transform:translateY(1px)}
+  .mOps .ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;color:#e8d28c;background:rgba(201,184,113,.1);border:1px solid rgba(201,184,113,.28)}
+  .mOps .tx{flex:1;min-width:0}
+  .mOps b{display:block;font-size:clamp(15px,4.2vw,16px);font-weight:900}
+  .mOps small{display:block;margin-top:3px;font:700 10px/1.25 ui-monospace,monospace;letter-spacing:.1em;color:#b9c2a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mOps em{font-style:normal;font-size:18px;color:#c9b871}
+  /* rank card */
+  .mRank{margin-top:12px;padding:12px 14px;border:1px solid rgba(232,208,138,.24);border-radius:20px;
+    background:linear-gradient(180deg,rgba(18,30,24,.62),rgba(8,14,11,.78));
+    -webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);
+    box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+  .mRank .rk b{color:#f8f0d2;font-size:17px}
+  .mRank .rk small{color:#b4bc9f}
+  .mRow{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}
+  .mSeg{flex:1 1 150px;min-width:0;display:flex;padding:3px;border-radius:14px;background:rgba(6,12,10,.55);border:1px solid rgba(232,208,138,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .mSeg.mode{flex:1 1 130px}
+  .mSeg.diff{flex:1.6 1 170px}
+  .mSeg button{flex:1;min-width:0;min-height:40px;border:0;border-radius:11px;background:transparent;color:#aab29c;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer;touch-action:manipulation;letter-spacing:.01em;padding:0 2px;white-space:nowrap}
+  ${ko ? "" : ".mSeg button{font-size:12px;letter-spacing:0}"}
+  .mSeg button.on{background:linear-gradient(180deg,#f0d98a,#bfa55a);color:#1b1f10;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+  .mSeg.mode button.on[data-v=practice]{background:linear-gradient(180deg,#9ad8ee,#4f98b8);color:#082030}
+  .mNote{margin:8px 2px 0;font-size:12px;line-height:1.4;color:#b3bca4;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .mMe{margin:10px 0 0;padding:8px 12px 8px 8px;border-radius:18px;border:1px solid rgba(232,208,138,.18);
+    background:radial-gradient(ellipse at 12% 60%,rgba(201,184,113,.16),transparent 58%),rgba(10,18,15,.62);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .mMe button{border:1px solid rgba(232,208,138,.45);background:rgba(201,184,113,.16);border-radius:12px;color:#f6eecf}
+  .mEco{gap:8px;margin:10px 0 0}
+  .mAtt{border-radius:18px;border:1px solid rgba(255,214,90,.42);background:linear-gradient(180deg,rgba(84,64,20,.62),rgba(30,22,8,.74));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.1)}
+  .mAtt.done{border-color:rgba(255,255,255,.12);background:rgba(14,20,16,.6)}
+  .mShopBtn{border-radius:18px;border:1px solid rgba(140,200,255,.4);background:linear-gradient(180deg,rgba(34,70,102,.72),rgba(10,24,38,.8));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .mStoryBtn{margin:8px 0 0;border-radius:16px;border:1px solid rgba(232,208,138,.22);background:linear-gradient(90deg,rgba(44,38,20,.7),rgba(10,14,10,.72));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .mHallRow .mStoryBtn{flex:1;margin:0}
+  .mHallRow{margin:8px 0 0}
+  .mDaily{border-radius:18px;border-color:rgba(255,150,70,.42);background:linear-gradient(135deg,rgba(255,120,40,.14),rgba(12,18,14,.66));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .mMis{border-radius:16px;border-color:rgba(232,208,138,.16);background:rgba(10,16,13,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .mCard{border-radius:18px;border:1px solid rgba(232,208,138,.16);background:linear-gradient(90deg,var(--c) 0,rgba(12,18,15,.82) 58%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.36)}
+  .mChip{border-radius:14px;border-color:rgba(232,208,138,.18);background:linear-gradient(180deg,rgba(24,34,28,.72),rgba(8,14,11,.82))}
+  .mPick button{border-radius:999px;border-color:rgba(232,208,138,.28);background:rgba(14,22,18,.55);color:#c9d0b8}
+  .mSelHead{margin:4px 2px 0}
+  .mSelHead b{font-size:15px;letter-spacing:.04em;color:#f4e9c4}
+  .mSelNote{color:#aeb69e}
+  .mList h3{color:#c9b871;letter-spacing:.24em}
+  /* mission panel: its own glass sheet in the single-column (portrait) flow */
+  .mR{margin-top:14px;padding:14px 12px 12px;border-radius:22px;border:1px solid rgba(232,208,138,.16);
+    background:linear-gradient(180deg,rgba(10,17,14,.6),rgba(6,11,9,.74));
+    -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+    box-shadow:0 16px 36px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.06)}
+  /* bottom settings chips (sound · graphics · haptics · gear from platform.js) */
+  .mSettings{display:flex;justify-content:center;margin:16px 0 0}
+  .mIcons{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .mIco{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;
+    border:1px solid rgba(232,208,138,.3);background:rgba(10,18,15,.58);color:#e4e4d2;font:800 12px/1 inherit;letter-spacing:.02em;cursor:pointer;touch-action:manipulation;
+    -webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15);
+    box-shadow:0 8px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);transition:background .12s ease,border-color .12s ease,color .12s ease}
+  .mIco:hover{background:rgba(28,40,32,.72);border-color:rgba(232,208,138,.55)}
+  .mIco:active{transform:translateY(1px)}
+  .mIco svg{flex:none}
+  .mIco.off{color:#8a927e;border-color:rgba(255,255,255,.14)}
+  .mIco.off .w1,.mIco.off .w2{opacity:.12}
+  .mFoot{margin:14px 0 0;font-size:12px;color:#98a28c}
+  .mFoot + .mFoot{margin-top:2px}
+  /* two-column layout: wide desktop and landscape phones */
+  @media (min-width: 900px), (orientation: landscape) and (max-height: 600px){
+    #mgMenu{width:min(1000px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 24px;align-items:start}
+    #mgMenu .mL{grid-column:1}
+    #mgMenu .mR{grid-column:2;grid-row:1 / span 2;margin-top:0;max-height:calc(100vh - 28px - var(--sat) - var(--sab));overflow:auto;padding:14px 12px 12px}
+    #mgMenu .mOps{display:none}
+    .mHead{margin:0 0 12px}
+    .mHead h1{font-size:clamp(34px,4.4vw,52px)}
+    .mEmblem{width:54px;height:54px;border-radius:18px;margin-bottom:8px}
+    .mHead .tKicker{display:none}
+    .mGo{min-height:66px}
+    .mCard{min-height:54px}
+    .mFoot{display:none}
+  }`;
   document.head.appendChild(css);
 
   const SVG = {
-    play: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+    /* (v106) title emblem: a ringed star with a chevron, the lobby badge */
+    emblem: '<svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><defs><linearGradient id="tEmbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".55" stop-color="#e8c873"/><stop offset="1" stop-color="#a97f35"/></linearGradient></defs><circle cx="32" cy="32" r="28" fill="none" stroke="url(#tEmbG)" stroke-width="2"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="url(#tEmbG)" stroke-width="1" stroke-dasharray="2.5 3.5" opacity=".6"/><path d="M32 15.5l4.3 9.8 10.7 1-8.1 7.2 2.4 10.5-9.3-5.6-9.3 5.6 2.4-10.5-8.1-7.2 10.7-1z" fill="url(#tEmbG)"/><path d="M22 50.5l10 4.2 10-4.2" fill="none" stroke="url(#tEmbG)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>',
+    hap: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 9a5.5 5.5 0 0 0 0 6M19.5 9a5.5 5.5 0 0 1 0 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
     snd: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h3l4-3.6v13.2L7 15H4z" fill="currentColor"/><path class="w1" d="M14.6 8.6a4.6 4.6 0 0 1 0 6.8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><path class="w2" d="M17.4 6a8.2 8.2 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
     gfx: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 17v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 13l3-3 2.5 2.5L17 8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
@@ -1036,6 +1160,15 @@
 
   /* (v52) which chapter tab the stage picker shows: 0 = every mission */
   let chapTab = 0;
+  const hapOn = () => { try { return localStorage.getItem("srn_haptics") !== "0"; } catch (e) { return true; } };
+  function paintHap() {
+    const hb = document.getElementById("mgHap");
+    if (!hb) return;
+    const on = hapOn(), t = hb.querySelector(".tHapTxt");
+    if (t) t.textContent = on ? (ko ? "진동 켜짐" : "Haptics on") : (ko ? "진동 꺼짐" : "Haptics off");
+    hb.classList.toggle("off", !on);
+    hb.setAttribute("aria-pressed", on ? "true" : "false");
+  }
   const wrap = document.querySelector("#mgTitle .tWrap");
   function build() {
     if (!wrap) return;
@@ -1078,13 +1211,9 @@
     }).join("");
     wrap.innerHTML =
       '<div class="mL">' +
-      '<div class="mRank">' + insignia(xb.i, 44) + '<div class="rk"><b>' + rankName(xb.i) + '</b><small>' +
-        (xb.toNext ? L.toNext + " " + xb.toNext.toLocaleString() + " XP" : L.max) + (np ? " · " + L.next + ": " + (ko ? np[2] : np[3]) : "") +
-        '</small><div class="mXp"><i style="width:' + Math.round(xb.k * 100) + '%"></i></div></div>' +
-        '<div class="mIcons"><button id="mgSound" class="mIco" type="button" aria-label="sound">' + SVG.snd + '<span class="tSoundTxt" hidden></span></button>' +
-        '<button id="mgGfx" class="mIco" type="button" aria-label="graphics" title="">' + SVG.gfx + '<span class="tGfxTxt" hidden></span></button></div></div>' +
-      '<div class="mHead"><p class="tKicker">' + L.kicker + "</p><h1>" + (ko ? "지금 바로 <em>쏴!</em>" : "Shoot <em>Right Now</em>") + '</h1><p class="tSub">' + L.sub + "</p></div>" +
+      '<div class="mHead"><div class="mEmblem" aria-hidden="true">' + SVG.emblem + '</div><p class="tKicker">' + L.kicker + "</p><h1>" + (ko ? "지금 바로 <em>쏴!</em>" : "Shoot <em>Right Now</em>") + '</h1><p class="tSub">' + L.sub + "</p></div>" +
       '<button class="mGo" id="mgGo" type="button"><span class="pl">' + SVG.play + "</span><span><b>" + (ns ? L.go : L.goAll) + "</b><small>STAGE " + st.lab + " · " + (ko ? st.ko : st.en) + "</small></span></button>" +
+      '<div class="mSecs">' +
       /* (v85) 기지 방어 작전 — endless base defence, its own door */
       (() => {
         const bw = (D.bestSurvival && D.bestSurvival.wave) || 0;
@@ -1093,6 +1222,16 @@
           (ko ? "방어벽을 지켜라 · 웨이브는 끝이 없다" : "HOLD THE WALL · THE WAVES NEVER END") + "</small></span><em>" +
           (bw > 0 ? "WAVE " + bw : (ko ? "출격" : "GO")) + "</em></button>";
       })() +
+      /* (v106) 작전 선택 — the mission picker lives further down the long lobby;
+         this door scrolls straight to it on a phone */
+      '<button class="mOps" id="mgOps" type="button"><span class="ic">◈</span><span class="tx"><b>' + L.ops + "</b><small>" +
+      (ko ? "작전 " + STAGES.length + "개 · 클리어 " + clearedN + "/" + STAGES.length + " · ★ " + starN + "/" + STAGES.length * 3
+          : STAGES.length + " missions · cleared " + clearedN + "/" + STAGES.length + " · ★ " + starN + "/" + STAGES.length * 3) +
+      "</small></span><em>▾</em></button>" +
+      "</div>" +
+      '<div class="mRank">' + insignia(xb.i, 44) + '<div class="rk"><b>' + rankName(xb.i) + '</b><small>' +
+        (xb.toNext ? L.toNext + " " + xb.toNext.toLocaleString() + " XP" : L.max) + (np ? " · " + L.next + ": " + (ko ? np[2] : np[3]) : "") +
+        '</small><div class="mXp"><i style="width:' + Math.round(xb.k * 100) + '%"></i></div></div></div>' +
       '<div class="mRow"><div class="mSeg mode">' + ["op", "practice"].map((v) => '<button type="button" data-k="mode" data-v="' + v + '"' + (D.mode === v ? ' class="on"' : "") + ">" + L.mode[v] + "</button>").join("") + "</div>" +
       '<div class="mSeg diff">' + Object.keys(DIFFS).map((v) => '<button type="button" data-k="diff" data-v="' + v + '"' + (D.diff === v ? ' class="on"' : "") + ">" + (ko ? DIFFS[v].ko : DIFFS[v].en) + "</button>").join("") + "</div></div>" +
       '<p class="mNote">' + (D.mode === "practice" ? L.notePr : L.noteOp) + "</p>" +
@@ -1131,8 +1270,14 @@
         }).join("") + "</div>";
       })() +
       "</div>" +
-      '<div class="mR">' + selHead + pick + strip + '<div class="mList">' + cards + "</div>" +
-      '<p class="mFoot">' + hintHtml() + '</p><p class="mFoot"><button id="mgTut" type="button" style="background:none;border:0;color:#c9b871;font-family:inherit;font-weight:700;font-size:12px;line-height:1;text-decoration:underline;cursor:pointer;padding:6px">' + (ko ? "훈련(튜토리얼) 다시 보기" : "Replay training") + "</button></p></div>";
+      '<div class="mR" id="mgMissions">' + selHead + pick + strip + '<div class="mList">' + cards + "</div>" +
+      '<p class="mFoot">' + hintHtml() + '</p><p class="mFoot"><button id="mgTut" type="button" style="background:none;border:0;color:#c9b871;font-family:inherit;font-weight:700;font-size:12px;line-height:1;text-decoration:underline;cursor:pointer;padding:6px">' + (ko ? "훈련(튜토리얼) 다시 보기" : "Replay training") + "</button></p></div>" +
+      /* (v106) bottom settings chips: sound · graphics · haptics (+ gear from platform.js) */
+      '<div class="mSettings"><div class="mIcons">' +
+        '<button id="mgSound" class="mIco" type="button" aria-label="sound">' + SVG.snd + '<span class="tSoundTxt"></span></button>' +
+        '<button id="mgGfx" class="mIco" type="button" aria-label="graphics" title="">' + SVG.gfx + '<span class="tGfxTxt"></span></button>' +
+        '<button id="mgHap" class="mIco" type="button" aria-label="haptics">' + SVG.hap + '<span class="tHapTxt"></span></button>' +
+      "</div></div>";
     wrap.querySelectorAll(".mSeg button").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault();
       const k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
@@ -1192,6 +1337,24 @@
     });
     const g = document.getElementById("mgGo");
     if (g) g.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); go(goStage); });
+    const ops = document.getElementById("mgOps");
+    if (ops) ops.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const mr = document.getElementById("mgMissions");
+      if (mr) { try { mr.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (err) { mr.scrollIntoView(); } }
+    });
+    /* (v106) haptics switch on the title (same key as the pause menu) */
+    const hb = document.getElementById("mgHap");
+    if (hb) {
+      paintHap();
+      hb.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const was = hapOn();
+        try { localStorage.setItem("srn_haptics", was ? "0" : "1"); } catch (err) {}
+        paintHap();
+        if (!was) { try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {} }
+      });
+    }
     /* (v85) the base defence leaves the campaign menu behind: no daily-op arm,
        no stage unlock check — the only thing it needs is the click */
     const sv = document.getElementById("mgSurv");
