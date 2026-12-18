@@ -139,14 +139,20 @@
       }
     </style>
     <script>
-      // 앱 코드를 받기 전에 보이는 부팅 화면 문구. 기기 언어(한국어·일본어·스페인어, 그 밖은 영어)를 따라요.
+      // 앱 코드를 받기 전에 보이는 부팅 화면 문구. 기기 언어(한국어·영어·일본어·스페인어·프랑스어·독일어·이탈리아어·네덜란드어·포르투갈어·중국어 번체)를 따라요.
       // 앱이 켜지면 같은 언어로 이어지고, 설정에서 고른 언어는 앱을 다시 열 때 이 화면부터 적용돼요.
       (function () {
         var boot = {
           ko: { title: "별자국", ready: "별자국을 준비하고 있어요", arrived: "별자국에 도착했어요", fail: "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.", slow: "네트워크가 느려요. 조금만 더 기다려 주세요.", retry: "다시 불러오기", bar: "로딩 진행률", noscript: "별자국은 자바스크립트가 필요해요." },
           en: { title: "StarTread", ready: "Getting StarTread ready", arrived: "You've arrived at StarTread", fail: "Couldn't load. Check your connection and try again.", slow: "The network is slow. Please wait a little longer.", retry: "Try again", bar: "Loading progress", noscript: "StarTread needs JavaScript." },
           ja: { title: "StarTread", ready: "StarTreadを準備しています", arrived: "StarTreadに到着しました", fail: "読み込めませんでした。通信を確かめて、もう一度お試しください。", slow: "通信が遅いようです。もう少しお待ちください。", retry: "もう一度読み込む", bar: "読み込みの進み具合", noscript: "StarTread は JavaScript が必要です。" },
-          es: { title: "StarTread", ready: "Preparando StarTread", arrived: "Has llegado a StarTread", fail: "No se pudo cargar. Revisa la conexión e inténtalo de nuevo.", slow: "La red va lenta. Espera un poco más, por favor.", retry: "Volver a cargar", bar: "Progreso de carga", noscript: "StarTread necesita JavaScript." }
+          es: { title: "StarTread", ready: "Preparando StarTread", arrived: "Has llegado a StarTread", fail: "No se pudo cargar. Revisa la conexión e inténtalo de nuevo.", slow: "La red va lenta. Espera un poco más, por favor.", retry: "Volver a cargar", bar: "Progreso de carga", noscript: "StarTread necesita JavaScript." },
+          fr: { title: "StarTread", ready: "Préparation de StarTread", arrived: "Vous êtes arrivé sur StarTread", fail: "Impossible de charger. Vérifiez votre connexion et réessayez.", slow: "Le réseau est lent. Veuillez patienter encore un peu.", retry: "Réessayer", bar: "Progression du chargement", noscript: "StarTread nécessite JavaScript." },
+          de: { title: "StarTread", ready: "StarTread wird vorbereitet", arrived: "Sie sind bei StarTread angekommen", fail: "Laden fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.", slow: "Das Netzwerk ist langsam. Bitte warten Sie noch einen Moment.", retry: "Erneut laden", bar: "Ladefortschritt", noscript: "StarTread benötigt JavaScript." },
+          it: { title: "StarTread", ready: "Preparazione di StarTread", arrived: "Hai raggiunto StarTread", fail: "Impossibile caricare. Controlla la connessione e riprova.", slow: "La rete è lenta. Attendi ancora un po'.", retry: "Riprova", bar: "Avanzamento del caricamento", noscript: "StarTread richiede JavaScript." },
+          nl: { title: "StarTread", ready: "StarTread wordt voorbereid", arrived: "Je bent aangekomen op StarTread", fail: "Kan niet laden. Controleer je verbinding en probeer het opnieuw.", slow: "Het netwerk is traag. Wacht nog even.", retry: "Opnieuw laden", bar: "Laadvoortgang", noscript: "StarTread heeft JavaScript nodig." },
+          pt: { title: "StarTread", ready: "Preparando o StarTread", arrived: "Você chegou ao StarTread", fail: "Não foi possível carregar. Verifique sua conexão e tente novamente.", slow: "A rede está lenta. Aguarde mais um pouco.", retry: "Tentar novamente", bar: "Progresso do carregamento", noscript: "O StarTread precisa de JavaScript." },
+          "zh-TW": { title: "StarTread", ready: "正在準備 StarTread", arrived: "已抵達 StarTread", fail: "無法載入。請檢查網路連線後再試一次。", slow: "網路有點慢，請再稍候片刻。", retry: "重新載入", bar: "載入進度", noscript: "StarTread 需要 JavaScript。" }
         };
         function pick() {
           var saved = null;
@@ -158,6 +164,13 @@
             if (code.indexOf("ko") === 0) return "ko";
             if (code.indexOf("ja") === 0) return "ja";
             if (code.indexOf("es") === 0) return "es";
+            if (code.indexOf("fr") === 0) return "fr";
+            if (code.indexOf("de") === 0) return "de";
+            if (code.indexOf("it") === 0) return "it";
+            if (code.indexOf("nl") === 0) return "nl";
+            if (code.indexOf("pt") === 0) return "pt";
+            if (code === "zh-tw" || code.indexOf("zh-hant") === 0 || code.indexOf("zh-hk") === 0 || code.indexOf("zh-mo") === 0) return "zh-TW";
+            if (code.indexOf("zh") === 0) continue; // 간체 중국어는 번체 사전과 글자가 달라 영어로
             if (code.indexOf("en") === 0) return "en";
           }
           return "en";
@@ -257,8 +270,8 @@
     <!-- gallery-inject -->
     <script>window.__byeolSurfHooks = true;</script>
     <script src="./dino-vehicle.js?v=20261217-1"></script>
-    <script type="module" crossorigin fetchpriority="high" src="./assets/index-CrxfBaKn.js"></script>
-    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-CzkSqeoX.css">
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-CR635J0k.js"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-BLf-NJac.css">
   </head>
   <body>
     <div id="root"></div>
