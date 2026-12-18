@@ -3,20 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>정환의 작품 모음 — 게임·3D 스튜디오·전시관</title>
-<meta name="description" content="별자국·칼퇴 보드게임·지금 바로 쏴!·점프부터 실제 게임 모델 전시관, 자동차 구동계 5종 스튜디오, 광교 3D 랜선 임장까지. 눌러서 바로 여는 최신 빌드 모음.">
-<meta property="og:title" content="정환의 작품 모음">
-<meta property="og:description" content="게임·3D 스튜디오·전시관 최신 빌드를 한곳에 모았어요.">
+<title>PAPALOG GAMES — 게임 · 3D 스튜디오</title>
+<meta name="description" content="인디 게임 스튜디오 PAPALOG GAMES. 별자국, 칼퇴 보드게임, 지금 바로 점프, 지금 바로 쏴! 같은 게임과 3D 전시관·도감·연구실을 한곳에 모았습니다.">
+<meta property="og:title" content="PAPALOG GAMES">
+<meta property="og:description" content="인디 게임 스튜디오 PAPALOG GAMES의 게임과 3D 작품을 한곳에 모았습니다.">
 <style>
-  :root{--gold:#e8c27a}
+  :root{--gold:#e8c27a;--ink:#eef0f5;--muted:#aab0bf}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:#05060a;color:#eef0f5;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  body{margin:0;min-height:100vh;background:#05060a;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
     background-image:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#fff7,transparent),radial-gradient(1px 1px at 85% 20%,#fff9,transparent),radial-gradient(1px 1px at 10% 70%,#fff5,transparent);background-size:300px 300px}
-  header{padding:48px 24px 24px;max-width:1100px;margin:0 auto}
-  .brand{font-family:Georgia,serif;font-style:italic;letter-spacing:.3em;color:var(--gold);font-size:12px}
-  h1{margin:8px 0 6px;font-size:28px}
-  p.sub{margin:0;color:#aab0bf;font-size:15px}
-  main{max-width:1100px;margin:0 auto;padding:12px 24px 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:20px}
+  header{padding:64px 24px 8px;max-width:1100px;margin:0 auto}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-family:Georgia,"Times New Roman",serif;font-style:italic;letter-spacing:.3em;color:var(--gold);font-size:12.5px}
+  .brand::before{content:"";width:22px;height:1px;background:currentColor;opacity:.7}
+  h1{margin:14px 0 10px;font-size:clamp(26px,4vw,40px);line-height:1.2;letter-spacing:-.02em}
+  p.sub{margin:0;max-width:640px;color:var(--muted);font-size:15px;line-height:1.65}
+  main{max-width:1100px;margin:0 auto;padding:8px 24px 56px}
+  .section{margin-top:36px}
+  .sec-head{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.09)}
+  .sec-kicker{display:block;font:600 10px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.22em;color:var(--gold);opacity:.9}
+  .sec-head h2{margin:6px 0 0;font-size:21px;letter-spacing:-.015em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:20px}
   a.card{display:block;text-decoration:none;color:inherit;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.22,1,.36,1),border-color .35s,box-shadow .35s,background .35s;-webkit-tap-highlight-color:transparent}
   a.card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;transition:transform .5s cubic-bezier(.22,1,.36,1),filter .5s}
   @media (hover:hover){
@@ -27,88 +33,96 @@
   a.card:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-color:var(--gold)}
   a.card:active{transform:scale(.99)}
   @media (prefers-reduced-motion:reduce){a.card,a.card img{transition:none}a.card:hover,a.card:hover img{transform:none}}
-  @media (max-width:560px){header{padding:36px 18px 18px}main{padding:8px 18px 48px;gap:16px}h1{font-size:24px}}
+  @media (max-width:560px){header{padding:40px 18px 4px}main{padding:4px 18px 44px;gap:16px}h1{font-size:25px}.section{margin-top:28px}.grid{gap:16px}}
   .body{padding:16px 18px 20px}
   .body h2{margin:0 0 6px;font-size:19px}
-  .body p{margin:0;color:#aab0bf;font-size:14px;line-height:1.5}
+  .body p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
   .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
   .tag{font-size:11.5px;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid rgba(232,194,122,.28);color:#d8c08a;background:rgba(232,194,122,.07);transition:border-color .35s,color .35s}
-  .soon{opacity:.55;pointer-events:none}
-  .updated{margin:14px 0 0;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#d8c08a;border:1px solid rgba(232,194,122,.3);background:rgba(232,194,122,.07);border-radius:999px;padding:7px 12px;line-height:1.4}
-  .badge{display:inline-block;vertical-align:2px;margin-left:7px;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#14100a;background:var(--gold);border-radius:999px;padding:3px 8px}
+  .badge{display:inline-block;vertical-align:2px;margin-left:7px;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#14100a;background:var(--gold);border-radius:999px;padding:3px 8px;white-space:nowrap}
   .badge.live{background:#7ee2a8}
-  .ph{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 50%,#1b3a6b,#05060a 70%);font-size:56px}
+  footer{max-width:1100px;margin:0 auto;padding:0 24px 48px;color:#7d8496;font-size:12.5px}
+  footer a{color:#d8c08a;text-decoration:none;border-bottom:1px solid rgba(232,194,122,.35)}
+  footer a:hover{color:#f0d9a8}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">HWANI GALLERY</div>
-  <h1>작품 모음</h1>
-  <p class="sub">눌러서 바로 열어 보세요. 모든 카드는 최신 빌드로 연결돼요.</p>
-  <p class="updated">2026.12.17 최신 빌드 반영 · 전시관 실제 게임 모델·로딩 수정 · 쏴! v89 그래픽 · 별자국 색감 향상·프로덕션 신청 · 구동계 5종 주행 시뮬레이션 · 임장 시간대 조명·미니맵</p>
+  <div class="brand">PAPALOG GAMES</div>
+  <h1>게임을 만들고, 세상에 내놓습니다</h1>
+  <p class="sub">인디 게임 스튜디오 PAPALOG GAMES의 게임과 3D 작품을 한곳에 모았습니다. 카드를 누르면 최신 빌드가 바로 열려요.</p>
 </header>
 <main>
-  <a class="card" href="gwanggyo-3d-tour/">
-    <img src="thumbs/gwanggyo-3d-tour.webp" alt="광교더샵 105동 3D 랜선 임장 전체 구조" width="800" height="500" loading="eager" fetchpriority="high" decoding="async">
-    <div class="body"><h2>광교더샵 3D 랜선 임장<span class="badge">업데이트</span></h2><p>전용 91.34㎡ 아파트 도면을 그대로 3D로 세운 가상 투어. 현관부터 거실·주방·안방·알파룸까지 조이스틱으로 걸어 다니고, 낮·노을·밤 시간대 조명, 평면 미니맵에서 방 이동, 방 정보 카드, 자동 임장 일시정지, 전체 구조 돌려보기, 저층·중층·고층 조망 전환(거실 시티뷰·주방 호수뷰), 사진 저장까지 돼요.</p><div class="tags"><span class="tag">3D</span><span class="tag">가상 투어</span><span class="tag">아파트</span></div></div>
-  </a>
-  <a class="card" href="papalog-3d-museum/">
-    <img src="thumbs/papalog-3d-museum.webp" alt="실제 게임 모델을 전시한 Papalog 3D 전시관 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>3D 게임 전시관 — 실제 모델<span class="badge">업데이트</span></h2><p>복제품이 아니라 실제 게임 모델을 그대로 불러온 전시관. 별자국 로켓 부품 GLB 6종과 생성 알 친구들, 지금 바로 쏴! 전차·헬기, 파이트 KayKit 전사 4명, 칼퇴 잼부장을 게임 속 모습 그대로 전시해요. 분해 슬라이더로 부품을 벌려 보고(모바일에선 패널이 접혀 전시물이 보여요), 핀치 줌과 벽에 막히지 않는 카메라, G 키 걷기, 존 이동(M)·촬영(C)까지. 로딩이 멈추던 문제도 고쳐서 바로 열려요.</p><div class="tags"><span class="tag">3D</span><span class="tag">전시관</span><span class="tag">아카이브</span></div></div>
-  </a>
-  <a class="card" href="hev-ev-3d-studio/">
-    <img src="thumbs/hev-ev-3d-studio.webp" alt="가솔린·하이브리드·PHEV·전기차·수소차 구동계 3D 스튜디오 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>자동차 구동계 5종 3D 스튜디오<span class="badge">업데이트</span></h2><p>가솔린·하이브리드·플러그인 하이브리드·전기차·수소차(FCEV) 다섯 종류를 한 스튜디오에 세운 3D R&amp;D 쇼룸. 차종별 실제 모델링 쇼케이스와 부품 분해·제원 확인은 물론, 주행 시뮬레이션에서 속도·부하·배터리 잔량에 따라 엔진/모터/연료전지 분담이 실시간으로 바뀌는 걸 볼 수 있어요. 연비·전비·수소소비, 100km 비용과 CO₂, 예상 주행거리 계산에 합성 엔진음·모터음까지.</p><div class="tags"><span class="tag">3D</span><span class="tag">자동차</span><span class="tag">구동계 5종</span><span class="tag">주행 시뮬레이션</span></div></div>
-  </a>
-  <a class="card" href="referral-relay/">
-    <img src="thumbs/referral-relay.webp" alt="코드품앗이 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>코드품앗이</h2><p>추천코드·초대링크를 한 곳에 모아 순서대로 돌려 쓰는 릴레이. 등록은 무료이고 3분마다 맨 앞 코드가 맨 뒤로 가요. 피클·메타 뮤즈처럼 지금 뜨는 서비스를 맨 위에 모았고, 61개 서비스마다 혜택·넣는 곳·오픈런 체크리스트가 붙어 있어요. 서비스마다 공유 링크(?service=)로 그 대기열을 바로 열어 줄 수 있고, 광고 1편이나 품앗이 점프권으로 잠깐 1번 자리를 빌려요. 코드별 정원과 내 차례 알림도 있어요.</p><div class="tags"><span class="tag">도구</span><span class="tag">추천코드</span></div></div>
-  </a>
-  <a class="card" href="adult-suneung-math/">
-    <img src="thumbs/adult-suneung-math.webp" alt="어른들의 수능 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>어른들의 수능</h2><p>검색 없이, AI 없이. 내 머리로 푸는 하루 세 문제. 1교시 국어 512문항 · 2교시 수학 48유형 · 3교시 영어 505문항 · 4교시 한국사 512문항 · 5교시 탐구 508문항에서 초등·쉬움·보통·어려움을 고르면 오늘의 3문제가 나와요. 틀린 이유와 단계별 풀이, 오답노트·오답 1문제 재도전·약점 처방전, 연습장·단답형·타이머까지. 다섯 교시를 잇는 전 교시 모의고사(교시마다 3문항, 15문항)와 교시별 성적표, 결과는 초3부터 박사까지 오늘의 학력으로. 두 과목 이상 끝내면 종합 학력이 보이고 성적표를 친구에게 도전장으로 보낼 수 있어요. 큰 터치 버튼과 종이 질감으로 다듬은 최신 빌드예요.</p><div class="tags"><span class="tag">퀴즈</span><span class="tag">학습</span></div></div>
-  </a>
-  <a class="card" href="jikjangin-card/">
-    <img src="thumbs/jikjangin-card.webp" alt="내 직장인 등급은? 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>내 직장인 등급은?</h2><p>2027 회사 생활 능력치 카드. 질문 네 개를 고르면 3D 사무실에서 오늘의 능력치 카드를 만들어 줘요. 14가지 유형 도감, 요일·시즌마다 바뀌는 질문과 시즌 배지, 오늘의 오피스 처방전까지. 친구 카드와 나란히 비교하고 동료에게 감사 카드도 보낼 수 있어요. 재미용이에요.</p><div class="tags"><span class="tag">3D</span><span class="tag">테스트</span><span class="tag">카드</span></div></div>
-  </a>
-  <a class="card" href="minecraft-ore-dex/">
-    <img src="thumbs/minecraft-ore-dex.webp" alt="광물 도감 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>광물 도감</h2><p>마인크래프트 광석, 광물, 암석 99종을 3D 블록으로 돌려 보고, 직접 캐 볼 수 있어요.</p><div class="tags"><span class="tag">3D</span><span class="tag">도감</span></div></div>
-  </a>
-  <a class="card" href="minecraft-mob-dex/">
-    <img src="thumbs/minecraft-mob-dex.webp" alt="캐릭터 도감 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>캐릭터 도감</h2><p>마인크래프트 공식 캐릭터 95종과, 팬이 만든 괴담 17편을 3D로 돌려 봐요.</p><div class="tags"><span class="tag">3D</span><span class="tag">도감</span></div></div>
-  </a>
-  <a class="card" href="byeoljaguk/">
-    <img src="thumbs/byeoljaguk.webp" alt="별자국 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>별자국<span class="badge live">프로덕션 신청</span></h2><p>지구에서 우주 끝까지 날아가는 3D 우주 여행. 별빛 마을에서 주민과 어울려 집을 꾸미고, 광물·화석·별빛을 모아 3D 박물관을 채워 보세요. 테스터 12명·14일 비공개 테스트를 마치고 구글 플레이 프로덕션 출시를 신청한 최신 빌드예요. 로딩 진행률, 색감 그레이드와 비네트로 우주 색을 진하게 다듬은 그래픽·UI 최신 빌드예요(해상도는 그대로).</p><div class="tags"><span class="tag">3D</span><span class="tag">게임</span><span class="tag">우주</span></div></div>
-  </a>
-  <a class="card" href="kaltoe-boardgame/">
-    <img src="thumbs/kaltoe-boardgame.webp" alt="칼퇴 보드게임 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>칼퇴 보드게임<span class="badge">업데이트</span></h2><p>오목·장기·바둑·체스에 원카드까지 한곳에. 한 장 남으면 "칼퇴!"를 외치는 원카드도 들어왔어요. 인턴부터 사장까지 한 판씩 이겨서 칼퇴하는 보드게임 모음. 별자국 수준 오피스룩 캐릭터, 게임별 이어하기, 승패 전적 누적, 지고 다시 붙으면 달라지는 재대결 대사, 체감 나는 연봉 체계까지 넣었어요.</p><div class="tags"><span class="tag">게임</span><span class="tag">보드게임</span></div></div>
-  </a>
-  <a class="card" href="baro-baro-jump/">
-    <img src="thumbs/baro-baro-jump.webp" alt="지금 바로 점프 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>지금 바로 점프</h2><p>블록 세상 횡스크롤 점프 액션. 월드 1~6과 외전 악몽 나라. 클리어하면 별이 최대 3개, 옷장에서 복셀 캐릭터 6종(우파루파·부엉이·꽃게·곰·로봇·외계인)과 색 옷 7종으로 갈아입고, 스테이지를 깨면 행운 상자도 열려요. 한·영 빌드를 함께 맞춘 최신 버전이에요.</p><div class="tags"><span class="tag">게임</span><span class="tag">점프 액션</span></div></div>
-  </a>
-  <a class="card" href="shoot-right-now/">
-    <img src="thumbs/shoot-right-now.webp" alt="지금 바로 쏴! 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>지금 바로 쏴!<span class="badge">v89 업데이트</span></h2><p>블록 세상 밀리터리 레일 슈팅. 서울에서 백두산까지 23개 작전과 보스전, 작전마다 별 3개 도전. 매일 바뀌는 ‘오늘의 작전’, 콤보·피버, 스킨과 상점. 터치·클릭 조준 사격, R 재장전. v89 최신 빌드예요. 무드별 환경 반사(노을·밤에도 유리·젖은 아스팔트가 그 하늘을 비춰요), AO·FXAA·스플릿토닝 후처리, 유리·도장 클리어코트까지 해상도는 낮추지 않고 끌어올렸어요.</p><div class="tags"><span class="tag">게임</span><span class="tag">슈팅</span></div></div>
-  </a>
-  <a class="card" href="fight-right-now/">
-    <img src="thumbs/fight-right-now.webp" alt="지금 바로 파이트 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>지금 바로 파이트</h2><p>블록 친구들의 3D 대난투. CPU 대전, 2인 대전, 아케이드, 트레이닝과 엔딩 갤러리.</p><div class="tags"><span class="tag">게임</span><span class="tag">대전</span></div></div>
-  </a>
-  <a class="card" href="slacking-off/">
-    <img src="thumbs/slacking-off.webp" alt="부장님 몰래 딴짓하기 화면" width="800" height="500" loading="lazy" decoding="async">
-    <div class="body"><h2>부장님 몰래 딴짓하기</h2><p>18:00 칼퇴까지 부장님 눈을 피해 딴짓 게이지 100%를 채우는 3D 복셀 눈치 게임. 주말근무 포함 6일 생존기.</p><div class="tags"><span class="tag">3D</span><span class="tag">게임</span><span class="tag">눈치</span></div></div>
-  </a>
-  <a class="card" href="3d-lab/">
-    <div class="ph" aria-hidden="true">🔋</div>
-    <div class="body"><h2>3D 랩</h2><p>배터리팩을 비롯한 3D 실험들을 모아 둔 작은 연구실. 부품을 돌려 보고 분해하며 구조를 살펴봐요.</p><div class="tags"><span class="tag">3D</span><span class="tag">실험실</span></div></div>
-  </a>
+  <section class="section" aria-labelledby="sec-games">
+    <div class="sec-head">
+      <span class="sec-kicker">GAMES · SERVICES</span>
+      <h2 id="sec-games">대표 게임 · 서비스</h2>
+    </div>
+    <div class="grid">
+      <a class="card" href="byeoljaguk/">
+        <img src="thumbs/byeoljaguk.webp" alt="별자국 타이틀 화면" width="800" height="500" loading="eager" fetchpriority="high" decoding="async">
+        <div class="body"><h2>별자국<span class="badge live">공식 출시</span></h2><p>별빛 마을에서 시작해 지구와 행성을 3D로 걸어 다니며 주민과 친해지고, 집을 키우고 박물관을 채우는 우주 생활 게임. 나만의 행성에 착륙하고 친구 마을에 놀러 가 방명록도 남길 수 있어요. 구글 플레이·토스에 정식 출시된 최신 빌드예요.</p><div class="tags"><span class="tag">3D</span><span class="tag">게임</span><span class="tag">우주</span></div></div>
+      </a>
+      <a class="card" href="kaltoe-boardgame/">
+        <img src="thumbs/kaltoe-boardgame.webp" alt="칼퇴 보드게임 화면" width="800" height="500" loading="eager" decoding="async">
+        <div class="body"><h2>칼퇴 보드게임<span class="badge">심사중</span></h2><p>오목·장기·바둑·체스에 원카드까지 한곳에. 한 장 남으면 "칼퇴!"를 외치는 원카드도 들어왔어요. 인턴부터 사장까지 한 판씩 이겨서 칼퇴하는 보드게임 모음. 3D 오피스룩 캐릭터, 게임별 이어하기, 승패 전적 누적, 재대결 대사, 체감 나는 연봉 체계까지 넣었어요.</p><div class="tags"><span class="tag">게임</span><span class="tag">보드게임</span></div></div>
+      </a>
+      <a class="card" href="baro-baro-jump/">
+        <img src="thumbs/baro-baro-jump.webp" alt="지금 바로 점프 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>지금 바로 점프<span class="badge">비공개 테스트중</span></h2><p>블록 세상 횡스크롤 점프 액션. 월드 1~6과 외전 악몽 나라, 계절 테마와 일일 미션. 클리어하면 별이 최대 3개, 옷장에서 복셀 캐릭터 6종(우파루파·부엉이·꽃게·곰·로봇·외계인)과 색 옷 7종으로 갈아입고, 스테이지를 깨면 행운 상자도 열려요. 체크포인트와 인트로·엔딩 컷신까지, 한·영 빌드를 함께 맞춘 최신 버전이에요.</p><div class="tags"><span class="tag">게임</span><span class="tag">점프 액션</span></div></div>
+      </a>
+      <a class="card" href="shoot-right-now/">
+        <img src="thumbs/shoot-right-now.webp" alt="지금 바로 쏴! 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>지금 바로 쏴!<span class="badge">비공개 테스트중</span></h2><p>블록 세상 밀리터리 레일 슈팅. 서울에서 백두산까지 23개 작전과 보스전, 작전마다 별 3개 도전. 매일 바뀌는 '오늘의 작전', 콤보·피버, 계급과 상점, 무기 2슬롯 스왑, 방패병·자폭 드론, 웨이브 3택·보급고 파츠까지. 터치·클릭 조준 사격, R 재장전, 높음·중간·자동 그래픽 품질 프리셋.</p><div class="tags"><span class="tag">게임</span><span class="tag">슈팅</span></div></div>
+      </a>
+      <a class="card" href="slacking-off/">
+        <img src="thumbs/slacking-off.webp" alt="부장님 몰래 딴짓하기 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>부장님 몰래 딴짓하기</h2><p>18:00 칼퇴까지 부장님 눈을 피해 딴짓 게이지 100%를 채우는 3D 복셀 눈치 게임. 주말근무 포함 6일 생존기.</p><div class="tags"><span class="tag">3D</span><span class="tag">게임</span><span class="tag">눈치</span></div></div>
+      </a>
+      <a class="card" href="adult-suneung-math/">
+        <img src="thumbs/adult-suneung-math.webp" alt="어른들의 수능 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>어른들의 수능<span class="badge">토스 심사중</span></h2><p>검색 없이, AI 없이. 내 머리로 푸는 하루 세 문제. 1교시 국어 512문항 · 2교시 수학 48유형 · 3교시 영어 505문항 · 4교시 한국사 512문항 · 5교시 탐구 508문항에서 초등·쉬움·보통·어려움을 고르면 오늘의 3문제가 나와요. 틀린 이유와 단계별 풀이, 오답노트·오답 1문제 재도전·약점 처방전, 연습장·단답형·타이머까지. 다섯 교시를 잇는 전 교시 모의고사(교시마다 3문항, 15문항)와 교시별 성적표, 결과는 초3부터 박사까지 오늘의 학력으로. 두 과목 이상 끝내면 종합 학력이 보이고 성적표를 친구에게 도전장으로 보낼 수 있어요.</p><div class="tags"><span class="tag">퀴즈</span><span class="tag">학습</span></div></div>
+      </a>
+      <a class="card" href="referral-relay/">
+        <img src="thumbs/referral-relay.webp" alt="코드품앗이 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>코드품앗이<span class="badge live">토스 출시</span></h2><p>추천코드·초대링크를 한 곳에 모아 순서대로 돌려 쓰는 릴레이. 등록은 무료이고 3분마다 맨 앞 코드가 맨 뒤로 가요. 피클·메타 뮤즈처럼 지금 뜨는 서비스를 맨 위에 모았고, 61개 서비스마다 혜택·넣는 곳·오픈런 체크리스트가 붙어 있어요. 서비스마다 공유 링크(?service=)로 그 대기열을 바로 열어 줄 수 있고, 광고 1편이나 품앗이 점프권으로 잠깐 1번 자리를 빌려요. 코드별 정원과 내 차례 알림도 있어요.</p><div class="tags"><span class="tag">도구</span><span class="tag">추천코드</span></div></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="sec-more">
+    <div class="sec-head">
+      <span class="sec-kicker">EXHIBITION · CODEX · LAB</span>
+      <h2 id="sec-more">3D 전시관 · 도감 · 연구실</h2>
+    </div>
+    <div class="grid">
+      <a class="card" href="fight-right-now/">
+        <img src="thumbs/fight-right-now.webp" alt="지금 바로 파이트 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>지금 바로 파이트<span class="badge">개발중</span></h2><p>블록 친구들의 3D 대난투. CPU 대전, 2인 대전, 아케이드, 트레이닝과 엔딩 갤러리.</p><div class="tags"><span class="tag">게임</span><span class="tag">대전</span></div></div>
+      </a>
+      <a class="card" href="jikjangin-card/">
+        <img src="thumbs/jikjangin-card.webp" alt="내 직장인 등급은? 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>내 직장인 등급은?</h2><p>2027 회사 생활 능력치 카드. 질문 네 개를 고르면 3D 사무실에서 오늘의 능력치 카드를 만들어 줘요. 14가지 유형 도감, 요일·시즌마다 바뀌는 질문과 시즌 배지, 오늘의 오피스 처방전까지. 친구 카드와 나란히 비교하고 동료에게 감사 카드도 보낼 수 있어요. 재미용이에요.</p><div class="tags"><span class="tag">3D</span><span class="tag">테스트</span><span class="tag">카드</span></div></div>
+      </a>
+      <a class="card" href="papalog-3d-museum/">
+        <img src="thumbs/papalog-3d-museum.webp" alt="실제 게임 모델을 전시한 Papalog 3D 전시관 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>3D 게임 전시관 — 실제 모델</h2><p>복제품이 아니라 실제 게임 모델을 그대로 불러온 전시관. 별자국 로켓 부품 GLB 6종과 생성 알 친구들, 지금 바로 쏴! 전차·헬기, 파이트 KayKit 전사 4명, 칼퇴 잼부장을 게임 속 모습 그대로 전시해요. 분해 슬라이더로 부품을 벌려 보고(모바일에선 패널이 접혀 전시물이 보여요), 핀치 줌과 벽에 막히지 않는 카메라, G 키 걷기, 존 이동(M)·촬영(C)까지.</p><div class="tags"><span class="tag">3D</span><span class="tag">전시관</span><span class="tag">아카이브</span></div></div>
+      </a>
+      <a class="card" href="minecraft-ore-dex/">
+        <img src="thumbs/minecraft-ore-dex.webp" alt="광물 도감 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>광물 도감</h2><p>마인크래프트 광석, 광물, 암석 99종을 3D 블록으로 돌려 보고, 직접 캐 볼 수 있어요.</p><div class="tags"><span class="tag">3D</span><span class="tag">도감</span></div></div>
+      </a>
+      <a class="card" href="minecraft-mob-dex/">
+        <img src="thumbs/minecraft-mob-dex.webp" alt="캐릭터 도감 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>캐릭터 도감</h2><p>마인크래프트 공식 캐릭터 95종과, 팬이 만든 괴담 17편을 3D로 돌려 봐요.</p><div class="tags"><span class="tag">3D</span><span class="tag">도감</span></div></div>
+      </a>
+      <a class="card" href="3d-lab/">
+        <img src="thumbs/hev-ev-3d-studio.webp" alt="자동차 구동계 5종 3D 스튜디오 화면" width="800" height="500" loading="lazy" decoding="async">
+        <div class="body"><h2>3D 랩</h2><p>자동차 구동계 5종(가솔린·하이브리드·플러그인 하이브리드·전기차·수소차)과 EV 배터리팩을 부품 단위로 돌려 보고 분해하는 3D 스튜디오 모음. 주행 시뮬레이션에서 속도·부하·배터리 잔량에 따라 엔진·모터·연료전지 분담이 실시간으로 바뀌는 것과 합성 엔진음·모터음까지 살펴봐요.</p><div class="tags"><span class="tag">3D</span><span class="tag">자동차</span><span class="tag">실험실</span></div></div>
+      </a>
+    </div>
+  </section>
 </main>
-<footer style="max-width:1100px;margin:0 auto;padding:0 24px 48px;color:#7d8496;font-size:12.5px">HWANI GALLERY · 최신 빌드 반영 2026.12.17</footer>
+<footer>PAPALOG GAMES · 문의: <a href="mailto:papalog27@gmail.com">papalog27@gmail.com</a></footer>
 </body>
 </html>
