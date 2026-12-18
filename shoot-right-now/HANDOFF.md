@@ -1,10 +1,37 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v101, 2026-12-17)
+# 지금 바로 쏴! — 공동작업 인수인계 (v101, 2026-12-18)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
-## v101 변경 요약 (2026-12-17, 하단 배너가 팝업 '닫기'를 가리던 문제)
+## v101 변경 요약 ① — 바사팔 테스터 피드백 2건 (2026-12-18, 손 든 민간인 구분 · 북한군 적중감)
+
+### 민간인 구분 강화
+- **civ4 스킨 재도색** (`models/characters/skins/civ4.webp` · `civ4-dead.webp`): 올리브 군복+카모 바지를 밝은 청록 셔츠+청바지로 다시 칠했다(몸통 평균 (46,189,184) vs 적 올리브 (78,71,48) ΔRGB≈183, 바지 (34,71,105) vs 적 (66,63,40) ΔRGB≈73). 4종 모두 적 올리브와 색이 갈린다.
+- **민간인 전용 청록 표식**: 머리 위 `.railCivTag` "🙌 민간인" 칩 + 발밑 청록 링(`addCivRing`, RingGeometry 0.46~0.60 m). 인질(`post.role==="hostage"`)과 거리를 지나는 피난민(AMB, `__civAt` 포함) 모두에 붙는다. `tagOff`·`clearAmbient`·죽은 피난민 정리에서 함께 제거, 스토리 오버레이(`body.mgStoryOn`)에서는 CSS로 숨김. → "청록 = 쏘지 마, 주황 = 적".
+- **`kHandsUp` 강화**: 팔 x −2.85→−3.02 rad(머리 위), 좌우 z ∓0.45→∓0.55, 번갈아 흔들림(4.2 주기, 진폭 0.13).
+- **적 사격 자세 실루엣 제거**: `posePost`의 `ak` 상한 0.68 + 클립(`holding-both-shoot`) 뒤에 팔 Euler를 어깨선 아래(가슴 높이 전방)로 덮어쓴다(armL x −0.95−0.25ak, armR x −0.70−0.30ak). 정면을 향해도 손이 머리 옆까지 올라가지 않는다.
+- **인질 피격 피드백**: `shootRay`의 hostage 분기에서 `hitMark("civ", …, "민간인!")` · `ctx.hitFlash` · `impactBurst(flesh)` · 붉은 `flashScreen` · `haptic("hurt")` · `shake` · 무전 "민간인 오사! 청록 표식이 붙은 사람은 쏘지 마라!" · −300 팝업(`addPts(-300)`). `p.dieDur=0.7`.
+- **결과 카드 집계**: `민간인 사살 n`(`.civKill`, "−300점 · 쏘지 마세요")을 캠페인·기지 방어 결과 카드 둘 다에 표시. 거리 피난민(AMB) 피격도 `hostageHits`에 합산.
+- **안내 카드 재노출**: `civRemind()` — 인질이 있는 웨이브가 시작될 때(`startWave`)마다 "오사 주의 / 손 든 민간인은 쏘지 마세요! 청록 표식 = 민간인 · 주황 = 적 · 맞히면 −300점" 카드를 5.2초 띄운다(첫 훈련 TUT 중 생략, 15초 스로틀). TUT의 civ 카드 문구도 청록 표식 기준으로 갱신.
+
+### 적중 판정·피격감
+- `ray.far` 34→60(지상병, para 90 유지). `shootRay`의 벽 맞음(`blocked`) 경로도 시야선 검사를 거치는 조준 보정으로 이어지고, 벽에 막힌 탄의 보정 반경은 125 px(빗나간 탄 105 px 유지). 보정 후보는 `blockedFromCamera` AABB 검사를 통과해야 하며 `visTop < coverTop−0.02`인 숨은 적은 후보에서 빠진다(관통 방지).
+- `grazeFoe` 완화: GRAZE 0.26→0.45 m, 좌우 1.15→1.6 m, 아래 기준 `visTop−0.55`→`coverTop−0.12`.
+- **체력 핍**: `.railThreat .rtHp` — hpMax≥2 적에게 `▮▮▮ 3/3`(tough 3 · throw 2 · 기지 방어 증가분 포함). 방패병은 판 6칸 `▮▮▮▮▮▮ 6/6`, 판이 떨어지면 본체 hp 핍. `e.hpMax`는 생성 시(`roleHp`)와 기지 방어 증가 시 갱신.
+- **`visTop` 실측**: `visibleTopY(root)`가 보이는 메시의 `geometry.boundingBox`를 world로 변환해 최대 y를 잰다(숨긴 소총 제외). `posePost` 끝과 인질 `stepPost`에서 갱신해 상수 추정(최대 0.32 m 오차)을 없앴다.
+- **`frameWaveInView`**: 남자를 프레임 안으로 밀 때 그의 엄폐물(`coverG`)과 나무상자(`crate`)도 같은 (dx,dz)만큼 옮기고 `coverCX/CZ`·`centerX/Z`를 갱신한 뒤 `rebuildWallBoxes()`. 엄폐물이 없는 발코니 자리는 `coverTop=undefined`로 비운다.
+- **검증 훅**: `RAIL.civInfo()` · `RAIL.hpTags()` · `RAIL.civRemindCount()`, `window.__hostageHits`.
+- 캐시 버스터 v100→v101 (`index.html`·`en.html` 8개 스크립트).
+- **검증** (2026-12-18, Playwright 390×844, `?gfx=low&shadow=low`, `__noStory`, `srn_tut=1`):
+  - 콘솔·페이지 오류 0. 인질 등장 시 `civRemind` 1회 노출.
+  - 체력 핍: tough `▮▮▮ 3/3` → 헤드샷(dmg 2) 후 `▮▯▯ 1/3`, throw `▮▮ 2/2`, 방패병 판 `▮▮▮▮▮▮ 6/6`.
+  - 인질 피격: `__lastShot={sort:"foe", role:"hostage"}`, `hostageHits=1`, 점수 −300, `.railHit.civ` "민간인!", `.mgPop` "-300", 무전 표시, 청록 칩·링 제거. 결과 카드 "민간인 사살 1 −300점 · 쏘지 마세요".
+  - 민간인 표식: 머리 위 `🙌 민간인` 칩(청록 테두리 rgb(46,230,214), 69×22 px)과 발밑 청록 링. civ4 재도색(청록 셔츠+청바지) 확인.
+  - 스크린샷: `/workspace/downloads/shoot-v101-fixes/` — `02-stage1-markers.png`, `02z-hostage-marker.png`, `02z-enemy-fire-hp.png`, `03-tough-hit-pip.png`, `03z-tough-hp-pip.png`, `04-hostage-shot.png`, `04z-hostage-shot.png`, `05-result-card.png`, `07-civilians-closeup.png`.
+- **관찰(미수정)**: 세로 390×844 첫 웨이브에서 아군 박병장의 화면 앵커(좌하단 ndc −0.7)가 인질의 화면 위치와 겹치고, 차량 사수(truckbed)용으로 만들어진 엄폐물이 인질 앞(약 x 3.5, z 15.2, 상단 1.66 m)에 서 있어 인질의 몸이 상당 부분 가려진다(청록 칩은 아군 뒤에서도 보임). 아군 앵커·차량 엄폐물은 이번 수정 범위 밖이라 그대로 두었다 — 필요하면 후속 작업.
+
+## v101 변경 요약 ② — 하단 배너가 팝업 '닫기'를 가리던 문제 (2026-12-18)
 
 - **증상(테스터 제보, T50 세로)**: 홈 왼쪽 위 계급 카드(「훈련병」)를 눌러 계급 상세를 열면 맨 아래 '닫기' 버튼이 하단 배너 광고에 가려진다.
 - **원인**: 앱의 배너는 웹 페이지 위에 그려지는 네이티브 뷰라서 웹 쪽 `z-index`로는 덮을 수 없다. v94부터 `#mgModal`이 열리면 `setBannerVisible(false)`로 숨기라고 요청하지만, 래퍼가 그 요청을 처리하지 않으면(또는 v94 이전 웹을 담은 빌드라면) 배너가 그대로 남는다. 설정·개인정보·초기화 대화상자(`.mgPlatDlg`)는 아예 숨김 대상이 아니었다.
@@ -432,7 +459,7 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | 영어 페이지 | https://hwani27.github.io/hwani-gallery/shoot-right-now/en.html |
 | 갤러리 카드 | `index.html`의 `shoot-right-now/` 카드 → `thumb.png` |
 | 폴더 | `shoot-right-now/` (완전 독립 빌드) |
-| 현재 버전 | **v101** (배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
+| 현재 버전 | **v101** (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
 | 스테이지 | 캠페인 23개 작전(3장) + 기지 방어 작전(`sv`, 무한 디펜스, v85). `rail.js` `STAGES` + `profile.js` `STAGES`/`SCEN` 표 |
 | 의도된 설계 | 드론은 **날아다니며 사격**한다(고정 포탑 아님, v79). **보스 처치 시 스테이지 종료**는 의도된 규칙이다(v80 확정) — 둘 다 바꾸지 말 것 |
 | 캐시 버스터 | **`?v=101`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
