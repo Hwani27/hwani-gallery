@@ -122,9 +122,10 @@ const Uno=(function(){
     // printed play ring + faint wordmark, like a real game table
     cx.strokeStyle='rgba(230,214,160,0.32)';cx.lineWidth=5;cx.beginPath();cx.arc(S/2,S/2,S*0.215,0,Math.PI*2);cx.stroke();
     cx.lineWidth=2;cx.beginPath();cx.arc(S/2,S/2,S*0.235,0,Math.PI*2);cx.stroke();
-    cx.save();cx.translate(S/2,S/2);cx.fillStyle='rgba(230,214,160,0.13)';cx.font='900 64px "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    cx.save();cx.translate(S/2,S/2);cx.fillStyle='rgba(230,214,160,0.13)';
+    const mark=TR('잼 원카드');fitFont(cx,'900',64,'"Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",sans-serif',mark,S*0.5);
     cx.textAlign='center';cx.textBaseline='middle';
-    ['잼 원카드','잼 원카드','잼 원카드','잼 원카드'].forEach((t,k)=>{cx.save();cx.rotate(k*Math.PI/2);cx.fillText(t,0,-S*0.33);cx.restore();});
+    [0,1,2,3].forEach(k=>{cx.save();cx.rotate(k*Math.PI/2);cx.fillText(mark,0,-S*0.33);cx.restore();});
     cx.restore();
     const tex=new THREE.CanvasTexture(cv);tex.anisotropy=_ANISO;
     return tex;
@@ -180,6 +181,14 @@ const Uno=(function(){
     return tex;
   }
   const FONT='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  // 캔버스에 그리는 글자는 화면 번역이 닿지 않아 직접 번역하고, 길어진 말은 글꼴을 줄여 칸 안에 넣는다.
+  const TR=s=>{try{return window.I18N?window.I18N.t(s):s;}catch(e){return s;}};
+  function fitFont(cx,weight,size,family,text,maxW){
+    cx.font=weight+' '+size+'px '+family;
+    const w=cx.measureText(text).width;
+    if(w>maxW){size=Math.max(10,Math.floor(size*maxW/w));cx.font=weight+' '+size+'px '+family;}
+    return size;
+  }
   function makeFaceTexture(card){
     const key=card.color+'|'+card.type+'|'+(card.value===undefined?'':card.value);
     if(faceTexCache[key])return faceTexCache[key];
@@ -195,8 +204,9 @@ const Uno=(function(){
       ['red','yellow','green','blue'].forEach((c,i)=>{cx.fillStyle=COLOR_CSS[c];roundRectPath(cx,48+i*108,46,92,40,12);cx.fill();});
     } else {
       cx.save();roundRectPath(cx,10,10,W-20,H-20,32);cx.clip();cx.fillStyle=hex;cx.fillRect(10,10,W-20,128);cx.restore();
-      cx.fillStyle='#fff';cx.font='800 52px '+FONT;cx.textAlign='left';cx.textBaseline='middle';
-      cx.fillText(DEPT_IC[card.color]+' '+DEPT[card.color],44,76);
+      const dl=DEPT_IC[card.color]+' '+TR(DEPT[card.color]);
+      cx.fillStyle='#fff';fitFont(cx,'800',52,FONT,dl,W-88);cx.textAlign='left';cx.textBaseline='middle';
+      cx.fillText(dl,44,76);
     }
     cx.textAlign='center';cx.textBaseline='middle';
     if(card.type==='num'){
@@ -205,12 +215,13 @@ const Uno=(function(){
       if(card.value===6||card.value===9){cx.fillRect(W/2-70,H/2+210,140,16);}
     } else {
       cx.font='190px '+FONT;cx.fillText(sp.ic,W/2,H/2+10);
-      cx.fillStyle=isWild?'#f7f1e3':hex;cx.font='900 '+(sp.t.length>3?74:88)+'px '+FONT;cx.fillText(sp.t,W/2,H/2+180);
+      const st=TR(sp.t);
+      cx.fillStyle=isWild?'#f7f1e3':hex;fitFont(cx,'900',sp.t.length>3?74:88,FONT,st,W-70);cx.fillText(st,W/2,H/2+180);
       if(card.type==='draw2'||card.type==='wild4'){cx.font='900 96px '+FONT;cx.fillStyle=isWild?'#ffd76a':hex;cx.fillText(card.type==='draw2'?'+2':'+4',W/2,H/2-170);}
     }
     // corner index (bottom-right, rotated) like a real card
-    const lab=cardLabel(card);
-    cx.save();cx.translate(W-48,H-40);cx.rotate(Math.PI);cx.fillStyle=isWild?'#f7f1e3':hex;cx.font='900 '+(lab.length>1?60:84)+'px '+FONT;cx.textAlign='left';cx.textBaseline='top';cx.fillText(lab,0,0);cx.restore();
+    const lab0=cardLabel(card), lab=/^[+\d]/.test(lab0)?lab0:(card.type==='wild'&&TR('부서 이동').length<=2?TR('부서 이동'):TR(lab0));
+    cx.save();cx.translate(W-48,H-40);cx.rotate(Math.PI);cx.fillStyle=isWild?'#f7f1e3':hex;fitFont(cx,'900',lab0.length>1?60:84,FONT,lab,170);cx.textAlign='left';cx.textBaseline='top';cx.fillText(lab,0,0);cx.restore();
     return faceTexCache[key]=finishTexture(cv);
   }
   // Card back: a navy company folder with the 잼 원카드 stamp
@@ -223,7 +234,8 @@ const Uno=(function(){
     cx.save();cx.translate(W/2,H/2);cx.rotate(-0.18);
     cx.strokeStyle='#e0604f';cx.lineWidth=12;cx.beginPath();cx.arc(0,0,150,0,Math.PI*2);cx.stroke();
     cx.fillStyle='#e0604f';cx.textAlign='center';cx.textBaseline='middle';
-    cx.font='900 120px '+FONT;cx.fillText('잼',0,-28);cx.font='900 54px '+FONT;cx.fillText('원카드',0,62);
+    const bj=TR('잼'),bo=TR('원카드');
+    fitFont(cx,'900',120,FONT,bj,240);cx.fillText(bj,0,-28);fitFont(cx,'900',54,FONT,bo,250);cx.fillText(bo,0,62);
     cx.restore();
     return backTex=finishTexture(cv);
   }
@@ -296,8 +308,9 @@ const Uno=(function(){
       cx.fillStyle=active?'rgba(201,151,0,0.95)':'rgba(10,12,16,0.78)';
       roundRectPath(cx,8,14,496,100,50);cx.fill();
       cx.lineWidth=5;cx.strokeStyle=active?'#fff2b0':'rgba(255,255,255,0.25)';cx.stroke();
-      cx.fillStyle=active?'#241a00':'#f3ecdc';cx.font='800 58px "Helvetica Neue",Arial,sans-serif';
-      cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,256,66);
+      const pt=TR(text);
+      cx.fillStyle=active?'#241a00':'#f3ecdc';fitFont(cx,'800',58,'"Helvetica Neue",Arial,sans-serif',pt,470);
+      cx.textAlign='center';cx.textBaseline='middle';cx.fillText(pt,256,66);
       tex=plateCache[key]=new THREE.CanvasTexture(cv);
     }
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
@@ -520,7 +533,7 @@ const Uno=(function(){
     }
     const db=document.getElementById('unoDrawBtn'); if(db)db.textContent=pend>0&&turn===0?'+'+pend+'장 받기':drewThisTurn?'넘기기':'카드 뽑기';
   }
-  function banner(t){if(quiet)return;const b=document.getElementById('unoWin');b.textContent=t;b.style.display='block';}
+  function banner(t){if(quiet)return;const b=document.getElementById('unoWin');b.dataset.raw=t;b.textContent=t;b.style.display='block';}   // data-raw: 번역 전 한국어 (효과 연출이 이걸 보고 판단)
   function hideBanner(){document.getElementById('unoWin').style.display='none';}
   function flash(t,ms){if(quiet)return;banner(t);const g=gen;setTimeout(()=>{if(!over&&g===gen)hideBanner();},ms||1700);}
 

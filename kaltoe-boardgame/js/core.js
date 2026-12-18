@@ -160,7 +160,8 @@ const JanggiTutorial=(function(){
     { title:'How to win', visual: steps[9].visual,
       body:'Checkmate the enemy General to win! Stuck? Tap the 💡 Hint button at the top right for a suggested move. Ready to play?' },
   ];
-  const ST=(window.I18N&&window.I18N.lang==='en')?stepsEn:steps;
+  const IL=window.I18N&&window.I18N.lang;
+  const ST=IL==='en'?stepsEn:(IL&&IL!=='ko'&&window.I18N.janggi&&window.I18N.janggi.length===steps.length)?steps.map((s0,i)=>Object.assign({},s0,window.I18N.janggi[i])):steps;
   let idx=0, openedFromSetup=false;
   function render(){
     const s=ST[idx];

@@ -385,7 +385,7 @@ var unoInit=safe(function(){
   new MutationObserver(safe(layout)).observe(hand,{childList:true});
   window.addEventListener('resize',safe(layout));layout();
   var uno=$('#uno');new MutationObserver(safe(function(){var cp=$('#unoColorPicker');if(!cp||cp.dataset.uix)return;cp.dataset.uix='1';var t=el('div','uix-cp-t','색을 고르세요');cp.insertBefore(t,cp.firstChild);var x=el('button','uix-cp-x','취소');x.type='button';x.onclick=function(){cp.style.display='none';};cp.appendChild(x);})).observe(uno,{childList:true});
-  var win=$('#unoWin');if(win){var lastW='';new MutationObserver(safe(function(){var t=win.textContent;if(t===lastW||win.style.display==='none'){lastW=win.style.display==='none'?'':t;return;}lastW=t;
+  var win=$('#unoWin');if(win){var lastW='';new MutationObserver(safe(function(){var t=win.dataset.raw||win.textContent;if(t===lastW||win.style.display==='none'){lastW=win.style.display==='none'?'':t;return;}lastW=t;
     if(/칼퇴!/.test(t)&&!/야근|안 외|💡/.test(t))callout('칼퇴!',/^.+?: 칼퇴/.test(t)?t.split(':')[0]:'',  'rgba(255,80,50,.9)');
     else if(/야근!/.test(t)&&/안 외/.test(t))callout('야근!',/^야근! /.test(t)?t.slice(4).split(/이 |가 /)[0]:'나','rgba(70,52,140,.92)');
     else if(/벌칙|안 외/.test(t))callout('벌칙!','+2장','rgba(255,170,40,.9)');

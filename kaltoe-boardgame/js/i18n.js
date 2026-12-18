@@ -1,5 +1,7 @@
-/* ===== i18n — 한국어 / English =====
-   - 기본 언어: 설정에서 고른 값(localStorage 'app_lang') → 없으면 기기 언어(navigator.language)가 ko 이면 한국어, 아니면 영어.
+/* ===== i18n — 한국어 / English / 日本語 / 繁體中文 =====
+   - 기본 언어: 설정에서 고른 값(localStorage 'app_lang') → 없으면 기기 언어(navigator.language)가
+     ko 이면 한국어, ja 이면 일본어, zh 이면 번체 중국어, 그 밖은 영어.
+   - 한국어가 아닌 언어는 i18n-<언어>.js 사전(window.I18N_EN / I18N_JA / I18N_ZH)을 쓴다. 번역 방식은 모두 같다.
    - 한국어 모드에서는 아무것도 하지 않는다 (사전도 불러오지 않음) → 토스·광고·게임 로직에 영향 없음.
    - 영어 모드에서는 i18n-en.js 사전을 동기로 불러와, 화면에 그려지는 텍스트(텍스트 노드·placeholder·title·aria-label)를
      MutationObserver 로 바꿔 끼운다. 게임 코드가 쓰는 한국어 문자열 값(저장값·비교값)은 그대로라 로직이 깨지지 않는다.
@@ -13,19 +15,22 @@
   try { saved = localStorage.getItem(KEY); } catch (e) {}
   var deviceLang = function () {
     var l = (navigator.languages && navigator.languages[0]) || navigator.language || 'ko';
-    return /^ko\b/i.test(l) ? 'ko' : 'en';
+    return /^ko\b/i.test(l) ? 'ko' : /^ja\b/i.test(l) ? 'ja' : /^zh\b/i.test(l) ? 'zh' : 'en';
   };
-  var lang = (saved === 'ko' || saved === 'en') ? saved : deviceLang();
-  try { var q = /[?&]lang=(ko|en)\b/.exec(location.search); if (q) lang = q[1]; } catch (e) {}
+  var LANGS = { ko: 1, en: 1, ja: 1, zh: 1 };
+  if (!LANGS[saved]) saved = null;
+  var lang = saved || deviceLang();
+  try { var q = /[?&]lang=(ko|en|ja|zh)\b/.exec(location.search); if (q) lang = q[1]; } catch (e) {}
 
   var HANGUL = /[가-힣ㄱ-ㆎ]/;
   var I = window.I18N = {
     lang: lang,
-    mode: (saved === 'ko' || saved === 'en') ? saved : 'auto',   // 설정 화면 표시용
+    mode: saved || 'auto',                                       // 설정 화면 표시용
+    langs: ['ko', 'en', 'ja', 'zh'],
     device: deviceLang(),
     t: function (s) { return s; },
     miss: [],
-    set: function (m) {                                          // 'ko' | 'en' | 'auto'
+    set: function (m) {                                          // 'ko' | 'en' | 'ja' | 'zh' | 'auto'
       try { if (m === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m); } catch (e) {}
       var next = m === 'auto' ? deviceLang() : m;
       if (next !== I.lang) {
@@ -34,18 +39,18 @@
       I.mode = m;
     }
   };
-  try { document.documentElement.lang = lang; } catch (e) {}
-  if (lang !== 'en') return;
+  try { document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : lang; } catch (e) {}
+  if (lang === 'ko') return;
 
-  /* ---------- 영어 모드 ---------- */
+  /* ---------- 한국어가 아닌 모드 ---------- */
   var cur = document.currentScript;
-  var dictSrc = cur && cur.src ? cur.src.replace(/i18n\.js(\?[^#]*)?$/, 'i18n-en.js') : 'js/i18n-en.js';
+  var dictSrc = cur && cur.src ? cur.src.replace(/i18n\.js(\?[^#]*)?$/, 'i18n-' + lang + '.js') : 'js/i18n-' + lang + '.js';
 
   var EX = {}, TPL = [], RE = [], FRAG = null, SGL = null, cache = new Map();
   var MANWON = /([+-]?)([\d,]+)\s*만원/g;
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   // 숫자 + 단위 (사전·패턴을 다 거친 뒤 남은 조각)
-  var UNITS = [
+  var UNITS_EN = [
     [/(\d+)\s*수째/g, 'move $1'], [/(\d+)\s*판/g, '$1 games'], [/(\d+)\s*연승/g, '$1-win streak'],
     [/(\d+)\s*분 전/g, '$1m ago'], [/(\d+)\s*시간 전/g, '$1h ago'], [/(\d+)\s*일 전/g, '$1d ago'],
     [/(\d+)\s*일차/g, 'Day $1'], [/(\d+)\s*일 연속/g, '$1-day streak'], [/(\d+)\s*단계/g, 'Lv.$1'],
@@ -56,10 +61,28 @@
     [/(\d+)\s*원/g, '₩$1'], [/(\d+)\s*점/g, '$1 pts'], [/(\d+)\s*층/g, 'floor $1'], [/(\d+)\s*년/g, '$1 yrs']
   ];
   // 영어 단어 뒤에 남은 조사 정리 (예: "Jam Kid을" → "Jam Kid")
-  var PARTICLE = /([A-Za-z0-9)\]%!?.'"’🏆⭐])\s?(으로|에게|로|을|를|이|가|은|는|와|과|의|에|도|님|이에요|예요|이야|야)(?=[\s.,!?·:)\]~…]|$)/g;
+  var PARTICLE = /([A-Za-z0-9)\]%!?.'"’🏆⭐\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff5e])\s?(으로|에게|로|을|를|이|가|은|는|와|과|의|에|도|님|이에요|예요|이야|야)(?=[\s.,!?·:)\]~…]|$)/g;
+
+  var UNITS = UNITS_EN;
+  // 연봉(만원) 표시: 영어는 미국 연봉처럼 1만원 = $12.5, 일본어·중국어는 실제 환율에 가깝게 엔·대만달러로.
+  var money = function (sg, n) {
+    var usd = Math.round(n * 12.5 / 100) * 100;
+    return (sg || '') + '$' + usd.toLocaleString('en-US');
+  };
+  function localMoney(M) {           // M = { per: 1만원당 현지 금액, big: '万円', small: '円' }
+    return function (sg, n) {
+      var v = n * M.per, out;
+      if (v >= 10000) { var w = v / 10000; out = (w >= 100 ? Math.round(w) : Math.round(w * 10) / 10).toLocaleString('en-US') + M.big; }
+      else out = (Math.round(v / 100) * 100).toLocaleString('en-US') + M.small;
+      return (sg || '') + out;
+    };
+  }
 
   function build() {
-    var D = window.I18N_EN || {};
+    var D = window['I18N_' + lang.toUpperCase()] || {};
+    if (D.units) UNITS = D.units.map(function (u) { return [new RegExp(u[0], 'g'), u[1]]; });
+    if (D.money) money = localMoney(D.money);
+    if (D.janggi) I.janggi = D.janggi;
     var dict = D.dict || {};
     var keys = [];
     var SGL_SKIP = { '수': 1, '턴': 1, '분': 1, '줄': 1, '일': 1, '개': 1, '번': 1, '급': 1, '단': 1, '승': 1, '총': 1 };
@@ -86,10 +109,7 @@
     if (Object.prototype.hasOwnProperty.call(EX, c)) return EX[c];
     // 만원 금액은 원 단위로 바꿔 쓴다 (1,800만원 → ₩18M, +40만원 → +₩0.4M)
     // 게임 속 연봉(만원)은 원화 환산 대신 미국 연봉처럼 보이게: 1만원 = $12.5 (4,000만원 → $50,000, 사장급 12,000만원 → $150,000)
-    if (c.indexOf('만원') >= 0) c = c.replace(MANWON, function (_, sg, n) {
-      var usd = Math.round(+n.replace(/,/g, '') * 12.5 / 100) * 100;
-      return (sg || '') + '$' + usd.toLocaleString('en-US');
-    });
+    if (c.indexOf('만원') >= 0) c = c.replace(MANWON, function (_, sg, n) { return money(sg, +n.replace(/,/g, '')); });
     if (c.indexOf('\n') >= 0) return c.split('\n').map(tr).join('\n');
     for (var i = 0; i < TPL.length; i++) {
       var m = TPL[i].re.exec(c);
@@ -110,10 +130,12 @@
     if (SGL) out = out.replace(SGL, function (m, pre, k) { return /[0-9]/.test(pre) ? m : pre + EX[k]; });   // "백 · 보통" → "White · Normal"
     return out;
   }
+  var kept = new Set();
   function tr(s) {
     if (s == null) return s;
     s = String(s);
     if (!HANGUL.test(s)) return s;
+    if (kept.has(s)) return s;   // 이미 옮긴 결과에 한글이 남은 경우(예: '한국어 (Korean)') 다시 옮기지 않음 — 무한 반복 방지
     var hit = cache.get(s);
     if (hit !== undefined) return hit;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
@@ -121,6 +143,7 @@
     if (HANGUL.test(r) && I.miss.length < 200 && I.miss.indexOf(s) < 0) I.miss.push(s);   // 사전에 없는 문구 (개발용: I18N.miss)
     if (cache.size > 4000) cache.clear();
     cache.set(s, r);
+    if (r !== s && HANGUL.test(r)) { if (kept.size > 4000) kept.clear(); kept.add(r); }
     return r;
   }
 

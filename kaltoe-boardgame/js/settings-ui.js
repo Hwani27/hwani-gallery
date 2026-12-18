@@ -208,8 +208,9 @@
   }
 
   /* ---------------- language (i18n.js) ---------------- */
+  var LANG_NAMES = { ko: '한국어', en: 'English', ja: '日本語', zh: '繁體中文' };
   function langLabel() {
-    var I = window.I18N, name = I.lang === 'en' ? 'English' : '한국어';
+    var I = window.I18N, name = LANG_NAMES[I.lang] || '한국어';
     return I.mode === 'auto' ? '기기 언어 따르기 · ' + name : name;
   }
   function langModal() {
@@ -220,6 +221,8 @@
       actions: [
         { label: '한국어' + mark('ko'), pri: I.mode === 'ko', fn: function () { I.set('ko'); } },
         { label: 'English' + mark('en'), pri: I.mode === 'en', fn: function () { I.set('en'); } },
+        { label: '日本語' + mark('ja'), pri: I.mode === 'ja', fn: function () { I.set('ja'); } },
+        { label: '繁體中文' + mark('zh'), pri: I.mode === 'zh', fn: function () { I.set('zh'); } },
         { label: '기기 언어 따르기' + mark('auto'), pri: I.mode === 'auto', fn: function () { I.set('auto'); } }
       ]
     });

@@ -426,3 +426,6 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .tg-boss .tg-sw::after{width:22px;height:22px}
 .tg-boss .tg-sw.on{background:#f07a3a}
 .tg-boss .tg-sw.on::after{left:21px;background:#fff}
+/* 일본어·중국어처럼 띄어쓰기 없는 긴 문구가 타일 밖으로 밀려나지 않게 */
+.tg-t{min-width:0}
+.tg-rt b,.tg-rt small{overflow-wrap:anywhere}

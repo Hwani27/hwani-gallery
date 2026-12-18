@@ -61,6 +61,8 @@ re: [
   ["(\\d+)×(\\d+) 입문", "$1×$2 Beginner"]
 ],
 dict: {
+  "승진 도전 {n}단계": "Promotion Ladder Lv.{n}", 
+  "📊 전적": "📊 Records", "상대별": "By opponent", "전체 {r} · 승률 {p}%": "Total {r} · win rate {p}%", "{g} · {r} · 승률 {p}%": "{g} · {r} · win rate {p}%", "{r} · 승률 {p}%": "{r} · win rate {p}%", 
 "지금": "Now", "칼퇴까지 {h}시간 {m}분": "{h}h {m}m to clock-out", "칼퇴까지 {m}분": "{m}m to clock-out",
 "칼퇴까지 {h}시간 {m}분 · 18시부터 코인 2배": "{h}h {m}m to clock-out · 2× coins from 6 PM", "칼퇴까지 {m}분 · 18시부터 코인 2배": "{m}m to clock-out · 2× coins from 6 PM",
 "칼퇴 타임 · 19시까지 코인 2배": "Clock-out time · 2× coins until 7 PM", "퇴근했어요 · 오늘도 칼퇴": "Off work · clocked out on time", "출근 전 · 9시 출근": "Before work · starts at 9 AM",
