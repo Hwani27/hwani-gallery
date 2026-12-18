@@ -142,3 +142,48 @@ private fun startAds() {
 - **데이터 보안 양식**: 개인정보처리방침 2항과 같게 — 기기 또는 기타 ID(광고), 대략적인 위치(광고), 앱 상호작용(광고·분석), 진단(앱 기능·분석),
   모두 "Google AdMob SDK가 수집·공유", 전송 중 암호화, 개발자 수집 데이터 없음.
 - **개인정보처리방침 URL**: `https://hwani27.github.io/hwani-gallery/baro-baro-jump-privacy/`
+
+## 8. 시스템 바에 버튼이 가리지 않게 — v6.9.8
+
+앱이 화면 끝까지(상태 표시줄·내비게이션 바·태블릿 작업 표시줄 아래까지) 그려지면, 옛 기기의 WebView 는 바 크기를
+`env(safe-area-inset-*)` 로 알려 주지 않아서 아래 조작 버튼이 바에 가리고 위쪽 글자가 상태 표시줄과 겹칠 수 있어요.
+(Android 15 이상 기기에서 targetSdk 35 앱은 기본으로 이렇게 그려져요.)
+
+**근본 해결 — MainActivity 에서 WebView 에 시스템 바만큼 여백을 주세요.**
+
+```kotlin
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
+override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()                       // Android 15 와 같은 동작을 모든 버전에서
+    super.onCreate(savedInstanceState)
+    setContentView(R.layout.activity_main)   // 또는 setContentView(webView)
+
+    val root = findViewById<View>(android.R.id.content)
+    root.setBackgroundColor(Color.parseColor("#14110E"))   // 시스템 바 뒤를 게임 배경색으로
+    ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        val bars = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        )
+        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        WindowInsetsCompat.CONSUMED
+    }
+}
+```
+
+- `android:fitsSystemWindows="true"` 를 레이아웃에 같이 쓰면 여백이 두 번 들어갈 수 있으니 빼 주세요.
+- `enableEdgeToEdge()` 는 `androidx.activity:activity-ktx` 1.8 이상이 필요해요.
+- 웹 쪽도 대비해 두었어요(`js/jump-insets.js`). 게임 CSS 는 `env(safe-area-inset-*)` 와 `--native-inset-top/bottom` 중 큰 값을 여백으로 써요.
+  위처럼 패딩을 주면 WebView 가 화면보다 작아져 둘 다 0 이 되고, 겹치지 않아요.
+- 래퍼를 아직 못 고친 앱도 대비해요. 앱 WebView 가 화면 전체를 덮고 있는데 여백 값이 하나도 오지 않으면,
+  웹이 스스로 위 24px·아래 48px(태블릿은 56px)을 띄워요. 토스 앱과 일반 브라우저에서는 켜지지 않아요.
+- 패딩 대신 화면 끝까지 그리고 싶다면 패딩을 빼고 아래처럼 값을 넘기면 돼요.
+
+```kotlin
+val d = resources.displayMetrics.density
+webView.evaluateJavascript(
+    "document.documentElement.style.setProperty('--native-inset-bottom','${bars.bottom / d}px');" +
+    "document.documentElement.style.setProperty('--native-inset-top','${bars.top / d}px');", null)
+```

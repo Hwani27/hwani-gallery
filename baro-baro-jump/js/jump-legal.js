@@ -82,7 +82,7 @@
     var st = document.createElement("style");
     st.id = "jlegal-css";
     st.textContent =
-      "#jlegal{position:fixed;inset:0;z-index:2147482000;background:rgba(8,6,16,.78);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}" +
+      "#jlegal{position:fixed;inset:0;z-index:2147482000;background:rgba(8,6,16,.78);display:flex;align-items:center;justify-content:center;padding:max(12px,var(--sat,env(safe-area-inset-top,0px))) 12px max(12px,var(--sab,env(safe-area-inset-bottom,0px)))}" +
       "#jlegal .box{width:min(720px,100%);height:min(88vh,900px);display:flex;flex-direction:column;background:#17131f;border:1px solid rgba(255,226,170,.3);border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6)}" +
       "#jlegal .bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.1);color:#fff8ea;font:800 15px 'Pretendard',system-ui,sans-serif}" +
       "#jlegal .bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
