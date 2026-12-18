@@ -346,7 +346,7 @@
     st.id = "mgBannerCss";
     st.textContent = [
       "#mgBanner{display:none;position:fixed;left:50%;transform:translateX(-50%);",
-      "bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 24px),520px);height:80px;",
+      "bottom:calc(8px + var(--sab));width:min(calc(100% - 24px),520px);height:80px;",
       "z-index:64;border-radius:16px;overflow:hidden;pointer-events:auto;background:#fff;",
       "box-shadow:0 8px 24px rgba(0,0,0,.28);font-family:Pretendard,system-ui,-apple-system,sans-serif}",
       "#mgBanner.on{display:flex;align-items:stretch}",
@@ -361,14 +361,14 @@
       /* (v94) the space kept clear below the content follows the banner's real
          height (a native banner is not always 80 px), plus breathing room, so
          the last lobby row and every pause-menu button stay above it */
-      "html.mgHasBanner #mgTitle{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}",
-      "html.mgHasBanner #railPauseMenu{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px));box-sizing:border-box}",
-      "html.mgHasBanner #railResult{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}",
+      "html.mgHasBanner #mgTitle{padding-bottom:calc(var(--mgBannerH,80px) + 28px + var(--sab))!important}",
+      "html.mgHasBanner #railPauseMenu{padding-bottom:calc(var(--mgBannerH,80px) + 28px + var(--sab));box-sizing:border-box}",
+      "html.mgHasBanner #railResult{padding-bottom:calc(var(--mgBannerH,80px) + 28px + var(--sab))!important}",
       /* (v101) in the app the banner is a native view drawn over the web page.
          Popups ask it to hide, but if a wrapper build ignores that, the popup's
          bottom row ("닫기") must still sit above where the banner would be. */
-      "html.mgAdNative #mgModal,html.mgAdNative .mgPlatDlg{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}",
-      "html.mgAdNative #mgModal .mcWrap,html.mgAdNative #mgModal .mc,html.mgAdNative .mgPlatDlg .mc{max-height:calc(100vh - 122px - env(safe-area-inset-bottom,0px))!important}"
+      "html.mgAdNative #mgModal,html.mgAdNative .mgPlatDlg{padding-bottom:calc(94px + var(--sab))!important}",
+      "html.mgAdNative #mgModal .mcWrap,html.mgAdNative #mgModal .mc,html.mgAdNative .mgPlatDlg .mc{max-height:calc(100vh - 122px - var(--sat) - var(--sab))!important}"
     ].join("");
     document.head.appendChild(st);
   }

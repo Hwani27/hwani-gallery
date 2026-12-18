@@ -21,6 +21,62 @@
                        clear, on the result card only.
    Native hooks are looked up on window.MGNative first, then window.Android.
    See ANDROID_HOOKS.md. */
+
+/* (v103) 옛 안드로이드 시스템 바 대비.
+   앱이 화면 끝까지(edge-to-edge) 그리는데 옛 WebView 는 env(safe-area-inset-*) 를 0 으로 준다.
+   그러면 아래 버튼이 내비게이션 바·작업 표시줄에, 위 글자가 상태 표시줄에 가린다.
+   페이지가 화면 전체를 차지하고(innerHeight ≈ screen 높이) 바 크기가 0 으로 보이면
+   --native-inset-top 24px, --native-inset-bottom 48px(태블릿 56px)을 넣는다.
+   네이티브가 값을 넣었거나, 앱이 WebView 를 바 안쪽에 두면(1.0.8 webWrap) 아무것도 안 한다. */
+(function () {
+  "use strict";
+  if (!/Android/i.test(navigator.userAgent || "")) return;
+  const root = document.documentElement;
+  let mine = false, probe = null;
+  function envInsets() {
+    if (!document.body) return null;
+    if (!probe) {
+      probe = document.createElement("div");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+        "padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)";
+      document.body.appendChild(probe);
+    }
+    const cs = getComputedStyle(probe);
+    return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  }
+  function clear() {
+    if (!mine) return;
+    root.style.removeProperty("--native-inset-top");
+    root.style.removeProperty("--native-inset-bottom");
+    root.classList.remove("mgBarGuard");
+    mine = false;
+  }
+  function check() {
+    const nativeSet = !mine && (root.style.getPropertyValue("--native-inset-top") || root.style.getPropertyValue("--native-inset-bottom"));
+    if (nativeSet) return;
+    const env = envInsets();
+    if (!env) return;
+    const sw = screen.width || 0, sh = screen.height || 0;
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    const long = Math.max(sw, sh), short = Math.min(sw, sh);
+    const full = long > 0 && Math.max(vw, vh) >= long - 4 && Math.min(vw, vh) >= short - 4;
+    if (!full || env.t > 0 || env.b > 0 || document.fullscreenElement) { clear(); return; }
+    const tablet = short >= 600;
+    root.style.setProperty("--native-inset-top", "24px");
+    root.style.setProperty("--native-inset-bottom", tablet ? "56px" : "48px");
+    root.classList.add("mgBarGuard");
+    mine = true;
+  }
+  let tm = 0;
+  function later() { clearTimeout(tm); tm = setTimeout(check, 120); }
+  if (document.body) check(); else document.addEventListener("DOMContentLoaded", check);
+  window.addEventListener("resize", later);
+  window.addEventListener("orientationchange", later);
+  document.addEventListener("fullscreenchange", later);
+  window.MGBarGuard = { check: check, active: function () { return mine; } };
+})();
+
 (function () {
   "use strict";
   if (window.MGPlatform) return;
@@ -565,9 +621,9 @@
       "#mgSplash .spBar{width:min(280px,70vw);height:8px;margin:30px auto 10px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;border:1px solid rgba(201,184,113,.35)}",
       "#mgSplash .spBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f9f55,#e0cf86);transition:width .12s linear}",
       "#mgSplash .spPct{margin:0;font:800 12px/1 ui-monospace,monospace;letter-spacing:.18em;color:#b9c2ab}",
-      ".mgPlatDlg{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:14px;color:#fff;",
+      ".mgPlatDlg{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:calc(var(--sat) + 14px) 14px calc(var(--sab) + 14px);color:#fff;",
       "font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,sans-serif;text-align:center}",
-      ".mgPlatDlg .mc{width:min(420px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:20px 18px 16px;box-shadow:0 18px 60px rgba(0,0,0,.55)}",
+      ".mgPlatDlg .mc{width:min(420px,100%);max-height:calc(100vh - 28px - var(--sat) - var(--sab));overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:20px 18px 16px;box-shadow:0 18px 60px rgba(0,0,0,.55)}",
       ".mgPlatDlg .k{margin:0 0 8px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.3em;color:#c9b871}",
       ".mgPlatDlg h3{margin:0 0 12px;font-size:22px;font-weight:900}",
       ".mgPlatDlg .note{margin:6px 2px 4px;font-size:13px;line-height:1.55;color:#c3cbb6;text-align:left}",

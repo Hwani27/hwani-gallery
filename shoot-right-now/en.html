@@ -18,13 +18,16 @@
   /* (v61) the page itself never scrolls or rubber-bands: iOS Safari's toolbar
      sliding in/out used to leave the bottom-fixed buttons' touch areas offset */
   html{overscroll-behavior:none}
+  /* (v103) 위·아래 시스템 바 여백. 브라우저는 env(safe-area-inset-*), 앱은 --native-inset-*
+     (네이티브 주입값 또는 platform.js 의 옛 안드로이드 대비값) 중 큰 값. */
+  :root{--sat:max(env(safe-area-inset-top,0px),var(--native-inset-top,0px));--sab:max(env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px))}
   /* (v74) Korean UI must not split a word mid-syllable on narrow phones */
   html[lang="ko"]{word-break:keep-all;overflow-wrap:break-word;line-break:strict}
   body{position:fixed;inset:0;width:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #mgCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#8ec7ee}
   /* ---- title ---- */
   #mgTitle{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
-    padding:max(26px,env(safe-area-inset-top)) 22px max(26px,env(safe-area-inset-bottom));
+    padding:max(26px,var(--sat)) 22px max(26px,var(--sab));
     overflow:auto;text-align:center;
     background:
       radial-gradient(120% 88% at 50% 0%,rgba(64,80,42,.62),rgba(8,11,6,.95) 62%),
@@ -64,7 +67,7 @@
   .tSound.off .w1,.tSound.off .w2{opacity:.12}
   .tSound.off{color:#8d9583}
   .tFoot{margin:26px 0 0;font:700 10px/1.5 ui-monospace,monospace;letter-spacing:.2em;color:#5d6752}
-  #mgErr{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:70;
+  #mgErr{position:fixed;left:16px;right:16px;bottom:max(16px,var(--sab));z-index:70;
     padding:14px 16px;border-radius:12px;background:#3a1b16;color:#ffd9cf;font-size:14px;line-height:1.5}
   @media (max-height:560px){h1{font-size:clamp(28px,7.5vw,42px)}.tSub{margin:10px 0 18px}.tFoot{display:none}}
   /* (v72) splash: inline so it paints before any script loads */
@@ -98,15 +101,15 @@
 <div id="mgErr" hidden></div>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0;background:#0b0f08;color:#eef1e6">Turn on JavaScript to start the mission.</p></noscript>
 
-<script src="platform.js?v=102"></script>
+<script src="platform.js?v=103"></script>
 <script src="three.min.js"></script>
 <script src="vendor/GLTFLoader.js?v=1"></script>
-<script src="post.js?v=102"></script>
-<script src="story.js?v=102"></script>
-<script src="profile.js?v=102"></script>
-<script src="engine.js?v=102"></script>
-<script src="gun-sfx.js?v=102"></script>
-<script src="ads.js?v=102"></script>
-<script src="rail.js?v=102"></script>
+<script src="post.js?v=103"></script>
+<script src="story.js?v=103"></script>
+<script src="profile.js?v=103"></script>
+<script src="engine.js?v=103"></script>
+<script src="gun-sfx.js?v=103"></script>
+<script src="ads.js?v=103"></script>
+<script src="rail.js?v=103"></script>
 </body>
 </html>

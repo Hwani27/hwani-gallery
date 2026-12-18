@@ -249,11 +249,13 @@
     st.textContent = `
       #railHud{position:fixed;inset:0;z-index:40;pointer-events:none;image-rendering:pixelated}
       #railHud canvas{width:100%;height:100%;image-rendering:pixelated}
+      /* (v103) 옛 안드로이드 대비값이 켜지면 HUD 글자도 위아래 바 안쪽에 그린다 */
+      html.mgBarGuard #railHud{top:var(--native-inset-top,0px);bottom:var(--native-inset-bottom,0px)}
       #railX{position:fixed;left:50%;top:46%;width:46px;height:46px;transform:translate(-50%,-50%);z-index:41;pointer-events:none}
       /* (v86) 하단 원형 버튼은 시스템 내비게이션 바·제스처 영역 위에 둔다.
          브라우저는 env(safe-area-inset-*), 안드로이드 WebView 는 네이티브가 넣어 주는
          --native-inset-*(px) 를 쓴다. 둘 다 없으면 예전과 같은 14px. */
-      #railNade,#railReload{position:fixed;bottom:max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px));z-index:42;width:64px;height:64px;padding:0;border-radius:50%;
+      #railNade,#railReload{position:fixed;bottom:max(14px,var(--sab));z-index:42;width:64px;height:64px;padding:0;border-radius:50%;
         display:grid;place-items:center;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         border:2px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -6px 12px rgba(0,0,0,.35);
         -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s ease,filter .15s ease}
@@ -263,7 +265,7 @@
          왼쪽으로 이어 붙여 엄지가 닿는 자리에 두고, 지금 든 총과 다음에 들 총을
          한 줄로 보여 준다. 대기 무기가 없거나 탄이 없으면 흐리게(off) 둔다. */
       #railSwap{position:fixed;right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 148px);
-        bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 6px);z-index:42;
+        bottom:calc(max(14px,var(--sab)) + 6px);z-index:42;
         height:52px;width:112px;padding:0 10px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:6px;
         pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         border:2px solid rgba(255,255,255,.26);background:radial-gradient(120% 150% at 18% 8%,rgba(74,92,62,.95),rgba(12,18,12,.95));
@@ -283,17 +285,17 @@
       #railSwap.hit{border-color:#ffe6a0;box-shadow:0 0 16px rgba(255,214,90,.7),0 6px 18px rgba(0,0,0,.45)}
       /* (v96) 처음 한 번: 교체 버튼을 알려 주는 칩 */
       .railSwapTip{position:fixed;right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 148px);
-        bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 66px);z-index:44;pointer-events:none;
+        bottom:calc(max(14px,var(--sab)) + 66px);z-index:44;pointer-events:none;
         padding:7px 11px;border-radius:10px;background:rgba(12,24,12,.9);border:2px solid #8fd0a0;
         font:900 11px/1.25 ui-monospace,monospace;letter-spacing:.1em;color:#d8f0d8;text-align:center;white-space:nowrap;
         box-shadow:0 0 14px rgba(120,220,140,.4);animation:railHoldPulse 1.1s ease-in-out infinite}
       .railSwapTip small{display:block;margin-top:3px;font:800 9px/1 ui-monospace,monospace;letter-spacing:.05em;color:#a8e0b8}
-      @media (orientation:landscape){.railSwapTip{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 74px)}}
+      @media (orientation:landscape){.railSwapTip{bottom:calc(max(14px,var(--sab)) + 74px)}}
       /* (v86) 가로 화면(T50 Mini 실기기 제보): 내비게이션 바가 화면 아래를 차지하므로
          원형 버튼을 8px 더 띄워 바와 붙지 않게 한다. */
       @media (orientation:landscape){
-        #railNade,#railReload{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 8px)}
-        #railSwap{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 14px)}
+        #railNade,#railReload{bottom:calc(max(14px,var(--sab)) + 8px)}
+        #railSwap{bottom:calc(max(14px,var(--sab)) + 14px)}
       }
       #railNade:active,#railReload:active{transform:scale(.93)}
       #railNade svg,#railReload svg{width:36px;height:36px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
@@ -329,13 +331,13 @@
       .railCut.clear .cc{background:linear-gradient(90deg,transparent,rgba(30,60,10,.7) 20%,rgba(30,60,10,.7) 80%,transparent)}
       .railCut.clear h2{color:#ffe14a;font-size:clamp(34px,8vw,60px)}
       @keyframes railCutIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
-      #railPhoto{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:55;display:flex;gap:10px;padding:8px;border-radius:16px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+      #railPhoto{position:fixed;left:50%;bottom:max(16px,var(--sab));transform:translateX(-50%);z-index:55;display:flex;gap:10px;padding:8px;border-radius:16px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #railPhoto button{min-width:96px;min-height:46px;border-radius:12px;border:2px solid #d8c98a;background:#2a3420;color:#fff;font:900 15px/1 Pretendard,system-ui,sans-serif;cursor:pointer}
       #railPhoto p{margin:0 6px;align-self:center;color:#d8d8c8;font-size:12px}
       /* (v81) the pause button used to sit under the radio box on narrow
          screens (radio z-46 covered it at the same top offset), and at
          42 px it was also the smallest combat touch target. */
-      #railPause{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));z-index:48;width:44px;height:44px;padding:9px;border-radius:12px;
+      #railPause{position:fixed;top:max(64px,calc(var(--sat) + 58px));right:max(14px,env(safe-area-inset-right));z-index:48;width:44px;height:44px;padding:9px;border-radius:12px;
         border:1px solid rgba(255,255,255,.3);background:rgba(10,14,10,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;touch-action:manipulation}
       #railPause svg{width:100%;height:100%;display:block}
       #railPauseMenu,#railPauseMenu h2,#railPauseMenu button{word-break:keep-all;overflow-wrap:break-word}#railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;background:rgba(4,8,4,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -346,7 +348,7 @@
       #railPauseMenu button{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:800;font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation}
       #railPauseMenu button.primary{background:linear-gradient(180deg,#56682f,#2c3820);border:2px solid #c9b871}
       #railPauseMenu .row{display:flex;gap:8px}#railPauseMenu .row button{flex:1;min-height:52px}
-      #mgBark{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
+      #mgBark{position:fixed;left:12px;top:calc(var(--sat) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
       #mgBark.on{opacity:1;transform:none}
       #mgBark img,#mgBark .rd{flex:none;width:40px;height:48px;border-radius:9px;object-fit:cover;background:linear-gradient(180deg,#3a4a32,#1c2418);border:1.5px solid var(--c,#c9b871)}
       #mgBark b{display:block;font-size:11px;font-weight:900;color:var(--c,#c9b871)}
@@ -362,7 +364,7 @@
       #mgStory .sCard p{margin:0;font:800 12px/1 ui-monospace,monospace;letter-spacing:.32em;color:#c9b871}
       #mgStory .sCard h2{margin:12px 0 10px;font-size:40px;font-weight:900;letter-spacing:-.01em}
       #mgStory .sCard small{display:block;font-size:14px;font-weight:700;color:#d8d4c8;letter-spacing:.06em}
-      #mgStory .sDlg{position:absolute;left:12px;right:12px;bottom:calc(9vh + 14px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:10px;max-width:760px;margin:0 auto;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s}
+      #mgStory .sDlg{position:absolute;left:12px;right:12px;bottom:calc(9vh + 14px + var(--sab));display:flex;align-items:flex-end;gap:10px;max-width:760px;margin:0 auto;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s}
       #mgStory .sDlg.show{opacity:1;transform:none}
       #mgStory .sDlg.en{flex-direction:row-reverse}
       #mgStory .sPort{flex:none;width:96px;height:120px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#3a4a32,#1c2418);border:2px solid var(--c,#c9b871);box-shadow:0 6px 20px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
@@ -377,7 +379,7 @@
       #mgStory .sNext{position:absolute;right:14px;bottom:8px;font-style:normal;font-size:12px;color:#c9b871;animation:mgSNext .8s ease-in-out infinite alternate;opacity:0}
       #mgStory .sNext.on{opacity:1}
       @keyframes mgSNext{to{transform:translateY(3px)}}
-      #mgStory .sSkip{position:absolute;top:calc(9vh + 10px + env(safe-area-inset-top));right:12px;min-height:44px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
+      #mgStory .sSkip{position:absolute;top:calc(9vh + 10px + var(--sat));right:12px;min-height:44px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
       #mgStory .sDlg.narr{justify-content:center}#mgStory .sDlg.narr .sPort{display:none}#mgStory .sDlg.narr .sName{display:none}
       #mgStory .sDlg.narr .sBody{flex:none;width:min(640px,100%);background:rgba(0,0,0,.62);border-color:rgba(232,220,184,.25);text-align:center;min-height:0;padding:16px 20px 18px}
       #mgStory .sDlg.narr .sText{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-style:italic;font-weight:700;color:#f0e6c8;min-height:0}
@@ -398,7 +400,7 @@
       #mgStory .sRoll li{font-size:15px;font-weight:700;line-height:2;color:#e8e2d0}
       #mgStory .sRoll small{margin-top:28px;font-size:12px;color:#9a9480}
       @keyframes mgRollUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-      #mgStory .sEp{position:absolute;top:calc(9vh + 18px + env(safe-area-inset-top));left:16px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
+      #mgStory .sEp{position:absolute;top:calc(9vh + 18px + var(--sat));left:16px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
       body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railCivTag,body.mgStoryOn #railCivRemind,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
       #railShield{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(90,190,255,.55);animation:railShield .25s steps(2) infinite}
@@ -425,7 +427,7 @@
       #railResult .btns button.ad b{color:#ffe14a}
       /* (v81) the offer used to sit 76 px up — the same band as the fever
          banner (96 px up), so a supply offer during fever covered it. */
-      #railAdOffer{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 140px);transform:translateX(-50%) translateY(14px);
+      #railAdOffer{position:fixed;left:50%;bottom:calc(max(14px,var(--sab)) + 140px);transform:translateX(-50%) translateY(14px);
         z-index:46;width:min(340px,calc(100% - 24px));opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;
         border:2px solid #7fd0ff;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(14,32,40,.96),rgba(6,16,22,.97));
         box-shadow:0 12px 30px rgba(0,0,0,.55);color:#dff2ff;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:left}
@@ -445,7 +447,7 @@
          long titles wrapping to three lines. */
       @media (max-width:620px){#railResult{padding:14px}#railResult h2{font-size:23px}#railResult .card{width:min(700px,100%)}}
       #railResult p{margin:6px 0;font-size:16px;color:#dfe6d4}
-      #railResult .card{max-height:calc(100vh - 32px);overflow:auto}
+      #railResult .card{max-height:calc(100vh - 32px - var(--sat) - var(--sab));overflow:auto}
       #railResult p.meta{font:800 12px/1 ui-monospace,monospace;letter-spacing:.16em;color:#b8c0a6;margin:4px 0 12px}
       #railResult .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
       #railResult .grid p{margin:0;padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.05)}
@@ -486,6 +488,9 @@
         #railResult .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#railResult .grid b{font-size:15px}
         #railResult .btns{margin-top:8px}#railResult .btns button{min-height:40px;font-size:14px;flex:1 1 90px}}
       #railResult .stars{font-size:32px;letter-spacing:6px;color:#ffd54a}
+      /* (v103) 결과 카드·일시정지 메뉴 위아래도 시스템 바 여백만큼 띄운다(바로 위 media 규칙보다 뒤에 둔다). */
+      #railResult{padding-top:calc(max(8px,var(--sat)) + 8px);padding-bottom:calc(max(8px,var(--sab)) + 8px)}
+      #railPauseMenu{padding-top:calc(var(--sat) + 16px);padding-bottom:calc(var(--sab) + 16px)}
       /* (v85) the base defence's result card shows the wave it stood to */
       #railResult .svWave{margin:4px 0 8px;font:900 38px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd54a;text-shadow:0 3px 0 rgba(0,0,0,.5)}
       #railResult .svWave small{display:block;margin-top:7px;font:800 11px/1.2 ui-monospace,monospace;letter-spacing:.14em;color:#9aa58a}
@@ -506,7 +511,7 @@
         box-shadow:0 0 9px var(--rtc),inset 0 0 6px rgba(0,0,0,.7)}
       .railThreat.urgent .rtDot{border-color:#ff2a1a;color:#fff;animation:railPulse .42s steps(2,end) infinite}      @keyframes railPulse{0%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.22)}100%{transform:translate(-50%,-50%) scale(1)}}
       #railRadio{position:fixed;left:calc(max(12px,env(safe-area-inset-left)) + 128px);right:calc(max(14px,env(safe-area-inset-right)) + 166px);
-        bottom:max(14px,env(safe-area-inset-bottom));transform:translateY(16px);z-index:46;max-width:620px;margin:0 auto;pointer-events:none;opacity:0;transition:opacity .22s ease,transform .22s ease;
+        bottom:max(14px,var(--sab));transform:translateY(16px);z-index:46;max-width:620px;margin:0 auto;pointer-events:none;opacity:0;transition:opacity .22s ease,transform .22s ease;
         border:2px solid rgba(160,206,120,.55);border-radius:12px;padding:11px 14px 12px;
         background:linear-gradient(180deg,rgba(10,20,12,.9),rgba(6,12,8,.94));
         box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 22px rgba(80,190,90,.12);
@@ -518,7 +523,7 @@
       /* (v81) the narrow-screen radio used to start at the same height as
          the pause button and the boss-gauge label row, covering both.
          It now sits below the gauge. */
-      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(92px,calc(env(safe-area-inset-top) + 84px))}}
+      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(92px,calc(var(--sat) + 84px))}}
       @keyframes railBlip{0%{opacity:.25}50%{opacity:1}100%{opacity:.25}}
       #railRadio p{margin:0;font-size:clamp(13px,3.4vw,15px);line-height:1.42;color:#eef6e2;text-shadow:0 1px 0 rgba(0,0,0,.7)}
       #railRadio .rdBar{margin-top:8px;height:3px;background:rgba(120,180,100,.22);border-radius:2px;overflow:hidden}
@@ -567,7 +572,7 @@
       /* (v101) 민간인 표식 — 청록 = 쏘지 마, 주황 = 적. 머리 위 칩 + 발밑 청록 링이 한 쌍이다 */
       .railCivTag{position:fixed;z-index:39;pointer-events:none;transform:translate(-50%,-50%);display:none;padding:3px 9px;border-radius:999px;background:rgba(4,44,42,.88);border:1.5px solid #2ee6d6;color:#d6fffa;font:900 11px/1.2 Pretendard,system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 0 11px rgba(46,230,214,.6),0 2px 6px rgba(0,0,0,.55)}
       .railCivTag b{font-size:12px;margin-right:3px}
-      #railCivRemind{position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(4,26,26,.92);border:2px solid #2ee6d6;color:#e8fffb;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}
+      #railCivRemind{position:fixed;left:50%;top:max(76px,calc(var(--sat) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(4,26,26,.92);border:2px solid #2ee6d6;color:#e8fffb;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}
       #railCivRemind small{font-weight:700;color:#9fe8de;font-size:12px}
       #railCivRemind .k{display:block;font:900 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:#2ee6d6;margin-bottom:5px}
       #railCivRemind.out{opacity:0;transition:opacity .45s ease-out}
@@ -595,19 +600,19 @@
         background:linear-gradient(180deg,rgba(196,210,166,.22),rgba(196,210,166,0))}
       @media (max-height:520px){#railCover{height:92px}}
       /* COVER 상태 칩 — 재장전 버튼 바로 위 */
-      .railCov{position:fixed;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 78px);z-index:43;pointer-events:none;display:none;
+      .railCov{position:fixed;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,var(--sab)) + 78px);z-index:43;pointer-events:none;display:none;
         padding:6px 10px;border-radius:9px;background:rgba(9,15,11,.84);border:2px solid rgba(150,206,150,.66);
         font:900 11px/1 ui-monospace,monospace;letter-spacing:.16em;color:#cdead0;text-shadow:0 1px 0 rgba(0,0,0,.75);white-space:nowrap}
-      @media (orientation:landscape){.railCov{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 86px)}}
+      @media (orientation:landscape){.railCov{bottom:calc(max(14px,var(--sab)) + 86px)}}
       .railCov.on{display:block;animation:railCovIn .16s ease-out}
       .railCov.hit{border-color:#ffe6a0;color:#fff6cf;box-shadow:0 0 14px rgba(255,214,90,.8)}
       @keyframes railCovIn{from{opacity:0;transform:translateY(4px)}}
       /* 처음 한 번: 버튼을 꾹 누르라는 유도 */
-      .railHold{position:fixed;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 76px);z-index:44;pointer-events:none;
+      .railHold{position:fixed;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,var(--sab)) + 76px);z-index:44;pointer-events:none;
         padding:7px 11px;border-radius:10px;background:rgba(38,26,6,.9);border:2px solid #ffc24a;
         font:900 11px/1.25 ui-monospace,monospace;letter-spacing:.12em;color:#ffe6a8;text-align:center;white-space:nowrap;
         box-shadow:0 0 16px rgba(255,180,60,.45);animation:railHoldPulse 1.1s ease-in-out infinite}
-      @media (orientation:landscape){.railHold{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 84px)}}
+      @media (orientation:landscape){.railHold{bottom:calc(max(14px,var(--sab)) + 84px)}}
       .railHold small{display:block;margin-top:3px;font:800 9px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd98a;opacity:.9}
       @keyframes railHoldPulse{0%,100%{transform:translateY(0);box-shadow:0 0 12px rgba(255,180,60,.32)}50%{transform:translateY(-3px);box-shadow:0 0 20px rgba(255,180,60,.6)}}
       /* 카운터 팝업 */
@@ -722,7 +727,7 @@
     return hudGateOff;
   }
   function hudSignature() {
-    const w = Math.max(280, innerWidth), h = Math.max(160, innerHeight);
+    const w = Math.max(280, innerWidth), h = Math.max(160, (hud && hud.clientHeight) || innerHeight);
     const dpr = Math.min(2, devicePixelRatio || 1);
     const st = (STAGE && STAGE.label) || "";
     const zone = (wave && wave.def && wave.def.zone) || "";
@@ -759,7 +764,7 @@
     const c = hud.querySelector("canvas");
     const dpr = Math.min(2, devicePixelRatio || 1);
     const w = Math.max(280, innerWidth);
-    const h = Math.max(160, innerHeight);
+    const h = Math.max(160, hud.clientHeight || innerHeight);
     if (c.width !== Math.floor(w * dpr) || c.height !== Math.floor(h * dpr)) {
       c.width = Math.floor(w * dpr);
       c.height = Math.floor(h * dpr);
@@ -13891,10 +13896,10 @@
     st.id = "railCss3";
     st.textContent = `
       /* (v87) the wave upgrade cards */
-      #railUpg{position:fixed;inset:0;z-index:54;display:flex;align-items:center;justify-content:center;padding:16px;
+      #railUpg{position:fixed;inset:0;z-index:54;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);
         background:radial-gradient(circle at 50% 38%,rgba(18,40,60,.74),rgba(2,6,10,.92));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
         color:#fff;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:center}
-      #railUpg .uc{width:min(430px,100%);max-height:calc(100vh - 24px);overflow:auto}
+      #railUpg .uc{width:min(430px,100%);max-height:calc(100vh - 24px - var(--sat) - var(--sab));overflow:auto}
       #railUpg .k{margin:0;font:900 11px/1 ui-monospace,monospace;letter-spacing:.32em;color:#7fd0ff}
       #railUpg h2{margin:8px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:900;letter-spacing:.01em;text-shadow:0 3px 0 rgba(0,0,0,.5)}
       #railUpg .s{margin:0 0 14px;font-size:13px;font-weight:700;line-height:1.4;color:#bfd0dd;word-break:keep-all}
@@ -13913,9 +13918,9 @@
         place-items:center;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         border:2px solid rgba(255,255,255,.26);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -6px 12px rgba(0,0,0,.3);
         color:#fff;font-family:ui-monospace,monospace}
-      #railTurret{bottom:max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px));background:radial-gradient(circle at 50% 30%,rgba(64,102,74,.94),rgba(12,26,18,.94))}
-      #railStrike{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 70px);background:radial-gradient(circle at 50% 30%,rgba(110,74,44,.94),rgba(34,18,8,.94))}
-      @media (orientation:landscape){#railTurret,#railStrike{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 70px)}#railTurret{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 70px)}#railStrike{bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 140px)}}
+      #railTurret{bottom:max(14px,var(--sab));background:radial-gradient(circle at 50% 30%,rgba(64,102,74,.94),rgba(12,26,18,.94))}
+      #railStrike{bottom:calc(max(14px,var(--sab)) + 70px);background:radial-gradient(circle at 50% 30%,rgba(110,74,44,.94),rgba(34,18,8,.94))}
+      @media (orientation:landscape){#railTurret,#railStrike{bottom:calc(max(14px,var(--sab)) + 70px)}#railTurret{bottom:calc(max(14px,var(--sab)) + 70px)}#railStrike{bottom:calc(max(14px,var(--sab)) + 140px)}}
       #railTurret *,#railStrike *{pointer-events:none}
       #railTurret .ic,#railStrike .ic{display:block;font-size:21px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
       #railTurret b,#railStrike b{display:block;margin-top:2px;font:900 9px/1 ui-monospace,monospace;letter-spacing:.06em;opacity:.92}
@@ -13925,7 +13930,7 @@
       #railTurret.off,#railStrike.off{filter:grayscale(.72) brightness(.74)}
       #railTurret.off s,#railStrike.off s{color:#ffd36a;border-color:rgba(255,211,106,.5)}
       /* (v87) emergency supply card (wall under 20%) */
-      #railAdGrab{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 140px);transform:translateX(-50%) translateY(14px);
+      #railAdGrab{position:fixed;left:50%;bottom:calc(max(14px,var(--sab)) + 140px);transform:translateX(-50%) translateY(14px);
         z-index:46;width:min(340px,calc(100% - 24px));opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;
         border:2px solid #ffcf6a;border-radius:14px;padding:10px 12px;background:linear-gradient(180deg,rgba(44,32,10,.96),rgba(24,15,4,.97));
         box-shadow:0 12px 30px rgba(0,0,0,.55);color:#ffefd2;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:left}
@@ -18547,7 +18552,7 @@
     tutHide();
     if (!document.getElementById("railTutCss")) {
       const st = document.createElement("style"); st.id = "railTutCss";
-      st.textContent = "#railTut{position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(10,16,10,.88);border:2px solid #e8c860;color:#fff;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}" +
+      st.textContent = "#railTut{position:fixed;left:50%;top:max(76px,calc(var(--sat) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(10,16,10,.88);border:2px solid #e8c860;color:#fff;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}" +
         "#railTut small{font-weight:600;color:#d8d0a8;font-size:12px}#railTut .k{display:block;font:900 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:#e8c860;margin-bottom:5px}" +
         "@keyframes railTutIn{from{transform:translate(-50%,-10px) scale(.96)}}" +
         "#railTutArrow{position:fixed;z-index:46;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:20px solid #e8c860;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));pointer-events:none;animation:railTutBob .7s ease-in-out infinite alternate}" +
@@ -26091,7 +26096,7 @@
     const st = document.createElement("style");
     st.id = "railCss2";
     st.textContent = `
-      #railFever{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);z-index:45;display:none;width:min(230px,52vw);pointer-events:none;text-align:center;font-family:Pretendard,system-ui,sans-serif}
+      #railFever{position:fixed;left:50%;bottom:max(96px,calc(var(--sab) + 96px));transform:translateX(-50%);z-index:45;display:none;width:min(230px,52vw);pointer-events:none;text-align:center;font-family:Pretendard,system-ui,sans-serif}
       #railFever.on{display:block}
       #railFever b{display:block;font:900 13px/1 ui-monospace,monospace;letter-spacing:.32em;color:#ffd979;text-shadow:0 0 12px rgba(255,180,60,.9),0 2px 0 rgba(0,0,0,.6)}
       #railFever em{display:block;height:5px;margin-top:5px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(255,210,110,.5)}

@@ -699,9 +699,9 @@
   .mMis .m i b{display:block;height:100%;background:#c9b871}
   .mMis .m button{flex:none;min-width:64px;min-height:36px;border-radius:8px;border:0;background:rgba(255,255,255,.08);color:#999;font:800 11px/1 ui-monospace,monospace}
   .mMis .m button.ok{background:#3d6a2a;color:#fff;cursor:pointer;animation:mPulse 1.2s infinite}.mMis .m button.got{background:transparent;color:#7a8a6a}
-  #mgModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:14px;font-family:Pretendard,system-ui,sans-serif;color:#fff}
-  #mgModal .mc{width:min(520px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:16px}
-  #mgModal .mcWrap{position:relative;width:min(520px,100%);max-height:calc(100vh - 28px);display:flex}
+  #mgModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:calc(var(--sat) + 14px) 14px calc(var(--sab) + 14px);font-family:Pretendard,system-ui,sans-serif;color:#fff}
+  #mgModal .mc{width:min(520px,100%);max-height:calc(100vh - 28px - var(--sat) - var(--sab));overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:16px}
+  #mgModal .mcWrap{position:relative;width:min(520px,100%);max-height:calc(100vh - 28px - var(--sat) - var(--sab));display:flex}
   #mgModal .mcWrap>.mc{width:100%}
   #mgModal .mX{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;display:grid;place-items:center;
     border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,8,.88);color:#fff;
@@ -726,7 +726,7 @@
   #mgModal .prize{text-align:center;margin:10px 0}#mgModal .prize small{display:block;font-weight:800;letter-spacing:.1em}#mgModal .prize b{display:block;font-size:22px;margin-top:6px}
   #mgModal .prize.c b{color:#e8e8e8}#mgModal .prize.r b{color:#6ac8ff}#mgModal .prize.l b{color:#ffd54a;text-shadow:0 0 14px rgba(255,200,60,.6)}
   #mgModal table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}#mgModal td{padding:6px;border-bottom:1px solid rgba(255,255,255,.08)}
-  #mgToast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);z-index:90;padding:10px 16px;border-radius:12px;background:rgba(20,26,14,.95);border:1px solid #c9b871;color:#fff;font:800 14px/1.3 Pretendard,system-ui,sans-serif;max-width:92vw;text-align:center}
+  #mgToast{position:fixed;left:50%;top:max(16px,var(--sat));transform:translateX(-50%);z-index:90;padding:10px 16px;border-radius:12px;background:rgba(20,26,14,.95);border:1px solid #c9b871;color:#fff;font:800 14px/1.3 Pretendard,system-ui,sans-serif;max-width:92vw;text-align:center}
   @media (orientation:landscape) and (max-height:600px){
     #mgMenu{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 22px;align-items:start}
     #mgMenu .mL{grid-column:1}
@@ -736,7 +736,7 @@
     .mSelHead{margin:0 2px 0}.mSelNote{display:none}
     .mStrip{gap:4px;padding-bottom:4px}.mChip{width:44px;min-height:46px}.mChip b{font-size:11px}.mChip i{font-size:12px}.mChip s{font-size:7px}
     .mCard .tx .tg{margin-top:3px}.mCard .tx .tg i{font-size:8px;padding:2px 6px}
-    #mgMenu .mR{max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}
+    #mgMenu .mR{max-height:calc(100vh - 24px - var(--sat) - var(--sab));overflow:auto;padding-right:4px}
     .mFoot{display:none}
   }
   /* (v83) medal room: rank badges, record rows and medals */

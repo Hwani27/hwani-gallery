@@ -1,8 +1,18 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v102, 2026-12-18)
+# 지금 바로 쏴! — 공동작업 인수인계 (v103, 2026-12-18)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v103 변경 요약 (2026-12-18, 옛 안드로이드 시스템 바 가림 대비)
+
+- **계기**: 별자국이 옛 삼성 태블릿(하단 작업 표시줄)에서 아래 버튼이 바에 가리고 위 글자가 상태 표시줄과 겹쳤다. 앱이 화면 끝까지(edge-to-edge) 그리는데 옛 WebView 는 `env(safe-area-inset-*)` 를 0 으로 준다. 이 게임도 앱 1.0.7 처럼 WebView 를 바 안쪽에 두지 않은 빌드라면 같은 일이 생긴다(1.0.8 의 `webWrap` 패딩 빌드는 해당 없음).
+- **공통 변수**: `index.html`·`en.html` 의 `:root` 에 `--sat`/`--sab` = `max(env(safe-area-inset-*), var(--native-inset-*))`. `rail.js`·`ads.js`·`profile.js`·`platform.js`·HTML 의 모든 `env(safe-area-inset-top/bottom)` 을 이 변수로 바꿨다.
+- **대비값(platform.js 맨 앞)**: 안드로이드에서 페이지가 화면 전체(innerWidth/innerHeight ≈ screen)이고 env 바 크기가 0 이면 `--native-inset-top:24px`, `--native-inset-bottom:48px`(짧은 변 600px 이상 태블릿 56px)을 넣고 `html.mgBarGuard` 를 단다. 네이티브가 이미 값을 넣었거나 전체 화면 API 중이면 아무것도 안 한다. 회전·크기 변경 때 다시 잰다. 확인 훅 `MGBarGuard.active()`.
+- **여백을 새로 받는 곳**: 메뉴 팝업(`#mgModal`)·설정 창(`.mgPlatDlg`)·결과 카드·일시정지 메뉴·업그레이드 카드의 위아래 패딩과 최대 높이. `html.mgBarGuard` 일 때 HUD 캔버스(`#railHud`)도 바 안쪽에 그린다(`drawHud`/`hudSignature` 가 `hud.clientHeight` 사용).
+- **검증(WebKit, 안드로이드 UA·화면 전체 흉내)**: 400×800 세로 대비값 48px, 800×1000 태블릿 56px, 800×400 가로 48px. 재장전 버튼 아래가 바 위로 올라오고, 팝업 위 38px·아래 62/70px, HUD 글자가 바 안쪽. 데스크톱·화면 전체가 아닌 안드로이드는 이전과 같음(팝업 14px). 프레임 오류 0.
+- **근본 해결(앱)**: 1.0.8 처럼 MainActivity 에서 WebView 를 감싼 컨테이너에 시스템 바 인셋 패딩을 준다(위 v86 항목). 그 빌드에서는 대비값이 켜지지 않는다.
+- 캐시 버스터 v102→v103.
 
 ## v102 변경 요약 (2026-12-18, v101 재점검 4건)
 
@@ -468,10 +478,10 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | 영어 페이지 | https://hwani27.github.io/hwani-gallery/shoot-right-now/en.html |
 | 갤러리 카드 | `index.html`의 `shoot-right-now/` 카드 → `thumb.png` |
 | 폴더 | `shoot-right-now/` (완전 독립 빌드) |
-| 현재 버전 | **v102** (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
+| 현재 버전 | **v103** (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
 | 스테이지 | 캠페인 23개 작전(3장) + 기지 방어 작전(`sv`, 무한 디펜스, v85). `rail.js` `STAGES` + `profile.js` `STAGES`/`SCEN` 표 |
 | 의도된 설계 | 드론은 **날아다니며 사격**한다(고정 포탑 아님, v79). **보스 처치 시 스테이지 종료**는 의도된 규칙이다(v80 확정) — 둘 다 바꾸지 말 것 |
-| 캐시 버스터 | **`?v=102`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
+| 캐시 버스터 | **`?v=103`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
 
 | 로컬 실행 | 저장소 루트에서 `python3 -m http.server 8133` → `http://127.0.0.1:8133/shoot-right-now/index.html` |
 
