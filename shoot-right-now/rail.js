@@ -340,14 +340,29 @@
       #railPause{position:fixed;top:max(64px,calc(var(--sat) + 58px));right:max(14px,env(safe-area-inset-right));z-index:48;width:44px;height:44px;padding:9px;border-radius:12px;
         border:1px solid rgba(255,255,255,.3);background:rgba(10,14,10,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;touch-action:manipulation}
       #railPause svg{width:100%;height:100%;display:block}
-      #railPauseMenu,#railPauseMenu h2,#railPauseMenu button{word-break:keep-all;overflow-wrap:break-word}#railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;background:rgba(4,8,4,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
-        font-family:Pretendard,system-ui,sans-serif;color:#fff;padding:16px}
-      #railPauseMenu .pc{width:min(380px,100%);display:grid;gap:10px;text-align:center}
-      #railPauseMenu .k{margin:0;font:800 11px/1 ui-monospace,monospace;letter-spacing:.3em;color:#c9b871}
-      #railPauseMenu h2{margin:2px 0 8px;font-size:34px;font-weight:900}
-      #railPauseMenu button{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:800;font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation}
-      #railPauseMenu button.primary{background:linear-gradient(180deg,#56682f,#2c3820);border:2px solid #c9b871}
+      #railPauseMenu,#railPauseMenu h2,#railPauseMenu button{word-break:keep-all;overflow-wrap:break-word}#railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;padding:16px;
+        font-family:Pretendard,system-ui,sans-serif;color:#fff;
+        background:radial-gradient(120% 90% at 50% 18%,rgba(20,44,44,.5),rgba(3,9,10,.76) 60%,rgba(2,7,8,.9) 100%),rgba(4,8,4,.45);
+        -webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1)}
+      /* (v106) 일시정지 메뉴: 타이틀과 같은 딥그린 글래스 카드 */
+      #railPauseMenu .pc{position:relative;width:min(400px,100%);display:grid;gap:9px;text-align:center;padding:24px 18px 16px;border-radius:26px;
+        background:linear-gradient(180deg,rgba(22,36,32,.72),rgba(7,13,12,.86));border:1px solid rgba(232,208,138,.26);
+        box-shadow:0 26px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1),0 0 40px rgba(240,196,110,.08);
+        -webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);
+        max-height:calc(100vh - 32px - var(--sat) - var(--sab));overflow:auto}
+      #railPauseMenu .pc:before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(240,214,140,.7),transparent)}
+      #railPauseMenu .k{margin:0;font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3em;color:#e2cd8c}
+      #railPauseMenu h2{margin:2px 0 8px;font-size:34px;font-weight:900;letter-spacing:-.02em;background:linear-gradient(180deg,#fff8e2,#f0cf7a 55%,#c59a41);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+      #railPauseMenu button{min-height:52px;border-radius:15px;border:1px solid rgba(232,208,138,.22);background:rgba(255,255,255,.06);color:#f2f1e4;font-family:inherit;font-weight:800;font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation;transition:filter .12s ease,background .12s ease,transform .12s ease}
+      #railPauseMenu button:hover{background:rgba(255,255,255,.1)}
+      #railPauseMenu button:active{transform:translateY(1px)}
+      #railPauseMenu button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+      #railPauseMenu button.primary{min-height:58px;font-size:18px;color:#fff;border:1px solid rgba(255,236,176,.72);background:linear-gradient(180deg,#75893c 0%,#465a22 52%,#2a3718 100%);box-shadow:0 12px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.26),0 0 26px rgba(201,184,113,.16)}
+      #railPauseMenu .menu{display:grid;gap:8px}
       #railPauseMenu .row{display:flex;gap:8px}#railPauseMenu .row button{flex:1;min-height:52px}
+      #railPauseMenu .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
+      #railPauseMenu .chips button{min-height:40px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:#d9dfcc;background:rgba(8,16,14,.55);border:1px solid rgba(232,208,138,.2);white-space:nowrap}
+      @media (max-height:560px){#railPauseMenu .pc{padding:14px 14px 12px;gap:7px}#railPauseMenu h2{font-size:26px;margin:0 0 4px}#railPauseMenu button{min-height:44px;font-size:15px}#railPauseMenu button.primary{min-height:48px;font-size:16px}#railPauseMenu .menu{grid-template-columns:1fr 1fr}#railPauseMenu .menu button[data-a="title"]{grid-column:1/-1}#railPauseMenu .tip{display:none}html.mgHasBanner #railPauseMenu{align-items:flex-start}}
       #mgBark{position:fixed;left:12px;top:calc(var(--sat) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
       #mgBark.on{opacity:1;transform:none}
       #mgBark img,#mgBark .rd{flex:none;width:40px;height:48px;border-radius:9px;object-fit:cover;background:linear-gradient(180deg,#3a4a32,#1c2418);border:1.5px solid var(--c,#c9b871)}
@@ -10946,14 +10961,15 @@
         : { auto: "Graphics: auto", high: "Graphics: high", mid: "Graphics: mid", low: "Graphics: low" };
       return "🖥 " + (map[pref] || map.auto);
     };
-    box.innerHTML = '<div class="pc"><p class="k">' + (STAGE.label || "") + " · " + (STAGE.city ? "" : "") + (ko ? "작전 일시정지" : "PAUSED") + "</p><h2>" + (ko ? "일시정지" : "PAUSED") + "</h2>" +
+    box.innerHTML = '<div class="pc"><p class="k">' + (STAGE.label || "") + " · " + (ko ? "작전 일시정지" : "PAUSED") + "</p><h2>" + (ko ? "일시정지" : "PAUSED") + "</h2>" +
       '<button class="primary" data-a="resume" type="button">▶ ' + (ko ? "계속하기" : "RESUME") + "</button>" +
+      '<div class="menu">' +
       '<button data-a="restart" type="button">↻ ' + (ko ? "처음부터 다시" : "RESTART") + "</button>" +
       (window.MGStory && window.MGStory.eps && window.MGStory.eps[stageId] ? '<button data-a="story" type="button">📖 ' + (ko ? "스토리 다시 보기" : "REPLAY STORY") + "</button>" : "") +
-      '<button data-a="title" type="button">⌂ ' + (ko ? "메뉴로 돌아가기" : "MAIN MENU") + "</button>" +
-      '<div class="row"><button data-a="sound" type="button">' + (muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF")) + "</button>" +
-      '<button data-a="gfx" type="button">' + gfxLabel() + "</button></div>" +
-      '<div class="row"><button data-a="haptics" type="button">' + hapLabel() + "</button></div>" +
+      '<button data-a="title" type="button">⌂ ' + (ko ? "메뉴로 돌아가기" : "MAIN MENU") + "</button></div>" +
+      '<div class="chips"><button data-a="sound" type="button">' + (muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF")) + "</button>" +
+      '<button data-a="gfx" type="button">' + gfxLabel() + "</button>" +
+      '<button data-a="haptics" type="button">' + hapLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -26221,6 +26237,8 @@
     }),
     begin: (ctx, n) => begin(ctx, n),
     beginStage: (ctx, n) => begin(ctx, n),
+    /* (v106) 타이틀로 돌아갈 때 지난 무대를 치워, 타이틀의 3D 배경(engine.js TitleBg)이 캔버스를 되찾게 한다 */
+    menuClear: () => { try { if (CTX) clearStage(CTX); } catch (e) { window.__menuClearErr = String(e); } },
     /* (v97) 기믹 검증용 — 방패병·자폭 드론·연쇄 폭발 */
     shieldInfo: () => posts.filter((p) => p.role === "shield").map((p) => ({
       i: p.i, x: +p.x.toFixed(1), z: +p.z.toFixed(1), hp: p.e.hp, alive: p.e.alive !== false,

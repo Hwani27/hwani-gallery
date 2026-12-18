@@ -246,6 +246,257 @@
   rim.position.set(-8, 10, -26);
   scene.add(hemi, amb, key, key.target, moon, rim);
 
+  /* ---- (v106) title diorama ----------------------------------------------
+     The lobby used to sit on a flat dark gradient while the canvas behind
+     it was an empty sky. In the title state a small, cheap block-city dusk
+     scene is drawn on this same canvas instead: a gradient sky with a low
+     sun, a skyline of block towers with lit windows, rooftop lights, two
+     sweeping searchlights and drifting embers. The menu floats over it as
+     glass panels. It is built once, removed when a mission starts (rail.js
+     builds its own stage) and put back when the player returns to the title.
+     Only the title draws it, at ~30 fps; a mission never pays for it. */
+  const TitleBg = (function () {
+    const reduce = (function () { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } })();
+    let root = null, sky = null, beams = [], dust = null, dustPos = null, dustVel = null, tops = null;
+    let phase = 0, lastT = 0;
+    const rnd = (function (seed) { let s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })(20261219);
+    const lin = (hex) => new T.Color(hex).convertSRGBToLinear();
+
+    /* sky dome texture: v = 0.5 is the horizon, the sun sits at u ~ 0.75
+       (just left of the -z direction the title camera looks down) */
+    function skyTex() {
+      const W = 512, H = 512;
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d");
+      const gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0.00, "#030b10");
+      gr.addColorStop(0.14, "#05151b");
+      gr.addColorStop(0.30, "#0a2a2c");
+      gr.addColorStop(0.41, "#144139");
+      gr.addColorStop(0.462, "#3f5a3e");
+      gr.addColorStop(0.488, "#a8763f");
+      gr.addColorStop(0.502, "#ffc070");
+      gr.addColorStop(0.516, "#8a5a34");
+      gr.addColorStop(0.56, "#262017");
+      gr.addColorStop(0.70, "#0c1310");
+      gr.addColorStop(1.00, "#08100d");
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      /* stars in the upper sky */
+      for (let i = 0; i < 190; i++) {
+        const y = Math.pow(rnd(), 1.5) * 190;
+        const x = rnd() * W;
+        const a = (0.2 + rnd() * 0.65) * (1 - y / 220);
+        const s = rnd() < 0.1 ? 2 : 1;
+        g.fillStyle = "rgba(" + (205 + Math.floor(rnd() * 45)) + "," + (222 + Math.floor(rnd() * 28)) + ",255," + a.toFixed(2) + ")";
+        g.fillRect(x, y, s, s);
+      }
+      /* the low sun and its halo */
+      const sx = 0.7495 * W, sy = 0.492 * H;
+      const halo = g.createRadialGradient(sx, sy, 0, sx, sy, 150);
+      halo.addColorStop(0.00, "rgba(255,246,222,1)");
+      halo.addColorStop(0.07, "rgba(255,225,160,.98)");
+      halo.addColorStop(0.14, "rgba(255,186,100,.72)");
+      halo.addColorStop(0.34, "rgba(255,140,62,.28)");
+      halo.addColorStop(0.66, "rgba(240,110,50,.09)");
+      halo.addColorStop(1.00, "rgba(240,110,50,0)");
+      g.fillStyle = halo; g.fillRect(0, 0, W, H);
+      /* soft blocky cloud bands near the horizon */
+      for (let i = 0; i < 14; i++) {
+        const w = 60 + rnd() * 150, h = 4 + rnd() * 7;
+        const x = rnd() * W, y = 190 + rnd() * 52;
+        g.fillStyle = rnd() < 0.5 ? "rgba(8,24,24,.34)" : "rgba(255,170,96,.16)";
+        g.fillRect(x, y, w, h);
+      }
+      const t = new T.CanvasTexture(c);
+      t.encoding = T.sRGBEncoding;
+      t.minFilter = T.LinearFilter; t.magFilter = T.LinearFilter;
+      return t;
+    }
+
+    function dotTex() {
+      const c = document.createElement("canvas"); c.width = 32; c.height = 32;
+      const g = c.getContext("2d");
+      const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,255,255,1)");
+      gr.addColorStop(0.35, "rgba(255,255,255,.85)");
+      gr.addColorStop(0.7, "rgba(255,255,255,.22)");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      const t = new T.CanvasTexture(c);
+      return t;
+    }
+
+    function facadeTex(base, litA, litB, density) {
+      const c = document.createElement("canvas"); c.width = 64; c.height = 128;
+      const g = c.getContext("2d");
+      g.fillStyle = base; g.fillRect(0, 0, 64, 128);
+      g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(0, 0, 64, 6);
+      for (let y = 11; y < 124; y += 10) {
+        for (let x = 5; x < 62; x += 9) {
+          if (rnd() < density) g.fillStyle = rnd() < 0.7 ? litA : litB;
+          else g.fillStyle = "rgba(3,10,12,.82)";
+          g.fillRect(x, y, 5, 6);
+        }
+      }
+      const t = new T.CanvasTexture(c);
+      t.encoding = T.sRGBEncoding;
+      t.magFilter = T.NearestFilter;
+      return t;
+    }
+
+    function addTowers(box, tex, count, place) {
+      const mat = new T.MeshBasicMaterial({ map: tex, color: 0xffffff, fog: true });
+      const im = new T.InstancedMesh(box, mat, count);
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), p = new T.Vector3(), col = new T.Color();
+      for (let i = 0; i < count; i++) {
+        const b = place(i);
+        p.set(b.x, b.h / 2 - 0.2, b.z); s.set(b.w, b.h, b.d); e.set(0, b.ry || 0, 0); q.setFromEuler(e);
+        m4.compose(p, q, s); im.setMatrixAt(i, m4);
+        const k = 0.62 + rnd() * 0.38;
+        col.setRGB(k, k, k);
+        im.setColorAt(i, col);
+        if (b.light && tops) tops.push(b.x, b.h + 0.6, b.z);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.frustumCulled = false;
+      root.add(im);
+      return im;
+    }
+
+    function build() {
+      root = new T.Group(); root.name = "titleBg";
+      const dot = dotTex();
+      sky = new T.Mesh(new T.SphereGeometry(300, 32, 20), new T.MeshBasicMaterial({ map: skyTex(), side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+      sky.renderOrder = -100; sky.frustumCulled = false;
+      root.add(sky);
+      /* ground */
+      const ground = new T.Mesh(new T.PlaneGeometry(1600, 1600), new T.MeshBasicMaterial({ color: lin("#15221d"), fog: true }));
+      ground.rotation.x = -Math.PI / 2; ground.position.y = -0.25;
+      root.add(ground);
+      /* block skyline: a far band in front of the sun, then the mid-city
+         canyon walls left and right with the centre left open to the sunset */
+      const box = new T.BoxGeometry(1, 1, 1);
+      tops = [];
+      const farTex = facadeTex("#0e2023", "#ffd27a", "#ffb057", 0.14);
+      const midTex = facadeTex("#14282b", "#ffe0a0", "#ffbe6a", 0.18);
+      const nearTex = facadeTex("#1a2e30", "#ffe6b0", "#ffc880", 0.22);
+      /* the street corridor stays open down the middle so the low sun and
+         the amber horizon read between the two canyon walls */
+      addTowers(box, farTex, 96, () => {
+        const side = rnd() < 0.5 ? -1 : 1;
+        const x = side * (24 + rnd() * 150), z = -190 - rnd() * 70;
+        const w = 10 + rnd() * 16, h = 18 + rnd() * 44;
+        return { x: x, z: z, w: w, d: 8 + rnd() * 10, h: h, light: rnd() < 0.25 };
+      });
+      addTowers(box, midTex, 128, () => {
+        const side = rnd() < 0.5 ? -1 : 1;
+        const x = side * (27 + rnd() * 82), z = -12 - rnd() * 150;
+        const w = 7 + rnd() * 9, h = 8 + rnd() * 20 + (-z) * 0.08;
+        return { x: x, z: z, w: w, d: 7 + rnd() * 9, h: h, ry: (rnd() - 0.5) * 0.25, light: rnd() < 0.2 };
+      });
+      addTowers(box, nearTex, 26, () => {
+        const side = rnd() < 0.5 ? -1 : 1;
+        const x = side * (30 + rnd() * 26), z = 10 - rnd() * 26;
+        return { x: x, z: z, w: 7 + rnd() * 8, d: 7 + rnd() * 8, h: 4 + rnd() * 8, ry: (rnd() - 0.5) * 0.3, light: false };
+      });
+      /* street lamps down the dark avenue — warm points that give the lower
+         half some depth behind the glass cards */
+      {
+        const lamps = [];
+        for (let i = 0; i < 56; i++) {
+          const side = rnd() < 0.5 ? -1 : 1;
+          const x = side * (5 + rnd() * 22), z = 26 - rnd() * 190;
+          lamps.push(x, 1.6 + rnd() * 0.6, z);
+        }
+        const lg = new T.BufferGeometry();
+        lg.setAttribute("position", new T.BufferAttribute(new Float32Array(lamps), 3));
+        root.add(new T.Points(lg, new T.PointsMaterial({ map: dot, color: lin("#ffc27a"), size: 1.4, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: true })));
+      }
+      /* rooftop aviation lights */
+      if (tops.length) {
+        const pg = new T.BufferGeometry();
+        pg.setAttribute("position", new T.BufferAttribute(new Float32Array(tops), 3));
+        root.add(new T.Points(pg, new T.PointsMaterial({ map: dot, color: lin("#ff6a48"), size: 2.0, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: true })));
+      }
+      /* two far searchlights sweeping the sky */
+      function addBeam(x, z, h) {
+        const geo = new T.CylinderGeometry(0.7, 5.5, h, 10, 1, true);
+        geo.translate(0, h / 2, 0);
+        const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xffe4b0, transparent: true, opacity: 0.042, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, side: T.DoubleSide }));
+        m.position.set(x, -0.2, z);
+        root.add(m); beams.push(m);
+        return m;
+      }
+      addBeam(-62, -188, 150);
+      addBeam(76, -204, 165);
+      /* drifting embers over the street */
+      const N = 120;
+      dustPos = new Float32Array(N * 3); dustVel = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        dustPos[i * 3] = (rnd() - 0.5) * 80; dustPos[i * 3 + 1] = 1 + rnd() * 34; dustPos[i * 3 + 2] = 40 - rnd() * 110;
+        dustVel[i] = 0.5 + rnd() * 1.1;
+      }
+      const dg = new T.BufferGeometry();
+      dg.setAttribute("position", new T.BufferAttribute(dustPos, 3));
+      dust = new T.Points(dg, new T.PointsMaterial({ map: dot, color: 0xffcf8a, size: 0.9, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: true }));
+      dust.frustumCulled = false;
+      root.add(dust);
+    }
+
+    function pose(a) {
+      camera.position.set(Math.sin(a * 0.09) * 3.0, 16.2 + Math.sin(a * 0.06) * 0.8, 48 + Math.cos(a * 0.07) * 1.4);
+      camera.lookAt(Math.sin(a * 0.05) * 3.5, 9.4 + Math.sin(a * 0.045) * 0.5, -80);
+      if (sky) sky.position.copy(camera.position);
+      for (let i = 0; i < beams.length; i++) {
+        const b = beams[i];
+        b.rotation.z = 0.32 + Math.sin(a * 0.23 + i * 2.1) * 0.24;
+        b.rotation.x = -0.12 + Math.cos(a * 0.17 + i * 1.3) * 0.1;
+      }
+    }
+
+    function frame(now) {
+      if (!root || root.parent !== scene) return;
+      if (reduce) { pose(0); return; }
+      const t = now * 0.001;
+      if (!lastT) lastT = t;
+      const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+      phase += dt;
+      pose(phase);
+      if (dustPos) {
+        for (let i = 0; i < dustVel.length; i++) {
+          let y = dustPos[i * 3 + 1] + dustVel[i] * dt;
+          dustPos[i * 3] += Math.sin(phase * 0.6 + i) * dt * 0.5;
+          if (y > 37) y = 1;
+          dustPos[i * 3 + 1] = y;
+        }
+        dust.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    function show() {
+      if (!root) build();
+      if (root.parent !== scene) scene.add(root);
+      /* the stage's own backdrop and fog must not bleed into the lobby */
+      scene.background = null;
+      scene.fog = new T.Fog(lin("#1a1e16"), 90, 330);
+      renderer.setClearColor(0x0a1210, 1);
+      camera.fov = 56; camera.near = 0.12; camera.far = 420; camera.updateProjectionMatrix();
+      lastT = 0;
+      pose(reduce ? 0 : phase);
+      window.__titleBg = { on: true };
+    }
+
+    function hide() {
+      if (root && root.parent === scene) scene.remove(root);
+      scene.fog = null;
+      renderer.setClearColor(0x8ec7ee, 1);
+      window.__titleBg = { on: false };
+    }
+
+    return { show: show, hide: hide, frame: frame, active: function () { return !!(root && root.parent === scene); } };
+  })();
+
   const player = new T.Object3D();
   player.visible = false;
   scene.add(player);
@@ -360,7 +611,11 @@
        Outside play the frame is drawn about eight times a second, which keeps
        the title screen alive and costs almost nothing. */
     const menuStill = state.mode !== "play";
-    if (!menuStill || tick._mode !== state.mode || nowT - (tick._menuT || 0) > 120) {
+    /* (v106) the title diorama is a light scene that wants to breathe: it is
+       stepped and drawn at ~30 fps while the title is up, then put away */
+    const titleLive = state.mode === "title" && TitleBg.active();
+    if (titleLive) { try { TitleBg.frame(nowT); } catch (err) { if (!window.__titleBgErr) window.__titleBgErr = String(err); } }
+    if (!menuStill || tick._mode !== state.mode || nowT - (tick._menuT || 0) > (titleLive ? 33 : 120)) {
       tick._menuT = nowT;
       tick._mode = state.mode;
       /* the one and only matrix walk of the frame (scene.autoUpdate is off) */
@@ -436,6 +691,7 @@
 
   function play(stageId) {
     unlock();
+    TitleBg.hide();
     if (titleEl) titleEl.classList.remove("show");
     document.documentElement.classList.add("mg-playing");
     state.mode = "play";
@@ -451,8 +707,12 @@
   function toTitle() {
     state.mode = "title";
     try { window.RAIL && window.RAIL.pause(); } catch (e) {}
+    /* (v106) put the last battlefield away so the title diorama takes the
+       canvas back instead of a frozen street showing through the glass */
+    try { window.RAIL && window.RAIL.menuClear && window.RAIL.menuClear(); } catch (e) {}
     document.documentElement.classList.remove("mg-playing");
     try { window.MGMenu && window.MGMenu.refresh(); } catch (e) {}
+    TitleBg.show();
     if (titleEl) titleEl.classList.add("show");
     if (titleEl) titleEl.scrollTop = 0;
   }
@@ -488,6 +748,7 @@
 
   /* first paint of the empty stage so the canvas is never a black hole */
   scene.updateMatrixWorld(true);
+  TitleBg.show();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 })();
