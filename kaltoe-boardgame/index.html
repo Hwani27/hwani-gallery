@@ -15,15 +15,19 @@
 <link rel="stylesheet" href="quick.css">
 </head>
 <body class="toss-app app-mode">
-<header class="hh"><small>보드게임 주식회사</small><h1>칼퇴 보드게임</h1><p>인턴부터 사장까지, 한 판씩 이겨서 칼퇴하자</p></header>
+<header class="hh"><small>보드게임 주식회사</small><h1>칼퇴 보드게임</h1><p>인턴부터 사장까지, 한 판씩 이겨서 칼퇴하자</p><span class="hclock" id="hClock" hidden></span></header>
+<div class="hgap" aria-hidden="true"></div>
 <div class="hkal" id="hKal" hidden></div>
-<div class="hid" id="hId"></div>
+<div class="hcard" id="hCard">
+  <div class="hid" id="hId"></div>
+  <div class="hbar" aria-hidden="true"><i id="hBar"></i></div>
+  <button type="button" class="hc" id="hCont" hidden></button>
+</div>
 <section class="hs">
   <div><span>코인</span><b id="hCoins">0</b></div>
   <button type="button" id="hAttWrap"><span>출석</span><b id="hAtt">—</b></button>
   <button type="button" id="hRank"><span>종합 점수</span><b id="hTotal">—</b></button>
 </section>
-<button type="button" class="hc" id="hCont" hidden></button>
 <div class="hl">게임 고르기</div>
 <div class="hgrid" id="hGrid"></div>
 <p class="hf">코인과 출석은 모든 게임이 함께 써요 · 종합 점수 = 플레이한 게임 레이팅의 합</p>
@@ -34,6 +38,7 @@
 <script defer src="js/three-loader.js"></script>
 <script defer src="js/cast3d.js?v=20261217-ios2"></script>
 <script defer src="js/office.js"></script>
+<script defer src="js/office-bg.js"></script>
 <script defer src="js/settings-ui.js"></script>
 <script defer src="js/quick.js"></script>
 <script defer src="js/home.js"></script>

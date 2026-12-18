@@ -90,3 +90,61 @@ body.leaving{opacity:.4}
 .hpromo[hidden],.hc[hidden]{display:none!important}
 /* 다섯 번째 게임(원카드)처럼 홀수 칸으로 남는 마지막 게임은 두 칸 너비로 */
 .hgrid .hg:last-child:nth-child(odd){grid-column:1/-1}
+
+/* ===== 2026-12-18 사무실 배경 + 유리 패널 메뉴 (별자국 메뉴처럼) =====
+   배경은 office-bg.js 가 body 맨 앞에 넣는다(.obg: 정지 화면, 여유 있는 기기는 살아 있는 3D).
+   여기서는 바탕을 비우고, 카드·줄을 반투명 유리로 바꾼다. */
+html{background:#0c0809}
+html,body{background-color:transparent;background-image:none}
+html{background:#0c0809}
+body{background:transparent!important}
+.hh{margin:0 0 6px;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.hh small{color:#ffd28a;letter-spacing:.24em;font-size:12.5px}
+.hh h1{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff;letter-spacing:-.02em}
+.hh p{background:none;padding:0;margin:6px auto 0;color:rgba(255,240,220,.86);font-size:14.5px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.hclock{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:30px;padding:4px 12px;border-radius:99px;background:rgba(14,10,16,.5);border:1px solid rgba(255,210,150,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;font-weight:700;color:#ffe2b0;text-shadow:none}
+.hclock b{color:#fff;font-weight:900;letter-spacing:.02em}
+.hclock[hidden]{display:none}
+/* 제목과 카드 사이를 비워 부장실 문·잼부장이 보이게 */
+.hgap{height:clamp(150px,30vh,280px)}
+@media (min-aspect-ratio:1/1){.hgap{height:clamp(90px,22vh,200px)}}
+.hcard{margin-bottom:10px;padding:14px;border-radius:20px;background:rgba(18,12,20,.5);border:1px solid rgba(255,196,120,.42);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.hcard .hid{margin:0;padding:0;border:0;background:none;border-radius:0}
+.hcard .hid .cast-id{background:rgba(0,0,0,.25)}
+.hcard .hid small,.hcard .hid em{color:rgba(244,236,220,.82)}
+.hcard .hid b{color:#fff}
+.hcard .hid .cd{color:#ffc46e}
+.hbar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);margin:12px 0;overflow:hidden}
+.hbar i{display:block;height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,#f07a3a,#ffc46e);transition:width .4s}
+.hcard .hstamp{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.hcard .hstamp small{color:rgba(244,236,220,.82)}
+.hcard .hstamp button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.hcard .hc{margin:0;color:#2b1204;background:linear-gradient(180deg,#ffb36b,#f07a3a);box-shadow:0 8px 22px rgba(240,122,58,.42)}
+.hcard .hc .ci{background:rgba(255,255,255,.3)}
+.hcard .hc small,.hcard .hc em{color:#3a1806}
+.hkal{border-radius:14px}
+.hs>div,.hs>button{background:rgba(16,11,18,.5);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:rgba(246,238,219,.9)}
+.hs b,#hAtt{color:#ffc46e}
+.hs .todo b{color:#ff9f8a}
+.hpromo{background:rgba(16,11,18,.5);color:#f6eedb;border:1px solid rgba(255,196,120,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.hpromo small{color:#ffc46e}.hpromo b{color:#fff}.hpromo em{color:rgba(244,236,220,.78)}
+.hl{margin:16px 4px 8px;color:rgba(255,236,210,.85);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* 게임 고르기: 2열 타일 → 한 줄씩 (아이콘 · 이름과 한 줄 설명 · 배지 · 화살표) */
+.hgrid{display:flex;flex-direction:column;gap:8px}
+.hgrid .hg,.hgrid .hg:last-child:nth-child(odd){flex-direction:row;align-items:center;gap:12px;min-height:72px;padding:12px 12px 12px 14px;border-radius:16px;background:rgba(16,11,18,.5);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:none;grid-column:auto}
+.hg .gi,.hgrid .hg:last-child:nth-child(odd) .gi{flex:none;width:46px;height:46px;margin:0;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#e9d6a6;font-size:24px}
+.hg .gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hg .gt b{font-size:17px;color:#fff}
+.hg .gt small,.hgrid .hg:last-child:nth-child(odd) small{margin:0;font-size:13.5px;color:rgba(240,226,206,.74)}
+.hg .row{display:inline;white-space:normal}
+.hg .row+.row::before{content:" · "}
+.hg .nw,.hg .rs{position:static;flex:none;font-size:11.5px;font-weight:800;padding:6px 8px;border-radius:99px;white-space:nowrap;box-shadow:none}
+.hg .nw{color:#ffb4a8;background:rgba(255,90,78,.18)}
+.hg .rs{color:#ffd28a;background:rgba(240,207,122,.16)}
+.hg .gc{flex:none;color:rgba(240,226,206,.6)}
+.hf{background:rgba(14,10,16,.55);color:rgba(246,238,219,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* 휴게실 빠른 한판 타일도 유리 패널로 (민트는 글자·아이콘에만) */
+.has-obg .qk-tile{color:#f6eedb;background:rgba(16,11,18,.5);border:1px solid rgba(143,216,196,.38);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none}
+.has-obg .qk-tile .qi{background:rgba(143,216,196,.16)}
+.has-obg .qk-tile small{color:#9fe3cf;opacity:1}
+.has-obg .qk-tile em{color:rgba(240,226,206,.74);opacity:1}

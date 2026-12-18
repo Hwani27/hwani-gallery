@@ -10,6 +10,32 @@
   // 뒤로가기 캐시(bfcache)로 홈이 다시 보일 때 떠날 때의 흐린 상태를 지운다
   addEventListener('pageshow', () => { document.body && document.body.classList.remove('leaving'); });
   const GAMES = window.HOME_GAMES || [];
+  // 메뉴 뒤 배경: 부장님 몰래 딴짓하기의 사무실 (office-bg.js — 정지 화면, 여유 있는 기기는 살아 있는 3D)
+  if (window.OfficeBg) OfficeBg.mount(document.body);
+  // 제목 아래 시계: 지금 시각(한국 시간)과 칼퇴(18시)까지 남은 시간. 17~18시의 '칼퇴 타임' 안내도 여기서 한다.
+  function clock() {
+    const el = document.getElementById('hClock'); if (!el) return;
+    const d = new Date(Date.now() + 9 * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes();
+    const now = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    let tail;
+    if (h >= 9 && h < 18) { const left = (18 - h) * 60 - m; tail = left >= 60 ? '칼퇴까지 ' + Math.floor(left / 60) + '시간 ' + (left % 60) + '분' : '칼퇴까지 ' + left + '분'; if (h === 17) tail += ' · 18시부터 코인 2배'; }
+    else if (h === 18) tail = '칼퇴 타임 · 19시까지 코인 2배';
+    else if (h >= 19) tail = '퇴근했어요 · 오늘도 칼퇴';
+    else tail = '출근 전 · 9시 출근';
+    el.innerHTML = '<span>지금</span><b>' + now + '</b><span>' + tail + '</span>';
+    el.hidden = false;
+  }
+  clock(); setInterval(clock, 20000);
+  // 게임 줄 아이콘 (선 아이콘, 글자색을 따른다)
+  const SV = a => '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + a + '</svg>';
+  const GICON = {
+    omok: SV('<path d="M4 8h16M4 12h16M4 16h16M8 4v16M12 4v16M16 4v16"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="16" cy="8" r="2.6" fill="#1e1812"/>'),
+    janggi: SV('<path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7z"/><path d="M9 10h6M12 8v8M9.5 14h5"/>'),
+    baduk: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><circle cx="9.2" cy="9.2" r="2.3" fill="currentColor"/><circle cx="14.8" cy="14.8" r="2.3" fill="#1e1812"/>'),
+    chess: SV('<path d="M12 3v3M10.5 4.5h3"/><path d="M8.5 9.5c0-1.8 1.6-3 3.5-3s3.5 1.2 3.5 3c0 2-1.6 2.5-1.6 4.5h-3.8c0-2-1.6-2.5-1.6-4.5z"/><path d="M8 14h8l1 3H7zM6 20.5h12"/>'),
+    uno: SV('<rect x="9" y="4" width="10" height="14" rx="2" transform="rotate(12 14 11)"/><rect x="5" y="6" width="10" height="14" rx="2"/><path d="M8 10h4M8 13h2.5"/>')
+  };
+  const CHEV = '<svg class="gc" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const PREFIX = 'minigames_v1_';
   const T = () => window.Toss || null;
   async function get(key) {
@@ -49,8 +75,9 @@
     const cv = gr.career || 0, cards = Object.keys(gr.cards || {}).length;
     $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '<span class="row">승진 도전 ' + (cv + 1) + '단계</span><span class="row">깨면 ' + TITLES[cv + 1] + ' 승진</span>' : (gr.title === '명예 회장' ? '<span class="row">모든 게임의 잼사장을</span><span class="row">이겼어요</span>' : '<span class="row">다른 게임의 잼사장도</span><span class="row">이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/4)</span>')}</em></span><span class="cd">${cards}/10</span>`;
     if (window.Cast3D) Cast3D.draw2d($('#hId canvas'), Math.max(1, cv || 1));
+    const bar = $('#hBar'); if (bar) bar.style.width = Math.max(4, Math.min(100, cv * 10)) + '%';
     const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
-    $('#hKal').hidden = !(h === 18 || h === 17); $('#hKal').innerHTML = h === 18 ? '🏃 <b>칼퇴 타임</b> · 19시까지 모든 코인 2배!' : '⏰ 18시부터 <b>칼퇴 타임</b> · 코인 2배';
+    $('#hKal').hidden = true; void h;  // 칼퇴 타임 안내는 제목 아래 시계(#hClock)가 맡는다 $('#hKal').innerHTML = h === 18 ? '🏃 <b>칼퇴 타임</b> · 19시까지 모든 코인 2배!' : '⏰ 18시부터 <b>칼퇴 타임</b> · 코인 2배';
     $('#hCoins').textContent = (w.points || 0).toLocaleString();
     $('#hAtt').textContent = checked ? att.n + '일차 출석 완료' : '오늘 출석 전';
     $('#hAttWrap').classList.toggle('todo', !checked);
@@ -102,7 +129,8 @@
       const r = resumes[g.id];
       const sub = r ? `<span class="row">이어서 두기</span><span class="row">${r.moves.length}수 진행</span>`
         : (s && s.games > 0 ? `<span class="row">${s.rank || ''}</span><span class="row">${window.Office ? Office.payText(s.r) : '연봉 ' + Math.max(1800, (s.r || 0) * 8 - 4000).toLocaleString() + '만원'}</span>` : g.tag);
-      return `<button type="button" class="hg" data-g="${g.id}" style="--ac:${g.ac}">${g.isNew ? '<i class="nw">NEW</i>' : ''}${r ? '<i class="rs">이어하기</i>' : ''}<span class="gi">${g.ic}</span><b>${g.name}</b><small>${sub}</small></button>`;
+      const badge = r ? '<i class="rs">이어하기</i>' : (g.isNew ? '<i class="nw">NEW</i>' : (!played.length && g.id === 'omok' ? '<i class="nw">처음 추천</i>' : ''));
+      return `<button type="button" class="hg" data-g="${g.id}" style="--ac:${g.ac}"><span class="gi">${GICON[g.id] || g.ic}</span><span class="gt"><b>${g.name}</b><small>${sub}</small></span>${badge}${CHEV}</button>`;
     }).join('');
     document.querySelectorAll('.hg').forEach(b => { b.onclick = () => go(b.dataset.g, 'grid'); });
   }
