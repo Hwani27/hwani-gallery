@@ -363,7 +363,12 @@
          the last lobby row and every pause-menu button stay above it */
       "html.mgHasBanner #mgTitle{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}",
       "html.mgHasBanner #railPauseMenu{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px));box-sizing:border-box}",
-      "html.mgHasBanner #railResult{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}"
+      "html.mgHasBanner #railResult{padding-bottom:calc(var(--mgBannerH,80px) + 28px + env(safe-area-inset-bottom,0px))!important}",
+      /* (v101) in the app the banner is a native view drawn over the web page.
+         Popups ask it to hide, but if a wrapper build ignores that, the popup's
+         bottom row ("닫기") must still sit above where the banner would be. */
+      "html.mgAdNative #mgModal,html.mgAdNative .mgPlatDlg{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}",
+      "html.mgAdNative #mgModal .mcWrap,html.mgAdNative #mgModal .mc,html.mgAdNative .mgPlatDlg .mc{max-height:calc(100vh - 122px - env(safe-area-inset-bottom,0px))!important}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -422,6 +427,7 @@
     window.__adBannerOn = !!show;
     window.__adBannerPlacement = show ? bannerPlacement : "";
     try { document.documentElement.classList.toggle("mgHasBanner", show); } catch (e) {}
+    try { document.documentElement.classList.toggle("mgAdNative", mode === "native"); } catch (e) {}
     var el = bannerSlot();
     if (!show) {
       el.classList.remove("on");
@@ -478,6 +484,8 @@
     if (pick() === "off") return "";
     /* (v94) a full-screen popup owns the screen: no banner under it */
     if (document.getElementById("mgModal")) return "";
+    /* (v101) the settings / privacy / reset dialogs too */
+    if (document.querySelector(".mgPlatDlg")) return "";
     if (document.getElementById("railPauseMenu")) return "pause";
     var t = document.getElementById("mgTitle");
     if (t && t.classList.contains("show")) return "title";
