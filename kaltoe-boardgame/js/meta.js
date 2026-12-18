@@ -260,6 +260,7 @@ const Meta = (function () {
     if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${(Number(d.points) || 0).toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
     }
     hub.innerHTML = h; gateModeCards(setup);
+    if (menuMode() && window.OfficeBg) { if (!setup.classList.contains('has-obg')) { try { OfficeBg.mount(setup); } catch (e) {} } topCard(setup); }
     if (window.Cast3D) hub.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
@@ -300,31 +301,86 @@ const Meta = (function () {
     sheet('🏢 회사 생활', box);
   }
   function menuMode() { return ID === 'omok' || ID === 'janggi' || ID === 'chess' || ID === 'baduk' || ID === 'uno'; }
+  // ---- 모드 메뉴 (2026-12-18 사무실 배경 + 유리 패널, 다섯 게임 같은 구성) ----
+  const SV = (d, w) => `<svg viewBox="0 0 24 24" width="${w || 24}" height="${w || 24}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    min3: SV('<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M9.5 3.5h5"/>'),
+    rated: SV('<path d="M4 19.5h16M6.5 16V11M11 16V7M15.5 16v-6M20 16V4.5"/>'),
+    friend: SV('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.3c2.7-.3 4.6 1.4 5 4.2"/>'),
+    local: SV('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 12h12"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6"/>'),
+    resume: SV('<path d="M8 5.5v13l10-6.5z"/>'),
+    life: SV('<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/>', 22),
+    records: SV('<path d="M6 3.5h9l3 3v14H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>', 22),
+    rules: SV('<path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13"/>', 22),
+    boss: SV('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/>', 22),
+    lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>', 18)
+  };
+  const CHEV = '<svg class="tg-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const HEAD = {
+    omok: ['GOMOKU', '오목', '가로·세로·대각선으로 5개 먼저 잇기'],
+    janggi: ['JANGGI', '장기', '상대 궁을 먼저 잡으면 이겨요'],
+    baduk: ['BADUK', '바둑', '9줄부터 시작하는 집 짓기'],
+    chess: ['CHESS', '체스', '킹을 체크메이트하면 이겨요'],
+    uno: ['ONE CARD', '원카드', '한 장 남으면 칼퇴!를 외쳐요']
+  };
   function modeMenu(st) {
-    const row = (act, label, side) => `<button type="button" data-act="${act}"><span>${label}</span>${side ? `<small>${side}</small>` : ''}</button>`;
+    const row = (act, label, desc, end) => `<button type="button" class="tg-r" data-act="${act}"><span class="tg-ri">${IC[act] || IC.min3}</span><span class="tg-rt"><b>${label}</b>${desc ? `<small>${desc}</small>` : ''}</span>${end || ''}${CHEV}</button>`;
+    const badge = t => t ? `<em class="tg-rb">${t}</em>` : '';
     let rows = '';
     const resume = hubParts.find(p => p.act === 'resume');
-    if (resume) { let card = ''; try { card = resume.html() || ''; } catch (e) {} if (card) rows += row('resume', '이어하기', '계속'); }
+    if (resume) { let card = ''; try { card = resume.html() || ''; } catch (e) {} if (card) rows += row('resume', '이어하기', '두던 판으로 돌아가요', badge('계속')); }
     // 원카드도 다른 네 게임과 같은 목록·순서 (오늘의 문제 = 오늘의 칼퇴, 같이 두기 = 같이 하기)
     const card = ID === 'uno';
     const commute = window.Office && Office.foldDaily && Office.foldDaily();
     if (commute) {
       const brief = Office.commuteBrief ? Office.commuteBrief() : '';
-      rows += row('min3', '출퇴근 문제', brief ? '오늘의 문제 · ' + brief : '오늘의 문제');
+      rows += row('min3', '출퇴근 문제', '오늘의 문제 3개 · 풀면 코인', badge(brief));
     } else if (daily) {
-      rows += row('daily', '오늘의 문제', st.solvedToday ? '완료' : (st.streak ? st.streak + '일' : '시작'));
+      rows += row('daily', '오늘의 문제', '하루 한 문제 · 풀면 코인', badge(st.solvedToday ? '완료' : (st.streak ? st.streak + '일' : '')));
     }
     const rating = d.prog && d.prog.r;
-    rows += row('rated', '레이팅전', rating && window.Office && Office.payText ? Office.payText(rating) : '시작');
-    rows += row('friend', '친구 대국', isOpen('friend') ? '시작' : '잠김');
-    rows += row('local', card ? '같이 하기' : '같이 두기', '한 화면');
-    rows += row('life', '회사 생활', lifeSide());
+    const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
+    rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
+    rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
+    rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');
+    const tile = (act, label, sub) => `<button type="button" class="tg-t" data-act="${act}"><span class="tg-ri">${IC[act]}</span><span class="tg-rt"><b>${label}</b><small>${sub}</small></span></button>`;
     const myRec = d.records && d.records.byGame && d.records.byGame[ID];
-    rows += row('records', '전적', myRec ? recLine(myRec) : '기록 없음');
-    rows += row('rules', '규칙 배우기', '');
+    const tiles = tile('life', '회사 생활', lifeSide()) + tile('records', '전적', myRec ? recLine(myRec) : '기록 없음') + tile('rules', '규칙 배우기', '처음이면 여기부터');
     const on = window.Office && Office.bossOn && Office.bossOn();
-    rows += `<button type="button" data-act="boss"><span>부장님 몰래</span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
-    return `<div class="tg-menu">${rows}</div>`;
+    const boss = `<button type="button" class="tg-r tg-boss" data-act="boss"><span class="tg-ri">${IC.boss}</span><span class="tg-rt"><b>부장님 몰래</b><small>${on ? '켜짐 · 엑셀 화면으로 위장' : '켜면 엑셀 화면으로 위장'}</small></span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
+    return `<div class="tg-menu">${rows}</div><div class="tg-tiles">${tiles}</div>${boss}`;
+  }
+  // 제목 + 사무실이 비치는 빈 자리 + 승진 도전 카드. 단계 칸은 [단계 전체 보기]로 펼친다.
+  function topCard(setup) {
+    const lad = setup.querySelector('.ladder'); if (!lad) return;
+    let top = setup.querySelector('.tg-top');
+    if (!top) {
+      top = document.createElement('div'); top.className = 'tg-top';
+      lad.parentNode.insertBefore(top, lad);
+      top.addEventListener('click', e => {
+        const b = e.target.closest('[data-top]'); if (!b) return;
+        if (b.dataset.top === 'go') { const c = curCell(lad); if (c) c.click(); }
+        else { lad.classList.toggle('open'); paintTop(setup); if (lad.classList.contains('open')) lad.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      });
+      new MutationObserver(() => { clearTimeout(top._t); top._t = setTimeout(() => paintTop(setup), 120); }).observe(lad, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    }
+    paintTop(setup);
+  }
+  function stageNow(lad) { const m = ((lad.querySelector('.ladder-h span') || lad.querySelector('.ladder-h') || lad).textContent || '').match(/(\d+)/); return Math.max(1, Math.min(10, m ? +m[1] : 1)); }
+  function curCell(lad) { const cells = lad.querySelectorAll('.scell,.stage-cell,.stagebtn'); return cells[stageNow(lad) - 1] || null; }
+  function paintTop(setup) {
+    const top = setup.querySelector('.tg-top'), lad = setup.querySelector('.ladder'); if (!top || !lad) return;
+    const n = stageNow(lad), c = curCell(lad);
+    const name = c && c.querySelector('b') ? c.querySelector('b').textContent.trim() : '';
+    const lv = (c && c.querySelector('small') ? c.querySelector('small').textContent.trim() : '') || (n <= 3 ? '초급' : n <= 7 ? '중급' : '고급');
+    const hd = HEAD[ID] || ['', '', ''];
+    const open = lad.classList.contains('open');
+    const sig = [n, name, lv, open].join('|'); if (top._sig === sig) return; top._sig = sig;
+    top.innerHTML = `<div class="tg-head"><small>${hd[0]}</small><h2>${hd[1]}</h2><p>${hd[2]}</p></div><div class="tg-gap" aria-hidden="true"></div>
+      <div class="tg-promo"><div class="tg-pt"><canvas class="tg-pc" width="48" height="58" aria-hidden="true"></canvas><span><small>승진 도전 · ${n}단계 / 10단계</small><b>${name ? '상대 ' + name : n + '단계 상대'}${lv ? ' · ' + lv : ''}</b><em>이기면 다음 단계가 열려요</em></span></div>
+      <div class="tg-pbar" aria-hidden="true"><i style="width:${Math.max(4, (n - 1) * 10)}%"></i></div>
+      <div class="tg-pa"><button type="button" class="tg-go" data-top="go">도전하기</button><button type="button" class="tg-all" data-top="all">${open ? '단계 접기' : '단계 전체 보기'}</button></div></div>`;
+    if (window.Cast3D) { try { Cast3D.draw2d(top.querySelector('canvas'), n); } catch (e) {} }
   }
   function openRules() {
     if (ID === 'janggi' && window.JanggiTutorial) { JanggiTutorial.open(); return; }

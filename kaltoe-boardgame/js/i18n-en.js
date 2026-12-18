@@ -61,6 +61,18 @@ re: [
   ["(\\d+)×(\\d+) 입문", "$1×$2 Beginner"]
 ],
 dict: {
+"지금": "Now", "칼퇴까지 {h}시간 {m}분": "{h}h {m}m to clock-out", "칼퇴까지 {m}분": "{m}m to clock-out",
+"칼퇴까지 {h}시간 {m}분 · 18시부터 코인 2배": "{h}h {m}m to clock-out · 2× coins from 6 PM", "칼퇴까지 {m}분 · 18시부터 코인 2배": "{m}m to clock-out · 2× coins from 6 PM",
+"칼퇴 타임 · 19시까지 코인 2배": "Clock-out time · 2× coins until 7 PM", "퇴근했어요 · 오늘도 칼퇴": "Off work · clocked out on time", "출근 전 · 9시 출근": "Before work · starts at 9 AM",
+"처음 추천": "Start here",
+"가로·세로·대각선으로 5개 먼저 잇기": "First to five in a row, any direction", "상대 궁을 먼저 잡으면 이겨요": "Capture the enemy General to win", "9줄부터 시작하는 집 짓기": "Build territory, starting on 9×9",
+"킹을 체크메이트하면 이겨요": "Checkmate the King to win", "한 장 남으면 칼퇴!를 외쳐요": "One card left? Call Clock out!",
+"승진 도전 · {n}단계 / 10단계": "Promotion Ladder · Lv.{n} of 10", "상대 {who}": "vs {who}", "{n}단계 상대": "Lv.{n} opponent", "{n}단계 상대 · {lv}": "Lv.{n} opponent · {lv}", "이기면 다음 단계가 열려요": "Win to unlock the next level",
+"도전하기": "Challenge", "단계 전체 보기": "See all levels", "단계 접기": "Hide levels", "두던 판으로 돌아가요": "Back to your game in progress",
+"오늘의 문제 3개 · 풀면 코인": "3 daily puzzles · coins for solving", "하루 한 문제 · 풀면 코인": "One puzzle a day · coins for solving",
+"실력에 맞는 상대와 한 판": "A game against someone at your level", "실력에 맞는 상대와 한 판 · {pay}": "A game against someone at your level · {pay}",
+"링크로 친구와 두기": "Play a friend by link", "링크로 친구와 하기": "Play friends by link", "한 화면에서 번갈아 두기": "Take turns on one screen", "한 화면에서 2~4명이 번갈아": "2–4 players take turns on one screen",
+"처음이면 여기부터": "New? Start here", "켜짐 · 엑셀 화면으로 위장": "On · disguised as a spreadsheet", "켜면 엑셀 화면으로 위장": "Turn on to disguise as a spreadsheet",
 /* ---------- app / home ---------- */
 "칼퇴 보드게임": "Clock-Out Board Games",
 "보드게임 주식회사": "Board Games Inc.",

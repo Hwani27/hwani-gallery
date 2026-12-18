@@ -37,10 +37,11 @@
     veil = null;
   }
 
-  function load() {
+  // quiet: 메뉴 배경(office-bg.js)처럼 뒤에서 조용히 받을 때는 '3D 보드를 준비하고 있어요' 안내를 띄우지 않는다
+  function load(o) {
     if (window.THREE) return Promise.resolve(window.THREE);
-    if (P) return P;
-    showVeil();
+    if (P) { if (!(o && o.quiet) && !window.THREE) showVeil(); return P; }
+    if (!(o && o.quiet)) showVeil();
     P = new Promise(function (resolve, reject) {
       var el = document.createElement('script');
       el.src = base() + 'three.min.js';

@@ -312,7 +312,7 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .uix-cast canvas{width:100%;height:168px;display:block}
 /* Mode screen: 승진 도전, then one flat list. One accent, no emoji cards. */
 #omokSetup > h2,#janggiSetup > h2,#badukSetup > h2,#unoSetup > h2,
-#chess #setup > div:not(.ladder):not(.tg-hub):not(.diff):not(#modeCards){display:none!important}
+#chess #setup > div:not(.ladder):not(.tg-hub):not(.diff):not(#modeCards):not(.obg):not(.tg-top){display:none!important}
 #omokSetup .modes,#janggiSetup .modes,#badukSetup .modes,#unoSetup .modes,#chess #modeCards{display:none!important}
 #omok #omokSetup,#janggi #janggiSetup,#baduk #badukSetup,#uno #unoSetup,#chess #setup{align-items:stretch;justify-content:flex-start!important;gap:10px;background:#14110e!important}
 #omokSetup .tg-hub,#janggiSetup .tg-hub,#badukSetup .tg-hub,#unoSetup .tg-hub,#chess #setup .tg-hub{display:block;width:min(420px,100%);margin:0 auto;flex:none}
@@ -380,3 +380,49 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .uno-quick .diffrow .btn{flex:1;min-height:40px;border-radius:10px;background:#1c1814;color:#f6eedb;border:1px solid rgba(240,207,122,.28)}
 .uno-quick .uno-go{width:min(340px,100%);min-height:46px;border-radius:12px;border:0;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .uno-quick-lock{margin:0;max-width:320px;text-align:center;font-size:13px;line-height:1.5;color:#b9ab8d}
+
+/* ===== 2026-12-18 모드 메뉴: 사무실 배경(.obg) + 유리 패널, 다섯 게임 같은 구성 ===== */
+#omok #omokSetup.has-obg,#janggi #janggiSetup.has-obg,#baduk #badukSetup.has-obg,#uno #unoSetup.has-obg,#chess #setup.has-obg{background:transparent!important}
+.tg-top{order:-2;width:min(420px,100%);margin:0 auto;flex:none}
+.tg-head{text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.tg-head small{display:block;margin:0;line-height:1.3;font-size:12px;font-weight:800;letter-spacing:.26em;color:#ffd28a}
+.tg-head h2{display:block!important;margin:4px 0 0;padding:0;font-size:34px!important;line-height:1.2!important;font-weight:900;color:#fff!important;-webkit-text-fill-color:#fff;background:none!important;letter-spacing:-.02em}
+.tg-head p{margin:6px 0 0;font-size:14px;font-weight:700;color:rgba(255,240,220,.86)}
+.tg-gap{height:clamp(110px,24vh,240px)}
+@media (min-aspect-ratio:1/1){.tg-gap{height:clamp(60px,14vh,160px)}}
+.tg-promo{padding:14px;border-radius:20px;background:rgba(18,12,20,.5);border:1px solid rgba(255,196,120,.42);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.tg-pt{display:flex;align-items:center;gap:12px}
+.tg-pc{flex:none;width:48px;height:58px;border-radius:12px;background:rgba(255,255,255,.07)}
+.tg-pt span{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.tg-pt small{font-size:12.5px;font-weight:800;color:#ffc46e}
+.tg-pt b{font-size:18px;font-weight:900;color:#fff}
+.tg-pt em{font-style:normal;font-size:13px;font-weight:700;color:rgba(240,226,206,.76)}
+.tg-pbar{height:6px;margin:12px 0;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.tg-pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f07a3a,#ffc46e)}
+.tg-pa{display:flex;gap:8px}
+.tg-pa button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.tg-go{border:0;color:#2b1204;background:linear-gradient(180deg,#ffb36b,#f07a3a);box-shadow:0 8px 22px rgba(240,122,58,.4)}
+.tg-all{border:1px solid rgba(255,255,255,.2);color:#f6eedb;background:rgba(255,255,255,.08)}
+.has-obg .ladder:not(.open){display:none!important}
+.has-obg .ladder{padding:12px;border-radius:18px;background:rgba(16,11,18,.55);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.has-obg .ladder .scell.tg-ch,.has-obg .ladder .stage-cell.tg-ch,.has-obg .ladder .stagebtn.tg-ch{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.tg-menu{border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(16,11,18,.5);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.tg-menu .tg-r,.tg-r{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:68px;padding:10px 12px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:#f6eedb;font:inherit;text-align:left;cursor:pointer}
+.tg-menu .tg-r:first-child{border-top:0}
+.tg-ri{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#e9d6a6}
+.tg-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tg-rt b{font-size:16px;font-weight:800;color:#fff}
+.tg-menu .tg-rt small,.tg-rt small{margin:0;font-size:13px;font-weight:600;color:rgba(240,226,206,.74)}
+.tg-rb{flex:none;font-style:normal;font-size:12px;font-weight:800;padding:5px 9px;border-radius:99px;color:#ffd28a;background:rgba(240,207,122,.16)}
+.tg-lk{flex:none;display:grid;color:rgba(240,226,206,.6)}
+.tg-chev{flex:none;color:rgba(240,226,206,.55)}
+.tg-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.tg-t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:104px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(16,11,18,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f6eedb;font:inherit;text-align:left;cursor:pointer}
+.tg-t .tg-ri{width:38px;height:38px;border-radius:11px}
+.tg-t .tg-rt b{font-size:14.5px}
+.tg-t .tg-rt small{font-size:12px;line-height:1.3}
+.tg-boss{margin-top:8px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(16,11,18,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tg-boss .tg-sw{width:46px;height:28px;flex:0 0 46px;background:rgba(255,255,255,.14)}
+.tg-boss .tg-sw::after{width:22px;height:22px}
+.tg-boss .tg-sw.on{background:#f07a3a}
+.tg-boss .tg-sw.on::after{left:21px;background:#fff}
