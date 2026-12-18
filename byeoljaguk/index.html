@@ -13,7 +13,7 @@
         margin: 0;
         background: #05070d;
         color: #c7cfdb;
-        font-family: "Lumen Sans", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+        font-family: "Lumen Sans", "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       }
       #boot {
         position: fixed;
@@ -139,6 +139,48 @@
       }
     </style>
     <script>
+      // 앱 코드를 받기 전에 보이는 부팅 화면 문구. 기기 언어(한국어·일본어·스페인어, 그 밖은 영어)를 따라요.
+      // 앱이 켜지면 같은 언어로 이어지고, 설정에서 고른 언어는 앱을 다시 열 때 이 화면부터 적용돼요.
+      (function () {
+        var boot = {
+          ko: { title: "별자국", ready: "별자국을 준비하고 있어요", arrived: "별자국에 도착했어요", fail: "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.", slow: "네트워크가 느려요. 조금만 더 기다려 주세요.", retry: "다시 불러오기", bar: "로딩 진행률", noscript: "별자국은 자바스크립트가 필요해요." },
+          en: { title: "StarTread", ready: "Getting StarTread ready", arrived: "You've arrived at StarTread", fail: "Couldn't load. Check your connection and try again.", slow: "The network is slow. Please wait a little longer.", retry: "Try again", bar: "Loading progress", noscript: "StarTread needs JavaScript." },
+          ja: { title: "StarTread", ready: "StarTreadを準備しています", arrived: "StarTreadに到着しました", fail: "読み込めませんでした。通信を確かめて、もう一度お試しください。", slow: "通信が遅いようです。もう少しお待ちください。", retry: "もう一度読み込む", bar: "読み込みの進み具合", noscript: "StarTread は JavaScript が必要です。" },
+          es: { title: "StarTread", ready: "Preparando StarTread", arrived: "Has llegado a StarTread", fail: "No se pudo cargar. Revisa la conexión e inténtalo de nuevo.", slow: "La red va lenta. Espera un poco más, por favor.", retry: "Volver a cargar", bar: "Progreso de carga", noscript: "StarTread necesita JavaScript." }
+        };
+        function pick() {
+          var saved = null;
+          try { saved = localStorage.getItem("byeoljaguk.lang.v1"); } catch (e) { saved = null; }
+          if (saved && boot[saved]) return saved;
+          var list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "ko"]);
+          for (var i = 0; i < list.length; i++) {
+            var code = String(list[i] || "").toLowerCase();
+            if (code.indexOf("ko") === 0) return "ko";
+            if (code.indexOf("ja") === 0) return "ja";
+            if (code.indexOf("es") === 0) return "es";
+            if (code.indexOf("en") === 0) return "en";
+          }
+          return "en";
+        }
+        var lang = pick();
+        var T = boot[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.setAttribute("data-boot-lang", lang);
+        document.addEventListener("DOMContentLoaded", function () {
+          var title = document.querySelector(".boot-title");
+          var stage = document.getElementById("boot-stage");
+          var retry = document.getElementById("boot-retry");
+          var bar = document.getElementById("boot-bar");
+          var noscript = document.querySelector("noscript p");
+          if (title) title.textContent = T.title;
+          if (stage) stage.textContent = T.ready;
+          if (retry) retry.textContent = T.retry;
+          if (bar) bar.setAttribute("aria-label", T.bar);
+          if (noscript) noscript.textContent = T.noscript;
+          if (lang !== "ko") document.title = T.title;
+        });
+        window.__bootText = T;
+      })();
       (function () {
         var target = 8, shown = 4, finished = false, timer = null;
         function render() {
@@ -170,7 +212,7 @@
             if (finished) return;
             finished = true;
             target = 100;
-            stage("별자국에 도착했어요");
+            stage((window.__bootText || {}).arrived || "별자국에 도착했어요");
             setTimeout(function () {
               shown = 100;
               render();
@@ -184,7 +226,7 @@
           fail: function () {
             if (finished) return;
             finished = true;
-            stage("불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.");
+            stage((window.__bootText || {}).fail || "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.");
             var boot = document.getElementById("boot");
             if (boot) boot.classList.add("is-failed");
           }
@@ -206,7 +248,7 @@
             mo.observe(root, { childList: true });
           }
           setTimeout(function () {
-            if (!finished) stage("네트워크가 느려요. 조금만 더 기다려 주세요.");
+            if (!finished) stage((window.__bootText || {}).slow || "네트워크가 느려요. 조금만 더 기다려 주세요.");
           }, 20000);
         });
       })();
@@ -216,8 +258,8 @@
     <script>window.__byeolSurfHooks = true;</script>
     <script src="./dino-vehicle.js?v=20261217-1"></script>
     <script src="./credits-corner.js?v=20261217-1"></script>
-    <script type="module" crossorigin fetchpriority="high" src="./assets/index-CJBRsWV0.js"></script>
-    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-BGSHfhz3.css">
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-C6a9y0k5.js"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-Cu5oT51R.css">
   </head>
   <body>
     <div id="root"></div>
