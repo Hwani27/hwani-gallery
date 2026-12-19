@@ -45,6 +45,7 @@
       var mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
       mats.forEach(function (m) {
         if (m && m.isMeshStandardMaterial && !found.standardMaterial) found.standardMaterial = m;
+        if (m && m.isMeshBasicMaterial && !found.basicMaterial) found.basicMaterial = m;
         if (m && !found.anyMaterial) found.anyMaterial = m;
       });
     });
@@ -69,7 +70,7 @@
 
   function makeMaterial(color, opts) {
     opts = opts || {};
-    var base = constructors && (constructors.standardMaterial || constructors.anyMaterial);
+    var base = constructors && (opts.flat && constructors.basicMaterial ? constructors.basicMaterial : (constructors.standardMaterial || constructors.anyMaterial));
     if (!base || !base.clone) return null;
     var m = base.clone();
     try {
@@ -80,6 +81,7 @@
       if (m.emissive && m.emissive.set) m.emissive.set(opts.emissive || "#000000");
       if ("emissiveIntensity" in m) m.emissiveIntensity = opts.emissiveIntensity || 0;
       m.transparent = !!opts.transparent;
+      if ("vertexColors" in m) m.vertexColors = false;
       if ("opacity" in m) m.opacity = opts.opacity != null ? opts.opacity : 1;
       if (m.map && opts.noMap !== false) m.map = null;
       m.needsUpdate = true;
@@ -163,24 +165,23 @@
 
   function enhanceCharacter(root) {
     if (!root || enhancedRoots.has(root)) return;
-    var shadowCount = 0;
-    root.traverse(function (o) { if (o.name === "foot-shadow") shadowCount += 1; });
-    if (shadowCount > 1) return; /* 마을 전체 그룹 같은 오탐 방지 */
-    var bounds = rootBounds(root);
-    if (!bounds || bounds.height > 3.4 || bounds.meshes.length < 3 || bounds.meshes.length > 220) return;
+    var meshes = [];
+    root.traverse(function (o) {
+      if (o.isMesh && o.name !== "foot-shadow" && !(o.userData && o.userData.noChar) && !(o.userData && o.userData.byeolDetail)) meshes.push(o);
+    });
+    if (meshes.length < 3 || meshes.length > 220) return;
     enhancedRoots.add(root);
     state.characters += 1;
 
-    bounds.meshes.forEach(function (mesh) {
-      if (mesh.userData && mesh.userData.byeolDetail) return;
+    meshes.forEach(function (mesh) {
       var mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       var next = mats.map(function (material) {
         if (!material || material.transparent || material.map) return material;
         var info = colorInfo(material);
         if (!info) return material;
-        var relY = bounds.height ? (mesh.position.y / bounds.height) : 0;
+        /* 리그 로컬 좌표: 얼굴 파츠는 y 0.2 부근 위쪽에 몰려 있다 */
         var role = "fur";
-        if (info.lum < 0.16 && relY > 0.42) role = "gloss";
+        if (info.lum < 0.16 && mesh.position.y > 0.16) role = "gloss";
         else if (info.sat < 0.12 && info.lum > 0.35 && info.lum < 0.82) role = "metal";
         else if (info.sat > 0.32) role = "cloth";
         return enhancedMaterial(material, role);
@@ -188,54 +189,47 @@
       mesh.material = Array.isArray(mesh.material) ? next : next[0];
     });
 
-    /* 얼굴이 아닌 몸통 앞쪽 작은 별 핀. 종이 달라도 어색하지 않은 위치만 쓴다. */
-    if (bounds.height > 0.75) {
-      var pinGeo = makeGeometry("SphereGeometry", [0.045, 12, 8]);
-      var pinMat = makeMaterial("#ffd479", { roughness: 0.3, metalness: 0.45, emissive: "#8a5a00", emissiveIntensity: 0.35, envMapIntensity: 1.4 });
-      var pin = addMesh(root, pinGeo, pinMat, bounds.width * 0.2, bounds.height * 0.56, bounds.depth * 0.5 + 0.012);
-      if (pin) {
-        pin.scale.set(1, 1, 0.45);
-        pin.userData.byeolDetail = true;
-        state.pins += 1;
-      }
+    /* 얼굴이 아닌 몸통 앞쪽 작은 별 핀. 리그 로컬 좌표 기준이라 종이 달라도 어색하지 않다. */
+    var pinGeo = makeGeometry("SphereGeometry", [0.038, 12, 8]);
+    var pinMat = makeMaterial("#ffd479", { roughness: 0.3, metalness: 0.45, emissive: "#8a5a00", emissiveIntensity: 0.4, envMapIntensity: 1.4 });
+    var pin = addMesh(root, pinGeo, pinMat, 0.15, 0.33, 0.24);
+    if (pin) {
+      pin.scale.set(1, 1, 0.45);
+      pin.userData.byeolDetail = true;
+      state.pins += 1;
     }
+  }
+
+  function worldPos(o) {
+    try { return o.getWorldPosition(o.position.clone()); } catch (e) { return o.position; }
+  }
+  function visibleChain(o) {
+    var cur = o;
+    while (cur) { if (cur.visible === false) return false; cur = cur.parent; }
+    return true;
+  }
+  function surfaceAncestor(root, scene) {
+    var cur = root;
+    while (cur && cur.parent && cur.parent !== scene) cur = cur.parent;
+    return cur && cur.parent === scene ? cur : scene;
   }
 
   function findCharacterRoots(scene) {
     var roots = new Set();
-    var shadows = [];
-    scene.traverse(function (o) { if (o.name === "foot-shadow") shadows.push(o); });
-    shadows.forEach(function (shadow) {
-      var parent = shadow.parent;
-      if (!parent) return;
-      if (!parent.isScene && parent.children.length > 2) { roots.add(parent); return; }
-      /* 그림자가 형제로 붙은 경우: 같은 부모 아래 가장 가까운 그룹 */
-      var best = null, bestDist = 0.6;
-      parent.children.forEach(function (child) {
-        if (!child.children || child.children.length < 3 || child === envGroup) return;
-        var d = Math.hypot(child.position.x - shadow.position.x, child.position.z - shadow.position.z);
-        if (d < bestDist) { bestDist = d; best = child; }
-      });
-      if (best) roots.add(best);
+    /* 실제 리그 구조: userData.head 그룹의 부모가 캐릭터 루트다.
+       foot-shadow는 이 빌드에서 씬에 붙지 않아 탐색 기준이 될 수 없다. */
+    scene.traverse(function (o) {
+      if (!o.userData || !o.userData.head || !o.parent) return;
+      if (!visibleChain(o.parent)) return;
+      var wp = worldPos(o.parent);
+      if (!isFinite(wp.x) || !isFinite(wp.z)) return;
+      roots.add(o.parent);
     });
-    /* 친구 목록 위치로도 한 번 더 찾는다 (그림자 없는 등장인물 포함) */
-    try {
-      var buddy = window.__surfBuddy && window.__surfBuddy();
-      if (buddy && buddy.list) {
-        var groups = [];
-        scene.traverse(function (o) {
-          if (o.children && o.children.length >= 3 && o.children.length <= 80 && !o.isScene && o !== envGroup) groups.push(o);
-        });
-        buddy.list.forEach(function (f) {
-          var best = null, bestDist = 0.55;
-          groups.forEach(function (g) {
-            var d = Math.hypot(g.position.x - f.x, g.position.z - f.z);
-            if (d < bestDist) { bestDist = d; best = g; }
-          });
-          if (best) roots.add(best);
-        });
-      }
-    } catch (e) {}
+    /* 그림자가 붙는 빌드를 위한 폴백 */
+    scene.traverse(function (o) {
+      if (o.name !== "foot-shadow" || !o.parent || o.parent.isScene) return;
+      if (o.parent.children.length > 2 && visibleChain(o.parent)) roots.add(o.parent);
+    });
     return Array.from(roots);
   }
 
@@ -323,26 +317,26 @@
     }
 
     /* 풀 포기: 원뿔을 세 개 겹친 듯한 작은 덩어리 */
-    var grassGeo = makeGeometry("ConeGeometry", [0.055, 0.24, 5]);
-    var grassMat = makeMaterial("#69b84f", { roughness: 0.9 });
+    var grassGeo = makeGeometry("ConeGeometry", [0.05, 0.16, 5]);
+    var grassMat = makeMaterial("#ffffff", { roughness: 0.9, flat: true });
     if (grassMat && "vertexColors" in grassMat) grassMat.vertexColors = false;
-    var grass = scatter(Math.round(260 * density), 13, 0.1);
-    grass.forEach(function (t) { t.sy = t.s * (0.8 + rand() * 0.9); t.rz = (rand() - 0.5) * 0.35; });
+    var grass = scatter(Math.round(460 * density), 11.5, 0.1);
+    grass.forEach(function (t) { t.sy = t.s * (0.7 + rand() * 0.6); t.rz = (rand() - 0.5) * 0.35; });
     state.grass = instanced(envGroup, grassGeo, grassMat, grass,
       ["#5da84a", "#79c65e", "#8fd46f", "#4f9a52", "#a8d97a"]);
 
     /* 작은 꽃 */
     var flowerGeo = makeGeometry("SphereGeometry", [0.05, 10, 8]);
-    var flowerMat = makeMaterial("#ffffff", { roughness: 0.65, emissive: "#332211", emissiveIntensity: 0.18 });
-    var flowers = scatter(Math.round(90 * density), 12, 0.14);
+    var flowerMat = makeMaterial("#ffffff", { roughness: 0.65, flat: true });
+    var flowers = scatter(Math.round(150 * density), 11, 0.14);
     flowers.forEach(function (t) { t.sy = t.s * 0.55; });
     state.flowers = instanced(envGroup, flowerGeo, flowerMat, flowers,
       ["#ffb7d5", "#fff3a6", "#c9b8ff", "#ffffff", "#ffb59e"]);
 
     /* 돌·징검돌 */
     var stoneGeo = makeGeometry("SphereGeometry", [0.14, 12, 8]);
-    var stoneMat = makeMaterial("#b9beb8", { roughness: 0.95 });
-    var stones = scatter(Math.round(55 * density), 12.5, 0.025);
+    var stoneMat = makeMaterial("#ffffff", { roughness: 0.95, flat: true });
+    var stones = scatter(Math.round(70 * density), 11.5, 0.025);
     stones.forEach(function (t) { t.sx = t.s * (0.8 + rand()); t.sy = t.s * 0.32; t.sz = t.s * (0.7 + rand() * 0.7); });
     state.stones = instanced(envGroup, stoneGeo, stoneMat, stones,
       ["#b9beb8", "#a9b2aa", "#c9cdc2", "#9aa39c"]);
@@ -357,7 +351,7 @@
     instanced(sparkleGroup, sparkGeo, sparkMat, sparks, ["#fff2b8", "#d9ecff", "#ffd6ec"]);
 
     /* 나비 */
-    var wingGeo = makeGeometry("CircleGeometry", [0.09, 12]) || makeGeometry("SphereGeometry", [0.09, 10, 6]);
+    var wingGeo = makeGeometry("CircleGeometry", [0.055, 12]) || makeGeometry("SphereGeometry", [0.09, 10, 6]);
     var wingColors = ["#ffb7d5", "#a8d8ff", "#fff3a6", "#c9b8ff"];
     for (var i = 0; i < 6; i++) {
       var b = new constructors.Group();
@@ -366,11 +360,11 @@
         transparent: true, opacity: 0.92,
       });
       if (mat) mat.side = 2; /* DoubleSide */
-      var left = addMesh(b, wingGeo, mat, -0.085, 0, 0);
-      var right = addMesh(b, wingGeo, mat, 0.085, 0, 0);
+      var left = addMesh(b, wingGeo, mat, -0.052, 0, 0);
+      var right = addMesh(b, wingGeo, mat, 0.052, 0, 0);
       if (left) left.scale.set(1, 0.72, 1);
       if (right) right.scale.set(1, 0.72, 1);
-      b.position.set(cx + (rand() - 0.5) * 14, groundY + 0.8 + rand() * 0.9, cz + (rand() - 0.5) * 14);
+      var ba = rand() * Math.PI * 2, br = 4 + rand() * 5; b.position.set(cx + Math.cos(ba) * br, groundY + 0.8 + rand() * 0.9, cz + Math.sin(ba) * br);
       envGroup.add(b);
       butterflies.push({ group: b, left: left, right: right, phase: rand() * 10, cx: b.position.x, cz: b.position.z, y: b.position.y });
     }
@@ -390,25 +384,22 @@
       try { enhanceCharacter(root); } catch (e) { fail(e); }
     });
 
-    /* 환경은 캐릭터가 있는 표면 그룹 좌표계에 붙인다 */
+    /* 환경은 표면 월드 그룹(씬 바로 아래)에 월드 좌표로 붙인다.
+       친구 목록이 비어 있어도 플레이어 위치만으로 동작해야 한다. */
     var parent = null, cx = null, cz = null, groundY = 0;
     try {
       var buddy = window.__surfBuddy && window.__surfBuddy();
-      if (buddy && buddy.at) { cx = buddy.at[0]; cz = buddy.at[1]; }
-      if (buddy && buddy.list && buddy.list.length) {
-        var nearest = buddy.list[0], nd = Infinity;
-        buddy.list.forEach(function (f) {
-          var d = Math.hypot(f.x - cx, f.z - cz);
-          if (d < nd) { nd = d; nearest = f; }
-        });
-        groundY = typeof nearest.ground === "number" ? nearest.ground : nearest.y || 0;
-      }
+      if (buddy && buddy.at && isFinite(buddy.at[0]) && isFinite(buddy.at[1])) { cx = buddy.at[0]; cz = buddy.at[1]; }
     } catch (e) {}
     if (roots.length) {
-      parent = roots[0].parent;
-      if (cx == null) { cx = roots[0].position.x; cz = roots[0].position.z; groundY = roots[0].position.y; }
+      parent = surfaceAncestor(roots[0], scene);
+      var rp = worldPos(roots[0]);
+      if (cx == null) { cx = rp.x; cz = rp.z; }
+      groundY = rp.y - 0.72; /* 리그 루트는 발보다 약 0.72 위에 있다 */
     }
     if (!parent || cx == null || !isFinite(cx) || !isFinite(cz)) return;
+    /* 표면이 아닌 화면(우주 등)에서는 환경을 치운다 */
+    if (cx === 0 && cz === 0) { if (envGroup) { disposeGroup(envGroup); envGroup = null; envCenter = null; } return; }
     var moved = !envCenter || Math.hypot(cx - envCenter.x, cz - envCenter.z) > 6;
     if (moved || envParent !== parent || !envGroup || !envGroup.parent) {
       try { buildEnvironment(parent, cx, cz, groundY || 0); } catch (e) { fail(e); }
