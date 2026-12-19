@@ -197,5 +197,21 @@
     window.confirm = function (m) { return C.call(window, tr(m)); };
     window.prompt = function (m, d) { return P.call(window, tr(m), d); };
   };
+  /* 일본어·번체 중국어 전용 폰트 — 게임에 쓰는 글자만 담은 작은 파일. 한자·가나 범위에만 걸어서 라틴·한글은 Pretendard 그대로.
+     기기 기본 폰트로 떨어지면 한국어 모양 한자(Apple SD Gothic Neo 등)로 나와 어색해서 직접 넣는다. */
+  var CJK_FONT = { ja: 'KaltoeJP', zh: 'KaltoeTC' }[lang];
+  if (CJK_FONT) {
+    var fontBase = cur && cur.src ? cur.src.replace(/js\/i18n\.js(\?[^#]*)?$/, 'fonts/') : 'fonts/';
+    var UR = 'U+3000-30FF,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF';
+    var css = '';
+    ['Pretendard', 'Pretendard Variable'].forEach(function (fam) {
+      [['Medium', '100 600'], ['Bold', '700 900']].forEach(function (w) {
+        css += "@font-face{font-family:'" + fam + "';src:url(" + fontBase + CJK_FONT + '-' + w[0] + ".subset.woff2) format('woff2');font-weight:" + w[1] + ';font-display:swap;unicode-range:' + UR + '}';
+      });
+    });
+    var st = document.createElement('style'); st.id = 'i18nCjkFont'; st.textContent = css;
+    var addFont = function () { document.head.appendChild(st); try { document.fonts.load('700 16px Pretendard', '日本語中文'); document.fonts.load('500 16px Pretendard', '日本語中文'); } catch (e) {} };
+    if (document.head) addFont(); else document.addEventListener('DOMContentLoaded', addFont);
+  }
   document.write('<script src="' + dictSrc + '"><\/script><script>window.I18N&&I18N._init&&I18N._init()<\/script>');
 })();
