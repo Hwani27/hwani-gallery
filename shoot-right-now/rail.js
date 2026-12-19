@@ -22508,11 +22508,13 @@
       g.globalAlpha = 0.25; spots(g, R, w, h, 40, ["#5a4232", "#3a3028"], 14, 30); g.globalAlpha = 1;
     });
     /* dry autumn grass and dirt for the open country */
-    const ground = ctex("hnGround", 256, 256, (g, w, h) => {
-      const R = rng(1597);
+    /* 512 only on high-spec devices so frame rate never pays for it */
+    const groundSize = (navigator.hardwareConcurrency || 4) >= 8 ? 512 : 256;
+    const ground = ctex("hnGround", groundSize, groundSize, (g, w, h) => {
+      const R = rng(1597), k = w / 256;
       g.fillStyle = "#8a9258"; g.fillRect(0, 0, w, h);
-      spots(g, R, w, h, 900, ["#7a8448", "#9aa064", "#a89a5a", "#6e7a42", "#b0a468", "#8a7a4a"], 8, 16);
-      g.globalAlpha = 0.6; spots(g, R, w, h, 30, ["#7a6a46", "#6a5a3a"], 20, 40); g.globalAlpha = 1;
+      spots(g, R, w, h, Math.round(900 * k * k), ["#7a8448", "#9aa064", "#a89a5a", "#6e7a42", "#b0a468", "#8a7a4a"], 8 * k, 16 * k);
+      g.globalAlpha = 0.6; spots(g, R, w, h, Math.round(30 * k * k), ["#7a6a46", "#6a5a3a"], 20 * k, 40 * k); g.globalAlpha = 1;
     });
     /* corrugated sheet */
     const corr = ctex("hnCorr", 128, 128, (g, w, h) => {
