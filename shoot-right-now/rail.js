@@ -257,28 +257,32 @@
          --native-inset-*(px) 를 쓴다. 둘 다 없으면 예전과 같은 14px. */
       #railNade,#railReload{position:fixed;bottom:max(14px,var(--sab));z-index:42;width:64px;height:64px;padding:0;border-radius:50%;
         display:grid;place-items:center;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-        border:2px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -6px 12px rgba(0,0,0,.35);
-        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s ease,filter .15s ease}
-      #railReload{right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));background:radial-gradient(circle at 50% 30%,rgba(70,96,120,.92),rgba(18,26,36,.92))}
-      #railNade{right:max(88px,calc(max(env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 88px));background:radial-gradient(circle at 50% 30%,rgba(108,92,46,.92),rgba(34,28,12,.92))}
+        border:1.5px solid rgba(232,208,138,.36);box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -7px 14px rgba(0,0,0,.36),0 0 18px rgba(240,196,110,.07);
+        -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);transition:transform .08s ease,filter .15s ease}
+      #railReload{right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));background:radial-gradient(circle at 50% 26%,rgba(56,96,112,.94),rgba(10,22,26,.96) 74%)}
+      #railNade{right:max(88px,calc(max(env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 88px));background:radial-gradient(circle at 50% 26%,rgba(122,102,50,.94),rgba(30,24,10,.96) 74%)}
       /* (v96) 무기 교체: 1번 권총 ↔ 2번 특수무기. 재장전·수류탄 버튼과 같은 줄에
          왼쪽으로 이어 붙여 엄지가 닿는 자리에 두고, 지금 든 총과 다음에 들 총을
          한 줄로 보여 준다. 대기 무기가 없거나 탄이 없으면 흐리게(off) 둔다. */
+      /* (v107) 2슬롯 카드: 현재 총 → 다음 총(잔탄 배지), 딥그린·골드 글래스 */
       #railSwap{position:fixed;right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 148px);
         bottom:calc(max(14px,var(--sab)) + 6px);z-index:42;
-        height:52px;width:112px;padding:0 10px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:6px;
+        height:52px;width:112px;padding:0 8px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:2px;
         pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-        border:2px solid rgba(255,255,255,.26);background:radial-gradient(120% 150% at 18% 8%,rgba(74,92,62,.95),rgba(12,18,12,.95));
-        box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -6px 12px rgba(0,0,0,.35);
-        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s ease,filter .15s ease,opacity .15s}
+        border:1.5px solid rgba(232,208,138,.36);background:linear-gradient(180deg,rgba(24,42,37,.9),rgba(6,13,12,.94));
+        box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -7px 14px rgba(0,0,0,.36),0 0 18px rgba(240,196,110,.06);
+        -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);transition:transform .08s ease,filter .15s ease,opacity .15s}
       #railSwap *{pointer-events:none}
-      #railSwap .cur{font:900 9px/1 ui-monospace,monospace;letter-spacing:.06em;color:#cfe0c0;opacity:.9;white-space:nowrap}
-      #railSwap em{font-style:normal;font:900 13px/1 ui-monospace,monospace;color:#8fb07a;margin:0 -1px}
-      #railSwap .nxt{font:900 13px/1 ui-monospace,monospace;letter-spacing:.03em;color:#ffe6a8;white-space:nowrap}
-      #railSwap .cnt{position:absolute;right:-6px;top:-7px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:#ffcf4a;color:#1b1406;
-        font:900 12px/21px ui-monospace,monospace;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #1b1406}
+      #railSwap .sw{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+      #railSwap .sw.s2{align-items:flex-end}
+      #railSwap .k{font:800 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;color:#b9a86a;font-style:normal;text-transform:uppercase}
+      #railSwap .cur{font:900 12px/1 Pretendard,system-ui,"Malgun Gothic",sans-serif;font-style:normal;color:#f6fbff;white-space:nowrap}
+      #railSwap .nxt{font:900 12px/1 Pretendard,system-ui,"Malgun Gothic",sans-serif;color:#ffe6a8;white-space:nowrap}
+      #railSwap .swArrow{font:900 11px/1 ui-monospace,monospace;color:#8fb07a;margin:0;flex:none}
+      #railSwap .cnt{position:absolute;right:-5px;top:-8px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:#ffcf4a;color:#1b1406;
+        font:900 11px/21px ui-monospace,monospace;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #1b1406}
       #railSwap:active{transform:scale(.95)}
-      #railSwap.off{filter:grayscale(.9) brightness(.66);border-color:rgba(255,255,255,.13);opacity:.72}
+      #railSwap.off{filter:saturate(.55) brightness(.84);border-color:rgba(232,208,138,.2);opacity:.88}
       #railSwap.off .cnt{background:#6d6d6d;color:#eaeaea}
       #railSwap.on{animation:railSwapIn .36s ease-out}
       @keyframes railSwapIn{0%{transform:scale(.84)}58%{transform:scale(1.08);box-shadow:0 0 20px rgba(255,214,90,.62),0 6px 18px rgba(0,0,0,.45)}100%{transform:scale(1)}}
@@ -298,7 +302,8 @@
         #railSwap{bottom:calc(max(14px,var(--sab)) + 14px)}
       }
       #railNade:active,#railReload:active{transform:scale(.93)}
-      #railNade svg,#railReload svg{width:36px;height:36px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+      #railNade svg,#railReload svg{width:32px;height:32px;display:block;transform:translateY(-6px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+      #railNade .lb,#railReload .lb{position:absolute;left:0;right:0;bottom:8px;font:800 8px/1 Pretendard,system-ui,"Malgun Gothic",sans-serif;letter-spacing:0;color:#ecdfb4;text-shadow:0 1px 2px rgba(0,0,0,.85);text-align:center;white-space:nowrap}
       #railNade *,#railReload *,#railPause *{pointer-events:none}
       #railNade .cnt{position:absolute;right:-4px;top:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#ffcf4a;color:#1b1406;
         font:900 13px/22px ui-monospace,monospace;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #1b1406}
@@ -308,8 +313,8 @@
       #railReload.full{animation:railNo .32s}
       @keyframes railNo{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
       #railReload.busy svg{animation:railSpin .44s linear infinite}
-      #railReload.low{border-color:#ff6a4a;box-shadow:0 0 0 3px rgba(255,90,60,.35),0 6px 18px rgba(0,0,0,.45)}
-      @keyframes railSpin{to{transform:rotate(360deg)}}
+      #railReload.low{border-color:#ff6a4a;box-shadow:0 0 0 3px rgba(255,90,60,.35),0 8px 20px rgba(0,0,0,.5)}
+      @keyframes railSpin{from{transform:translateY(-6px) rotate(0)}to{transform:translateY(-6px) rotate(360deg)}}
       #railResult{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(4,8,16,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-family:Pretendard,system-ui,sans-serif;text-align:center;padding:24px}
       #railResult.show{display:flex}
       .railEdge{position:fixed;z-index:44;width:36px;height:36px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));opacity:.85}
@@ -334,11 +339,15 @@
       #railPhoto{position:fixed;left:50%;bottom:max(16px,var(--sab));transform:translateX(-50%);z-index:55;display:flex;gap:10px;padding:8px;border-radius:16px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #railPhoto button{min-width:96px;min-height:46px;border-radius:12px;border:2px solid #d8c98a;background:#2a3420;color:#fff;font:900 15px/1 Pretendard,system-ui,sans-serif;cursor:pointer}
       #railPhoto p{margin:0 6px;align-self:center;color:#d8d8c8;font-size:12px}
-      /* (v81) the pause button used to sit under the radio box on narrow
-         screens (radio z-46 covered it at the same top offset), and at
-         42 px it was also the smallest combat touch target. */
-      #railPause{position:fixed;top:max(64px,calc(var(--sat) + 58px));right:max(14px,env(safe-area-inset-right));z-index:48;width:44px;height:44px;padding:9px;border-radius:12px;
-        border:1px solid rgba(255,255,255,.3);background:rgba(10,14,10,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;touch-action:manipulation}
+      /* (v107) 딥그린·골드 글래스 일시정지 버튼. HUD 캔버스의 상단 패널이
+         이 버튼 바로 위에서 끝나도록, top 오프셋(50 / 62 / 76)을 drawHud 와 맞춘다. */
+      #railPause{position:fixed;top:calc(max(10px,var(--sat)) + 50px);right:max(10px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));z-index:48;width:44px;height:44px;padding:10px;border-radius:14px;
+        border:1px solid rgba(232,208,138,.36);background:linear-gradient(180deg,rgba(24,42,37,.8),rgba(6,13,12,.88));
+        box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),0 0 18px rgba(240,196,110,.08);
+        -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);cursor:pointer;touch-action:manipulation;transition:transform .08s ease}
+      #railPause:active{transform:scale(.94)}
+      @media (min-width:700px){#railPause{top:calc(max(10px,var(--sat)) + 62px)}}
+      @media (min-width:1100px){#railPause{top:calc(max(10px,var(--sat)) + 76px)}}
       #railPause svg{width:100%;height:100%;display:block}
       #railPauseMenu,#railPauseMenu h2,#railPauseMenu button{word-break:keep-all;overflow-wrap:break-word}#railPauseMenu{position:fixed;inset:0;z-index:53;display:flex;align-items:center;justify-content:center;padding:16px;
         font-family:Pretendard,system-ui,sans-serif;color:#fff;
@@ -525,7 +534,7 @@
         border:2px solid var(--rtc);color:#fff;font:900 15px/1 ui-monospace,monospace;
         box-shadow:0 0 9px var(--rtc),inset 0 0 6px rgba(0,0,0,.7)}
       .railThreat.urgent .rtDot{border-color:#ff2a1a;color:#fff;animation:railPulse .42s steps(2,end) infinite}      @keyframes railPulse{0%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.22)}100%{transform:translate(-50%,-50%) scale(1)}}
-      #railRadio{position:fixed;left:calc(max(12px,env(safe-area-inset-left)) + 128px);right:calc(max(14px,env(safe-area-inset-right)) + 166px);
+      #railRadio{position:fixed;left:calc(max(12px,env(safe-area-inset-left)) + 200px);right:calc(max(14px,env(safe-area-inset-right)) + 166px);
         bottom:max(14px,var(--sab));transform:translateY(16px);z-index:46;max-width:620px;margin:0 auto;pointer-events:none;opacity:0;transition:opacity .22s ease,transform .22s ease;
         border:2px solid rgba(160,206,120,.55);border-radius:12px;padding:11px 14px 12px;
         background:linear-gradient(180deg,rgba(10,20,12,.9),rgba(6,12,8,.94));
@@ -538,7 +547,7 @@
       /* (v81) the narrow-screen radio used to start at the same height as
          the pause button and the boss-gauge label row, covering both.
          It now sits below the gauge. */
-      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(92px,calc(var(--sat) + 84px))}}
+      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(112px,calc(var(--sat) + 106px))}}
       @keyframes railBlip{0%{opacity:.25}50%{opacity:1}100%{opacity:.25}}
       #railRadio p{margin:0;font-size:clamp(13px,3.4vw,15px);line-height:1.42;color:#eef6e2;text-shadow:0 1px 0 rgba(0,0,0,.7)}
       #railRadio .rdBar{margin-top:8px;height:3px;background:rgba(120,180,100,.22);border-radius:2px;overflow:hidden}
@@ -728,6 +737,82 @@
       g.fillRect(bx + 2 * sc, y, sc, sc);
     }
   }
+  /* ---- (v107) in-game HUD kit: deep-green / gold glass panels, smooth type ---- */
+  const HUD_FONT = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,-apple-system,sans-serif';
+  const HUD_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace';
+  function hudFont(g, size, weight, mono) {
+    g.font = (weight || 800) + " " + size + "px " + (mono ? HUD_MONO : HUD_FONT);
+  }
+  function hRound(g, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+  /* translucent deep-green glass card with a gold hairline and top sheen */
+  function hPanel(g, x, y, w, h, r) {
+    if (w <= 2 || h <= 2) return;
+    g.save();
+    g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 12; g.shadowOffsetY = 3;
+    const grd = g.createLinearGradient(0, y, 0, y + h);
+    grd.addColorStop(0, "rgba(24,42,37,.78)");
+    grd.addColorStop(0.55, "rgba(10,22,19,.78)");
+    grd.addColorStop(1, "rgba(4,10,9,.86)");
+    g.fillStyle = grd;
+    hRound(g, x, y, w, h, r);
+    g.fill();
+    g.restore();
+    g.save();
+    g.lineWidth = 1;
+    g.strokeStyle = "rgba(232,208,138,.34)";
+    hRound(g, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5));
+    g.stroke();
+    const sh = g.createLinearGradient(0, y, 0, y + h * 0.55);
+    sh.addColorStop(0, "rgba(255,246,214,.11)");
+    sh.addColorStop(1, "rgba(255,246,214,0)");
+    g.fillStyle = sh;
+    hRound(g, x + 1.5, y + 1.5, w - 3, Math.max(2, h * 0.5), Math.max(0, r - 1.5));
+    g.fill();
+    g.restore();
+  }
+  function hText(g, txt, x, y, size, weight, color, align, mono, glow) {
+    g.save();
+    hudFont(g, size, weight, mono);
+    g.textAlign = align || "left";
+    g.textBaseline = "alphabetic";
+    if (glow) { g.shadowColor = glow; g.shadowBlur = size * 0.6; }
+    g.fillStyle = color;
+    g.fillText(txt, x, y);
+    g.restore();
+  }
+  function hBar(g, x, y, w, h, k, c1, c2) {
+    k = Math.max(0, Math.min(1, k || 0));
+    if (w <= 4 || h <= 2) return;
+    g.save();
+    hRound(g, x, y, w, h, h / 2);
+    g.fillStyle = "rgba(6,10,9,.82)";
+    g.fill();
+    g.lineWidth = 1; g.strokeStyle = "rgba(255,255,255,.12)";
+    hRound(g, x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
+    g.stroke();
+    if (k > 0.001) {
+      const fw = Math.max(h * 0.7, w * k);
+      const grd = g.createLinearGradient(x, 0, x + w, 0);
+      grd.addColorStop(0, c1); grd.addColorStop(1, c2);
+      g.fillStyle = grd;
+      hRound(g, x + 1, y + 1, Math.max(1, Math.min(w - 2, fw - 2)), h - 2, (h - 2) / 2);
+      g.fill();
+      g.fillStyle = "rgba(255,255,255,.28)";
+      hRound(g, x + 3, y + 2, Math.max(1, Math.min(w - 6, fw - 6)), Math.max(1, (h - 4) * 0.36), (h - 4) / 2);
+      g.fill();
+    }
+    g.restore();
+  }
+
   /* (v77) P2 — the HUD redraw gate.
      The HUD is a 2D canvas the size of the screen with the device pixel ratio
      on top, and drawHud() used to wipe all of it and repaint every glyph block
@@ -760,8 +845,8 @@
     /* the civilian warning pulses: while it is up the panel follows it at
        10 Hz instead of freezing on one phase */
     const blink = civWarn > 0 ? (1 + (((performance.now() / 100) | 0) & 1)) : 0;
-    return [hud._score | 0, Math.ceil(clock), hp, armor, lives, weapon,
-            weapon === "pistol" ? bullets : wAmmo, grenades, combo, phase,
+    return [hud._score | 0, Math.ceil(clock), hp, HPMAX, armor, lives, weapon,
+            weapon === "pistol" ? bullets : wAmmo, clipMax, grenades, combo, phase,
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
             SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
@@ -796,108 +881,185 @@
     const g = c.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    const m = Math.max(12, Math.round(w * 0.03));
-    const sc = Math.max(1.15, Math.min(2.1, w / 545));
-    let scv = Math.round(hud._score || 0);
-    const neg = scv < 0;
-    if (neg) scv = -scv;
-    const score = (neg ? "-" : "") + String(scv).padStart(neg ? 6 : 7, "0"); /* score is floored at 0 in addPts; the sign path is only a guard */
-    blit(g, "SCORE", m, m, sc, "#3ec0ff", "#062033");
-    blit(g, score, m, m + 8 * sc + 4, sc, "#f4fbff", "#062033");
-    const time = String(Math.max(0, Math.ceil(clock))).padStart(2, "0");
-    const tw = textW(time, sc * 2);
-    if (SURV) {
-      /* (v85) the base defence counts waves, not minutes */
-      const wv = String(survWave).padStart(2, "0");
-      blit(g, "WAVE", (w - textW("WAVE", sc)) / 2, m, sc, "#ffe14a", "#2a2204");
-      blit(g, wv, (w - textW(wv, sc * 2)) / 2, m + 10 * sc, sc * 2, "#ffe14a", "#1a1402");
-    } else {
-      blit(g, "TIME", (w - textW("TIME", sc)) / 2, m, sc, "#ffe14a", "#2a2204");
-      blit(g, time, (w - tw) / 2, m + 10 * sc, sc * 2, "#ffe14a", "#1a1402");
-    }
-    const stage = (STAGE && STAGE.label) || "STAGE 1-1";
-    blit(g, stage, w - m - textW(stage, sc), m, sc, "#f7f7f7", "#111");
-    const zone = (wave && wave.def && wave.def.zone) || "";
-    if (zone) blit(g, zone, w - m - textW(zone, sc * 0.8), m + 9 * sc, sc * 0.8, "#d6e8b4", "#141a10");
-    /* armoured boss gauge, straight under the clock */
-    if (phase === "boss" && bossPost && bossPost.hpMax) {
-      const k = Math.max(0, Math.min(1, (bossPost.e.hp || 0) / bossPost.hpMax));
-      const bw = Math.min(w * 0.54, 340), bh = 15 * sc;
-      const bx = (w - bw) / 2, by = m + 34 * sc;
-      g.fillStyle = "rgba(6,10,8,.78)";
-      g.fillRect(bx - 3 * sc, by - 3 * sc, bw + 6 * sc, bh + 6 * sc);
-      g.fillStyle = "#2a0f0c";
-      g.fillRect(bx, by, bw, bh);
-      g.fillStyle = k > 0.5 ? "#e8432c" : k > 0.22 ? "#ff8a2a" : "#ffd34a";
-      g.fillRect(bx, by, bw * k, bh);
-      g.fillStyle = "rgba(255,255,255,.22)";
-      g.fillRect(bx, by, bw * k, 3 * sc);
-      blit(g, "BOSS", bx, by + bh + 5 * sc, sc * 0.8, "#ffb0a0", "#2a0c0c");
-      const pct = Math.round(k * 100) + "%";
-      blit(g, pct, bx + bw - textW(pct, sc * 0.8), by + bh + 5 * sc, sc * 0.8, "#ffd6c8", "#2a0c0c");
-    }
-    blit(g, "HP " + hp, m, m + 20 * sc, sc, "#ff8a7a", "#2a0c0c");
-    /* (v85) the base defence's wall: a second bar under the squad's own
-       health, so the thing the run is lost on is always in view */
-    if (SURV) {
-      const kw = Math.max(0, Math.min(1, survWall / SURV_WALLMAX));
-      const lb = "WALL ";   /* the HUD font is a 5×7 bitmap: no Hangul here */
-      const bx2 = m, by2 = m + 32 * sc, bw2 = Math.min(120, w * 0.26), bh2 = Math.max(7, 9 * sc);
-      const lx = bx2 + textW(lb, sc * 0.76);
-      blit(g, lb, bx2, by2, sc * 0.76, kw > 0.3 ? "#d8e8b8" : "#ff9a8a", "#101808");
-      g.fillStyle = "rgba(6,10,8,.82)";
-      g.fillRect(lx - 1, by2 - 1, bw2 + 2, bh2 + 2);
-      g.fillStyle = kw > 0.5 ? "#8ad06a" : kw > 0.25 ? "#ffb84a" : "#ff5a3c";
-      g.fillRect(lx, by2, bw2 * kw, bh2);
-      g.fillStyle = "rgba(255,255,255,.22)";
-      g.fillRect(lx, by2, bw2 * kw, Math.max(1, bh2 * 0.3));
-      blit(g, String(Math.round(survWall)), lx + bw2 + 6, by2 - 1, sc * 0.76, "#e8f0e0", "#101808");
-      /* (v87) how many wave upgrades this run has taken, right under the wall */
-      if (survUpN > 0) blit(g, "UPG " + survUpN, m, by2 + bh2 + 5 * sc, sc * 0.7, "#9fd8ff", "#0d1a22");
-    }
-    /* (v81) ARMOR sat 6*sc below COMBO while the glyphs are ~8*sc tall, so
-       the two lines touched. */
-    if (armor > 0) blit(g, "ARMOR " + armor, m, m + (SURV ? 46 : 42) * sc, sc * 0.8, "#8ad0ff", "#0a1a2a");
-    blit(g, "X" + lives, m + textW("HP " + Math.max(100, HPMAX) + " ", sc), m + 20 * sc, sc, "#fff", "#111");
-    const by = h - m - 12 * sc;
-    if (weapon === "pistol") {
-      blit(g, "BULLET", m, by, sc, "#3ec0ff", "#062033");
-      blit(g, String(bullets).padStart(2, "0"), m + textW("BULLET ", sc), by, sc, "#fff", "#062033");
-      bulletIcons(g, m, by - 16 * sc, sc);
-    } else {
-      const lab = WEAPONS[weapon].label;
-      blit(g, lab, m, by, sc, "#ffb84a", "#2a1604");
-      blit(g, String(Math.max(0, wAmmo)).padStart(2, "0"), m + textW(lab + " ", sc), by, sc, "#fff", "#2a1604");
-    }
-    /* (v83) the ending perk is visible in the HUD for the whole mission */
-    if (GOLD) {
-      const gl = weapon === "pistol" ? "BULLET 00 " : WEAPONS[weapon].label + " 00 ";
-      blit(g, "GOLD", m + textW(gl, sc) + 10 * sc, by, sc * 0.8, "#ffd54a", "#2a1e04");
-    }
-    blit(g, "GRENADE X" + grenades, m, by - (weapon === "pistol" ? 28 : 12) * sc, sc * 0.8, grenades ? "#ffd36a" : "#7a7060", "#1a1204");
-    const cred = practice ? "PRACTICE" : continues ? "CONTINUE " + continues : (DIFF.en || "NORMAL");
-    const edge = m + 172;
-    let credX = w - edge - textW(cred, sc), credY = h - m - 12 * sc;
-    /* (v104) 난이도 글자가 무기 교체 칩(#railSwap, v96) 밑에 깔려 반쯤 가려졌다.
-       칩이 보이면 칩 바로 위, 칩 오른쪽 끝에 맞춰 쓴다. */
+    const ko = KO;
+
+    /* (v107) layout anchors come from the DOM touch buttons, so every panel
+       respects the same safe-area insets and never sits under a control */
+    const k = w >= 1100 ? 1.25 : 1;
+    const m = Math.min(18, Math.max(10, Math.round(w * 0.022)));
+    const hr = hud.getBoundingClientRect();
+    let pauseR = null, reloadR = null, swapR = null, turretR = null, strikeR = null;
     try {
-      const se = document.getElementById("railSwap");
-      if (se && se.getClientRects().length) {
-        const r = se.getBoundingClientRect(), hr = hud.getBoundingClientRect();
-        if (r.width > 0 && r.top > hr.top + 40) {
-          credX = Math.max(m, Math.min(w - m - textW(cred, sc), r.right - hr.left - textW(cred, sc)));
-          credY = r.top - hr.top - 7 * sc - 8;
+      const q = (id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return (r.width || r.height) ? r : null; };
+      pauseR = q("railPause"); reloadR = q("railReload"); swapR = q("railSwap"); turretR = q("railTurret"); strikeR = q("railStrike");
+    } catch (e) {}
+    const offTop = w >= 1100 ? 76 : w >= 700 ? 62 : 50;   /* = #railPause CSS top offset */
+    const pauseTop = pauseR ? (pauseR.top - hr.top) : (Math.max(10, m) + offTop);
+    const safeTop = Math.max(0, pauseTop - offTop);
+    const y0 = Math.round(Math.max(m, safeTop + 8));
+    const rightEdge = Math.round(pauseR ? (pauseR.right - hr.left) : (w - m));
+    const pad = Math.round(7 * k);
+    const gk = Math.round(13 * k);
+
+    /* ===== top-left: score · lives · health · shield ===== */
+    const LW = Math.round(Math.min(136 * k, (w - 2 * m - 80 * k) / 2 - 4));
+    const hasShield = armor > 0;
+    const rowsExtra = (hasShield ? 1 : 0) + (SURV ? 1 : 0) + (SURV && survUpN > 0 ? 1 : 0);
+    const labelBase = y0 + pad + 7 * k;
+    const scoreBase = labelBase + 19 * k;
+    const rowTop = scoreBase + 5 * k;
+    const scoreH = Math.round((rowTop - y0) + (1 + rowsExtra) * gk + pad + 1 * k);
+    hPanel(g, m, y0, LW, scoreH, Math.round(11 * k));
+    hText(g, "SCORE", m + pad, labelBase, 9.5 * k, 800, "#e2cd8c");
+    hText(g, (ko ? "목숨 " : "LIVES ") + "×" + lives, m + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
+    {
+      const scv0 = Math.round(hud._score || 0);
+      hText(g, (scv0 < 0 ? "-" : "") + String(Math.abs(scv0)).padStart(7, "0"), m + pad, scoreBase, 19 * k, 800, "#f6fbff", "left", true, "rgba(110,190,255,.38)");
+      let ry = rowTop;
+      /* HP */
+      const hk = Math.max(0, Math.min(1, hp / Math.max(1, HPMAX)));
+      const hbx = m + pad + 19 * k, hvx = m + LW - pad;
+      hText(g, "HP", m + pad, ry + 9 * k, 9 * k, 800, "#ffb3a3");
+      hBar(g, hbx, ry + 1.5 * k, Math.max(24 * k, hvx - 26 * k - hbx), 8 * k, hk,
+        hk > 0.5 ? "#ff9a7c" : hk > 0.25 ? "#ffb85c" : "#ff7a6a",
+        hk > 0.5 ? "#e8452c" : hk > 0.25 ? "#f08a1e" : "#d92a1e");
+      hText(g, String(Math.max(0, Math.round(hp))), hvx, ry + 9 * k, 9.5 * k, 800, hk <= 0.25 ? "#ff9a8a" : "#f6fbff", "right", true);
+      ry += gk;
+      if (hasShield) {
+        const ak = Math.max(0, Math.min(1, armor / 60));
+        hText(g, "SHIELD", m + pad, ry + 9 * k, 7.8 * k, 800, "#9fdcff");
+        const bx = m + pad + 33 * k;
+        hBar(g, bx, ry + 2 * k, Math.max(18 * k, hvx - 20 * k - bx), 7 * k, ak, "#a6e4ff", "#2f8fd6");
+        hText(g, String(Math.max(0, Math.round(armor))), hvx, ry + 9 * k, 9 * k, 800, "#d6f1ff", "right", true);
+        ry += gk;
+      }
+      if (SURV) {
+        const wk = Math.max(0, Math.min(1, survWall / SURV_WALLMAX));
+        hText(g, "WALL", m + pad, ry + 9 * k, 7.8 * k, 800, wk > 0.3 ? "#d8e8b8" : "#ff9a8a");
+        const bx = m + pad + 25 * k;
+        hBar(g, bx, ry + 2 * k, Math.max(18 * k, hvx - 22 * k - bx), 7 * k, wk,
+          wk > 0.5 ? "#b4e88a" : wk > 0.25 ? "#ffcf6a" : "#ff7a5c",
+          wk > 0.5 ? "#4f9a3a" : wk > 0.25 ? "#e08a1e" : "#c9301e");
+        hText(g, String(Math.round(survWall)), hvx, ry + 9 * k, 9 * k, 800, "#e8f0e0", "right", true);
+        ry += gk;
+        if (survUpN > 0) { hText(g, (ko ? "업그레이드 " : "UPGRADE ") + "×" + survUpN, m + pad, ry + 8 * k, 8 * k, 800, "#9fd8ff"); ry += gk; }
+      }
+      /* combo chip under the card */
+      if (combo > 1) {
+        const txt = "COMBO ×" + combo;
+        g.save(); hudFont(g, 10.5 * k, 900, false);
+        const tw = g.measureText(txt).width; g.restore();
+        const cw2 = Math.round(tw + 20 * k), ch2 = Math.round(21 * k);
+        const cx2 = m, cy2 = y0 + scoreH + 6 * k;
+        g.save();
+        const cg = g.createLinearGradient(0, cy2, 0, cy2 + ch2);
+        cg.addColorStop(0, "#ffeaad"); cg.addColorStop(0.5, "#f0cf7a"); cg.addColorStop(1, "#c8953a");
+        g.shadowColor = "rgba(255,200,80,.55)"; g.shadowBlur = 12; g.fillStyle = cg;
+        hRound(g, cx2, cy2, cw2, ch2, ch2 / 2); g.fill();
+        g.restore();
+        hText(g, txt, cx2 + cw2 / 2, cy2 + ch2 / 2 + 3.6 * k, 10.5 * k, 900, "#1b1406", "center");
+      }
+    }
+
+    /* ===== top-centre: time / wave + boss gauge ===== */
+    const cw = Math.round(80 * k);
+    const cx = Math.round(w / 2 - cw / 2);
+    const ch = Math.round(50 * k);
+    hPanel(g, cx, y0, cw, ch, Math.round(12 * k));
+    if (SURV) {
+      hText(g, "WAVE", w / 2, y0 + pad + 7 * k, 9.5 * k, 800, "#e2cd8c", "center");
+      hText(g, String(survWave).padStart(2, "0"), w / 2, y0 + ch - 9 * k, 21 * k, 800, "#ffe6a0", "center", true, "rgba(255,200,80,.45)");
+    } else {
+      const tsec = Math.max(0, Math.ceil(clock));
+      const tstr = Math.floor(tsec / 60) + ":" + String(tsec % 60).padStart(2, "0");
+      const lowT = tsec <= 30;
+      hText(g, "TIME", w / 2, y0 + pad + 7 * k, 9.5 * k, 800, "#e2cd8c", "center");
+      hText(g, tstr, w / 2, y0 + ch - 9 * k, 21 * k, 800, lowT ? "#ff9a7a" : "#ffe6a0", "center", true, lowT ? "rgba(255,110,80,.5)" : "rgba(255,200,80,.45)");
+    }
+    if (phase === "boss" && bossPost && bossPost.hpMax) {
+      const kk = Math.max(0, Math.min(1, (bossPost.e.hp || 0) / bossPost.hpMax));
+      const bw = Math.min(w * 0.56, Math.round(360 * k)), bh = Math.max(9, Math.round(11 * k));
+      const bx = Math.round((w - bw) / 2), cardY = Math.round(y0 + ch + 6 * k);
+      const cardH = Math.round(14 * k + bh + 8 * k);
+      hPanel(g, bx - 9 * k, cardY, bw + 18 * k, cardH, Math.round(10 * k));
+      hText(g, "BOSS", bx, cardY + 11 * k, 8.5 * k, 800, "#ffb0a0");
+      hText(g, Math.round(kk * 100) + "%", bx + bw, cardY + 11 * k, 8.5 * k, 800, "#ffd6c8", "right", true);
+      hBar(g, bx, cardY + 15 * k, bw, bh, kk,
+        kk > 0.5 ? "#ff8a5c" : kk > 0.22 ? "#ffb04a" : "#ffd34a",
+        kk > 0.5 ? "#d92a1e" : kk > 0.22 ? "#ff7a2a" : "#e8a21e");
+    }
+
+    /* ===== top-right: stage · zone (aligned to the pause button) ===== */
+    {
+      const stageTxt = (STAGE && STAGE.label) || "STAGE 1-1";
+      const zoneTxt = (wave && wave.def && wave.def.zone) || "";
+      g.save();
+      hudFont(g, 11 * k, 900, true); let sw0 = g.measureText(stageTxt).width;
+      hudFont(g, 9 * k, 800, false); if (zoneTxt) sw0 = Math.max(sw0, g.measureText(zoneTxt).width);
+      g.restore();
+      const sw = Math.round(Math.max(56 * k, sw0) + pad * 2);
+      const sx = rightEdge - sw;
+      const sH = Math.max(Math.round(34 * k), Math.round(pauseTop - 6 * k - y0));
+      hPanel(g, sx, y0, sw, sH, Math.round(11 * k));
+      const stBase = zoneTxt ? (y0 + pad + 8 * k) : (y0 + sH / 2 + 4 * k);
+      hText(g, stageTxt, rightEdge - pad, stBase, 11 * k, 900, "#f6fbff", "right", true);
+      if (zoneTxt) hText(g, zoneTxt, rightEdge - pad, y0 + sH - pad + 1 * k, 9 * k, 800, "#d6e8b4", "right");
+    }
+
+    /* ===== bottom-left: ammo · grenade loadout card ===== */
+    {
+      const rH = reloadR ? reloadR.height : 64;
+      const loadH = Math.round(rH * k);
+      const loadBottom = reloadR ? (reloadR.bottom - hr.top) : (h - m);
+      const swapLeft = swapR ? (swapR.left - hr.left) : (w - m - 148);
+      const btnTop = reloadR ? (reloadR.top - hr.top) : (h - m - 64);
+      let lx = m, lyTop = Math.round(loadBottom - loadH);
+      let lw = Math.round(Math.min(176 * k, swapLeft - 8 * k - lx));
+      if (SURV && turretR) {
+        /* base defence: the turret / strike buttons own the bottom-left corner */
+        const stackTop = ((strikeR || turretR).top - hr.top);
+        lx = m; lyTop = Math.round(stackTop - 8 * k - loadH); lw = Math.round(Math.min(176 * k, w - 2 * m));
+      } else if (lw < 78 * k) {
+        lx = m; lyTop = Math.round(btnTop - 8 * k - loadH); lw = Math.round(Math.min(176 * k, w - 2 * m));
+      }
+      hPanel(g, lx, lyTop, lw, loadH, Math.round(11 * k));
+      const inPad = Math.round(7 * k);
+      const wLabel = weapon === "pistol" ? "BULLET" : ((WEAPONS[weapon] && WEAPONS[weapon].label) || "AMMO");
+      const ammoN = weapon === "pistol" ? bullets : Math.max(0, wAmmo);
+      const lowAmmo = weapon === "pistol" && !reloading && bullets <= 5;
+      hText(g, wLabel, lx + inPad, lyTop + inPad + 7 * k, 9 * k, 800, "#e2cd8c");
+      const credTxt = practice ? (ko ? "연습" : "PRACTICE") : continues ? (ko ? "이어하기 " : "CONT ") + continues : (DIFF.en || "NORMAL");
+      if (reloading) hText(g, ko ? "재장전…" : "RELOAD…", lx + lw - inPad, lyTop + inPad + 7 * k, 8 * k, 800, "#ffd36a", "right");
+      else hText(g, credTxt, lx + lw - inPad, lyTop + inPad + 7 * k, 8 * k, 800, GOLD ? "#ffd54a" : "#b9c9b0", "right");
+      hText(g, String(Math.max(0, ammoN)).padStart(2, "0"), lx + inPad, lyTop + inPad + 28 * k, 22 * k, 800, lowAmmo ? "#ff9a7a" : "#f6fbff", "left", true, lowAmmo ? "rgba(255,90,60,.45)" : "rgba(110,190,255,.3)");
+      if (weapon === "pistol") {
+        const px0 = lx + lw - inPad - 27 * k, py0 = lyTop + inPad + 16 * k;
+        for (let i = 0; i < 3; i++) {
+          const on = bullets > i * 7;
+          const bxp = px0 + i * 9 * k;
+          g.fillStyle = on ? "#f0cf7c" : "rgba(255,255,255,.16)";
+          hRound(g, bxp, py0, 5 * k, 11 * k, 2 * k); g.fill();
+          if (on) { g.fillStyle = "#fff3c8"; hRound(g, bxp + 1 * k, py0 + 1 * k, 1.6 * k, 6 * k, 1 * k); g.fill(); }
         }
       }
-    } catch (e) {}
-    blit(g, cred, credX, credY, sc, "#f7f7f7", "#111");
-    if (combo > 1) blit(g, "COMBO " + combo, m, m + (SURV ? 56 : 32) * sc, sc, "#ffe14a", "#2a2204");
+      hText(g, (ko ? "수류탄" : "GRENADE") + " ×" + grenades, lx + inPad, lyTop + loadH - inPad + 1 * k, 8.5 * k, 800, grenades ? "#ffd36a" : "#7a7060");
+      if (GOLD) hText(g, "GOLD", lx + lw - inPad, lyTop + loadH - inPad + 1 * k, 8 * k, 900, "#ffd54a", "right");
+    }
+
     /* (v52) a refugee has walked into the shot: say so before the round goes */
     if (civWarn > 0 && phase !== "result") {
       const msg = KO ? "민간인 통행 중 · 오발 주의" : "CIVILIANS CROSSING · HOLD FIRE";
       const alpha = 0.55 + Math.abs(Math.sin(performance.now() / 210)) * 0.4;
-      const mw = textW(msg, sc * 0.95);
-      blit(g, msg, (w - mw) / 2, h * 0.62, sc * 0.95, "rgba(255,96,80," + alpha.toFixed(2) + ")", "#2a0a08");
+      g.save(); hudFont(g, 11.5 * k, 900, false);
+      const tw = g.measureText(msg).width; g.restore();
+      const pw = Math.round(tw + 28 * k), ph = Math.round(25 * k);
+      const px = Math.round((w - pw) / 2), py = Math.round(h * 0.60);
+      g.save(); g.globalAlpha = Math.min(1, alpha + 0.2);
+      hRound(g, px, py, pw, ph, ph / 2);
+      g.fillStyle = "rgba(46,10,8,.84)"; g.fill();
+      g.lineWidth = 1.2; g.strokeStyle = "rgba(255,120,100,.85)"; g.stroke();
+      g.restore();
+      hText(g, msg, w / 2, py + ph / 2 + 3.8 * k, 11.5 * k, 900, "rgba(255,214,204," + alpha.toFixed(2) + ")", "center");
     }
   }
 
@@ -11266,8 +11428,10 @@
     btn.type = "button";
     btn.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="15" y="12" width="10" height="17" rx="1.6" fill="#e9eef2"/><rect x="15" y="12" width="10" height="3" fill="#9fb0bf"/>' +
       '<path d="M17 18h6M17 21.5h6M17 25h6" stroke="#5f7080" stroke-width="1.4"/><path d="M9.5 20a10.5 10.5 0 0 1 17.6-7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-      '<path d="M28.6 8.6l-.6 5.4-5.2-1.2z" fill="#7fd0ff"/><path d="M30.5 20a10.5 10.5 0 0 1-17.6 7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M11.4 31.4l.6-5.4 5.2 1.2z" fill="#7fd0ff"/></svg>';
-    btn.setAttribute("aria-label", "reload");
+      '<path d="M28.6 8.6l-.6 5.4-5.2-1.2z" fill="#7fd0ff"/><path d="M30.5 20a10.5 10.5 0 0 1-17.6 7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M11.4 31.4l.6-5.4 5.2 1.2z" fill="#7fd0ff"/></svg>' +
+      /* (v107) 재장전 · 길게 누르면 엄폐 */
+      '<i class="lb">' + (KO ? "재장전·엄폐" : "RELOAD") + '</i>';
+    btn.setAttribute("aria-label", KO ? "재장전 · 길게 누르면 엄폐" : "reload / hold to cover");
     /* (v95) 누르고 있으면 엄폐 — 손을 떼면 일어선다. 짧게 탭하면 예전처럼 재장전 */
     btn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.__btnRescueT = performance.now(); coverBegin(); });
     const relUp = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } coverEnd(); };
@@ -11285,7 +11449,8 @@
     nb.type = "button";
     nb.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="19" cy="24.5" rx="9.5" ry="10.5" fill="#6b7a3a"/><path d="M10 21h18M10 26.5h18M15 14.6v19.8M23 14.6v19.8" stroke="#3e4a1c" stroke-width="1.6"/>' +
       '<ellipse cx="16" cy="20" rx="3" ry="4" fill="rgba(255,255,255,.22)"/><rect x="14.5" y="10.5" width="9" height="5" rx="1" fill="#9aa1a6"/><path d="M23.5 11.5l7 5.5-1.4 1.6-6.6-4.6z" fill="#c9ced2"/>' +
-      '<circle cx="11.5" cy="10.5" r="3.6" fill="none" stroke="#ffd36a" stroke-width="2"/><path d="M14.6 11.6l1.6 .6" stroke="#ffd36a" stroke-width="2"/></svg><b class="cnt">2</b>';
+      '<circle cx="11.5" cy="10.5" r="3.6" fill="none" stroke="#ffd36a" stroke-width="2"/><path d="M14.6 11.6l1.6 .6" stroke="#ffd36a" stroke-width="2"/></svg><b class="cnt">2</b>' +
+      '<i class="lb">' + (KO ? "수류탄" : "NADE") + '</i>';
     nb.setAttribute("aria-label", "grenade");
     nb.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.RAIL.grenade(); });
     nb.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
@@ -11297,7 +11462,9 @@
     swb.id = "railSwap";
     swb.type = "button";
     swb.setAttribute("aria-label", "swap weapon");
-    swb.innerHTML = '<i class="cur">BULLET</i><em>›</em><b class="nxt">AR</b><s class="cnt">0</s>';
+    swb.innerHTML = '<span class="sw s1"><i class="k">' + (KO ? "현재" : "NOW") + '</i><i class="cur">' + (KO ? "권총" : "PISTOL") + '</i></span>' +
+      '<span class="swArrow">⇄</span>' +
+      '<span class="sw s2"><i class="k">' + (KO ? "다음" : "NEXT") + '</i><b class="nxt">' + (KO ? "없음" : "EMPTY") + '</b><s class="cnt">0</s></span>';
     swb.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.__btnRescueT = performance.now(); swapNow(); });
     swb.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
     swb.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
@@ -18597,6 +18764,7 @@
         "#railTut small{font-weight:600;color:#d8d0a8;font-size:12px}#railTut .k{display:block;font:900 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:#e8c860;margin-bottom:5px}" +
         "@keyframes railTutIn{from{transform:translate(-50%,-10px) scale(.96)}}" +
         "#railTutArrow{position:fixed;z-index:46;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:20px solid #e8c860;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));pointer-events:none;animation:railTutBob .7s ease-in-out infinite alternate}" +
+        "@media (max-width:620px){#railTut{top:max(112px,calc(var(--sat) + 106px))}}" +
         "@keyframes railTutBob{to{margin-top:-10px}}" +
         "#railTutTap{position:fixed;left:50%;top:52%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid #fff;z-index:46;pointer-events:none;animation:railTutTap 1.1s ease-out infinite}" +
         "@keyframes railTutTap{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}";

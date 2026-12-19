@@ -80,6 +80,8 @@
         /* (v80) was `state === "play"`: state is {mode: ...}, so this branch
            never ran and unmuting never resumed the BGM here. */
         else if (state.mode === "play" && window.GunSFX) { window.GunSFX.unlock(); window.GunSFX.bgm(true, false); }
+        /* (v107) title / menu theme */
+        else if (state.mode === "title") { titleMusic(); }
       } catch (err) {}
     });
   }
@@ -557,6 +559,13 @@
   /* ---- frame loop ---- */
   function tick() {
     requestAnimationFrame(tick);
+    /* (v107) the title theme starts once gun-sfx.js has loaded (it is
+       included after this file); a suspended AudioContext resumes on the
+       first tap through gun-sfx's own wake listeners. */
+    if (!tick._menuBgm && state.mode === "title" && window.GunSFX) {
+      tick._menuBgm = 1;
+      titleMusic();
+    }
     if (state.mode === "play" && window.RAIL && window.RAIL.active) {
       try {
         window.RAIL.frame(ctx);
@@ -684,6 +693,14 @@
     resize();
   }, false);
 
+  /* ---- (v107) title / menu BGM: the dusk city theme (gun-sfx.js menu()) ---- */
+  function titleMusic() {
+    try {
+      if (state.mode !== "title" || window.__mgSound === false) return;
+      if (window.GunSFX && window.GunSFX.menu) window.GunSFX.menu(true);
+    } catch (e) {}
+  }
+
   /* ---- title → mission → result ---- */
   function unlock() {
     try { window.GunSFX && window.GunSFX.unlock(); } catch (e) {}
@@ -715,6 +732,7 @@
     TitleBg.show();
     if (titleEl) titleEl.classList.add("show");
     if (titleEl) titleEl.scrollTop = 0;
+    titleMusic();
   }
 
   /* a still of the battlefield for the result card: render now and copy the
