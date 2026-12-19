@@ -62,6 +62,12 @@
      the display-ready image — the stage sets it (war = warm and heavy, snow =
      cool and flat, dusk = magenta shadows) without touching the lights */
   const TONE = { sat: 1.07, con: 1.045, tint: [0.018, 0.008, -0.014], bloom: 0.26, vig: 0.26, rays: 0.20 }; /* v105: restrained glow (was 0.6 / 0.55) */
+  /* (v107) the low preset draws straight to the screen without the grade pass,
+     so on the same lights it read a touch darker than mid/high (gallery
+     thumbnails taken at ?gfx=low looked dim). Lift the exposure for the
+     direct draw only — same ACES tone map, zero extra passes. */
+  const LOW_EXPOSURE = 1.09;
+  if (typeof window !== "undefined") window.__lowExposure = LOW_EXPOSURE;
   function setTone(o) {
     if (!o) return;
     if (o.sat != null) TONE.sat = o.sat;
@@ -490,8 +496,12 @@
   function render(renderer, scene, camera) {
     polishScene(renderer, scene);
     if (level === "low") {
+      /* (v107) low-exposure lift (see LOW_EXPOSURE above) */
+      const ex = renderer.toneMappingExposure || 1;
+      renderer.toneMappingExposure = ex * LOW_EXPOSURE;
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
+      renderer.toneMappingExposure = ex;
       return;
     }
     /* (v105) mid: one plain scene render + one light composite pass */
