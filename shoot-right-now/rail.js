@@ -5313,7 +5313,9 @@
     roof.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.noBlock = 1; } });
     const rs = pat.roof === "tank" ? 0.62 : pat.roof === "hut" ? 0.8 : 1.1;
     roof.scale.setScalar(rs);
-    roof.position.set(job.len * 0.28, job.h + 0.48, -job.depth * 0.32);
+    /* (v109) rest on the roof deck: makeBlock's slab tops out at 0.3 + h + 0.1 + 0.175
+       (local h + 0.275). At h + 0.48 the piece hovered 0.205 m in the air. */
+    roof.position.set(job.len * 0.28, job.h + 0.275, -job.depth * 0.32);
     g.add(roof);
     /* the Korean sign stays: two shootable boards over the shop bays */
     for (let i = 0; i < 2; i++) {
@@ -13196,16 +13198,140 @@
 
   /* ================= the stage's boss variants ================= */
 
+  /* (v109) where the bailing crew stand: beside the wreck, not inside it.
+     The arena spots of the two-phase tanks (ROSTER, z=52) sit deeper than
+     the old foot-crew slots, so a fixed lat/dep dropped the officer inside
+     the hull. In the hold camera's own frame, take the angular edge of the
+     wreck's ground box on the more open half of the view and lay the crew
+     out on rays that clear the hull (and the barricade 0.95 m in front of
+     each man) by a body's width, 2.3 m apart in the street. Where the wreck
+     leaves room the squad stays inside the frame; where it fills the view the
+     hold camera's combat framing leans toward the outermost man (below).
+     The wreck's Box3 grows ~0.6 m as it settles while burning (pad 0.65).
+     Returns hold-frame [lat, dep] pairs. */
+  function bossCrewSpots(p, n) {
+    let fx = Math.sin(bossYaw), fz = Math.cos(bossYaw);
+    /* the hold camera's resting direction — the look point set when the boss
+       enters. The live camera may still be leaning after the tank, so read
+       the look point instead of the camera; frame it in the same way the
+       frame loop does (curLook - hold). */
+    let lx = curLook.x - bossHold.x, lz = curLook.z - bossHold.z, ll = Math.hypot(lx, lz);
+    if (ll < 0.5 && CTX && CTX.camera) {
+      try {
+        const v = new T.Vector3(); CTX.camera.getWorldDirection(v);
+        lx = v.x; lz = v.z; ll = Math.hypot(lx, lz);
+      } catch (e) {}
+    }
+    if (ll > 0.5) { fx = lx / ll; fz = lz / ll; }
+    const rx = -fz, rz = fx;                        /* the screen's right, on the ground */
+    const hx = bossHold.x, hz = bossHold.z;
+    let bx0 = 0, bx1 = 0, bz0 = 0, bz1 = 0, has = false;
+    try {
+      if (p && p.mesh) {
+        p.mesh.updateMatrixWorld(true);
+        const bb = new T.Box3().setFromObject(p.mesh);
+        /* +0.65 m: the wreck settles over on its suspension (rotation.z up to 0.42,
+           body dropped 0.12) while it burns, and its Box3 grows that much */
+        if (isFinite(bb.min.x) && isFinite(bb.max.x)) { bx0 = bb.min.x - 0.65; bx1 = bb.max.x + 0.65; bz0 = bb.min.z - 0.65; bz1 = bb.max.z + 0.65; has = true; }
+      }
+    } catch (e) {}
+    /* the wreck's two angular edges across the view (ray slope = lateral / depth) */
+    let sMin = 1e9, sMax = -1e9;
+    if (has) {
+      [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1]].forEach((q) => {
+        const dx = q[0] - hx, dz = q[1] - hz;
+        const dep = dx * fx + dz * fz;
+        if (dep < 0.3) return;
+        const t = (dx * rx + dz * rz) / dep;
+        if (t < sMin) sMin = t;
+        if (t > sMax) sMax = t;
+      });
+    }
+    if (!(sMin <= sMax)) { sMin = -0.2; sMax = 0.2; }
+    const side = Math.abs(sMin) > sMax ? 1 : -1;    /* the more open half of the screen */
+    const at = (t, d) => {
+      const lat = t * d;
+      return { x: hx + fx * d + rx * lat, z: hz + fz * d + rz * lat, ux: fx + rx * t, uz: fz + rz * t };
+    };
+    const clear = (t, d) => {                       /* the man and his barricade off the hull */
+      if (!has) return true;
+      const m = at(t, d);
+      if (m.x > bx0 - 0.6 && m.x < bx1 + 0.6 && m.z > bz0 - 0.6 && m.z < bz1 + 0.6) return false;
+      const q = at(t, d - 0.95), dl = Math.hypot(q.ux, q.uz) || 1;
+      const ux = q.ux / dl, uz = q.uz / dl;         /* barricade: 2.8 m wide, square to the ray, +14 cm side step */
+      for (let i = -1; i <= 1; i += 2) {
+        for (let j = -1; j <= 1; j += 2) {
+          const X = q.x + uz * 1.6 * i + ux * 0.5 * j, Z = q.z - ux * 1.6 * i + uz * 0.5 * j;
+          if (X > bx0 - 0.1 && X < bx1 + 0.1 && Z > bz0 - 0.1 && Z < bz1 + 0.1) return false;
+        }
+      }
+      return true;
+    };
+    const free = (t, d) => {                        /* and on open ground, man and barricade */
+      const m = at(t, d);
+      if (insideWall(m.x, m.z, 0.55)) return false;
+      const q = at(t, d - 0.95), dl = Math.hypot(q.ux, q.uz) || 1;
+      const ux = q.ux / dl, uz = q.uz / dl;
+      if (insideWall(q.x, q.z, 0.3)) return false;
+      for (let i = -1; i <= 1; i += 2) {
+        if (insideWall(q.x + uz * 1.45 * i, q.z - ux * 1.45 * i, 0.25)) return false;
+      }
+      return true;
+    };
+    const c = Math.cos(bossYaw), s = Math.sin(bossYaw);
+    const ST = 0.25;                                /* ray step: 2.3 m apart at 9-10 m */
+    /* stay inside the frame where the wreck leaves room for the whole squad:
+       slope t of the frame edge is 0.84 * halfTan */
+    const bit = 0.84 * halfTan(), need = (n - 1) * ST;
+    const tIdeal = (side > 0 ? sMax : sMin) + side * 0.08;
+    let t0 = tIdeal;
+    if (side > 0) {
+      const lo = Math.max(tIdeal, -bit);
+      if (bit - lo >= need) t0 = lo;
+    } else {
+      const hi = Math.min(tIdeal, bit);
+      if (hi + bit >= need) t0 = hi;
+    }
+    const out = [];
+    let prev = null;
+    for (let k = 0; k < n; k++) {
+      const d0 = 9.2 + k * 1.05;
+      const base = prev === null ? t0 : prev + side * ST;
+      let pick = null;
+      for (let j = 0; j < 6 && !pick; j++) {
+        let t = base + side * j * ST;
+        for (let i = 0; i < 40 && !clear(t, d0); i++) t += side * 0.02;
+        for (let q = 0; q < 5 && !pick; q++) {
+          const d = d0 + ((q % 2 ? 1 : -1) * ((q + 1) >> 1)) * 1.0;
+          if (d > 6.6 && d < 13.4 && clear(t, d) && free(t, d)) pick = [t, d];
+        }
+        if (j === 5 && !pick) pick = [t, d0];
+      }
+      if (!pick) pick = [base, d0];
+      prev = pick[0];
+      const m = at(pick[0], pick[1]);
+      const dx = m.x - hx, dz = m.z - hz;
+      out.push([c * dx - s * dz, s * dx + c * dz]);
+    }
+    return out;
+  }
+
   /* (v78) two-phase armour: the hull goes up, the crew gets out and the
      fight goes on behind the wreck */
   function bossPhase2(ctx, p) {
     const n = stageId === 23 ? 3 : 2;
     let leader = null;
+    let spots = null;
+    try { spots = bossCrewSpots(p, n); } catch (e) { window.__crewSpotErr = String(e && e.stack || e); }
+    /* halfTan huge: the spots are placed exactly where bossCrewSpots put them
+       (waveXY clamps lat to dep * halfTan * 0.72; the hold frame can be turned
+       well away from the camera direction, so a moderate value still clipped) */
+    const fw = { yaw: bossYaw, hold: bossHold, halfTan: 1e3 };
     for (let k = 0; k < n; k++) {
       try {
-        const lat = (k - (n - 1) / 2) * 3.0;
-        const q = makePost({ yaw: bossYaw, hold: bossHold },
-          { role: k === 0 ? "boss" : "tough", lat: lat, dep: 9.0 + k * 1.1, cover: "crate" }, 70 + k);
+        const sp = spots && spots[k] ? spots[k] : [(k - (n - 1) / 2) * 3.0, 9.0 + k * 1.1];
+        const q = makePost(fw,
+          { role: k === 0 ? "boss" : "tough", lat: sp[0], dep: sp[1], cover: "crate" }, 70 + k);
         q.live = true;
         q.crew = true;
         q.state = "hidden";
@@ -26062,6 +26188,18 @@
   }
   function addBattleProps(ctx) {
     if (!dress || !dress.root || !waves || !waves.length) return;
+    /* (v109) nothing explodes in the boss arena. The last zone's hold sits only
+       ~10 m from the boss hold, so its 7.6-9.8 m drums (and the 8.4-13.6 m
+       chain props) landed beside or right in front of the boss camera — the
+       drum filling a quarter of the frame in 1-6, and the same in 1-8, 2-2
+       and 1-1. Skip any prop inside the arena cone in front of the boss hold. */
+    const inBossArena = (x, z) => {
+      if (SURV || !bossHold) return false;
+      const dx = x - bossHold.x, dz = z - bossHold.z;
+      const bt = dx * Math.sin(bossYaw) + dz * Math.cos(bossYaw);   /* depth from the boss hold */
+      const bl = dx * Math.cos(bossYaw) - dz * Math.sin(bossYaw);   /* sideways */
+      return bt > -5 && bt < 16.5 && Math.abs(bl) < 8.5;
+    };
     let n = 0;
     window.__battleDrums = 0;
     window.__crates = 0;
@@ -26073,6 +26211,7 @@
         for (let j = 0; j < 3 && placed < 2; j++) {
           const sgn = sides[k], dep = [7.6, 9.8, 6.6][j];
           const q = waveXY(w, sgn * (3.0 + j * 0.7), dep);
+          if (inBossArena(q.x, q.z)) continue;
           if (nearDrum(q.x, q.z, 4.5)) continue;
           if (insideWall(q.x, q.z, 0.55)) continue;
           try {
@@ -26126,6 +26265,7 @@
           const q = waveXY(w, cand[k][0] * (sgn > 0 ? 1 : -1), cand[k][1]);
           qx = q.x; qz = q.z;
         }
+        if (inBossArena(qx, qz)) { window.__chainSkipArena = (window.__chainSkipArena || 0) + 1; continue; }
         if (insideWall(qx, qz, 0.7)) { window.__chainSkipWall = (window.__chainSkipWall || 0) + 1; continue; }
         if (!farFromBlast(qx, qz, 2.2)) { window.__chainSkipNear = (window.__chainSkipNear || 0) + 1; continue; }
         const kind = placed === 0 ? "transformer" : (i % 3 === 0 ? "tank" : "car");
