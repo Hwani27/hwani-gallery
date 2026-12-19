@@ -41,6 +41,50 @@
   if (params.get("grade") === "off") return;
   var debug = params.get("grade") === "debug";
 
+  /* ---------- 품질 프리셋 연동(2026-12-19) ----------
+     예전에는 품질 설정(low/mid/high)과 상관없이 모든 텍스처에 8~16배 비등방 필터를 강제하고
+     전면 fixed 레이어 7장을 깔았어요. 이제는 '최고' 품질의 웹(하드웨어 GPU)에서만 켜요.
+     Play 빌드(ByeoljagukApp/ByeoljagukPC)·저사양(low/mid)·PC/소프트웨어 GPU(SwiftShader 등)에서는
+     비등방 과부하와 전면 레이어를 끄고 앱 자체 렌더링에 맡겨요. */
+  function detectSoftGpu() {
+    try {
+      var c = document.createElement("canvas");
+      var gl = c.getContext("webgl2") || c.getContext("webgl");
+      if (!gl) return false;
+      var name = "";
+      try {
+        var ext = gl.getExtension("WEBGL_debug_renderer_info");
+        if (ext) name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+      } catch (e2) {}
+      try {
+        var lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+      } catch (e3) {}
+      return /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|vmware|virtualbox|virgl|goldfish|android emulator|mesa offscreen|swangle/i.test(name);
+    } catch (e) {
+      return false;
+    }
+  }
+  var uaText = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  var isPlayPc = /ByeoljagukPC/.test(uaText);
+  var isPlayApp = /ByeoljagukApp/.test(uaText);
+  var softGpu = detectSoftGpu();
+  var savedQuality = null;
+  try { savedQuality = localStorage.getItem("byeoljaguk.quality.v1"); } catch (e4) {}
+  var coresNow = navigator.hardwareConcurrency || 4;
+  var memNow = navigator.deviceMemory || 4;
+  var coarseNow = false;
+  try { coarseNow = window.matchMedia("(pointer: coarse)").matches; } catch (e5) {}
+  var gradeParam = params.get("grade");
+  /* 이 스크립트의 비등방 강제·전면 레이어·밉맵 상향을 켜는지(웹 최고 품질 + 하드웨어 GPU) */
+  var fullGrade = false;
+  if (gradeParam === "high") fullGrade = !isPlayPc && !isPlayApp && !softGpu;
+  else if (gradeParam === "low") fullGrade = false;
+  else if (isPlayPc || isPlayApp || softGpu) fullGrade = false;
+  else if (savedQuality === "high") fullGrade = true;
+  else if (savedQuality === "low" || savedQuality === "mid") fullGrade = false;
+  else fullGrade = !coarseNow && coresNow >= 8 && memNow >= 8 && window.innerWidth >= 900;
+
   var reducedMotion = false;
   var coarsePointer = false;
   try {
@@ -50,9 +94,15 @@
 
   /* ---------- 상태 ---------- */
   var state = {
-    version: 4,
+    version: 5,
     tier: 2,
     initialTier: 2,
+    fullGrade: fullGrade,
+    mode: fullGrade ? "full" : "off",
+    playApp: isPlayApp,
+    playPc: isPlayPc,
+    softGpu: softGpu,
+    quality: savedQuality,
     fps: 0,
     scene: "space",        /* "space" | "surface" (추정) */
     sceneMix: 0,           /* 0=우주, 1=지표면 */
@@ -65,13 +115,11 @@
   window.__byeolGrade = state;
 
   function initialTier() {
+    if (!fullGrade) return 0;
     var g = params.get("grade");
     if (g === "high") return 3;
     if (g === "low") return 1;
-    var cores = navigator.hardwareConcurrency || 4;
-    var mem = navigator.deviceMemory || 4; /* 미지원 브라우저는 4로 가정 */
-    if (cores <= 2 || mem <= 2) return 1;
-    if (coarsePointer || cores <= 4 || mem <= 4) return 2;
+    if (coarseNow || coresNow <= 4 || memNow <= 4) return 2;
     return 3;
   }
   state.tier = state.initialTier = initialTier();
@@ -110,6 +158,7 @@
   }
 
   function instrumentContext(gl) {
+    if (!fullGrade) return;
     if (!gl || gl.__byeolGradeInstrumented) return;
     try {
       Object.defineProperty(gl, "__byeolGradeInstrumented", { value: true });
@@ -232,7 +281,7 @@
       proto.getContext = function (type, attrs) {
         var isGL =
           type === "webgl2" || type === "webgl" || type === "experimental-webgl";
-        if (isGL) {
+        if (isGL && fullGrade) {
           attrs = Object.assign({}, attrs || {});
           if (attrs.antialias === undefined) attrs.antialias = true;
           if (attrs.powerPreference === undefined) attrs.powerPreference = "high-performance";
@@ -241,7 +290,7 @@
           }
         }
         var ctx = origGetContext.call(this, type, attrs);
-        if (isGL && ctx) {
+        if (isGL && ctx && fullGrade) {
           try { this.setAttribute("data-byeol-gl", "1"); } catch (e) {}
           try { instrumentContext(ctx); } catch (e) {}
         }
@@ -478,6 +527,12 @@
 
   function apply() {
     try {
+      if (!fullGrade) {
+        /* 비등방 강제·전면 레이어 없이 앱 자체 렌더링만 써요(Play 빌드·PC/가상 GPU·저사양). */
+        state.mode = "off";
+        state.tier = 0;
+        return;
+      }
       var style = document.createElement("style");
       style.id = "byeol-grade-style";
       style.textContent = CSS;
