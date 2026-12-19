@@ -1,8 +1,24 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v109, 2026-12-19)
+# 지금 바로 쏴! — 공동작업 인수인계 (v110, 2026-12-20)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v110 변경 요약 (2026-12-20, 연쇄 폭발 차량 GLB 교체 · '투명 몸체에 바퀴만' 원인 수정 · 가로 무전창 겹침)
+
+- **차가 투명해지고 바퀴만 보이던 문제 — 원인은 v67 `bakeStatic`**: 스테이지 로드 320ms 뒤 `bakeStatic()`이 같은 지오메트리·재질을 8개 이상 쓰는 메쉬를 루트 `InstancedMesh`(`bake-CylinderGeometry`·`bake-BoxGeometry`)로 빼낸다. 1-5의 상자 세단 4대가 공유하던 **바퀴 16개(0.34r)와 전조등 8개**가 차량 그룹에서 떨어져 나가 있었고, 연쇄 폭발 `boomProp()`은 차량 그룹만 `visible=false`로 숨기므로 몸체는 사라지고 바퀴만 제자리에 남았다(Playwright로 폭발 후 `bake-CylinderGeometry` cnt 16·`bake-BoxGeometry` cnt 8이 그대로 보이는 것을 확인). 차량 명중 전에도 같은 구조라 추후 이동·숨김 시 같은 증상이 재현된다.
+  - **수정**: 폭발 차량 그룹에 `userData.keep=1`(+`name="boomCar"`)을 달아 베이크·병합에서 제외했다. 이제 루트에 떨어져 나가는 파츠 없이 차량이 한 그룹으로 남고, `boomProp()`이 그룹을 숨기면 통째로 사라진다. `boomProp()`은 `o.mesh.userData.boomDead=1`도 남긴다.
+- **상자 세단 → 별자국 같은 출처 GLB SUV·Cybertruck (`makeBoomCar` · `models/ext/suv.glb`·`cybertruck.glb` · `models/CREDITS.md`)**:
+  - 별자국(`byeoljaguk`)의 `car/suv.glb`(35,368 tris, WebP 텍스처 3장)·`truck/cybertruck.glb`(19,268 tris)와 같은 출처(**CT Mobolaji, via poly.pizza, CC BY 4.0** — 두 프로젝트 `CREDITS.md`에 명시, 사전 승인 불필요). 원본은 Draco 압축(`KHR_draco_mesh_compression`)이라 shoot의 r128 GLTFLoader로는 디코더 없이 못 읽으므로, **압축만 풀어**(텍스처·재질·노드 계층 그대로) `models/ext/`에 동봉했다 → `shoot-right-now/models/ext/suv.glb`(1,280,040 B)·`cybertruck.glb`(997,488 B). 런타임 Draco 디코더·워커 없음.
+  - `makeBoomCar()`는 v109 `glbTemplate`(페이지당 1회 동기 XHR + `GLTFLoader.parse`, 템플릿 캐시)의 `tpl.scene.clone(true)`로 지오메트리·재질·텍스처를 차량끼리 공유한다. 배치는 `paint 2(빨강)→suv`, `paint 3(회색)→cybertruck`로 **웨이브마다 번갈아 섞인다**(1-5: SUV 2대 + Cybertruck 2대, 1-1·2-1 2대, 1-6 3대, 2-2 4대).
+  - 스케일·정렬: 모델 AABB를 차체 중심·밑면(0)으로 정렬하고 길이(z)를 SUV 4.65m·Cybertruck 4.6m로 맞춘 뒤 그룹 `y=0.3`(차 바퀴가 지면에 닿음, 1-5 `bbMinY=0.3`, SUV `bbMaxY=2.12`). SUV 원래 길이 4.648m라 스케일 1.
+  - 재질은 `boomCarFixMat()`로 `transparent=false·opacity=1·depthWrite=true·alphaTest=0` 고정(공유 재질당 1회). 템플릿이 도착하면 `renderer.compile(scene,camera)`를 한 번 돌려 로딩 중에 프로그램·텍스처를 깨워 둔다(`__boomCarWarm`, 1-5에서 4회). GLB가 없는 기기·옛 캐시에서는 예전 상자 세단이 **같은 그룹 안**에 폴백으로 남는다(그 상자들도 함께 숨는다).
+  - **실측(Playwright Chromium SwiftShader, 1-5)**: 4대 전부 `boomcar_suv/boomcar_cybertruck` 로드(`__glbState` ok, `__boomCar.built=4, failed=0, box=0`), 차량 4대가 쓰는 고유 지오메트리 34·재질 25(공유됨), 베이크된 바퀴 0. 연쇄 폭발(`RAIL.blastAt`) 뒤 차량·변압기 모두 `dead`, 차량 그룹 `visible=false`, 남은 바퀴 0·콘솔 오류 0. 같은 화면(웨이브4 홀드)에서 차량이 쓰는 그리기 호출 +29(193 vs 164)·삼각형 +38,192. 1-1·2-1·1-6·2-2에서도 built 2~4·failed 0·오류 0.
+- **가로 화면 무전창(#railRadio)이 하단 오른쪽 버튼을 덮던 문제 (`rail.js` CSS)**: 버튼 줄 왼쪽 끝은 오른쪽 여백 `max(14px,safe) + 148px(스왑 여백) + 112px(스왑 카드 폭) = +274px`인데 무전창 오른쪽 여백은 `+166px`이라 640~1024px 가로에서 `#railSwap`·`#railNade`·`#railReload`와 겹쳤다. 오른쪽 여백을 **+276px**(16px 간격)로 늘리고 `--native-inset-left/right`도 반영했다. ≥1160px는 예전처럼 화면 가운데(우 여백 166px, 스왑 카드와 ≥50px), 621~760px 가로는 글자를 12.5px로 줄여 무전창 높이를 억제(640×295에서 상단이 조준점 y=147보다 아래 y=159~180). ≤620px는 기존대로 상단.
+  - **실측**(`getBoundingClientRect` 교차): 640×295·844×390·960×540·1024×600·1280×800·390×844 모두 무전창×`#railSwap`/`#railNade`/`#railReload`/`#railPause` 교차 면적 **0**; `.railHold`(107×44)·`.railCov` 칩과 버튼 교차 **0**, 무전창 교차 **0**.
+- 캐시 버스터 v111→v112 (`index.html`·`en.html` 8개 스크립트). `HANDOFF.md` 이 절 추가.
+- **검증 스크린샷**: `/workspace/downloads/shoot-v110-car-hud/` (`v110_land_640x295_radio.png`·`v110_land_640x295_car0..3.png`·`v110_land_640x295_after_blast.png`·`v110_land_960x540_radio.png`·`v110_land_1024x600_radio.png`·`v110_land_844x390_radio.png`·`v110_land_1280x800_radio.png`·`v110_port_390x844_radio.png`·`v110_port_390x844_car0..3.png`).
+- **남은 것**: 실기기(안드로이드) GPU에서의 차량 4대 드로우/발열은 미실측(헤드리스 SwiftShader 한계). 새 캐시 버스터로 첫 로드 시 GLB 2.3MB 추가 다운로드.
 
 ## v109 변경 요약 (2026-12-19, 성능 대책 R1·R2·R3·R9·R11·R8 — 해상도 유지)
 
@@ -562,7 +578,7 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | 영어 페이지 | https://hwani27.github.io/hwani-gallery/shoot-right-now/en.html |
 | 갤러리 카드 | `index.html`의 `shoot-right-now/` 카드 → `thumb.png` |
 | 폴더 | `shoot-right-now/` (완전 독립 빌드) |
-| 현재 버전 | **v107** (BGM 업그레이드 · 인게임 HUD 리뉴얼 · low 밝기 보정) · v106 (타이틀·일시정지 메뉴 리뉴얼 — 라이브 3D 배경 + 글래스 UI) · v105 (그래픽 중간 프리셋 · 높음 허연 화면 수정) · v104 (난이도 글자 가림 수정) · v103 (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
+| 현재 버전 | **v110** (연쇄 폭발 차량 SUV·Cybertruck GLB 교체 · 베이크로 바퀴만 남던 문제 수정 · 가로 무전창 버튼 겹침 수정) · v109 (성능 R1·R2·R3·R9·R11·R8) · v108 (소총·헬기 투명 파츠) · v107 (BGM 업그레이드 · 인게임 HUD 리뉴얼 · low 밝기 보정) · v106 (타이틀·일시정지 메뉴 리뉴얼 — 라이브 3D 배경 + 글래스 UI) · v105 (그래픽 중간 프리셋 · 높음 허연 화면 수정) · v104 (난이도 글자 가림 수정) · v103 (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
 | 스테이지 | 캠페인 23개 작전(3장) + 기지 방어 작전(`sv`, 무한 디펜스, v85). `rail.js` `STAGES` + `profile.js` `STAGES`/`SCEN` 표 |
 | 의도된 설계 | 드론은 **날아다니며 사격**한다(고정 포탑 아님, v79). **보스 처치 시 스테이지 종료**는 의도된 규칙이다(v80 확정) — 둘 다 바꾸지 말 것 |
 | 캐시 버스터 | **`?v=106`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
