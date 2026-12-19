@@ -133,8 +133,26 @@
       #boot.is-failed #boot-retry {
         display: block;
       }
+      /* 다 불러오면 "화면을 눌러 시작": 이 첫 누름으로 소리가 열려서 첫 메뉴부터 음악이 나와요. */
+      #boot.is-ready { cursor: pointer; }
+      #boot.is-ready .boot-track,
+      #boot.is-ready #boot-pct { display: none; }
+      #boot-tap {
+        display: none;
+        margin: 26px 0 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: #d6e6ff;
+        animation: boot-pulse 1.6s ease-in-out infinite;
+      }
+      #boot.is-ready #boot-tap { display: block; }
+      @keyframes boot-pulse {
+        from { opacity: 0.45; }
+        to { opacity: 1; }
+      }
       @media (prefers-reduced-motion: reduce) {
         #boot, #boot-fill { transition: none; }
+        #boot-tap { animation: none; }
         .boot-moon { animation: none; }
       }
     </style>
@@ -143,15 +161,15 @@
       // 앱이 켜지면 같은 언어로 이어지고, 설정에서 고른 언어는 앱을 다시 열 때 이 화면부터 적용돼요.
       (function () {
         var boot = {
-          ko: { title: "별자국", ready: "별자국을 준비하고 있어요", arrived: "별자국에 도착했어요", fail: "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.", slow: "네트워크가 느려요. 조금만 더 기다려 주세요.", retry: "다시 불러오기", bar: "로딩 진행률", noscript: "별자국은 자바스크립트가 필요해요." },
-          en: { title: "StarTread", ready: "Getting StarTread ready", arrived: "You've arrived at StarTread", fail: "Couldn't load. Check your connection and try again.", slow: "The network is slow. Please wait a little longer.", retry: "Try again", bar: "Loading progress", noscript: "StarTread needs JavaScript." },
-          ja: { title: "StarTread", ready: "StarTreadを準備しています", arrived: "StarTreadに到着しました", fail: "読み込めませんでした。通信を確かめて、もう一度お試しください。", slow: "通信が遅いようです。もう少しお待ちください。", retry: "もう一度読み込む", bar: "読み込みの進み具合", noscript: "StarTread は JavaScript が必要です。" },
-          es: { title: "StarTread", ready: "Preparando StarTread", arrived: "Has llegado a StarTread", fail: "No se pudo cargar. Revisa la conexión e inténtalo de nuevo.", slow: "La red va lenta. Espera un poco más, por favor.", retry: "Volver a cargar", bar: "Progreso de carga", noscript: "StarTread necesita JavaScript." },
-          fr: { title: "StarTread", ready: "Préparation de StarTread", arrived: "Vous êtes arrivé sur StarTread", fail: "Impossible de charger. Vérifiez votre connexion et réessayez.", slow: "Le réseau est lent. Veuillez patienter encore un peu.", retry: "Réessayer", bar: "Progression du chargement", noscript: "StarTread nécessite JavaScript." },
-          de: { title: "StarTread", ready: "StarTread wird vorbereitet", arrived: "Sie sind bei StarTread angekommen", fail: "Laden fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.", slow: "Das Netzwerk ist langsam. Bitte warten Sie noch einen Moment.", retry: "Erneut laden", bar: "Ladefortschritt", noscript: "StarTread benötigt JavaScript." },
-          it: { title: "StarTread", ready: "Preparazione di StarTread", arrived: "Hai raggiunto StarTread", fail: "Impossibile caricare. Controlla la connessione e riprova.", slow: "La rete è lenta. Attendi ancora un po'.", retry: "Riprova", bar: "Avanzamento del caricamento", noscript: "StarTread richiede JavaScript." },
-          nl: { title: "StarTread", ready: "StarTread wordt voorbereid", arrived: "Je bent aangekomen op StarTread", fail: "Kan niet laden. Controleer je verbinding en probeer het opnieuw.", slow: "Het netwerk is traag. Wacht nog even.", retry: "Opnieuw laden", bar: "Laadvoortgang", noscript: "StarTread heeft JavaScript nodig." },
-          pt: { title: "StarTread", ready: "Preparando o StarTread", arrived: "Você chegou ao StarTread", fail: "Não foi possível carregar. Verifique sua conexão e tente novamente.", slow: "A rede está lenta. Aguarde mais um pouco.", retry: "Tentar novamente", bar: "Progresso do carregamento", noscript: "O StarTread precisa de JavaScript." },
+          ko: { title: "별자국", ready: "별자국을 준비하고 있어요", arrived: "별자국에 도착했어요", fail: "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.", slow: "네트워크가 느려요. 조금만 더 기다려 주세요.", retry: "다시 불러오기", bar: "로딩 진행률", noscript: "별자국은 자바스크립트가 필요해요.", tap: "화면을 눌러 시작해요" },
+          en: { title: "StarTread", ready: "Getting StarTread ready", arrived: "You've arrived at StarTread", fail: "Couldn't load. Check your connection and try again.", slow: "The network is slow. Please wait a little longer.", retry: "Try again", bar: "Loading progress", noscript: "StarTread needs JavaScript.", tap: "Tap the screen to start" },
+          ja: { title: "StarTread", ready: "StarTreadを準備しています", arrived: "StarTreadに到着しました", fail: "読み込めませんでした。通信を確かめて、もう一度お試しください。", slow: "通信が遅いようです。もう少しお待ちください。", retry: "もう一度読み込む", bar: "読み込みの進み具合", noscript: "StarTread は JavaScript が必要です。", tap: "画面をタップしてスタート" },
+          es: { title: "StarTread", ready: "Preparando StarTread", arrived: "Has llegado a StarTread", fail: "No se pudo cargar. Revisa la conexión e inténtalo de nuevo.", slow: "La red va lenta. Espera un poco más, por favor.", retry: "Volver a cargar", bar: "Progreso de carga", noscript: "StarTread necesita JavaScript.", tap: "Toca la pantalla para empezar" },
+          fr: { title: "StarTread", ready: "Préparation de StarTread", arrived: "Vous êtes arrivé sur StarTread", fail: "Impossible de charger. Vérifiez votre connexion et réessayez.", slow: "Le réseau est lent. Veuillez patienter encore un peu.", retry: "Réessayer", bar: "Progression du chargement", noscript: "StarTread nécessite JavaScript.", tap: "Touchez l'écran pour commencer" },
+          de: { title: "StarTread", ready: "StarTread wird vorbereitet", arrived: "Sie sind bei StarTread angekommen", fail: "Laden fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.", slow: "Das Netzwerk ist langsam. Bitte warten Sie noch einen Moment.", retry: "Erneut laden", bar: "Ladefortschritt", noscript: "StarTread benötigt JavaScript.", tap: "Tippen Sie auf den Bildschirm, um zu starten" },
+          it: { title: "StarTread", ready: "Preparazione di StarTread", arrived: "Hai raggiunto StarTread", fail: "Impossibile caricare. Controlla la connessione e riprova.", slow: "La rete è lenta. Attendi ancora un po'.", retry: "Riprova", bar: "Avanzamento del caricamento", noscript: "StarTread richiede JavaScript.", tap: "Tocca lo schermo per iniziare" },
+          nl: { title: "StarTread", ready: "StarTread wordt voorbereid", arrived: "Je bent aangekomen op StarTread", fail: "Kan niet laden. Controleer je verbinding en probeer het opnieuw.", slow: "Het netwerk is traag. Wacht nog even.", retry: "Opnieuw laden", bar: "Laadvoortgang", noscript: "StarTread heeft JavaScript nodig.", tap: "Tik op het scherm om te beginnen" },
+          pt: { title: "StarTread", ready: "Preparando o StarTread", arrived: "Você chegou ao StarTread", fail: "Não foi possível carregar. Verifique sua conexão e tente novamente.", slow: "A rede está lenta. Aguarde mais um pouco.", retry: "Tentar novamente", bar: "Progresso do carregamento", noscript: "O StarTread precisa de JavaScript.", tap: "Toque na tela para começar" },
           "zh-TW": { title: "StarTread", ready: "正在準備 StarTread", arrived: "已抵達 StarTread", fail: "無法載入。請檢查網路連線後再試一次。", slow: "網路有點慢，請再稍候片刻。", retry: "重新載入", bar: "載入進度", noscript: "StarTread 需要 JavaScript。" }
         };
         function pick() {
@@ -220,7 +238,7 @@
             if (finished) return;
             target = Math.max(target, Math.min(97, pct || 0));
             stage(text);
-          },
+         , tap: "輕觸螢幕開始" },
           done: function () {
             if (finished) return;
             finished = true;
@@ -230,10 +248,28 @@
               shown = 100;
               render();
               var boot = document.getElementById("boot");
-              if (boot) {
+              if (!boot) return;
+              // 바로 닫지 않고 "화면을 눌러 시작"을 보여 줘요. 브라우저·토스·아이폰은 누르기 전에는 소리를
+              // 막아서, 이 한 번의 누름으로 소리가 열리고 첫 메뉴부터 음악이 흘러요.
+              var tap = document.getElementById("boot-tap");
+              if (tap) tap.textContent = (window.__bootText || {}).tap || "화면을 눌러 시작해요";
+              boot.classList.add("is-ready");
+              boot.setAttribute("role", "button");
+              boot.setAttribute("tabindex", "0");
+              if (tap) boot.setAttribute("aria-label", tap.textContent);
+              try { boot.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+              var started = false;
+              function start(e) {
+                if (started) return;
+                if (e && e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+                started = true;
+                boot.removeEventListener("click", start);
+                window.removeEventListener("keydown", start);
                 boot.classList.add("is-done");
                 setTimeout(function () { boot.remove(); }, 500);
               }
+              boot.addEventListener("click", start);
+              window.addEventListener("keydown", start);
             }, 220);
           },
           fail: function () {
@@ -270,7 +306,7 @@
     <!-- gallery-inject -->
     <script>window.__byeolSurfHooks = true;</script>
     <script src="./dino-vehicle.js?v=20261217-1"></script>
-    <script type="module" crossorigin fetchpriority="high" src="./assets/index-B13lgm6N.js"></script>
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-BOSxv72m.js"></script>
     <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-CdxYnRav.css">
   </head>
   <body>
@@ -284,6 +320,7 @@
           <div id="boot-fill"></div>
         </div>
         <p id="boot-pct">4%</p>
+        <p id="boot-tap"></p>
         <button id="boot-retry" type="button">다시 불러오기</button>
       </div>
     </div>
