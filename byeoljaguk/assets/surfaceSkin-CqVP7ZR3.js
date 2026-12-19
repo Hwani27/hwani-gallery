@@ -1,0 +1,1 @@
+import{b$ as n,bX as a}from"./App-BHhZ0XKR.js";const r="byeoljaguk.surface.skin.v1";function c(){try{const e=localStorage.getItem(r);return n(e)&&a(e)?e:"office"}catch{return"office"}}function s(e){const t=n(e)&&a(e)?e:c();try{localStorage.setItem(r,t)}catch{}return window.dispatchEvent(new CustomEvent("byeol-skin",{detail:{skin:t}})),t}export{c as r,s};
