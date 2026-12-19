@@ -343,7 +343,7 @@ const Meta = (function () {
     rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
     rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
     rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');
-    const tile = (act, label, sub) => `<button type="button" class="tg-t" data-act="${act}"><span class="tg-ri">${IC[act]}</span><span class="tg-rt"><b>${label}</b><small>${sub}</small></span></button>`;
+    const tile = (act, label, sub) => `<button type="button" class="tg-tile" data-act="${act}"><span class="tg-ri">${IC[act]}</span><span class="tg-rt"><b>${label}</b><small>${sub}</small></span></button>`;
     const myRec = d.records && d.records.byGame && d.records.byGame[ID];
     const tiles = tile('life', '회사 생활', lifeSide()) + tile('records', '전적', myRec ? recLine(myRec) : '기록 없음') + tile('rules', '규칙 배우기', '처음이면 여기부터');
     const on = window.Office && Office.bossOn && Office.bossOn();

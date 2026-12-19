@@ -317,14 +317,18 @@ function parseSide(g,t){t=(t||'').replace(/따냄.*/,'');
   if(/CPU|생각/.test(t))return 'b';if(/당신|흑/.test(t))return 'a';if(/백/.test(t))return 'b';return null;}
 function sideNames(g,s,t){if(window.UIX_SIDE_NAMES){try{var _r=window.UIX_SIDE_NAMES(g);if(_r)return _r;}catch(e){}}var cpu=s.mode==='cpu'||s.mode==='arcade'||/당신|CPU/.test(t);
   var stage=(t.match(/(?:스테이지 |^S)(\d+)/)||[])[1];
+  // 체스는 상태 문구에 '스테이지 N'이 없어(상태칸이 빈 문자열) 게임 상태에서 단계 번호를 읽는다
+  if(!stage&&g==='chess'&&s.mode==='arcade'){try{var cs=G('chess').state();if(cs&&cs.stage)stage=String(cs.stage);}catch(e){}}
   var cn={omok:['흑','백'],baduk:['흑','백'],janggi:['초','한'],chess:[chessSide('w'),chessSide('b')]}[g];
   if(g==='chess'&&s.mode==='pvp')cpu=false;else if(g==='chess')cpu=s.mode!=='pvp'&&!!s.mode;
-  if(cpu){var sub=stage?'스테이지 '+stage:(s.lv?LVK[s.lv]:'');return [['나',cn[0]],['CPU',[cn[1],sub].filter(Boolean).join(' · ')]];}
+  if(cpu){if(g==='chess'&&s.mode==='arcade'&&stage)return [['나',cn[0]],['CPU','스테이지 '+stage]];var sub=stage?'스테이지 '+stage:(s.lv?LVK[s.lv]:'');return [['나',cn[0]],['CPU',[cn[1],sub].filter(Boolean).join(' · ')]];}
   return [[cn[0],'플레이어 1'],[cn[1],'플레이어 2']];}
 function chessSide(w){var rows=$$('#sidepanel .cap-label');var i=w==='w'?0:1;var t=rows[i]?rows[i].textContent:'';t=t.replace(/\s*(이|가)?\s*잡음.*/,'').replace(/^\s*captured by\s+/i,'').replace(/\s*captured\b.*/i,'').trim();return t||(w==='w'?'은색':'검은색');}
 var lastPinfo='',pinfoT=0,lastSeat='';
 var tick=safe(function(){
   var g=activeScreen();if(BOARD.indexOf(g)<0)return;var H=HUD[g];if(!H)return;var scr=document.getElementById(g),s=ST[g];
+  // 체스는 시작 경로가 여러 개(승진 도전 사다리 칸·이어하기·다시 하기·광고 재도전)라 UIX 클릭만으로는 모드를 놓친다 — 게임 상태에서 바로 맞춘다
+  if(g==='chess'){try{var cst=G('chess').state();if(cst&&cst.mode)s.mode=cst.mode;}catch(e){}}
   var setup=g==='chess'?$('#setup'):$('.setupmodal',scr);var tutOpen=false;
   var so=!!(setup&&!setup.classList.contains('hidden')&&getComputedStyle(setup).display!=='none');scr.classList.toggle('uix-setup-open',so);
   var bb=$('.backbtn',scr);if(bb){var lab=so?'뒤로':'메뉴';if(bb.dataset.kbLab!==lab){bb.dataset.kbLab=lab;var sp=bb.querySelector('span');if(sp)sp.textContent=lab;bb.setAttribute('aria-label',so?'이전 화면':'메뉴로');}}
@@ -409,7 +413,7 @@ var wrapGames=safe(function(){
 function chessClicks(){document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
   var c=t.closest('#modeCards [data-mode]');if(c){var m=c.dataset.mode;ST.chess.mode=m;if(m==='pvp')resetGame('chess','pvp');}
   var d=t.closest('#diffBox [data-diff]');if(d){resetGame('chess','cpu',parseInt(d.dataset.diff,10)||2);}
-  var st=t.closest('#stageGrid .stage-cell, #stageEnd button');if(st)resetGame('chess','arcade');
+  var st=t.closest('#stageGrid .stage-cell, #chessLadderGrid .stage-cell, #stageEnd button');if(st)resetGame('chess','arcade');
   var tr=t.closest('#trainBox .train-cell');if(tr)resetGame('chess','training');
 },true);}
 var wrapSfx=safe(function(){var X=sfx();if(!X||X.__uixw)return;X.__uixw=1;

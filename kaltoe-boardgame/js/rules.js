@@ -17,19 +17,29 @@
   };
   function open(kind) {
     var steps = STEPS[kind]; if (!steps) return;
-    var i = 0, layer = document.getElementById('ruleLayer');
-    if (!layer) { layer = document.createElement('div'); layer.id = 'ruleLayer'; layer.className = 'rule-card'; document.body.appendChild(layer); }
+    var i = 0, prevLayer = document.getElementById('ruleLayer');
+    if (prevLayer && prevLayer.parentNode) prevLayer.parentNode.removeChild(prevLayer);
+    var layer = document.createElement('div'); layer.id = 'ruleLayer'; layer.className = 'rule-card';
+    layer.setAttribute('role', 'dialog'); layer.setAttribute('aria-modal', 'true');
+    document.body.appendChild(layer);
+    function onKey(e) { if (e.key === 'Escape') { close(); e.stopPropagation(); } }
+    function close() { document.removeEventListener('keydown', onKey); if (layer.parentNode) layer.parentNode.removeChild(layer); }
+    // 바깥(어두운 배경)을 누르면 닫는다
+    layer.onclick = function (e) { if (e.target === layer) close(); };
+    document.addEventListener('keydown', onKey);
     function draw() {
       var s = steps[i];
-      layer.innerHTML = '<div class="rule-box"><h2></h2><p></p><div class="rule-nav"><button type="button" class="quiet">이전</button><button type="button" class="pri">다음</button></div></div>';
+      layer.innerHTML = '<div class="rule-box"><div class="rule-head"><h2></h2><button type="button" class="rule-x" aria-label="닫기">✕</button></div><p></p><div class="rule-nav"><button type="button" class="quiet rule-skip">건너뛰기</button><button type="button" class="quiet rule-prev">이전</button><button type="button" class="pri rule-next">다음</button></div></div>';
       var box = layer.querySelector('.rule-box');
       box.querySelector('h2').textContent = s.t + '  ' + (i + 1) + '/' + steps.length;
       box.querySelector('p').textContent = s.b;
-      var prev = box.querySelector('.quiet'), next = box.querySelector('.pri');
+      var prev = box.querySelector('.rule-prev'), next = box.querySelector('.rule-next');
       prev.disabled = i === 0;
       next.textContent = i === steps.length - 1 ? '시작하기' : '다음';
+      box.querySelector('.rule-x').onclick = close;
+      box.querySelector('.rule-skip').onclick = close;
       prev.onclick = function () { if (i) { i--; draw(); } };
-      next.onclick = function () { if (i < steps.length - 1) { i++; draw(); } else layer.remove(); };
+      next.onclick = function () { if (i < steps.length - 1) { i++; draw(); } else close(); };
     }
     draw();
   }
