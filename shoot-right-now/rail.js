@@ -4167,7 +4167,13 @@
     if (/[?&]oldchars/.test(location.search)) return;
     try {
       if (!T.GLTFLoader) return;
-      new T.GLTFLoader().load("models/characters/character.glb", (g) => { try { kPrep(g.animations || []); } catch (e) { window.__kAnimErr = String(e); } KCH.src = g.scene; KCH.ready = true; }, undefined, () => {});
+      new T.GLTFLoader().load("models/characters/character.glb", (g) => {
+        try { kPrep(g.animations || []); } catch (e) { window.__kAnimErr = String(e); }
+        KCH.src = g.scene; KCH.ready = true;
+        /* (v109) R9 — the single auxiliary portrait renderer is created here,
+           at boot, and reused for every portrait */
+        try { window.MGAvatar && window.MGAvatar.boot && window.MGAvatar.boot(); } catch (e) {}
+      }, undefined, () => {});
       ["nk", "nkt", "rok", "civ1", "civ2", "civ3", "civ4", "nko"].forEach((k) => { kMat(k); kMat(k, true); });
     } catch (e) {}
   })();
@@ -4196,8 +4202,45 @@
   window.MGAvatar = (function () {
     let R = null, S = null, C = null;
     const cache = {};
+    /* (v109) R9 — portraits are cached under the cast id (who) as well as the
+       spec, and rendered once while the stage loads; the fight never builds
+       this renderer or calls toDataURL again */
+    const byWho = {};
+    let renders = 0, pxCount = 0;
+    function ensureR() {
+      if (R) return true;
+      const cv = document.createElement("canvas"); cv.width = 240; cv.height = 300;
+      R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      R.outputEncoding = T.sRGBEncoding; R.setClearColor(0x000000, 0);
+      S = new T.Scene();
+      S.add(new T.HemisphereLight(0xe8eeff, 0x5a4a3a, 0.9));
+      const d = new T.DirectionalLight(0xfff0dc, 1.2); d.position.set(2, 4, 5); S.add(d);
+      C = new T.PerspectiveCamera(24, 240 / 300, 0.1, 50);
+      pxCount++;
+      window.__avatarCtx = pxCount;
+      return true;
+    }
+    function grab() {
+      renders++;
+      window.__avatarRenders = renders;
+      try { return R.domElement.toDataURL("image/png"); } catch (e) { window.__avatarErr = String(e); return null; }
+    }
     return {
       ready: () => KCH.ready,
+      /* (v109) R9 — create the one auxiliary renderer at boot so no context
+         is ever made while the fight is running */
+      boot() {
+        try {
+          ensureR();
+          /* (v109) R9 — the skins no enemy or soldier asks for at boot (the
+             enemy colonel's "cmd" and the player's uniform) start loading
+             now so the stage-load prewarm never misses a texture */
+          try { kTex("cmd"); } catch (e) {}
+          try { kTex((window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army"); } catch (e) {}
+          return true;
+        } catch (e) { window.__avatarErr = String(e); return false; }
+      },
+      stats: () => ({ contexts: pxCount, renders: renders, who: Object.keys(byWho), miss: window.__avatarMiss || 0 }),
       snap(uni, pose) {
         const key = uni + "|" + (pose || "");
         if (cache[key]) return cache[key];
@@ -4205,15 +4248,7 @@
         const tx = kTex(uni);
         if (!tx.image || !tx.image.complete || !tx.image.naturalWidth) return null;
         try {
-          if (!R) {
-            const cv = document.createElement("canvas"); cv.width = 240; cv.height = 300;
-            R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
-            R.outputEncoding = T.sRGBEncoding; R.setClearColor(0x000000, 0);
-            S = new T.Scene();
-            S.add(new T.HemisphereLight(0xe8eeff, 0x5a4a3a, 0.9));
-            const d = new T.DirectionalLight(0xfff0dc, 1.2); d.position.set(2, 4, 5); S.add(d);
-            C = new T.PerspectiveCamera(24, 240 / 300, 0.1, 50);
-          }
+          if (!ensureR()) return null;
           const g = kenneyPerson("ally", { uni: uni });
           if (!g) return null;
           g.rotation.y = -0.35;
@@ -4222,22 +4257,26 @@
           C.position.set(0, 1.12, 4.9); C.lookAt(0, 0.93, 0);
           R.render(S, C);
           S.remove(g);
-          cache[key] = R.domElement.toDataURL("image/png");
-          return cache[key];
+          const src = grab();
+          if (src) cache[key] = src;
+          return src;
         } catch (e) { window.__avatarErr = String(e); return null; }
       },
       /* (v50) a head-and-shoulders portrait for the story scenes:
-         spec = { role, uni, skin, acc } */
-      bust(spec) {
+         spec = { role, uni, skin, acc }; who = the cast id (v109) */
+      bust(spec, who) {
         const sp = spec || {};
-        const key = "bust|" + JSON.stringify(sp);
-        if (cache[key]) return cache[key];
+        const sig = JSON.stringify(sp);
+        const key = "bust|" + sig;
+        /* (v109) R9 — the cast id is the cache key: a radio line during the
+           fight is one synchronous lookup, never a render */
+        if (who && byWho[who] && byWho[who].sig === sig) return byWho[who].src;
+        if (cache[key]) { if (who) byWho[who] = { sig: sig, src: cache[key] }; return cache[key]; }
         if (!KCH.ready) return null;
         const tx = kTex(sp.skin || sp.uni || "rok");
         if (!tx.image || !tx.image.complete || !tx.image.naturalWidth) return null;
         try {
-          if (!R) this.snap("u-army", "");
-          if (!R) return null;
+          if (!ensureR()) return null;
           const g = kenneyPerson(sp.role || "ally", { uni: sp.uni, skin: sp.skin });
           if (!g) return null;
           const head = g.userData.kHead;
@@ -4254,9 +4293,36 @@
           C.position.set(0, hc.y + hs * 0.05, hc.z + dist); C.lookAt(0, hc.y - hs * 0.28, hc.z);
           R.render(S, C);
           S.remove(g);
-          cache[key] = R.domElement.toDataURL("image/png");
-          return cache[key];
+          const src = grab();
+          if (!src) return null;
+          cache[key] = src;
+          if (who) byWho[who] = { sig: sig, src: src };
+          return src;
         } catch (e) { window.__avatarErr = String(e); return null; }
+      },
+      /* (v109) R9 — render every cast portrait now, while the stage loads.
+         A texture that is still downloading leaves a miss; the retry timer
+         picks it up a moment later (bounded). */
+      prewarm() {
+        try {
+          ensureR();
+          const S0 = window.MGStory, cast = (S0 && S0.cast) || {};
+          let n = 0, miss = 0;
+          Object.keys(cast).forEach((who) => {
+            const c = cast[who];
+            if (!c || c.radio || c.narr) return;
+            if (!c.player && !c.art) return;
+            const src = storyArt(c, who);
+            if (src) n++; else miss++;
+          });
+          window.__avatarMiss = miss;
+          window.__avatarWarm = { n: n, miss: miss, who: Object.keys(byWho), renders: renders, at: Math.round(performance.now()) };
+          if (miss && !this._pwT && (this._pwN || 0) < 40) {
+            this._pwN = (this._pwN || 0) + 1;
+            this._pwT = setTimeout(() => { this._pwT = 0; try { this.prewarm(); } catch (e) {} }, 140);
+          }
+          return n;
+        } catch (e) { window.__avatarErr = String(e); return 0; }
       }
     };
   })();
@@ -4673,6 +4739,9 @@
       part(g, 0.16, 0.06, 0.02, 0, 0.2, 0.24, SOL.gold);
     }
     g.userData.h = 0.5;
+    /* (v109) R3 — 3~13 parts become one mesh per material; the group is still
+       what rotates/bobs and what the shot ray tests */
+    try { mergePropGroup(g); } catch (e) { window.__pickupMergeErr = String(e && e.stack || e); }
     return g;
   }
 
@@ -5029,7 +5098,7 @@
     const sp = screenOf(at, ctx.camera);
     hitMark("pickup", sp.x, sp.y, false, (b.kind === "glass" ? "GLASS +" : b.kind === "crate" ? "COVER +" : "SIGN +") + b.pts);
     if (b.kind === "crate") {
-      if (b.mesh) b.mesh.visible = false;
+      if (b.mesh) { b.mesh.visible = false; b.mesh.userData.broken = 1; }
       voxBreak(ctx.scene, at.x, Math.max(0.45, at.y), at.z, [0x8a6a3e, 0xb08a52, 0x5c4426, 0x3d3a32], 24, 1.05);
       impactBurst(ctx.scene, at, "wood");
       (b.of || []).forEach((p) => {
@@ -8987,7 +9056,13 @@
       im.frustumCulled = false;
       im.name = "bake-" + g0.type;
       im.userData.noBlock = 1;
-      list.forEach((o) => { o.parent && o.parent.remove(o); });
+      list.forEach((o) => {
+        /* (v109) R1 — the baked meshes leave the scene; their own geometries
+           (same box, different objects) are let go with them so the stage's
+           count returns to where it was */
+        if (o.geometry && o.geometry !== g0) { try { o.geometry.dispose(); } catch (e) {} }
+        o.parent && o.parent.remove(o);
+      });
       root.add(im);
       gN++; instN += list.length;
     });
@@ -9588,9 +9663,70 @@
   /* the GLB is authored Z-up with the barrel down -X and the hull nose at -X:
      stand it up, turn the nose to +Z, then scale the nose plate to where the
      box tank's glacis was so the glowing intake still sits on the front */
+  /* (v109) R8 — boss vehicles from a shared template.
+     v108 parsed the tank / gunship GLB again for every instance and the first
+     parse landed on the boss frame (with stage2Mats and a program compile):
+     ~9 s of stall on the software renderer. Now a GLB is fetched and parsed
+     once per page as a template; an instance clones template.scene (meshes
+     share the template's geometries) and only repaints and attaches it.
+     prewarmStage() in begin() fetches the templates the stage will need and
+     warms one hidden instance into the program cache while the stage is
+     still loading. */
+  const GLB_TMPL = {};
+  const GLB_WARM = { tank: null, heli: null };
+  window.__glbTmpl = GLB_TMPL;
+  /* (v109) R8 — a synchronous same-origin read, so the parse only waits a
+     microtask and finishes before the first frame of the stage that is
+     loading. On anything that is not http(s), or if the browser refuses, it
+     returns null and the async glbLoad path is used as before. */
+  function glbFetchSync(u) {
+    try {
+      if (!/^https?:/i.test(String(location.protocol || ""))) return null;
+      const x = new XMLHttpRequest();
+      x.open("GET", u, false);
+      /* a synchronous XHR on a window may not set responseType (spec), so the
+         raw bytes come back as a binary string and are unpacked by hand */
+      x.overrideMimeType("text/plain; charset=x-user-defined");
+      x.send(null);
+      const s = x.responseText;
+      if ((x.status === 200 || x.status === 0) && s && s.length > 4) {
+        const n = s.length, buf = new Uint8Array(n);
+        for (let i = 0; i < n; i++) buf[i] = s.charCodeAt(i) & 0xff;
+        return buf.buffer;
+      }
+    } catch (e) { window.__glbSyncErr = String(e && e.message || e); }
+    return null;
+  }
+  function glbTemplate(name, url, ok, bad) {
+    let e = GLB_TMPL[name];
+    if (e && e.gltf) { try { ok(e.gltf); } catch (err) { window.__glbErr = String(err && err.stack || err); } return; }
+    if (e && e.failed) { if (bad) { try { bad(e.failed); } catch (err) {} } return; }
+    if (!e) e = GLB_TMPL[name] = { wait: [], gltf: null, failed: null, loading: false };
+    e.wait.push({ ok: ok, bad: bad });
+    if (e.loading) return;
+    e.loading = true;
+    const done = (gltf) => {
+      e.loading = false; e.gltf = gltf; GLB_STATE[name] = "ok";
+      e.wait.splice(0).forEach((f) => { try { f.ok(gltf); } catch (err) { window.__glbErr = String(err && err.stack || err); } });
+    };
+    const fail = (err) => {
+      e.loading = false; e.failed = err || "fail"; GLB_STATE[name] = "fail";
+      e.wait.splice(0).forEach((f) => { if (f.bad) try { f.bad(e.failed); } catch (err2) {} });
+    };
+    const u = Array.isArray(url) ? url[0] : (url || (GLB_BASE + name + ".glb"));
+    const buf = glbFetchSync(u);
+    if (buf && T.GLTFLoader) {
+      try {
+        new T.GLTFLoader().parse(buf, GLB_BASE, (gltf) => { try { done(gltf); } catch (err) { fail(err); } }, (err) => { fail(err); });
+        return;
+      } catch (err) { window.__glbSyncParseErr = String(err && err.stack || err); e.loading = false; }
+    }
+    glbLoad(name, (gltf) => done(gltf), (err) => fail(err), url);
+  }
   function glbTankAdd(g, body, boxes, codeTurret) {
-    glbLoad("tank_quaternius_cc0", (gltf) => {
-      const root = gltf.scene;
+    glbTemplate("tank_quaternius_cc0", undefined, (tpl) => {
+      /* (v109) R8 — each instance gets its own clone of the parsed template */
+      const root = tpl.scene.clone(true);
       glbPaint(root, {
         Main: 0x4e5a35, Main_Dark: 0x303a24, Main_Light: 0x67734b,
         Main_Details: 0x24271c, Wheels: 0x191c15
@@ -9642,8 +9778,9 @@
       if (codeTurret) codeTurret.visible = false;   // its turret, gun and barrel
       enemyRim(holder);
       try { phMetal(holder); } catch (e) { window.__phMetalErr = String(e); }
-      glbPlay(root, gltf, g, /Forward/i);
-      warmCompile(0);   /* (v77) its shaders are built now, not on the boss's first frame */
+      glbPlay(root, tpl, g, /Forward/i);
+      /* (v109) R8 — no warmCompile(0) here: the template was compiled into
+         this stage's program cache while it loaded (prewarmStage) */
     }, () => { /* the box tank simply stays */ });
   }
   /* (v91) the gunship: the 3DAssets.dev light utility helicopter (CC0,
@@ -9653,10 +9790,11 @@
      and if that fails too the box helicopter simply stays. */
   function glbHeliAdd(g, b, boxes, codeRotor, codeTail, gunner, gunGroup) {
     let applied = false;
-    const apply = (gltf, isNew) => {
+    const apply = (tpl, isNew) => {
       if (applied) return;
       applied = true;
-      const root = gltf.scene;
+      /* (v109) R8 — clone the parsed template, never its own scene */
+      const root = tpl.scene.clone(true);
       if (isNew) {
         /* (v108) the 3DAssets airframe ships without a tail boom: the cabin
            ends at z -1.5 and the fin/stabiliser starts at z -3.46 (body mesh
@@ -9712,7 +9850,7 @@
            also the boss weak point the damage table and gold glow read */
         const hub = root.getObjectByName("rotor-main");
         if (hub) g.userData.rotor = hub;
-        glbPlay(root, gltf, g, /rotor-spin/i);
+        glbPlay(root, tpl, g, /rotor-spin/i);
       } else {
         /* the blades are the one part with the grey material */
         let blades = null;
@@ -9750,11 +9888,11 @@
       }
       enemyRim(holder);
       try { phMetal(holder); } catch (e) { window.__phMetalErr = String(e); }
-      warmCompile(0);
+      /* (v109) R8 — compiled during the load (prewarmStage), not here */
     };
-    glbLoad("utility_helicopter_3dassets_cc0", (gltf) => apply(gltf, true), () => {
-      if (!applied) glbLoad("military_helicopter_kazuma_cc0", (gltf) => apply(gltf, false), () => { /* the box helicopter simply stays */ });
-    }, GLB_HELI_URL);
+    glbTemplate("utility_helicopter_3dassets_cc0", GLB_HELI_URL, (tpl) => apply(tpl, true), () => {
+      if (!applied) glbTemplate("military_helicopter_kazuma_cc0", undefined, (tpl) => apply(tpl, false), () => { /* the box helicopter simply stays */ });
+    });
   }
   /* the pistol: repainted to blued steel and polymer, turned to point down
      -Z and fitted to the box pistol's hold, so the hands, the aiming solve and
@@ -11012,6 +11150,12 @@
   let coverRoot = null;
   let coverTarget = null;
   let coverGroups = [];
+  /* (v109) R1+R2 — the wooden crate stacks stand under one stage root, so
+     clearStage() takes every wave's stack with the stage (v108 they were added
+     straight to the scene and stayed through every later stage), and each
+     stack is listed here for the same 42 m zone culling the covers use. */
+  let crateRoot = null;
+  let crateGroups = [];
 
   function waveNamed(n) { return (waves || []).find((w) => w.def && (w.def.name === n || w.def.tag === n)) || null; }
 
@@ -11106,9 +11250,16 @@
   function clearStage(ctx) {
     posts.forEach((p) => {
       if (p.extraFx) p.extraFx.forEach((m) => { if (m && m.parent) m.parent.remove(m); });
+      /* (v109) R1 — a charging tank's muzzle glow sits on the scene, not on the
+         post, and was left behind when the stage was put away */
+      if (p.glow && p.glow.parent) p.glow.parent.remove(p.glow);
+      /* (v109) R1 — the truck of a car wave is a scene child of its own */
+      if (p.car && p.car.g) { p.car.g.parent && p.car.g.parent.remove(p.car.g); disposeGeo(p.car.g); p.car.g = null; }
       if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); }
       tagOff(p);
     });
+    /* (v109) R1 — shells in the air belong to the stage as well */
+    try { clearBossShots(); } catch (e) {}
     /* (v83) the weak-point glow markers live in the scene, not on the boss */
     weakFx.forEach((q) => { if (q && q.parent) q.parent.remove(q); });
     weakFx.length = 0;
@@ -11133,9 +11284,13 @@
     pickups.forEach((p) => { if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); } });
     pickups = [];
     if (coverRoot) { coverRoot.parent && coverRoot.parent.remove(coverRoot); disposeGeo(coverRoot); coverRoot = null; }
+    /* (v109) R1 — every wave's crate stack is disposed with the stage (and
+       the culling list and every p.crate / breakables reference is let go) */
+    if (crateRoot) { crateRoot.parent && crateRoot.parent.remove(crateRoot); disposeGeo(crateRoot); crateRoot = null; }
+    crateGroups = [];
     /* (v85) the base defence wall belongs to the stage, not the save */
     if (survWallG) { survWallG.parent && survWallG.parent.remove(survWallG); disposeGeo(survWallG); survWallG = null; }
-    if (bossPost) { tagOff(bossPost); bossPost = null; }
+    if (bossPost) { tagOff(bossPost); if (bossPost.glow && bossPost.glow.parent) bossPost.glow.parent.remove(bossPost.glow); bossPost = null; }
     sparks.forEach((s) => s.parent && s.parent.remove(s));
     clearFx2();
     breakables = [];
@@ -11700,28 +11855,122 @@
      that compile is the stall people saw when a gunship came down. The kit
      is compiled in a throwaway scene with the same fog, so the cache key
      matches the real one. */
-  /* (v77) P5 — build the stage's shader programs while the opening radio is
-     still playing. A new zone, the tank or a gunship drops fresh materials
-     into the scene, and without this the first frame that sees one compiles
-     its program in front of the player. renderer.compile walks the scene and
-     builds every program it will need; the deferred call keeps that cost off
-     the frame the thing appears on. */
-  function warmCompile(delay) {
-    const c = CTX;
+  /* (v109) R11 — build the stage's shader programs while the stage is still
+     loading, before the first frame. v77 deferred this same renderer.compile()
+     call by 3.6 s to keep the intro moving, but the compile then landed on a
+     live frame and built 10~19 programs at once (a visible stall on entry).
+     begin() calls this right before `active` turns the frame loop on, so the
+     cost sits in the load and the entry frames start with every program built.
+     ?warm=0 still turns the pre-compile off. */
+  function warmCompileNow(ctx) {
+    const c = ctx || CTX;
     if (!c || !c.renderer || !c.renderer.compile || !c.scene || !c.camera) return 0;
-    /* ?warm=0 turns the pre-compile off (a software-GL shader build is slow; on
-       a phone it is a handful of milliseconds) */
     if (/[?&]warm=0/.test(String(location.search || ""))) return 0;
+    try {
+      c.renderer.compile(c.scene, c.camera);
+      window.__warmCompile = (window.__warmCompile || 0) + 1;
+      window.__warmCompileLog = window.__warmCompileLog || [];
+      if (window.__warmCompileLog.length < 40) window.__warmCompileLog.push({ t: Math.round(performance.now()), phase: phase, prog: (c.renderer.info && c.renderer.info.programs || []).length, stage: stageId });
+      return 1;
+    } catch (e) { window.__compileErr = String(e && e.message || e); return 0; }
+  }
+  /* (v109) R11 — one real frame through MGPost.render() while the stage is
+     still loading. Measured on v109: compile() alone left ~27 programs for
+     the first live frame (the mid path draws the scene into a render target,
+     so the program keys differ from the screen-output ones compile() built,
+     and the shadow pass uses depth materials compile() never walks). One
+     render with the same chain the frame loop calls builds all of them —
+     scene programs, shadow depth programs and the post passes — before the
+     player sees a frame. */
+  function warmRenderStage(ctx) {
+    if (!ctx || !ctx.renderer || !ctx.scene || !ctx.camera) return 0;
+    if (/[?&]warm=0/.test(String(location.search || ""))) return 0;
+    const t0 = performance.now();
+    try {
+      ctx.scene.updateMatrixWorld(true);
+      try { ctx.camera.updateMatrixWorld(true); } catch (e) {}
+      if (ctx.renderer.shadowMap) ctx.renderer.shadowMap.needsUpdate = true;
+      if (window.MGPost && window.MGPost.render) window.MGPost.render(ctx.renderer, ctx.scene, ctx.camera);
+      else ctx.renderer.render(ctx.scene, ctx.camera);
+      window.__warmRender = (window.__warmRender || 0) + 1;
+      window.__warmRenderMs = Math.round(performance.now() - t0);
+      window.__warmRenderProg = (ctx.renderer.info && ctx.renderer.info.programs || []).length;
+      return 1;
+    } catch (e) { window.__warmRenderErr = String(e && e.stack || e); return 0; }
+  }
+
+  /* (v109) R8 — which boss-vehicle GLB templates this stage can ask for. */
+  function stageGlbNeeds() {
+    const need = { tank: false, heli: false };
+    try {
+      if (SURV) { need.tank = true; need.heli = true; }
+      if (STAGE.bossKind === "apc" && STAGE.bossTank) need.tank = true;
+      if (STAGE.bossKind === "heli") need.heli = true;
+      if (STAGE.armorWave != null && STAGE.armorTank) need.tank = true;
+      if (STAGE.chase === "heli") { need.tank = true; need.heli = true; }
+      (WAVE_DEFS || []).forEach((def) => {
+        ((def && def.members) || []).forEach((m) => {
+          if (!m) return;
+          if (m.air === "heli") need.heli = true;
+          if (m.air === "apc" && m.tank !== false) need.tank = true;
+        });
+      });
+    } catch (e) {}
+    return need;
+  }
+  /* (v109) R8 — one hidden instance of the vehicle walks the real build path
+     (box parts + GLB clone + rim/phMetal pass) inside the real scene, so the
+     renderer compiles its programs with the stage's own lights and fog. The
+     instance is taken out of the scene before the first frame (only the last
+     warm instance is kept alive so its programs stay referenced); the boss
+     frame later only clones and places its own. */
+  function warmBossModel(ctx, kind) {
+    try {
+      const g = kind === "heli" ? makeHeliModel() : makeTankModel();
+      if (!g) return;
+      g.visible = false;
+      ctx.scene.add(g);
+      try { if (ctx.renderer && ctx.renderer.compile) ctx.renderer.compile(ctx.scene, ctx.camera); } catch (e) { window.__glbWarmErr = String(e && e.stack || e); }
+      ctx.scene.remove(g);
+      g.updateMatrixWorld(true);
+      GLB_WARM[kind] = g;
+      window.__glbWarm = window.__glbWarm || {};
+      window.__glbWarm[kind] = (window.__glbWarm[kind] || 0) + 1;
+      window.__glbWarmAt = { kind: kind, stage: stageId, t: Math.round(performance.now()), phase: phase };
+    } catch (e) { window.__glbWarmErr = String(e && e.stack || e); }
+  }
+  let prewarmStageId = null;
+  /* (v109) R8+R9 — called by begin() while the stage is still loading:
+     stage2Mats (blue panel texture etc., v108 built at the boss frame), the
+     tank / gunship GLB templates (parsed now, warmed into the program cache),
+     and the cast portraits for the radio. */
+  function prewarmStage(ctx) {
+    if (!ctx) return;
+    prewarmStageId = stageId;
+    GLB_WARM.tank = null; GLB_WARM.heli = null;
+    try { stage2Mats(); } catch (e) { window.__s2Err = String(e && e.stack || e); }
     const id = stageId;
-    const go = () => {
-      if (!active || ended || stageId !== id) return;
-      try {
-        c.renderer.compile(c.scene, c.camera);
-        window.__warmCompile = (window.__warmCompile || 0) + 1;
-      } catch (e) { window.__compileErr = String(e && e.message || e); }
-    };
-    setTimeout(go, delay > 0 ? delay : 0);
-    return 1;
+    const need = stageGlbNeeds();
+    window.__stageGlbNeeds = need;
+    if (need.tank) {
+      glbTemplate("tank_quaternius_cc0", undefined, () => {
+        if (stageId !== id || stageId !== prewarmStageId || GLB_WARM.tank) return;
+        warmBossModel(ctx, "tank");
+      }, () => {});
+    }
+    if (need.heli) {
+      glbTemplate("utility_helicopter_3dassets_cc0", GLB_HELI_URL, () => {
+        if (stageId !== id || stageId !== prewarmStageId || GLB_WARM.heli) return;
+        warmBossModel(ctx, "heli");
+      }, () => {
+        glbTemplate("military_helicopter_kazuma_cc0", undefined, () => {
+          if (stageId !== id || stageId !== prewarmStageId || GLB_WARM.heli) return;
+          warmBossModel(ctx, "heli");
+        }, () => {});
+      });
+    }
+    /* (v109) R9 — every cast portrait the radio can show is rendered now */
+    try { if (window.MGAvatar && window.MGAvatar.prewarm) window.MGAvatar.prewarm(); } catch (e) {}
   }
 
   function prewarmFx(ctx) {
@@ -11771,6 +12020,12 @@
     coverRoot = new T.Group();
     coverRoot.name = "covers";
     ctx.scene.add(coverRoot);
+    /* (v109) R1 — the wave crate stacks get a stage-owned root (see
+       addWaveCrates / clearStage) */
+    crateRoot = new T.Group();
+    crateRoot.name = "stageCrates";
+    ctx.scene.add(crateRoot);
+    crateGroups = [];
     /* every zone's sandbags, crates and doorways are part of the course from
        the start: nothing the enemy hides behind may appear after he does */
     try { prebuildCovers(); } catch (err) { window.__coverErr = String(err && err.stack || err); }
@@ -11899,8 +12154,18 @@
     try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
     try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
     window.__railPhase = phase;
-    /* (v77) the intro is still under way: compile the stage's programs now */
-    try { warmCompile(3600); } catch (e) {}
+    /* (v109) R8+R9 — prepare what the fight will ask for later while the stage
+       is still loading: stage2Mats, the boss vehicle's GLB template (parsed
+       now, warmed into the program cache), and the radio portraits */
+    try { prewarmStage(ctx); } catch (err) { window.__prewarmErr = String(err && err.stack || err); }
+    /* (v109) R11 — compile the stage's shader programs inside the load, before
+       the first frame (v77 deferred the same compile by 3.6 s and it landed
+       on a live frame with 10~19 new programs) */
+    try { warmCompileNow(ctx); } catch (e) {}
+    /* (v109) R11 — and one real frame through the post chain: compile() builds
+       screen-output programs, but mid/high draws the scene into a render
+       target and the shadow pass uses depth materials (see warmRenderStage) */
+    try { warmRenderStage(ctx); } catch (e) {}
     return true;
   }
 
@@ -14284,7 +14549,11 @@
        way back. A cleared wave now patches the squad up a little. */
     if (hp > 0 && hp < HPMAX) { hp = Math.min(HPMAX, hp + 15); try { drawHud(); } catch (e) {} }
     posts.forEach((p) => {
-      if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); }
+      if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); }
+      /* (v109) R1 — the army truck a car wave rides in stands on the scene
+         itself, not on the post: it used to stay into the next stage */
+      if (p.car && p.car.g) { p.car.g.parent && p.car.g.parent.remove(p.car.g); disposeGeo(p.car.g); p.car.g = null; }
+      if (p.glow && p.glow.parent) p.glow.parent.remove(p.glow);
       tagOff(p);
     });
     posts.length = 0;
@@ -17554,7 +17823,7 @@
       if (p.live !== false && p.e && p.e.alive !== false && p.mesh && p.mesh.visible !== false) addOwned(p.mesh, p, "foe");
     });
     shots3.forEach((s) => addOwned(s.mesh, s, "shot"));
-    pickups.forEach((p) => { if (!p.taken) addOwned(p.mesh, p, p.kind); });
+    pickups.forEach((p) => { if (!p.taken && p.mesh && p.mesh.visible) addOwned(p.mesh, p, p.kind); });
     if (dress) dress.barrels.forEach((b) => { if (!b.dead) addOwned(b.mesh, b, "barrel"); });
     /* (v97) 변압기·탱크·차량도 직접 쏠 수 있다 */
     if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) addOwned(b.mesh, b, "blast"); });
@@ -17706,7 +17975,7 @@
         }
         near.push({ mesh: p.mesh, extra: p, sort: "foe", lift: lift });
       });
-      pickups.forEach((p) => { if (!p.taken && p.mesh) near.push({ mesh: p.mesh, extra: p, sort: p.kind, lift: 0.3 }); });
+      pickups.forEach((p) => { if (!p.taken && p.mesh && p.mesh.visible) near.push({ mesh: p.mesh, extra: p, sort: p.kind, lift: 0.3 }); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "barrel", lift: 0.55 }); });
       if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "blast", lift: 0.9 }); });
       const camP = ctx.camera.position;
@@ -19288,12 +19557,16 @@
     });
 
     // ---- zone cover culling (they exist from the start; only the far ones rest)
-    if (coverGroups.length) {
+    if (coverGroups.length || crateGroups.length) {
       const uNow = pathU * pathLen;
-      coverGroups.forEach((cg) => {
+      const zoneCull = (cg) => {
         if (!cg.g) return;
+        /* (v109) a broken crate stack stays hidden */
+        if (cg.g.userData && cg.g.userData.broken) { cg.g.visible = false; return; }
         cg.g.visible = Math.abs(uNow - cg.u * pathLen) < 42;
-      });
+      };
+      coverGroups.forEach(zoneCull);
+      crateGroups.forEach(zoneCull);
     }
 
     // ---- world dressing follow ----
@@ -19331,6 +19604,12 @@
     }
     pickups.forEach((item) => {
       if (item.taken || !item.mesh) return;
+      /* (v109) R3 — a pickup further than 30 m from the camera rests; it is
+         already in the cart, so the only thing that changes is visibility */
+      const pdx = cam.position.x - item.mesh.position.x, pdz = cam.position.z - item.mesh.position.z;
+      const far = (pdx * pdx + pdz * pdz) > 900;
+      if (item.mesh.visible === far) item.mesh.visible = !far;
+      if (far) return;
       item.mesh.rotation.y += dt * 1.1;
       item.mesh.position.y = item.y + Math.sin((nowMs / 700) + (item.y || 0)) * 0.05;
     });
@@ -19694,13 +19973,13 @@
   const STORY = { on: false, el: null, i: 0, typing: 0, full: "", skipRadio: false, lastStage: 0 };
   function storySeen(id) { try { return (JSON.parse(localStorage.getItem("srn_story") || "[]")).indexOf(id) >= 0; } catch (e) { return false; } }
   function storyMark(id) { try { const a = JSON.parse(localStorage.getItem("srn_story") || "[]"); if (a.indexOf(id) < 0) a.push(id); localStorage.setItem("srn_story", JSON.stringify(a)); } catch (e) {} }
-  function storyArt(c) {
+  function storyArt(c, who) {
     if (!c || c.radio || !window.MGAvatar || !window.MGAvatar.bust) return null;
     if (c.player) {
       const uni = (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army";
-      return window.MGAvatar.bust({ role: "ally", uni: uni });
+      return window.MGAvatar.bust({ role: "ally", uni: uni }, who);
     }
-    return window.MGAvatar.bust(Object.assign({ flip: !!c.enemy }, c.art));
+    return window.MGAvatar.bust(Object.assign({ flip: !!c.enemy }, c.art), who);
   }
   function storyStart(force) {
     const S = window.MGStory, ep = S && S.eps && S.eps[stageId];
@@ -19728,7 +20007,7 @@
     if (STORY.el) { try { STORY.el.remove(); } catch (e) {} STORY.el = null; }
     STORY.ko = ko; STORY.ep = ep; STORY.i = -1; STORY.on = true; STORY.onDone = onDone || null; STORY.cls = cls || ""; STORY.credits = false;
     /* start the portraits rendering now so they are ready by their line */
-    ep.lines.forEach((l) => { try { storyArt(S.cast[l.who]); } catch (e) {} });
+    ep.lines.forEach((l) => { try { storyArt(S.cast[l.who], l.who); } catch (e) {} });
     const el = document.createElement("div");
     el.id = "mgStory";
     if (cls) el.className = "k-" + cls;
@@ -19788,7 +20067,7 @@
     const put = () => {
       if (c.radio) { port.innerHTML = '<span class="rd">📻</span>'; return true; }
       if (c.narr) { port.innerHTML = ""; return true; }
-      const src = storyArt(c);
+      const src = storyArt(c, ln.who);
       if (src) { port.innerHTML = '<img alt="" src="' + src + '">'; return true; }
       port.innerHTML = ""; return false;
     };
@@ -19898,7 +20177,7 @@
       const ko = (document.documentElement.lang || "").startsWith("ko");
       let el = document.getElementById("mgBark");
       if (!el) { el = document.createElement("div"); el.id = "mgBark"; document.body.appendChild(el); }
-      const src = storyArt(c);
+      const src = storyArt(c, ln[0]);
       el.style.setProperty("--c", c.col || "#c9b871");
       el.innerHTML = (src ? '<img alt="" src="' + src + '">' : '<span class="rd"></span>') + "<div><b>" + (ko ? c.ko : c.en) + "</b><span>" + (ko ? ln[1] : ln[2]) + "</span></div>";
       requestAnimationFrame(() => el.classList.add("on"));
@@ -26134,6 +26413,65 @@
     });
   }
 
+  /* (v109) R2/R3 — weld the meshes of a small prop group into one mesh per
+     material, in the group's own space. A crate stack (3 crates × 13 parts)
+     drops from 39 draws to 3; a pickup from 3~13 to 3~4. Nothing the game
+     touches changes shape: the prop is still one group whose children are
+     meshes (breakIt hides the group, pickups rotate/bob the group), and the
+     transforms are baked into the vertices so moving or tilting the group
+     still moves the whole prop. Shadows are kept if any welded part cast or
+     received one. */
+  function mergePropGroup(g) {
+    if (!g || NO_MERGE) return g;
+    try {
+      g.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(g.matrixWorld).invert();
+      const buckets = new Map();
+      const doomed = [];
+      const parts = [];
+      g.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || o === g || !o.geometry || o.visible === false) return;
+        const at = o.geometry.attributes;
+        if (!at || !at.position || !at.normal) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        if (!mats.length || !mats[0]) return;
+        parts.push({ o: o, mat: mats[0] });
+      });
+      if (parts.length < 2) return g;
+      parts.forEach((it) => {
+        const o = it.o;
+        const m4 = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+        const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        if (!src.attributes || !src.attributes.normal) return;
+        src.applyMatrix4(m4);
+        let b = buckets.get(it.mat);
+        if (!b) buckets.set(it.mat, (b = { geos: [], cast: false, recv: false }));
+        b.geos.push(src);
+        b.cast = b.cast || !!o.castShadow;
+        b.recv = b.recv || !!o.receiveShadow;
+        doomed.push(o);
+      });
+      if (doomed.length < 2) return g;
+      doomed.forEach((o) => { if (o.parent) o.parent.remove(o); });
+      /* the crate boxes were helper groups only — drop them once empty */
+      const deadGroups = [];
+      g.traverse((o) => { if (o !== g && o.isGroup && o.children.length === 0) deadGroups.push(o); });
+      deadGroups.forEach((o) => { if (o.parent) o.parent.remove(o); });
+      buckets.forEach((b, mat) => {
+        const geo = mergeGeos(b.geos);
+        b.geos.forEach((gg) => { try { gg.dispose(); } catch (e) {} });
+        if (!geo) return;
+        const m = new T.Mesh(geo, mat);
+        m.castShadow = b.cast;
+        m.receiveShadow = b.recv;
+        m.name = "mergedProp";
+        g.add(m);
+      });
+      window.__propMerged = (window.__propMerged || 0) + doomed.length;
+    } catch (e) { window.__propMergeErr = String(e && e.stack || e); }
+    return g;
+  }
+
   /* ---------------- (2b) breakable wooden cover ----------------
      A stack of crates in front of a pair of men per wave: three rounds
      into it and it bursts into splinters — the man behind it loses his
@@ -26149,6 +26487,9 @@
     /* never folded into the baked static street: this stack can be destroyed */
     g.userData.keep = 1;
     g.userData.keepShadow = 1;
+    /* (v109) R2 — 39 draws become one mesh per material (wood, woodDark,
+       steel) before the stack is placed */
+    try { mergePropGroup(g); } catch (e) { window.__crateMergeErr = String(e && e.stack || e); }
     g.position.set(x, 0.3, z);
     g.rotation.y = yaw || 0;
     return g;
@@ -26193,7 +26534,11 @@
       } catch (e) {}
       let g = null;
       try { g = crateCover(cx, cz, Math.atan2(dx, dz)); } catch (e) { continue; }
-      ctx.scene.add(g);
+      /* (v109) R1+R2 — under the stage root (not straight into the scene, so
+         clearStage can take it), and listed for the 42 m zone culling */
+      if (!crateRoot) { crateRoot = new T.Group(); crateRoot.name = "stageCrates"; ctx.scene.add(crateRoot); }
+      crateRoot.add(g);
+      if (w && w.u != null) crateGroups.push({ u: w.u, g: g });
       g.updateMatrixWorld(true);
       let top = 1.6;
       try { const bb = new T.Box3().setFromObject(g); top = bb.max.y; } catch (e) {}
@@ -26929,7 +27274,7 @@
     adShowInterstitial: (p) => (window.MGAds && window.MGAds.showInterstitial) ? window.MGAds.showInterstitial(p || "next-op") : Promise.resolve(false),
     adOfferSupply: () => { const ctx = window.__railCtx; if (ctx) { try { offerSupplyAd(ctx); } catch (e) { window.__supplyAdErr = String(e); } } },
     adState: () => ({ reviveUsed: adReviveUsed, supplyUsed: adSupplyUsed, rewardedOnResult: adRewardedOnResult, tutThisRun: tutThisRun, firstOp: isFirstOperation(), resumePhase, endedAt, alive: !ended, mode: (window.MGAds && window.MGAds.mode) || "none" }),
-    pickupSpots: () => pickups.filter((p) => !p.taken && p.mesh).map((p) => ({ kind: p.kind, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z })),
+    pickupSpots: () => pickups.filter((p) => !p.taken && p.mesh).map((p) => ({ kind: p.kind, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z, visible: p.mesh.visible !== false })),
     giveWeapon: (w) => { if (w === "grenade") grenades += 2; else setWeapon(w); },
     ammo: () => ({ bullets: bullets, clipMax: clipMax, weapon: weapon, reloading: reloading }),
     /* (v96) 2슬롯 검증 훅 */

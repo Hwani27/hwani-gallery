@@ -1,8 +1,22 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v108, 2026-12-19)
+# 지금 바로 쏴! — 공동작업 인수인계 (v109, 2026-12-19)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v109 변경 요약 (2026-12-19, 성능 대책 R1·R2·R3·R9·R11·R8 — 해상도 유지)
+
+2026-12-19 전수 진단(`shoot-perf-audit-2026-12-19/REPORT.md`)의 대책 중 **R1+R2 · R3 · R9 · R11 · R8**을 구현했다. 해상도(render scale·`setPixelRatio`·`?gfx=` 품질·그림자 티어·`engine.js` 해상도 설정)는 어느 것도 바꾸지 않았다. 게임플레이·밸런스·사운드·조작·적 AI 변경 없음(`rail.js` + 이 문서 + 캐시 버스터만).
+
+- **R1 스테이지 잔재 정리 (`clearStage`·`begin`·`addWaveCrates`·`endWave`)**: 웨이브 상자 더미(`crateCover`)가 `ctx.scene`에 직접 붙어 `clearStage()`가 거두지 못해 스테이지 안(웨이브마다 2더미)·스테이지 사이(같은 스테이지 재방문 시 호출 +200, geo 1,685→2,432)에 쌓이던 것을 스테이지 전용 `stageCrates` 루트(`crateRoot`)로 옮기고 `clearStage()`에서 remove+`disposeGeo`+목록(`crateGroups`)·참조(`breakables`·`p.crate`) 해제. 함께 거둔다: 차량 웨이브의 트럭(`p.car.g`, 씬 직속)·충전 중 탱크의 포구 글로우(`p.glow`)·보스 포탄(`clearBossShots`), `endWave`의 포스트 메시(`disposeGeo`), `bakeStatic`이 병합 뒤 버리는 원본 박스 지오메트리. `menuClear()`(타이틀 복귀)도 같은 `clearStage` 경로.
+- **R2 상자 더미 병합 + 42 m 존 컬링 (`crateCover`, `mergePropGroup`, `frame`)**: 더미 1개 = 상자 3개 × 13파츠 = 39회(그림자 포함 78회) → `mergePropGroup()`으로 재질별(wood·woodDark·steel) 3메시로 병합(그림자 포함 6회, −92%). 재질·`castShadow/receiveShadow`·`p.coverTop/coverCX/CZ`·`crateInfo()/crateSpots()` 그대로. `covers-w*`와 같은 42 m 존 컬링을 `crateGroups`에 적용하고, 부서진 더미(`userData.broken`)는 컬링이 되살리지 않는다. 파괴는 그룹 `visible=false`라 병합 무해(실측 3발: hp 3→0, +150, 노출 1, `crateSpots` 2→1).
+- **R3 픽업 병합 + 30 m 거리 컬링 (`makePickup`, `frame`, `buildPickups`)**: 픽업 1개(3~13메시)를 같은 `mergePropGroup()`으로 재질별 3~4메시로 병합(그룹 회전·보빙·줍기 판정 유지)하고, 카메라 30 m 밖 픽업은 `visible=false`(1-1: 16개 중 6개만 그림). `shootRay`의 소유 목록·조준 보정은 `visible`인 픽업만 본다. `pickupSpots()`에 `visible` 추가.
+- **R9 초상화 프리렌더 (`MGAvatar`, `storyArt`, `storyOpen`, `bark`, `loadKCH`)**: 보조 WebGLRenderer(240×300)는 부팅 시 1개만 생성(`MGAvatar.boot`)해 재사용. `MGAvatar.bust(spec, who)`는 캐스트 id(`who`)를 캐시 키로 쓰고(`byWho`), 스테이지 로딩(`begin`→`prewarmStage`)에서 cast 전원(me·kang·park·kim·cha·civ·civ2)의 bust를 미리 렌더(부팅 때 `cmd`·플레이어 유니폼 텍스처도 미리 요청). 전투 중 무전 `bark`·스토리(`storyOpen`/`storyNext`)는 캐시 히트만 — 실측 전투 중 WebGL 컨텍스트 추가 0, `toDataURL` 0회(`__ctxCalls` 2 유지, `__toDataURLCalls` 8·`__avatarRenders` 8 고정). 한·영 공용 캐시라 이름 혼동 없음.
+- **R11 `warmCompile` 로딩 안으로 (`warmCompileNow`, `warmRenderStage`, `begin`)**: 진입 3.6초 뒤 `renderer.compile(scene,camera)`(프로그램 +10~19)를 없애고 `begin()` 끝, 첫 프레임 전에 `renderer.compile()` + 실제 `MGPost.render()` 1회를 수행한다. compile()만으로는 mid 경로(씬을 렌더 타깃에 그림)·그림자 depth·후처리 패스 프로그램이 모자라 첫 프레임에 ~27개가 더 생기는 것을 실측으로 확인해 같은 체인을 한 번 통과시킨다(`__warmCompileLog` phase=intro, `__warmRender`=1). `?warm=0` 유지. 진입 3.6초 구간 프로그램 급증 소멸(스테이지 6·12 등 `warm` 2→1, 최대 1프레임 증가 ≤5, JS 최대 6,887/8,078 ms → 14/31 ms).
+- **R8 보스 자산 선생성 (`glbTemplate`, `glbFetchSync`, `prewarmStage`, `warmBossModel`, `glbTankAdd`, `glbHeliAdd`)**: GLB를 페이지당 1회 템플릿으로 받아 파싱해 두고(http에서는 동기 XHR + `GLTFLoader.parse`로 마이크로태스크 안에 완료, 그 밖은 기존 비동기 `glbLoad` 폴백) 인스턴스는 `tpl.scene.clone(true)`(지오메트리 공유)만 한다. `begin()` 로딩 때 `stage2Mats()`(bluePanelTex 등), 스테이지가 쓸 탱크/헬기 템플릿(보스 종류·`armorWave`/`armorTank`·웨이브 공중 heli·`chase:"heli"`·기지 방어에서 판정)과 숨은 완성 인스턴스 1개를 컴파일해 두고, 보스 등장 프레임은 클론·배치만. GLB 도착 시의 `warmCompile(0)` 제거. 실측 보스 등장 프레임: 1-1 dt 7,133→1,431 ms(gameMs 6,887→14), 2-1(헬기) dt 9,049→4,296 ms(gameMs 8,078→31). `stage2Mats` 텍스처 7,458 ms(SW)도 로딩으로 이동. **`bossPhase2`(~13201)는 건드리지 않았다**(2페이즈 겹침 그대로).
+- **실측 (Playwright Chromium SwiftShader, 195×422, `?gfx=mid`, 신선한 페이지; baseline=REPORT 표·`h_clean_*`, final=v109 `h_final_*`)**: 교전(웨이브1 홀드, 그림자 갱신 프레임) 그리기 호출 1-1 1,296→1,142 · 2-4 1,111→904 · 3-1 1,479→1,283 · 3-3 1,186→1,005 · 3-5 1,220→998 · 2-1 808→646(−154~−222); 장면 호출 −87~−130, 그림자 −29~−104, 삼각형 비슷. JS `RAIL.frame` 교전 최대 6,887→14 / 8,078→31 / 나머지 ≤22 ms. 재방문(6→7→8→6): crate 그룹 2→2(6메시), 호출 1,086→1,079, geo 1,577→1,545(베이스라인 +200/+747 없음). tex·prog는 전역 텍스처/머티리얼 캐시(T10/R10, 이번 범위 밖)로 여전히 증가. SwiftShader ms·FPS는 실기기 성능이 아니다(실기기 GPU·발열·30분 안정성 미검증). 콘솔·페이지 오류 0건.
+- 검증 스크린샷: `/workspace/downloads/shoot-v109-perf/` (`before_*`/`after_*`: 스토리 초상화·1-1 웨이브(상자·픽업)·1-1 보스+무전 초상화·2-1 헬기 보스).
+- 캐시 버스터: `index.html`(?v=110)·`en.html`(?v=108) 불일치를 정리해 두 파일 8개 스크립트 모두 `?v=111` 통일(`vendor/GLTFLoader.js?v=1` 유지).
 
 ## v108 변경 요약 (2026-12-19, 소총·헬기 '투명 파츠' 수정 · 성능 진단)
 
