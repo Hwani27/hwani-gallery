@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070D" />
+    <meta name="description" content="별자국 — 태양계를 탐험하고 행성에 내려앉는 우주 탐험" />
+    <title>별자국</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #05070d;
+        color: #c7cfdb;
+        font-family: "Lumen Sans", "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background:
+          radial-gradient(1px 1px at 18% 24%, rgba(255, 255, 255, 0.9), transparent 60%),
+          radial-gradient(1.5px 1.5px at 78% 16%, rgba(190, 214, 255, 0.9), transparent 60%),
+          radial-gradient(1px 1px at 64% 72%, rgba(255, 241, 208, 0.8), transparent 60%),
+          radial-gradient(1px 1px at 32% 84%, rgba(255, 255, 255, 0.7), transparent 60%),
+          radial-gradient(1.5px 1.5px at 88% 58%, rgba(255, 255, 255, 0.75), transparent 60%),
+          radial-gradient(720px 460px at 50% 38%, rgba(49, 130, 246, 0.18), transparent 65%),
+          radial-gradient(520px 380px at 82% 88%, rgba(124, 92, 246, 0.12), transparent 65%),
+          #05070d;
+        transition: opacity 0.45s ease;
+      }
+      #boot.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-card {
+        width: min(100%, 340px);
+        text-align: center;
+      }
+      .boot-orbit {
+        position: relative;
+        width: 74px;
+        height: 74px;
+        margin: 0 auto 22px;
+      }
+      .boot-orbit::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(143, 183, 230, 0.35);
+        border-radius: 50%;
+        transform: rotate(-18deg) scaleY(0.42);
+      }
+      .boot-planet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 30%, #bfe0ff, #3182f6 55%, #123a75 100%);
+        box-shadow: 0 0 26px rgba(49, 130, 246, 0.55), inset -6px -6px 14px rgba(0, 0, 0, 0.45);
+      }
+      .boot-moon {
+        position: absolute;
+        right: 2px;
+        top: 12px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 32%, #ffffff, #aeb9c6 70%);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        animation: boot-drift 2.6s ease-in-out infinite alternate;
+      }
+      @keyframes boot-drift {
+        from { transform: translate(0, 0); }
+        to { transform: translate(-7px, 5px); }
+      }
+      .boot-title {
+        margin: 0 0 6px;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+      #boot-stage {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #9aa4b2;
+        min-height: 21px;
+      }
+      .boot-track {
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+      #boot-fill {
+        height: 100%;
+        width: 4%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #3182f6, #7cc4ff 70%, #cfe9ff);
+        box-shadow: 0 0 12px rgba(49, 130, 246, 0.75);
+        transition: width 0.25s ease;
+      }
+      #boot-pct {
+        margin: 10px 0 0;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: #8fb7e6;
+      }
+      #boot-retry {
+        display: none;
+        margin: 18px auto 0;
+        min-height: 44px;
+        padding: 0 20px;
+        border: 1px solid rgba(49, 130, 246, 0.6);
+        border-radius: 12px;
+        background: rgba(49, 130, 246, 0.16);
+        color: #d6e6ff;
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #boot.is-failed #boot-retry {
+        display: block;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot, #boot-fill { transition: none; }
+        .boot-moon { animation: none; }
+      }
+    </style>
+    <script>
+      // 앱 코드를 받기 전에 보이는 부팅 화면 문구. 기기 언어(한국어·영어·일본어·스페인어·프랑스어·독일어·이탈리아어·네덜란드어·포르투갈어·중국어 번체)를 따라요.
+      // 앱이 켜지면 같은 언어로 이어지고, 설정에서 고른 언어는 앱을 다시 열 때 이 화면부터 적용돼요.
+      (function () {
+        var boot = {
+          ko: { title: "별자국", ready: "별자국을 준비하고 있어요", arrived: "별자국에 도착했어요", fail: "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.", slow: "네트워크가 느려요. 조금만 더 기다려 주세요.", retry: "다시 불러오기", bar: "로딩 진행률", noscript: "별자국은 자바스크립트가 필요해요." },
+          en: { title: "StarTread", ready: "Getting StarTread ready", arrived: "You've arrived at StarTread", fail: "Couldn't load. Check your connection and try again.", slow: "The network is slow. Please wait a little longer.", retry: "Try again", bar: "Loading progress", noscript: "StarTread needs JavaScript." },
+          ja: { title: "StarTread", ready: "StarTreadを準備しています", arrived: "StarTreadに到着しました", fail: "読み込めませんでした。通信を確かめて、もう一度お試しください。", slow: "通信が遅いようです。もう少しお待ちください。", retry: "もう一度読み込む", bar: "読み込みの進み具合", noscript: "StarTread は JavaScript が必要です。" },
+          es: { title: "StarTread", ready: "Preparando StarTread", arrived: "Has llegado a StarTread", fail: "No se pudo cargar. Revisa la conexión e inténtalo de nuevo.", slow: "La red va lenta. Espera un poco más, por favor.", retry: "Volver a cargar", bar: "Progreso de carga", noscript: "StarTread necesita JavaScript." },
+          fr: { title: "StarTread", ready: "Préparation de StarTread", arrived: "Vous êtes arrivé sur StarTread", fail: "Impossible de charger. Vérifiez votre connexion et réessayez.", slow: "Le réseau est lent. Veuillez patienter encore un peu.", retry: "Réessayer", bar: "Progression du chargement", noscript: "StarTread nécessite JavaScript." },
+          de: { title: "StarTread", ready: "StarTread wird vorbereitet", arrived: "Sie sind bei StarTread angekommen", fail: "Laden fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.", slow: "Das Netzwerk ist langsam. Bitte warten Sie noch einen Moment.", retry: "Erneut laden", bar: "Ladefortschritt", noscript: "StarTread benötigt JavaScript." },
+          it: { title: "StarTread", ready: "Preparazione di StarTread", arrived: "Hai raggiunto StarTread", fail: "Impossibile caricare. Controlla la connessione e riprova.", slow: "La rete è lenta. Attendi ancora un po'.", retry: "Riprova", bar: "Avanzamento del caricamento", noscript: "StarTread richiede JavaScript." },
+          nl: { title: "StarTread", ready: "StarTread wordt voorbereid", arrived: "Je bent aangekomen op StarTread", fail: "Kan niet laden. Controleer je verbinding en probeer het opnieuw.", slow: "Het netwerk is traag. Wacht nog even.", retry: "Opnieuw laden", bar: "Laadvoortgang", noscript: "StarTread heeft JavaScript nodig." },
+          pt: { title: "StarTread", ready: "Preparando o StarTread", arrived: "Você chegou ao StarTread", fail: "Não foi possível carregar. Verifique sua conexão e tente novamente.", slow: "A rede está lenta. Aguarde mais um pouco.", retry: "Tentar novamente", bar: "Progresso do carregamento", noscript: "O StarTread precisa de JavaScript." },
+          "zh-TW": { title: "StarTread", ready: "正在準備 StarTread", arrived: "已抵達 StarTread", fail: "無法載入。請檢查網路連線後再試一次。", slow: "網路有點慢，請再稍候片刻。", retry: "重新載入", bar: "載入進度", noscript: "StarTread 需要 JavaScript。" }
+        };
+        function pick() {
+          var saved = null;
+          try { saved = localStorage.getItem("byeoljaguk.lang.v1"); } catch (e) { saved = null; }
+          if (saved && boot[saved]) return saved;
+          var list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "ko"]);
+          for (var i = 0; i < list.length; i++) {
+            var code = String(list[i] || "").toLowerCase();
+            if (code.indexOf("ko") === 0) return "ko";
+            if (code.indexOf("ja") === 0) return "ja";
+            if (code.indexOf("es") === 0) return "es";
+            if (code.indexOf("fr") === 0) return "fr";
+            if (code.indexOf("de") === 0) return "de";
+            if (code.indexOf("it") === 0) return "it";
+            if (code.indexOf("nl") === 0) return "nl";
+            if (code.indexOf("pt") === 0) return "pt";
+            if (code === "zh-tw" || code.indexOf("zh-hant") === 0 || code.indexOf("zh-hk") === 0 || code.indexOf("zh-mo") === 0) return "zh-TW";
+            if (code.indexOf("zh") === 0) continue; // 간체 중국어는 번체 사전과 글자가 달라 영어로
+            if (code.indexOf("en") === 0) return "en";
+          }
+          return "en";
+        }
+        var lang = pick();
+        var T = boot[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.setAttribute("data-boot-lang", lang);
+        document.addEventListener("DOMContentLoaded", function () {
+          var title = document.querySelector(".boot-title");
+          var stage = document.getElementById("boot-stage");
+          var retry = document.getElementById("boot-retry");
+          var bar = document.getElementById("boot-bar");
+          var noscript = document.querySelector("noscript p");
+          if (title) title.textContent = T.title;
+          if (stage) stage.textContent = T.ready;
+          if (retry) retry.textContent = T.retry;
+          if (bar) bar.setAttribute("aria-label", T.bar);
+          if (noscript) noscript.textContent = T.noscript;
+          if (lang !== "ko") document.title = T.title;
+        });
+        window.__bootText = T;
+      })();
+      (function () {
+        var target = 8, shown = 4, finished = false, timer = null;
+        function render() {
+          var fill = document.getElementById("boot-fill");
+          var pct = document.getElementById("boot-pct");
+          var bar = document.getElementById("boot-bar");
+          if (fill) fill.style.width = shown + "%";
+          if (pct) pct.textContent = Math.round(shown) + "%";
+          if (bar) bar.setAttribute("aria-valuenow", String(Math.round(shown)));
+        }
+        function tick() {
+          if (shown < target) {
+            shown = Math.min(target, shown + Math.max(0.5, (target - shown) * 0.22));
+            render();
+          }
+          if (!finished || shown < 100) timer = setTimeout(tick, 110);
+        }
+        function stage(text) {
+          var el = document.getElementById("boot-stage");
+          if (el && text) el.textContent = text;
+        }
+        window.__byeolBoot = {
+          set: function (pct, text) {
+            if (finished) return;
+            target = Math.max(target, Math.min(97, pct || 0));
+            stage(text);
+          },
+          done: function () {
+            if (finished) return;
+            finished = true;
+            target = 100;
+            stage((window.__bootText || {}).arrived || "별자국에 도착했어요");
+            setTimeout(function () {
+              shown = 100;
+              render();
+              var boot = document.getElementById("boot");
+              if (boot) {
+                boot.classList.add("is-done");
+                setTimeout(function () { boot.remove(); }, 500);
+              }
+            }, 220);
+          },
+          fail: function () {
+            if (finished) return;
+            finished = true;
+            stage((window.__bootText || {}).fail || "불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.");
+            var boot = document.getElementById("boot");
+            if (boot) boot.classList.add("is-failed");
+          }
+        };
+        window.addEventListener("vite:preloadError", function () { window.__byeolBoot.fail(); });
+        document.addEventListener("DOMContentLoaded", function () {
+          render();
+          tick();
+          var retry = document.getElementById("boot-retry");
+          if (retry) retry.addEventListener("click", function () { window.location.reload(); });
+          var root = document.getElementById("root");
+          if (root && window.MutationObserver) {
+            var mo = new MutationObserver(function () {
+              if (root.children.length > 0) {
+                mo.disconnect();
+                setTimeout(function () { window.__byeolBoot.done(); }, 600);
+              }
+            });
+            mo.observe(root, { childList: true });
+          }
+          setTimeout(function () {
+            if (!finished) stage((window.__bootText || {}).slow || "네트워크가 느려요. 조금만 더 기다려 주세요.");
+          }, 20000);
+        });
+      })();
+    </script>
+    <script src="./graphics-grade.js?v=20261217-4"></script>
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-oadvgMHB.js"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-CdxYnRav.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot" role="status" aria-live="polite">
+      <div class="boot-card">
+        <div class="boot-orbit" aria-hidden="true"><span class="boot-planet"></span><span class="boot-moon"></span></div>
+        <p class="boot-title">별자국</p>
+        <p id="boot-stage">별자국을 준비하고 있어요</p>
+        <div class="boot-track" id="boot-bar" role="progressbar" aria-label="로딩 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
+          <div id="boot-fill"></div>
+        </div>
+        <p id="boot-pct">4%</p>
+        <button id="boot-retry" type="button">다시 불러오기</button>
+      </div>
+    </div>
+    <noscript><p style="padding:72px 24px">별자국은 자바스크립트가 필요해요.</p></noscript>
+  </body>
+</html>
