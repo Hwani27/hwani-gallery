@@ -239,12 +239,17 @@
         var gq = typeof window !== "undefined" ? window.GQ : null;
         if (gq && Array.isArray(gq.renderers)) {
           gq.renderers.forEach(wrapRenderer);
-          syncGrade(document, gq.level);
+          /* FPS watchdog: when the measured frame rate stays low, use the
+             stronger low-tier grade so the picture keeps its depth even
+             before the GQ auto level steps down. Presentation only. */
+          var lowFps = typeof gq.fps === "number" && gq.fps > 0 && gq.fps < 35;
+          syncGrade(document, lowFps ? "low" : gq.level);
         }
       } catch (e) {}
-      /* renderers can be rebuilt after a context loss; keep watching for
-         a while, then stop so an idle menu page holds no timer */
-      if (tries > 240) clearInterval(timer);
+      /* renderers can be rebuilt after a context loss and the FPS
+         watchdog needs the level/fps sync, so keep the cheap 500ms
+         watch for the life of the page. */
+      void tries;
     }, 500);
   }
 
