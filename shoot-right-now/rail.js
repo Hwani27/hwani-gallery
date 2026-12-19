@@ -219,6 +219,27 @@
      simply skipped (the pool drains in well under a second). */
   const FX_CAP = { sparks: 240, smokes: 90, tracers: 56, shells: 12, chunks: 170, columns: 6 };
   const fxRoom = (arr, cap) => arr.length < cap;
+  /* Adaptive FX ceiling: if the frame rate sags, shrink particle caps so
+     effects never cost frames; restore them when headroom returns.
+     Checked twice a second, so the watcher itself is free. */
+  (function () {
+    const BASE = { sparks: 240, smokes: 90, tracers: 56, shells: 12, chunks: 170, columns: 6 };
+    let frames = 0, last = performance.now(), scale = 1;
+    function loop(now) {
+      frames++;
+      if (now - last >= 500) {
+        const fps = frames * 1000 / (now - last);
+        frames = 0; last = now;
+        const next = fps < 32 ? 0.45 : fps < 45 ? 0.7 : 1;
+        if (next !== scale) {
+          scale = next;
+          for (const k in BASE) FX_CAP[k] = Math.max(4, Math.round(BASE[k] * scale));
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
   /* (v46) shockwave kick: an explosion also pushes the camera away from it */
   const kickV = { x: 0, z: 0 };
   /* (v46) smoke columns rising off a wreck or a blast */
