@@ -170,7 +170,7 @@
           it: { title: "StarTread", ready: "Preparazione di StarTread", arrived: "Hai raggiunto StarTread", fail: "Impossibile caricare. Controlla la connessione e riprova.", slow: "La rete è lenta. Attendi ancora un po'.", retry: "Riprova", bar: "Avanzamento del caricamento", noscript: "StarTread richiede JavaScript.", tap: "Tocca lo schermo per iniziare" },
           nl: { title: "StarTread", ready: "StarTread wordt voorbereid", arrived: "Je bent aangekomen op StarTread", fail: "Kan niet laden. Controleer je verbinding en probeer het opnieuw.", slow: "Het netwerk is traag. Wacht nog even.", retry: "Opnieuw laden", bar: "Laadvoortgang", noscript: "StarTread heeft JavaScript nodig.", tap: "Tik op het scherm om te beginnen" },
           pt: { title: "StarTread", ready: "Preparando o StarTread", arrived: "Você chegou ao StarTread", fail: "Não foi possível carregar. Verifique sua conexão e tente novamente.", slow: "A rede está lenta. Aguarde mais um pouco.", retry: "Tentar novamente", bar: "Progresso do carregamento", noscript: "O StarTread precisa de JavaScript.", tap: "Toque na tela para começar" },
-          "zh-TW": { title: "StarTread", ready: "正在準備 StarTread", arrived: "已抵達 StarTread", fail: "無法載入。請檢查網路連線後再試一次。", slow: "網路有點慢，請再稍候片刻。", retry: "重新載入", bar: "載入進度", noscript: "StarTread 需要 JavaScript。" }
+          "zh-TW": { title: "StarTread", ready: "正在準備 StarTread", arrived: "已抵達 StarTread", fail: "無法載入。請檢查網路連線後再試一次。", slow: "網路有點慢，請再稍候片刻。", retry: "重新載入", bar: "載入進度", noscript: "StarTread 需要 JavaScript。", tap: "輕觸螢幕開始" }
         };
         function pick() {
           var saved = null;
@@ -238,7 +238,7 @@
             if (finished) return;
             target = Math.max(target, Math.min(97, pct || 0));
             stage(text);
-         , tap: "輕觸螢幕開始" },
+          },
           done: function () {
             if (finished) return;
             finished = true;
