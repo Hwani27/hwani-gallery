@@ -9637,6 +9637,24 @@
       applied = true;
       const root = gltf.scene;
       if (isNew) {
+        /* (v108) the 3DAssets airframe ships without a tail boom: the cabin
+           ends at z -1.5 and the fin/stabiliser starts at z -3.46 (body mesh
+           _0 space), so the tail floated 2 m behind an open gap and read as
+           a see-through part. Bridge it with a tapered boom in the olive
+           material, overlapping both ends a little. */
+        try {
+          const body = root.getObjectByName("utility-helicopter_0");
+          if (body && body.isMesh) {
+            const a = new T.Vector3(0, 1.86, -1.3), z = new T.Vector3(0, 2.06, -3.75);
+            const len = a.distanceTo(z);
+            const geo = new T.CylinderGeometry(0.15, 0.3, len, 10, 1);
+            const boom = new T.Mesh(geo, body.material);
+            boom.name = "heli-tail-boom";
+            boom.position.copy(a).add(z).multiplyScalar(0.5);
+            boom.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), z.clone().sub(a).normalize());
+            (body.parent || root).add(boom);
+          }
+        } catch (e) { window.__heliBoomErr = String(e); }
         glbPaint(root, {
           olive: { c: 0x4a5636, rough: 0.72, metal: 0.12 },
           gunmetal: { c: 0x2b3036, rough: 0.45, metal: 0.85 },
@@ -9748,6 +9766,54 @@
      barrel down -Z and the magazine down, fitted to the old viewmodel's
      1.12 m length and muzzle line so hands, aim and flash keep working.
      CDN first, the older local Quaternius rifle as fallback. */
+  /* (v108) split the loot rifle's _0 mesh (pedestal + rifle body share the
+     gunmetal material). In the model's upright space the rifle lies just
+     above a thin flat disc: drop every triangle with a vertex in the bottom
+     20% of that height (the disc; the rifle never reaches it). The node is
+     rotated, so vertices are taken through its matrix (quantized ints scaled
+     back: r128 getX returns the raw int). Returns a new geometry of the kept
+     triangles only, so the bounding box (and the viewmodel's fitted scale)
+     no longer spans the pedestal. */
+  function stripPedestal(root, mesh) {
+    root.updateMatrixWorld(true);
+    const M = new T.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
+    const geo = mesh.geometry, pos = geo.attributes.position, arr = pos.array;
+    const k = !pos.normalized ? 1 : arr instanceof Int16Array ? 1 / 32767 : arr instanceof Uint16Array ? 1 / 65535 : arr instanceof Int8Array ? 1 / 127 : arr instanceof Uint8Array ? 1 / 255 : 1;
+    const ys = new Float32Array(pos.count), v = new T.Vector3();
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      v.set(pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k).applyMatrix4(M);
+      ys[i] = v.y; if (v.y < lo) lo = v.y; if (v.y > hi) hi = v.y;
+    }
+    const cut = lo + (hi - lo) * 0.2;
+    const idx = geo.index, n = idx ? idx.count : pos.count;
+    const keep = [];
+    for (let t = 0; t + 2 < n; t += 3) {
+      const a = idx ? idx.getX(t) : t, b = idx ? idx.getX(t + 1) : t + 1, d = idx ? idx.getX(t + 2) : t + 2;
+      if (ys[a] < cut || ys[b] < cut || ys[d] < cut) continue;
+      keep.push(a, b, d);
+    }
+    /* compact by hand: the quantized attributes are interleaved (glTF byte
+       stride), which r128's toNonIndexed copies as if packed (scrambled
+       triangles) and it also drops `normalized` */
+    const out = new T.BufferGeometry();
+    Object.keys(geo.attributes).forEach((name) => {
+      const src = geo.attributes[name], sz = src.itemSize;
+      const Arr = (src.isInterleavedBufferAttribute ? src.data.array : src.array).constructor;
+      const dst = new Arr(keep.length * sz);
+      const get = [src.getX, src.getY, src.getZ, src.getW];
+      for (let q = 0; q < keep.length; q++) {
+        for (let c = 0; c < sz; c++) dst[q * sz + c] = get[c].call(src, keep[q]);
+      }
+      out.setAttribute(name, new T.BufferAttribute(dst, sz, src.normalized));
+    });
+    /* r128's computeBounding* reads the raw ints; scale back as GLTFLoader does */
+    out.computeBoundingBox(); out.computeBoundingSphere();
+    out.boundingBox.min.multiplyScalar(k); out.boundingBox.max.multiplyScalar(k);
+    out.boundingSphere.center.multiplyScalar(k); out.boundingSphere.radius *= k;
+    window.__rifleStrip = (n - keep.length) / 3;
+    return out;
+  }
   function glbRifleAdd(rig, host) {
     let applied = false;
     const apply = (gltf, isNew) => {
@@ -9755,10 +9821,20 @@
       applied = true;
       const root = gltf.scene;
       if (isNew) {
+        /* (v108) _1 is the rarity ring alone, but _0 holds BOTH the flat
+           pedestal disc and the rifle's own gunmetal receiver/handguard/barrel
+           (one mesh per material). Removing _0 whole left the viewmodel with
+           its middle missing (see-through between grip and muzzle). Keep _0
+           and cut the pedestal out of it (stripPedestal). */
         const rings = [];
+        let body = null;
         root.traverse((o) => {
-          if (/loot-assault-rifle-rare_[01]$/.test(o.name || "")) rings.push(o);
+          if (/loot-assault-rifle-rare_1$/.test(o.name || "")) rings.push(o);
+          else if (/loot-assault-rifle-rare_0$/.test(o.name || "") && o.isMesh) body = o;
         });
+        if (body) {
+          try { body.geometry = stripPedestal(root, body); } catch (e) { window.__rifleStripErr = String(e); rings.push(body); }
+        }
         rings.forEach((o) => { if (o.parent) o.parent.remove(o); });
         glbPaint(root, {
           gunmetal: { c: 0x2a2f34, rough: 0.42, metal: 0.65 },
@@ -11684,6 +11760,25 @@
     /* (v77) every shop front in the street becomes one draw per material,
        once, here (see mergeShopFronts) */
     try { mergeShopFronts(dress && dress.root); } catch (err) { window.__mergeErr = String(err && err.stack || err); }
+    /* (v108) parts under ~20 cm (bolts, straps, crate slats, sign brackets)
+       make a shadow a few texels wide at best, but each one is a draw in the
+       shadow pass: ~120 of ~600 casters on 1-1. They stop casting (they still
+       receive). Merged parts and characters are untouched. */
+    try {
+      const v = new T.Vector3();
+      let n = 0;
+      ctx.scene.updateMatrixWorld(true);
+      ctx.scene.traverse((o) => {
+        if (!o.isMesh || !o.castShadow || o.isInstancedMesh || !o.geometry) return;
+        if (o.userData && (o.userData.mergedPart || o.userData.keepShadow)) return;
+        const g = o.geometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        if (!g.boundingSphere) return;
+        o.getWorldScale(v);
+        if (g.boundingSphere.radius * Math.max(v.x, v.y, v.z) < 0.2) { o.castShadow = false; n++; }
+      });
+      window.__tinyCasters = n;
+    } catch (err) { window.__tinyErr = String(err && err.message || err); }
     /* walls, for stopping bullets */
     wallList = [];
     try {
