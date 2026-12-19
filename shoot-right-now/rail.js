@@ -555,7 +555,12 @@
         border:2px solid var(--rtc);color:#fff;font:900 15px/1 ui-monospace,monospace;
         box-shadow:0 0 9px var(--rtc),inset 0 0 6px rgba(0,0,0,.7)}
       .railThreat.urgent .rtDot{border-color:#ff2a1a;color:#fff;animation:railPulse .42s steps(2,end) infinite}      @keyframes railPulse{0%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.22)}100%{transform:translate(-50%,-50%) scale(1)}}
-      #railRadio{position:fixed;left:calc(max(12px,env(safe-area-inset-left)) + 200px);right:calc(max(14px,env(safe-area-inset-right)) + 166px);
+      /* (v110) 가로 화면에서 무전창(#railRadio)이 하단 오른쪽 버튼(#railSwap·#railNade·
+         #railReload)을 덮던 문제: 버튼 줄의 왼쪽 끝은 오른쪽 여백 max(14px,safe) +
+         148px(스왑 여백) + 112px(스왑 카드 폭) = +274px 이다. 무전창 오른쪽 여백을
+         166→276px로 늘려 버튼 줄과 16px 띄웠다(640·960·1024px 가로에서 겹침 0).
+         버튼 위로 올리는 대신 옆으로 비켜 조준 시야(화면 중앙)를 가리지 않는다. */
+      #railRadio{position:fixed;left:calc(max(12px,env(safe-area-inset-left,0px),var(--native-inset-left,0px)) + 200px);right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 276px);
         bottom:max(14px,var(--sab));transform:translateY(16px);z-index:46;max-width:620px;margin:0 auto;pointer-events:none;opacity:0;transition:opacity .22s ease,transform .22s ease;
         border:2px solid rgba(160,206,120,.55);border-radius:12px;padding:11px 14px 12px;
         background:linear-gradient(180deg,rgba(10,20,12,.9),rgba(6,12,8,.94));
@@ -569,6 +574,11 @@
          the pause button and the boss-gauge label row, covering both.
          It now sits below the gauge. */
       @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(112px,calc(var(--sat) + 106px))}}
+      /* (v110) 넓은 화면(≥1160px)은 예전처럼 화면 가운데(스왑 카드와 50px 이상 여유) */
+      @media (min-width:1160px){#railRadio{right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 166px)}}
+      /* (v110) 좁은 가로(621~760px)는 남는 폭이 ~150px뿐이라 글자를 줄여 무전창이
+         화면 중앙(조준점)까지 올라오지 않게 높이를 억제한다 */
+      @media (max-width:760px) and (orientation:landscape){#railRadio{padding:8px 10px 9px}#railRadio p{font-size:12.5px;line-height:1.36}#railRadio .rdBar{margin-top:5px}}
       @keyframes railBlip{0%{opacity:.25}50%{opacity:1}100%{opacity:.25}}
       #railRadio p{margin:0;font-size:clamp(13px,3.4vw,15px);line-height:1.42;color:#eef6e2;text-shadow:0 1px 0 rgba(0,0,0,.7)}
       #railRadio .rdBar{margin-top:8px;height:3px;background:rgba(120,180,100,.22);border-radius:2px;overflow:hidden}
@@ -9508,6 +9518,12 @@
   const extGlb = (file, cdn) => GLB_EXT_CDN ? [GLB_BASE + "ext/" + file, cdn] : [GLB_BASE + "ext/" + file];
   const GLB_HELI_URL = extGlb("heli_3dassets_28246.glb", "https://cdn.3dassets.dev/assets/28246/v1/model.glb");
   const GLB_RIFLE_URL = extGlb("rifle_3dassets_28220.glb", "https://cdn.3dassets.dev/assets/28220/v1/model.glb");
+  /* (v110) 연쇄 폭발 차량 — 별자국(byeoljaguk)과 같은 출처(CT Mobolaji, poly.pizza,
+     CC BY 4.0)의 SUV·Cybertruck GLB. 별자국의 Draco 압축본을 풀어(텍스처는
+     WebP 그대로) models/ext/에 동봉했다 — 런타임 디코더 없이 glbTemplate의
+     동기 파싱 경로로 읽는다. */
+  const GLB_CAR_SUV_URL = extGlb("suv.glb");
+  const GLB_CAR_TRUCK_URL = extGlb("cybertruck.glb");
   /* (v92) high-rise towers: two Mint CC0 skyscrapers (Modern Office
      Skyscraper 19,700 tris / Glass Skyscraper Tower 19,172 tris, free,
      no attribution, commercial use allowed) loaded from the source CDN
@@ -17354,7 +17370,7 @@
     o.dead = true;
     const R = rad || blastR(o);
     const px = o.x, py = (o.y || 0.3) + 0.7, pz = o.z;
-    if (o.mesh) o.mesh.visible = false;
+    if (o.mesh) { o.mesh.visible = false; o.mesh.userData.boomDead = 1; }
     try { boomFlash(ctx, px, py, pz, o.kind === "transformer" ? 1.9 : 2.2); } catch (e) {}
     try { boomFx(ctx, px, py, pz); } catch (e) {}
     try { smokeColumn(ctx, px, py - 0.4, pz, 1.6); } catch (e) {}
@@ -17450,30 +17466,109 @@
     g.userData.h = 2.2;
     return g;
   }
-  /* 폭발하는 주차 차량 — 민간 세단(버려진 게 아니라 세워 둔 차) */
-  function makeBoomCar(S, x, z, yaw, paint) {
-    makeSol();
-    const g = new T.Group();
+  /* (v110) 연쇄 폭발 차량 — 별자국(Byeoljaguk)과 같은 출처(CT Mobolaji,
+     poly.pizza, CC BY 4.0)의 SUV·Cybertruck GLB를 번갈아 세운다.
+     · 원인(v110 조사): v67의 bakeStatic은 같은 지오메트리·재질을 8개 이상 쓰는
+       메쉬를 차량 그룹에서 빼내 루트의 InstancedMesh로 만든다. 1-5의 상자 차
+       4대가 공유하던 바퀴 16개·전조등 8개가 그렇게 빠져나갔고, 연쇄 폭발
+       (boomProp)은 차량 그룹만 visible=false로 숨기므로 몸체는 사라지고
+       바퀴(InstancedMesh)만 제자리에 남았다 — "차가 투명해지고 바퀴만 보이는" 증상.
+     · 이제 GLB 템플릿(glbTemplate, 페이지당 1회 파싱)을 clone(true)로 복제해
+       지오메트리·재질·텍스처를 차량끼리 공유하고, 차량 그룹에 userData.keep=1을
+       달아 bakeStatic이 어떤 파츠도 빼가지 않게 했다. 폭발하면 그룹 전체가
+       통째로 사라진다. GLB를 못 읽으면 상자 세단이 폴백으로 남는다(그 상자들도
+       같은 그룹 안이라 함께 숨는다). */
+  const BOOM_CAR_SPECS = {
+    suv: { name: "boomcar_suv", url: GLB_CAR_SUV_URL, len: 4.65 },
+    cybertruck: { name: "boomcar_cybertruck", url: GLB_CAR_TRUCK_URL, len: 4.6 }
+  };
+  let boomCarCtx = null;
+  window.__boomCar = { built: 0, failed: 0, box: 0, kinds: [] };
+  function boomCarFixMat(m) {
+    if (!m || (m.userData && m.userData.__boomOpaque)) return;
+    if (!m.userData) m.userData = {};
+    m.userData.__boomOpaque = 1;
+    /* 몸체·유리가 뒤로 비치지 않게 불투명으로 고정(알파·깊이 출력 이상 차단) */
+    m.transparent = false; m.opacity = 1; m.depthWrite = true; m.alphaTest = 0;
+    if (m.envMapIntensity != null) m.envMapIntensity = 0.45;
+    m.needsUpdate = true;
+  }
+  function boomCarFallback(g, paint) {
+    /* GLB를 못 읽었을 때만: 예전 상자 세단(같은 그룹 안에 직접 넣어 통째로 숨는다) */
     const c = paint === 1 ? 0x3a5a8a : paint === 2 ? 0x8a3a3a : 0xb0b4b8;
     const body = cmat(c, 0.42, 0.28);
     const glass = cmat(0x1c2630, 0.1, 0.5);
     const dark = cmat(0x181a1c, 0.7, 0.1);
-    const B = (w, h, d, px, py, pz, m) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(px, py, pz); q.castShadow = true; q.receiveShadow = true; g.add(q); return q; };
+    const B = (w, h, d, px, py, pz, m) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(px, py, pz); q.castShadow = true; q.receiveShadow = true; q.userData.noBlock = 1; g.add(q); return q; };
     B(1.78, 0.5, 4.1, 0, 0.72, 0, body);
     B(1.66, 0.42, 1.9, 0, 1.16, 0.1, body);
     B(1.58, 0.3, 1.7, 0, 1.2, 0.1, glass);
     B(1.7, 0.12, 1.5, 0, 1.4, 0.05, body);
     [[-0.86, -1.32], [0.86, -1.32], [-0.86, 1.34], [0.86, 1.34]].forEach(([wx, wz]) => {
       const w = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.22, 10), dark);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(wx, 0.36, wz);
-      g.add(w);
+      w.rotation.z = Math.PI / 2; w.position.set(wx, 0.36, wz); w.castShadow = true; w.receiveShadow = true; w.userData.noBlock = 1; g.add(w);
     });
     B(0.28, 0.16, 0.08, -0.62, 0.82, -2.06, cmat(0xffeec0, 0.4));
     B(0.28, 0.16, 0.08, 0.62, 0.82, -2.06, cmat(0xffeec0, 0.4));
+    g.userData.h = 1.5;
+    window.__boomCar.box++;
+  }
+  function boomCarBuild(g, tpl, spec) {
+    try {
+      const model = tpl.scene.clone(true);
+      model.updateMatrixWorld(true);
+      const bb = new T.Box3().setFromObject(model);
+      const size = new T.Vector3(); bb.getSize(size);
+      if (!(size.z > 0.2 && size.x > 0.2 && size.y > 0.2)) return false;
+      const s = spec.len / size.z;
+      const holder = new T.Group();
+      holder.name = "boomCarModel";
+      /* 모델 원점을 차체 밑면·중심에 맞춘 뒤 길이(z)를 실차 크기로 맞춘다 */
+      model.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+      holder.add(model);
+      holder.scale.setScalar(s);
+      g.add(holder);
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        o.userData.noBlock = 1;
+        if (Array.isArray(o.material)) o.material.forEach(boomCarFixMat); else boomCarFixMat(o.material);
+      });
+      g.userData.h = Math.max(1.5, Math.min(2.2, +(size.y * s).toFixed(2)));
+      window.__boomCar.built++;
+      return true;
+    } catch (e) { window.__boomCarErr = String(e && e.stack || e); return false; }
+  }
+  function makeBoomCar(S, x, z, yaw, paint) {
+    makeSol();
+    const g = new T.Group();
+    g.name = "boomCar";
+    /* (v110) bakeStatic·merge 대상에서 제외 — 차량은 바퀴까지 한 그룹으로 남는다 */
+    g.userData.keep = 1;
     g.position.set(x, 0.3, z);
     if (yaw) g.rotation.y = yaw;
-    g.userData.h = 1.5;
+    g.userData.h = 1.8;
+    /* paint 2(빨강)·3(회색)이 번갈아 들어온다 → SUV·Cybertruck 을 번갈아 섞는다 */
+    const spec = paint === 3 ? BOOM_CAR_SPECS.cybertruck : BOOM_CAR_SPECS.suv;
+    window.__boomCar.kinds.push(spec.name);
+    const sid = stageId;
+    const apply = (tpl) => {
+      if (stageId !== sid || g.userData.boomDead) return;
+      if (!boomCarBuild(g, tpl, spec)) { boomCarFallback(g, paint); return; }
+      /* 한 번 프로그램·텍스처를 깨워 두어 첫 조우 프레임에 컴파일이 몰리지 않게 */
+      try {
+        const c = boomCarCtx;
+        if (c && c.renderer && c.renderer.compile && c.scene && c.camera) {
+          c.renderer.compile(c.scene, c.camera);
+          window.__boomCarWarm = (window.__boomCarWarm || 0) + 1;
+        }
+      } catch (e) { window.__boomCarWarmErr = String(e && e.stack || e); }
+    };
+    glbTemplate(spec.name, spec.url, apply, () => {
+      if (stageId !== sid || g.userData.boomDead) return;
+      boomCarFallback(g, paint);
+      window.__boomCar.failed++;
+    });
     return g;
   }
 
@@ -26467,6 +26562,9 @@
   }
   function addBattleProps(ctx) {
     if (!dress || !dress.root || !waves || !waves.length) return;
+    /* (v110) 폭발 차량 GLB 템플릿을 이 무대의 로딩 동안 준비한다 */
+    boomCarCtx = ctx;
+    window.__boomCar = { built: 0, failed: 0, box: 0, kinds: [] };
     /* (v109) nothing explodes in the boss arena. The last zone's hold sits only
        ~10 m from the boss hold, so its 7.6-9.8 m drums (and the 8.4-13.6 m
        chain props) landed beside or right in front of the boss camera — the
