@@ -12577,6 +12577,60 @@
       window.__fxWarm = 1;
     } catch (e) { window.__fxWarmErr = String(e && e.message || e); }
   }
+  /* (v115) FOG CULL. Past fog.far a fogged surface is pure fog colour — it
+     draws, at full cost, something nobody can tell from the fog. Every few
+     frames the meshes whose whole bounding sphere lies beyond fog.far (+5 m)
+     move to a layer the camera does not look at, and come back the moment
+     any part is nearer. Only opaque-or-not meshes whose every material has
+     fog on: the sky dome, the sun, backdrop hills (fog off) are never
+     touched. Rays reach 70 m and the shadow box ~30 m, so nothing that
+     either needs is ever this far. ?fogcull=0 = off. */
+  const FOG_LAYER = 8;
+  const NO_FOGCULL = /[?&]fogcull=0/.test(location.search);
+  const FC = { list: null, n: 0, scene: null, off: 0 };
+  const _fcv = new T.Vector3(), _fcs = new T.Vector3();
+  function fogCullList(S) {
+    const out = [];
+    S.traverse((o) => {
+      if (!(o.isMesh || o.isPoints) || o.isInstancedMesh || o.frustumCulled === false || o.isCamera) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (!ms.length || !ms.every((m) => m && m.fog === true)) return;
+      if (o.userData.__fogMask == null && o.layers.mask !== 1) return;   // someone else's layer
+      for (let a = o.parent; a; a = a.parent) if (a.isCamera) return;    // the first-person rig
+      out.push(o);
+    });
+    return out;
+  }
+  function fogCull(S, cam) {
+    if (NO_FOGCULL || !S || !cam) return;
+    const fog = S.fog;
+    if (FC.scene !== S || !FC.list || FC.n % 240 === 0) { fogCullRestore(); FC.list = fogCullList(S); FC.scene = S; }
+    FC.n++;
+    if (FC.n % 6) return;
+    if (!fog || fog.isFogExp2 || !(fog.far > 0)) { fogCullRestore(); return; }
+    const lim = fog.far + 5, cp = cam.position;
+    let off = 0;
+    for (let i = 0; i < FC.list.length; i++) {
+      const o = FC.list[i];
+      const g = o.geometry;
+      if (!g) continue;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      _fcv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+      o.getWorldScale(_fcs);
+      const R = g.boundingSphere.radius * Math.max(Math.abs(_fcs.x), Math.abs(_fcs.y), Math.abs(_fcs.z));
+      const far = _fcv.distanceTo(cp) - R > lim;
+      if (far) {
+        if (o.userData.__fogMask == null) { o.userData.__fogMask = o.layers.mask; o.layers.set(FOG_LAYER); }
+        off++;
+      } else if (o.userData.__fogMask != null) { o.layers.mask = o.userData.__fogMask; delete o.userData.__fogMask; }
+    }
+    FC.off = off;
+    window.__fogCull = off;
+  }
+  function fogCullRestore() {
+    if (!FC.list) return;
+    FC.list.forEach((o) => { if (o.userData.__fogMask != null) { o.layers.mask = o.userData.__fogMask; delete o.userData.__fogMask; } });
+  }
   function begin(ctx, stageIdIn) {
     TUT.checked = false; TUT.on = false; tutHide();
     /* (v95) 엄폐 상태는 판마다 초기화 */
@@ -12587,6 +12641,12 @@
     threatEls.forEach((d) => { d.style.display = "none"; });
     try { applyArmUni(); } catch (e) {}
     if (!ctx || !ctx.scene || !ctx.camera) return false;
+    /* (v115) fog cull runs just before every render of the play camera */
+    try {
+      fogCullRestore(); FC.list = null; FC.n = 0;
+      const cam0 = ctx.camera;
+      ctx.scene.onBeforeRender = function (r, sc, cam) { if (cam === cam0) { try { fogCull(sc, cam); } catch (e) { window.__fogCullErr = String(e && e.stack || e); } } };
+    } catch (e) {}
     // pick the GPU's anisotropic limit before any texture is painted
     try {
       const caps = ctx.renderer && ctx.renderer.capabilities;
