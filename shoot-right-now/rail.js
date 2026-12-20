@@ -10242,10 +10242,44 @@
     }
     glbLoad(name, (gltf) => done(gltf), (err) => fail(err), url);
   }
+  /* (v116) A CLONED SKINNED MESH MUST GET THE CLONE'S OWN BONES.
+     Object3D.clone(true) deep-copies the bones, but SkinnedMesh.copy keeps
+     the SAME Skeleton object, whose bones still point at the template's
+     nodes — a template scene that never joins the scene graph, so its
+     bones' matrixWorld stays at rest and never follows the tank. The
+     skinning then maps the hull somewhere else and only the un-skinned
+     turret and gun draw (the "hull is see-through, turret floating" report).
+     Rebuild each cloned mesh's Skeleton from the cloned bones, sharing the
+     template's boneInverses (one draw per template parse, numbers shared).
+     Only tank_quaternius_cc0 has a skin; the others pass through untouched. */
+  function glbRebindSkinned(srcRoot, cloneRoot) {
+    const src = [], dst = [];
+    srcRoot.traverse((o) => src.push(o));
+    cloneRoot.traverse((o) => dst.push(o));
+    if (src.length !== dst.length) return 0;
+    const map = new Map();
+    src.forEach((o, i) => map.set(o, dst[i]));
+    let n = 0;
+    src.forEach((o, i) => {
+      if (!o.isSkinnedMesh || !o.skeleton) return;
+      const m = dst[i];
+      const sk = o.skeleton;
+      const bones = sk.bones.map((b) => map.get(b) || b);
+      m.bind(new T.Skeleton(bones, sk.boneInverses), m.bindMatrix.clone());
+      n++;
+    });
+    return n;
+  }
+  function glbCloneScene(tplScene) {
+    const root = tplScene.clone(true);
+    try { glbRebindSkinned(tplScene, root); } catch (e) { window.__glbRebindErr = String(e && e.stack || e); }
+    return root;
+  }
   function glbTankAdd(g, body, boxes, codeTurret) {
     glbTemplate("tank_quaternius_cc0", undefined, (tpl) => {
-      /* (v109) R8 — each instance gets its own clone of the parsed template */
-      const root = tpl.scene.clone(true);
+      /* (v109) R8 — each instance gets its own clone of the parsed template;
+         (v116) the clone's own bones drive its skeleton */
+      const root = glbCloneScene(tpl.scene);
       glbPaint(root, {
         Main: 0x4e5a35, Main_Dark: 0x303a24, Main_Light: 0x67734b,
         Main_Details: 0x24271c, Wheels: 0x191c15
@@ -10312,8 +10346,9 @@
     const apply = (tpl, isNew) => {
       if (applied) return;
       applied = true;
-      /* (v109) R8 — clone the parsed template, never its own scene */
-      const root = tpl.scene.clone(true);
+      /* (v109) R8 — clone the parsed template, never its own scene;
+         (v116) glbCloneScene rebinds any skinned mesh to the clone's bones */
+      const root = glbCloneScene(tpl.scene);
       if (isNew) {
         /* (v108) the 3DAssets airframe ships without a tail boom: the cabin
            ends at z -1.5 and the fin/stabiliser starts at z -3.46 (body mesh
@@ -18156,7 +18191,7 @@
   }
   function boomCarBuild(g, tpl, spec) {
     try {
-      const model = tpl.scene.clone(true);
+      const model = glbCloneScene(tpl.scene);
       model.updateMatrixWorld(true);
       const bb = new T.Box3().setFromObject(model);
       const size = new T.Vector3(); bb.getSize(size);

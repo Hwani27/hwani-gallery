@@ -1,8 +1,24 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v115, 2026-12-20)
+# 지금 바로 쏴! — 공동작업 인수인계 (v116, 2026-12-20)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v116 변경 요약 (2026-12-20, 전차 GLB 차체 투명 버그 — 클론 스킨 재결합)
+
+- **제보**: 실기기 플레이 중 적 주력 전차의 차체가 투명하게 비치고 포탑만 떠 보임(뒤 건물·바닥이 그대로 보임).
+- **원인**: `tank_quaternius_cc0.glb`는 이 게임에서 유일하게 스킨드 메시(`Tank_body` 5개 프리미티브 + `TrackMesh.R/L`, 뼈 45개 · 트랙 애니메이션)를 쓴다.
+  v109 R8에서 도입한 `tpl.scene.clone(true)`(페이지당 1회 파싱 템플릿 복제)는 뼈 노드는 복제하지만, three r128의 `SkinnedMesh.copy`는
+  `this.skeleton = source.skeleton`으로 **템플릿의 Skeleton을 그대로 공유**한다. 템플릿 씬은 게임 씬에 붙지 않으므로 그 뼈들의 `matrixWorld`는
+  정지 상태(원점)에 머물고, 스키닝이 차체를 엉뚱한 곳으로 접어 버려 투명한 메시(포탑 `Tank_Turret`·포신 `Tank_Gun`은 스킨이 없어 정상)만 보였다.
+  v109~v115(12-20 01:42 이후 라이브)에 존재하던 회귀.
+- **수정**: `glbCloneScene(tplScene)` — `clone(true)` 뒤 `glbRebindSkinned(src, clone)`가 순회 순서로 템플릿 노드→클론 노드를 대응시켜,
+  각 클론 SkinnedMesh의 `Skeleton`을 **클론 자신의 뼈** + 템플릿의 `boneInverses`(공유)로 다시 만들어 `bind()`한다.
+  `glbTankAdd`·`glbHeliAdd`·`boomCarBuild`의 `tpl.scene.clone(true)`를 이 함수로 교체(스킨 없는 모델은 그대로 통과).
+  트랙 애니메이션(`AnimationMixer(root)`)도 원래 클론 뼈를 움직이고 있었으므로 이 수정으로 다시 차체에 반영된다.
+- **검증**: Playwright(SwiftShader) 1-1 보스(전차) — 수정 전 `Tank_body_*` 스켈레톤 뼈 `b0InTank:false, b0w:[0,0,0]`·차체 안 보임(포탑만 부양),
+  수정 후 `b0InTank:true, b0w≈전차 위치`·차체·트랙·포탑 모두 불투명하게 정상 렌더링(콘솔 오류 0). 헬기(스킨 0)·SUV/Cybertruck(스킨 0)은 영향 없음.
+- 캐시 버스터 v117→v118.
 
 ## v115 변경 요약 (2026-12-20, 안개 너머 그리기 생략 · 그림자 상자 시험)
 
