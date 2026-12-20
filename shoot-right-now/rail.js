@@ -4488,6 +4488,7 @@
     mergeRig(g);
     if (ally) { g.userData.phase = 0; g.userData.aimK = 0; }
     else if (!civ) enemyRim(g);
+    skinSoldier(g);
     return g;
   }
 
@@ -4773,6 +4774,133 @@
     } catch (e) { window.__rigMergeErr = String(e); }
     window.__rigCut = (window.__rigCut || 0) + cut;
     return cut;
+  }
+  /* (v114) ONE SOLDIER, TWO DRAWS. The block character is six limb meshes on
+     six joints, plus the gear boxes on those joints (each its own draw and,
+     for the limbs, its own shadow draw). Here the limbs and the gear are
+     copied into two SkinnedMeshes whose "bones" are the very joints the pose
+     code already moves — every vertex rides one joint with weight 1, so a
+     pose, a ride, a fall or a sampled clip moves it exactly as before.
+     The originals stay in place with a material that does not draw: rays,
+     head boxes and Box3 still see them, children (caps, hoods, the
+     commander's medals, squad glasses added later) still draw. The rifle
+     stays as it is (the commander gilds it piece by piece). ?skin=0 = off. */
+  const SKIN_HIDE = new T.MeshBasicMaterial({ visible: false });
+  SKIN_HIDE.name = "skinHidden";
+  const SKIN_VAR = new WeakMap();
+  function skinVariant(m) {
+    if (!m || m.skinning) return m;
+    let v = SKIN_VAR.get(m);
+    if (v) return v;
+    v = m.clone();
+    v.skinning = true;
+    if (m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) v.onBeforeCompile = m.onBeforeCompile;
+    if (m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey) v.customProgramCacheKey = m.customProgramCacheKey;
+    SKIN_VAR.set(m, v);
+    return v;
+  }
+  const NO_SKIN = /[?&]skin=0/.test(location.search);
+  function skinSoldier(g) {
+    if (!g || NO_SKIN || NO_MERGE) return false;
+    const u = g.userData;
+    const limbs = (u.kMeshes || []).filter((m) => m && m.isMesh && !m.isSkinnedMesh);
+    if (limbs.length < 2) return false;
+    try {
+      const rifle = u.rifle || null;
+      /* parts that are shown, hidden or re-skinned on their own stay out */
+      const own = [rifle, u.kCap, u.nade, u.glint].filter(Boolean);
+      const inRifle = (o) => { for (let a = o; a && a !== g; a = a.parent) if (own.indexOf(a) >= 0) return true; return false; };
+      /* gear: the merged boxes hanging straight off a limb or the torso group */
+      const gear = [];
+      g.traverse((o) => {
+        if (!o.isMesh || o.isSkinnedMesh || limbs.indexOf(o) >= 0 || !o.userData.mergedPart || o.children.length) return;
+        if (inRifle(o)) return;
+        if (Array.isArray(o.material) || !o.material || o.material.transparent || o.visible === false) return;
+        gear.push(o);
+      });
+      const bones = [], boneIx = new Map();
+      const boneOf = (o) => { let i = boneIx.get(o); if (i == null) { i = bones.length; bones.push(o); boneIx.set(o, i); } return i; };
+      /* plain float buffers only (the Kenney rig is): anything quantized or
+         interleaved keeps the old path */
+      const plain = (ge) => { const a = ge.attributes; return a.position && !a.position.isInterleavedBufferAttribute && !a.position.normalized && a.position.array instanceof Float32Array && a.normal && !a.normal.isInterleavedBufferAttribute && !a.normal.normalized; };
+      if (!limbs.every((m) => plain(m.geometry)) || !gear.every((m) => plain(m.geometry))) { window.__skinSkip = (window.__skinSkip || 0) + 1; return false; }
+      const mat3 = new T.Matrix3(), v = new T.Vector3();
+      /* parts: [mesh, bone, matrix from mesh space to bone space] */
+      const build = (parts, withUv) => {
+        let n = 0;
+        const geos = parts.map(([m]) => { const ge = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; n += ge.attributes.position.count; return ge; });
+        const P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = withUv ? new Float32Array(n * 2) : null;
+        const C = parts.some(([m]) => m.geometry.attributes.color) ? new Float32Array(n * 3) : null;
+        const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+        let w = 0;
+        parts.forEach(([m, bi, M], k) => {
+          const ge = geos[k], pa = ge.attributes.position, na = ge.attributes.normal, ua = ge.attributes.uv, ca = ge.attributes.color;
+          mat3.getNormalMatrix(M);
+          for (let i = 0; i < pa.count; i++, w++) {
+            v.set(pa.array[i * 3], pa.array[i * 3 + 1], pa.array[i * 3 + 2]).applyMatrix4(M);
+            P[w * 3] = v.x; P[w * 3 + 1] = v.y; P[w * 3 + 2] = v.z;
+            v.set(na.array[i * 3], na.array[i * 3 + 1], na.array[i * 3 + 2]).applyMatrix3(mat3).normalize();
+            N[w * 3] = v.x; N[w * 3 + 1] = v.y; N[w * 3 + 2] = v.z;
+            if (UV && ua) { UV[w * 2] = ua.getX(i); UV[w * 2 + 1] = ua.getY(i); }
+            if (C) { if (ca) { C[w * 3] = ca.getX(i); C[w * 3 + 1] = ca.getY(i); C[w * 3 + 2] = ca.getZ(i); } else { const c = m.material.color || { r: 1, g: 1, b: 1 }; C[w * 3] = c.r; C[w * 3 + 1] = c.g; C[w * 3 + 2] = c.b; } }
+            SI[w * 4] = bi; SW[w * 4] = 1;
+          }
+        });
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(P, 3));
+        geo.setAttribute("normal", new T.BufferAttribute(N, 3));
+        if (UV) geo.setAttribute("uv", new T.BufferAttribute(UV, 2));
+        if (C) geo.setAttribute("color", new T.BufferAttribute(C, 3));
+        geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(SI, 4));
+        geo.setAttribute("skinWeight", new T.BufferAttribute(SW, 4));
+        return geo;
+      };
+      const I = new T.Matrix4();
+      const bodyParts = limbs.map((m) => [m, boneOf(m), I]);
+      /* gear in its own parent joint's space */
+      const gearByMat = new Map();
+      gear.forEach((o) => { o.updateMatrix(); let b = gearByMat.get(o.material); if (!b) gearByMat.set(o.material, (b = [])); b.push([o, boneOf(o.parent), o.matrix.clone()]); });
+      const skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4()));
+      /* culling and boxes: the vertices are in joint space, so the geometry's
+         own bounds mean nothing — give it the man's real sphere, and a point
+         box at his feet so Box3.setFromObject(man) is unchanged */
+      g.updateMatrixWorld(true);
+      const bb = new T.Box3();
+      limbs.forEach((m) => bb.expandByObject(m));
+      const inv = new T.Matrix4().copy(g.matrixWorld).invert();
+      bb.applyMatrix4(inv);
+      const sph = bb.getBoundingSphere(new T.Sphere());
+      sph.radius = sph.radius * 1.6 + 0.4;
+      const mk = (geo, mat, cast) => {
+        geo.boundingSphere = sph.clone();
+        geo.boundingBox = new T.Box3(new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0));
+        const sm = new T.SkinnedMesh(geo, skinVariant(mat));
+        sm.bind(skel, new T.Matrix4());
+        sm.castShadow = cast; sm.receiveShadow = true;
+        sm.raycast = () => {};
+        sm.userData.noBlock = 1; sm.userData.skinPart = 1;
+        /* whatever the game assigns later (death skin, commander uniform)
+           arrives as the skinning twin of that material */
+        let cur = sm.material;
+        Object.defineProperty(sm, "material", { get: () => cur, set: (m) => { cur = Array.isArray(m) ? m : skinVariant(m); }, configurable: true });
+        g.add(sm);
+        return sm;
+      };
+      const body = mk(build(bodyParts, true), limbs[0].material, limbs.some((m) => m.castShadow));
+      body.name = "skin-body";
+      limbs.forEach((m) => { m.material = SKIN_HIDE; m.castShadow = false; });
+      gearByMat.forEach((parts, mat) => {
+        if (parts.length < 1) return;
+        const sm = mk(build(parts, !!parts[0][0].geometry.attributes.uv), mat, parts.some(([o]) => o.castShadow));
+        sm.name = "skin-gear";
+        parts.forEach(([o]) => { if (o.parent) o.parent.remove(o); });
+      });
+      /* the death skin and the commander's uniform go through kMeshes */
+      u.kMeshes = [body];
+      u.skin = body;
+      window.__skinN = (window.__skinN || 0) + 1;
+      return true;
+    } catch (e) { window.__skinErr = String(e && e.stack || e); return false; }
   }
   function enemyRim(g) {
     g.traverse((o) => {
@@ -9187,7 +9315,7 @@
   /* one weld per material per 40 m square: a street repeats the same kerb or
      pole material along its whole length, and a phone pays per draw far more
      than per triangle, so a cell this size still culls whole blocks */
-  const WELD_CELL = 40;
+  const WELD_CELL = +(new URLSearchParams(location.search).get("weldcell") || 40);
   const NO_WALLWELD = /[?&]wallweld=0/.test(location.search);
   function weldPool() {
     const root = dress && dress.root;
@@ -9273,13 +9401,16 @@
     const inv = new T.Matrix4().copy(root.matrixWorld).invert();
     const v = new T.Vector3();
     const buckets = new Map();
-    const still = [];
+    const still = [], cand = [];
     snap.forEach((was, o) => {
       if (!o.parent || !o.visible) return;
       const now = o.matrixWorld.elements;
       for (let i = 0; i < 16; i++) if (Math.abs(now[i] - was[i]) > 1e-5) return;
       still.push(o);
       if (!o.userData.__weldOk) return;      // walls and merged parts keep their draw
+      cand.push(o);
+    });
+    cand.forEach((o) => {
       v.setFromMatrixPosition(o.matrixWorld);
       const key = o.material.uuid + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + "@" + Math.floor(v.x / WELD_CELL) + "," + Math.floor(v.z / WELD_CELL);
       let b = buckets.get(key);
@@ -9485,6 +9616,17 @@
     g.setAttribute("position", new T.BufferAttribute(pos, 3));
     g.setAttribute("normal", new T.BufferAttribute(nrm, 3));
     if (uv) g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    /* (v114) a vertex colour every part carries alike travels along */
+    ["color"].forEach((name) => {
+      const parts = list.filter((ge) => ge.attributes && ge.attributes.position);
+      if (!parts.length || !parts.every((ge) => ge.attributes[name])) return;
+      const isz = parts[0].attributes[name].itemSize;
+      if (!parts.every((ge) => ge.attributes[name].itemSize === isz)) return;
+      const out = new Float32Array(total * isz);
+      let w = 0;
+      parts.forEach((ge) => { const A = ge.attributes[name], n = ge.attributes.position.count; for (let k = 0; k < n; k++) for (let c = 0; c < isz; c++) out[w++] = A.array[k * isz + c]; });
+      g.setAttribute(name, new T.BufferAttribute(out, isz));
+    });
     try { g.computeBoundingSphere(); g.computeBoundingBox(); } catch (e) {}
     return g;
   }
@@ -11448,7 +11590,72 @@
     g.userData.topY = bb.max.y;
     g.userData.centerX = (bb.min.x + bb.max.x) / 2;
     g.userData.centerZ = (bb.min.z + bb.max.z) / 2;
+    try { coverMerge(g); } catch (e) { window.__coverMergeErr = String(e && e.stack || e); }
     return g;
+  }
+  /* (v114) a cover prop draws as one mesh per material (plain colours share
+     one, by vertex colour). Its own pieces stay exactly where they were,
+     hidden: wall boxes, walk blockers, bullet rays and the declutter all
+     still measure those (r128 rays and Box3 ignore .visible — "a hidden prop
+     would still stop bullets"). The drawn copy has an empty box and no
+     raycast, so it never adds to any of them. The cover moves, hides and
+     zone-culls as a whole, and the copy is its child. ?covermerge=0 = off. */
+  function coverMerge(g, opt) {
+    const swap = !!(opt && opt.replace);     // the copy replaces the pieces (a car)
+    if (!g || NO_MERGE || (!swap && /[?&]covermerge=0/.test(location.search))) return 0;
+    g.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(g.matrixWorld).invert();
+    const buckets = new Map();
+    g.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !o.visible) return;
+      const m = o.material;
+      if (!m || Array.isArray(m) || m.transparent || m.visible === false) return;
+      const at = o.geometry && o.geometry.attributes;
+      if (!at || !at.position || !at.normal || at.position.normalized || at.position.isInterleavedBufferAttribute) return;
+      for (let a = o; a && a !== g; a = a.parent) { const u = a.userData || {}; if (u.anim || u.keep || u.cloth || u.noMerge || a.visible === false) return; }
+      const vk = rigVcKey(m);
+      const key = (vk ? "vc|" + vk : m.uuid) + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "");
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = { vk: vk, list: [] }));
+      b.list.push(o);
+    });
+    let cut = 0;
+    const m4 = new T.Matrix4();
+    buckets.forEach(({ vk, list }) => {
+      if (list.length < 2) return;
+      const geos = list.map((o) => { const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); m4.multiplyMatrices(inv, o.matrixWorld); ge.applyMatrix4(m4); return ge; });
+      const ge = mergeGeos(geos);
+      if (!ge) return;
+      let mat = list[0].material;
+      if (vk) {
+        const n = ge.attributes.position.count, col = new Float32Array(n * 3);
+        let w = 0;
+        geos.forEach((x, i) => { const c = list[i].material.color; for (let k = 0; k < x.attributes.position.count && w < n * 3; k++) { col[w++] = c.r; col[w++] = c.g; col[w++] = c.b; } });
+        ge.setAttribute("color", new T.BufferAttribute(col, 3));
+        mat = rigVcMat(list[0].material, vk);
+      }
+      ge.computeBoundingSphere();
+      const mm = new T.Mesh(ge, mat);
+      mm.castShadow = list[0].castShadow; mm.receiveShadow = list[0].receiveShadow;
+      mm.userData.mergedPart = 1;
+      if (swap) {
+        /* the real shape, shootable and boxed like the pieces it replaces */
+        ge.computeBoundingBox();
+        mm.name = "merged-part";
+        g.add(mm);
+        list.forEach((o) => { if (o.parent) o.parent.remove(o); });
+      } else {
+        ge.boundingBox = new T.Box3();          // empty: adds nothing to any box
+        mm.raycast = () => {};
+        mm.userData.noBlock = 1; mm.userData.coverDraw = 1;
+        mm.name = "cover-draw";
+        g.add(mm);
+        list.forEach((o) => { o.visible = false; o.castShadow = false; });
+      }
+      cut += list.length - 1;
+    });
+    window.__coverCut = (window.__coverCut || 0) + cut;
+    return cut;
   }
 
   /* every wave's cover is built with the course, before the first frame, so a
@@ -15409,6 +15616,9 @@
     /* Kim drives (left seat), as in the briefing */
     g.userData.driverSlot = { x: -0.98, y: -1.62, z: -0.2 };
     g.visible = false;
+    /* (v114) a fixed cab/deck: one draw per material (the wheel and the gun
+       mount are their own groups and stay movable) */
+    mergeRig(g);
     return g;
   }
   /* seat a squad member in a vehicle group (local coords), facing -z */
@@ -15447,6 +15657,9 @@
     const b2 = new T.Mesh(new T.BoxGeometry(0.2, 0.18, 0.3), gm); gun.add(b2);
     gun.position.set(0.9, -0.12, -3.3); g.add(gun);
     g.visible = false;
+    /* (v114) a fixed cab/deck: one draw per material (the wheel and the gun
+       mount are their own groups and stay movable) */
+    mergeRig(g);
     return g;
   }
   /* (v60) the flatcar we ride on the Heungnam line: plank deck under the
@@ -15465,6 +15678,9 @@
     [[0.1, 0.12, 1.1, 0, 0, -0.5], [0.2, 0.2, 0.36, 0, 0, 0]].forEach((q) => { const m = new T.Mesh(new T.BoxGeometry(q[0], q[1], q[2]), steel); m.position.set(q[3], q[4], q[5]); gun.add(m); });
     g.add(gun);
     g.visible = false;
+    /* (v114) a fixed cab/deck: one draw per material (the wheel and the gun
+       mount are their own groups and stay movable) */
+    mergeRig(g);
     return g;
   }
   /* (v58) the rubber assault boat: black tubes round a grey floor, a
@@ -15480,6 +15696,9 @@
     /* an outboard on the transom behind the lens (seen only on a steep look) */
     B(0.5, 0.9, 0.6, 0, -0.9, 0.9, cmat(0x2a2e32, 0.6)); B(0.2, 0.9, 0.2, 0, -1.6, 1.05, cmat(0x2a2e32, 0.6)); void wood;
     g.visible = false;
+    /* (v114) a fixed cab/deck: one draw per material (the wheel and the gun
+       mount are their own groups and stay movable) */
+    mergeRig(g);
     return g;
   }
   function makeAllyRaft() {
@@ -15492,6 +15711,9 @@
     B(0.4, 0.6, 0.5, 0, 0.3, -2.55, cmat(0x3a3e44, 0.7));     /* outboard */
     g.userData.wake = hanWake(g, 3.2, 7, 0, 0.0, -5.4);
     g.userData.ally = 1;
+    /* (v114) a fixed cab/deck: one draw per material (the wheel and the gun
+       mount are their own groups and stay movable) */
+    mergeRig(g);
     return g;
   }
   /* (v55) the assault helicopter's cabin, seen from the forward seat by the
@@ -17919,10 +18141,9 @@
          merged parts still count for the rail planner like the originals. */
       try {
         if (!NO_MERGE && !/[?&]carmerge=0/.test(location.search)) {
-          g.userData.keep = 0;
-          mergeStaticList([g], g);
-          g.userData.keep = 1;
-          g.traverse((o) => { if (o.isMesh && o.userData.mergedPart) delete o.userData.noBlock; });
+          /* plain-colour parts (tyres, trim, rims, hubcaps — the GLB repeats
+             each under four names) share one draw by vertex colour */
+          coverMerge(g, { replace: true });
           localShadowProxy(g);
           window.__boomCarMerged = (window.__boomCarMerged || 0) + 1;
         }
@@ -26191,6 +26412,9 @@
       const a = (i / 8) * Math.PI * 2;
       strut(chute, Math.cos(a) * 1.5, 0.2, Math.sin(a) * 1.5, Math.cos(a) * 0.26, -1.95, Math.sin(a) * 0.26, SOL.strap, 0.03);
     }
+    /* (v114) 28 panels and lines → one draw per material; the chute sways,
+       tears and hides as a group, and a round still meets its real shape */
+    mergeRig(chute);
     g.userData.chute = chute;
     return g;
   }

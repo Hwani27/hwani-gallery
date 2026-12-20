@@ -1,8 +1,28 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v113, 2026-12-20)
+# 지금 바로 쏴! — 공동작업 인수인계 (v114, 2026-12-20)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v114 변경 요약 (2026-12-20, 그리기 호출 5차 — 목표 500)
+
+1. **병사 1명 = 스킨드 메시 2개 (`skinSoldier(g)`, `kenneyPerson` 끝)**: 팔다리 6개(kMeshes)와 마디에 붙은 장비(rig-merged)를
+   SkinnedMesh 2개(몸·장비)로 복사. **뼈 = 포즈 코드가 이미 움직이는 그 관절 객체들**(가중치 1, boneInverse·bindMatrix = 단위) →
+   포즈·탑승·쓰러짐·클립 샘플링 코드 수정 없음. 원본 팔다리는 `SKIN_HIDE`(visible:false 재질)로 남아 레이캐스트·머리 상자·Box3·자식(모자·두건·
+   지휘관 훈장·분대 안경)을 그대로 유지. 소총·kCap·nade·glint 아래 부품은 제외(따로 숨기거나 금칠함).
+   - 스킨드 메시의 `material`은 setter로 자동 `skinning:true` 쌍둥이(`skinVariant`, onBeforeCompile 복사) → 사망 얼굴·지휘관 제복 교체가 그대로 동작.
+   - 지오메트리가 관절 공간이라: boundingSphere는 실제 몸 기준으로 수동 지정, boundingBox는 **발밑 한 점**(Box3.setFromObject(병사) 불변), `raycast` 없음.
+   - 평범한 float 버퍼만(양자화·인터리브면 예전 방식). 끄기 `?skin=0`. `u.skin` = 몸 메시, `u.kMeshes = [몸]`.
+2. **엄폐물 `coverMerge(g)` (`buildCover` 끝)**: 엄폐물 안에서 재질별(평범한 색은 꼭짓점 색 하나로) 그리기용 복사본 1개, 원본은 제자리에 숨김 →
+   벽 상자·걷기 차단·총알 레이·declutter가 원본을 그대로 잼(r128은 visible 무시, 코드 주석 "a hidden prop would still stop bullets").
+   복사본은 빈 boundingBox·raycast 없음·noBlock이라 어떤 상자에도 안 더해짐. 엄폐물은 통째로 움직이고·숨겨지고·구역 컬링됨. `?covermerge=0`.
+3. **GLB 폭발 차량**: `coverMerge(g, {replace:true})` — 타이어·트림·림·허브캡(GLB 안에 이름만 다른 같은 재질이 4벌)이 꼭짓점 색으로 한 메시.
+   교체 모드라 묶인 메시가 실제 모양·박스·레이캐스트를 가짐(쏘기·레일 플래너 그대로). 4대 50 → 12.
+4. **낙하산 `makeParaModel` → `mergeRig(chute)`** (28 → 재질 수), **지프·보트·열차·뗏목 탑승 리그 → `mergeRig(g)`**(핸들·총가는 그룹째 유지).
+5. **조사 후 안 한 것**: 도시 외벽 텍스처 아틀라스 — 2-5 건물 재질 43개가 그림·노멀맵·색·거칠기까지 전부 달라(43개 각각 고유 조합) 효과 없음.
+   용접 칸 40 m vs 100 m도 차이 미미(`?weldcell=` 시험 파라미터만 남김).
+6. 비교: `?rigmerge=0&weld=0&shproxy=0&carmerge=0&skin=0&covermerge=0` = v110 그리기. 캐시 버스터 v115→v116.
+7. `mergeGeos`가 이제 `color`(꼭짓점 색) 속성도 이어 붙인다(모든 조각에 있을 때).
 
 ## v113 변경 요약 (2026-12-20, 그리기 호출 4차 — 벽·드럼통·추격 스테이지)
 
