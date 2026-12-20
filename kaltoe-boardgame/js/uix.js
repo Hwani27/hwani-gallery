@@ -427,8 +427,58 @@ var wrapNav=safe(function(){
   var ob=window.backToLauncher;if(typeof ob==='function'&&!ob.__uix){var w2=function(){var from=activeScreen();closeSheet();closeResult(true);if(BOARD.indexOf(from)>=0){iris();try{var l=lsGet('last',null);if(l&&l.g===from){l.m=modeLabel(from);l.t=Date.now();lsSet('last',l);}}catch(e){}}var r=ob.apply(this,arguments);refreshLauncher();return r;};w2.__uix=1;window.backToLauncher=w2;}
 });
 
-/* ================= KEYBOARD ================= */
-function keys(){document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(sheet&&sheet.classList.contains('show')){closeSheet();e.stopPropagation();}else if(resOpen){closeResult(false);}},true);}
+/* ================= KEYBOARD · PC (2026-12-20) =================
+   ESC = 한 겹씩 뒤로: 더보기 시트 → 결과 창 → (Meta) 창·시트·장면·튜토리얼·하위 패널 → 대국 일시정지 → 모드 → 홈
+   Enter/Space = 모달 기본 버튼 확인, 스토리 장면 넘기기, 홈/승진 도전 시작 ('도전하기'), 카드 선택
+   입력창(input·textarea·select·contenteditable)에 포커스가 있으면 가로채지 않는다. */
+function keys(){document.addEventListener('keydown',function(e){
+  var tgt=e.target, typing=!!(tgt&&tgt.closest&&tgt.closest('input,textarea,select,[contenteditable="true"]'));
+  if(e.key==='Escape'||e.key==='Esc'){
+    if(sheet&&sheet.classList.contains('show')){closeSheet();e.preventDefault();e.stopPropagation();return;}
+    if(resOpen){closeResult(false);e.preventDefault();e.stopPropagation();return;}
+    if(typeof window.__kaltoeEscape==='function'&&window.__kaltoeEscape()){e.preventDefault();e.stopPropagation();}
+    return;
+  }
+  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  var isEnter=e.key==='Enter'||e.key==='NumpadEnter', isSpace=e.key===' '||e.key==='Spacebar';
+  if(!isEnter&&!isSpace)return;
+  // 포커스된 버튼·링크는 브라우저 기본 동작 그대로
+  var ae=document.activeElement, tag=ae&&ae.tagName;
+  if(tag==='BUTTON'||tag==='A'||tag==='SUMMARY')return;
+  if(tgt&&tgt.closest&&tgt.closest('button,a'))return;
+  // div/li 로 만든 선택지 카드: Enter·Space 로 누르기
+  var card=tgt&&tgt.closest?tgt.closest('.mcard,#chessMount .card,.scell,.stage-cell,.train-cell,.stagebtn,.tg-tile'):null;
+  if(card&&card.click){e.preventDefault();card.click();return;}
+  if(isEnter){
+    var p=null, q=function(x){return document.querySelector(x);};
+    if(q('#uixResult.show')) p=q('#uixResult.show .uix-res-a button.pri');
+    else if(q('#tgModal.show')) p=q('#tgModal.show .tg-acts button.pri')||q('#tgModal.show .tg-acts button');
+    else if(q('#uixSheet.show')) p=q('#uixSheet.show .uix-close');
+    else if(q('#tgSheet.show')) p=q('#tgSheet.show .tg-sheet-body .pri, #tgSheet.show .tg-sheet-body button, #tgSheet.show .tg-sheet-close');
+    else if(q('#tgScene.show')) p=q('#tgScene');
+    else{
+      var tut=q('.unotut.show');
+      if(tut) p=tut.querySelector('.btn:not(.ghost)[id$="Next"], .btn:not(.ghost)');
+      else{
+        var scn=activeScreen(), scr=scn?document.getElementById(scn):null;
+        if(scr){
+          var setup=scr.querySelector('.setupmodal:not(.hidden)');
+          if(setup&&setup.offsetParent!==null) p=setup.querySelector('.tg-go')||setup.querySelector('.tg-pa .pri');
+          else if(scr.id==='chess'){var cs=scr.querySelector('#setup');if(cs&&getComputedStyle(cs).display!=='none')p=cs.querySelector('.tg-go')||cs.querySelector('.tg-hub .tg-r');}
+        }
+      }
+    }
+    if(p){e.preventDefault();p.click();}
+    return;
+  }
+  // 스페이스: 열린 창(결과·스토리 장면)의 기본 동작만
+  if(isSpace){
+    var rp=document.querySelector('#uixResult.show .uix-res-a button.pri');
+    if(rp){e.preventDefault();rp.click();return;}
+    var sc=document.getElementById('tgScene');
+    if(sc&&sc.classList.contains('show')){e.preventDefault();sc.click();}
+  }
+},true);}
 
 /* ================= BOOT ================= */
 var boot=safe(function(){applySettings();buildLauncher();wrapNav();wrapSfx();wrapGames();chessClicks();keys();

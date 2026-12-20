@@ -148,3 +148,87 @@ body{background:transparent!important}
 .has-obg .qk-tile .qi{background:rgba(143,216,196,.16)}
 .has-obg .qk-tile small{color:#9fe3cf;opacity:1}
 .has-obg .qk-tile em{color:rgba(240,226,206,.74);opacity:1}
+
+/* ================= PC · 16:9 큰 화면 (2026-12-20) =================
+   1280×720 · 1920×1080 · 2560×1440 같은 큰 가로 화면에서는 홈을 두 단(다단)으로 펼쳐
+   사무실 배경 위 왼쪽(사원증·출석·빠른 한판) / 오른쪽(게임 고르기)을 나란히 놓는다.
+   세로 폰·작은 가로 화면 규칙은 그대로다. */
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){
+  *{scrollbar-width:thin;scrollbar-color:rgba(240,207,122,.32) transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(240,207,122,.28);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(240,207,122,.5);border:2px solid transparent;background-clip:padding-box}
+  body{max-width:clamp(1000px,60vw,1400px);padding:clamp(18px,8vh,120px) clamp(20px,3vw,36px) clamp(16px,5vh,80px);
+    column-count:2;column-gap:clamp(20px,2.6vw,42px)}
+  .hcard,.hs,.qkrow,.hl,.hgrid,.hf,.hpromo,.qk-tile{break-inside:avoid}
+  .hh{column-span:all;margin:0 0 clamp(6px,1.4vh,14px);padding-top:clamp(2px,.8vh,10px)}
+  .hh small{font-size:clamp(12px,1.35vh,18px)}
+  .hh h1{font-size:clamp(34px,4.6vh,62px);margin:4px 0 2px}
+  html[lang="en"] .hh h1{font-size:clamp(30px,4vh,54px)}
+  .hh p{font-size:clamp(14px,1.55vh,20px);margin-top:2px}
+  .hclock{font-size:clamp(13px,1.35vh,18px);min-height:34px;padding:5px 14px;margin-top:6px}
+  .hgap{display:none}
+  .hkal{display:none!important}
+  .hcard{margin:0 0 clamp(8px,1.35vh,14px);padding:clamp(12px,1.5vh,20px);border-radius:22px}
+  .hs{margin-bottom:clamp(8px,1.35vh,14px);gap:10px}
+  .hs>div,.hs>button{padding:clamp(10px,1.25vh,16px) 8px;font-size:clamp(14px,1.3vh,18px);border-radius:18px}
+  .hs b,#hAtt{font-size:clamp(16px,1.75vh,23px)}
+  .qkrow{margin-bottom:0}
+  .hl{break-before:column;margin:0 4px 8px;font-size:clamp(14px,1.35vh,18px)}
+  .hgrid{gap:clamp(8px,1.1vh,12px)}
+  .hf{margin-top:clamp(8px,1.2vh,14px);font-size:clamp(12.5px,1.25vh,17px)}
+  /* 사원증·이어하기·빠른 한판 */
+  .hid{padding:clamp(10px,1.2vh,16px) 14px;margin-bottom:8px}
+  .hid b{font-size:clamp(17px,1.85vh,25px)}
+  .hid small,.hid em{font-size:clamp(14px,1.3vh,18px)}
+  .hid .cd{font-size:clamp(14px,1.3vh,18px)}
+  .hid .ph,.hid .cast-id{width:clamp(44px,4.6vh,62px);height:clamp(52px,5.4vh,74px)}
+  .hstamp{padding:clamp(9px,1.1vh,14px) 14px;margin:0 0 8px}
+  .hstamp b{font-size:clamp(16px,1.7vh,22px)}
+  .hstamp small{font-size:clamp(14px,1.3vh,18px)}
+  .hbar{margin:clamp(7px,.9vh,12px) 0}
+  .hc{padding:clamp(10px,1.25vh,18px) 16px;margin-bottom:0;border-radius:20px}
+  .hc .ci{width:clamp(46px,4.8vh,62px);height:clamp(46px,4.8vh,62px);font-size:clamp(28px,3vh,40px)}
+  .hc small,.hc em{font-size:clamp(14px,1.3vh,18px)}
+  .hc b{font-size:clamp(19px,2vh,27px)}
+  .hpromo b{font-size:clamp(16px,1.7vh,23px)}
+  .hpromo small{font-size:clamp(14px,1.3vh,18px)}
+  .qk-tile{min-height:clamp(76px,8vh,106px);padding:clamp(12px,1.3vh,18px)}
+  .qk-tile b{font-size:clamp(16px,1.7vh,22px)}
+  .qk-tile small{font-size:clamp(12px,1.25vh,17px)}
+  /* 게임 목록 */
+  .hgrid .hg,.hgrid .hg:last-child:nth-child(odd){min-height:clamp(70px,7.6vh,106px);padding:clamp(10px,1.25vh,18px) clamp(14px,1.3vw,20px);gap:14px;border-radius:18px}
+  .hg .gi,.hgrid .hg:last-child:nth-child(odd) .gi{width:clamp(46px,4.8vh,66px);height:clamp(46px,4.8vh,66px);font-size:clamp(24px,2.6vh,34px);border-radius:16px}
+  .hg .gi svg{width:clamp(24px,2.6vh,34px);height:clamp(24px,2.6vh,34px)}
+  .hg .gt b{font-size:clamp(17px,1.8vh,24px)}
+  .hg .gt small,.hgrid .hg:last-child:nth-child(odd) small{font-size:clamp(13.5px,1.4vh,19px)}
+  .hg .nw,.hg .rs{font-size:clamp(11.5px,1.2vh,15px);padding:6px 10px}
+  .hg .gc{width:clamp(14px,1.5vh,20px);height:clamp(14px,1.5vh,20px);transition:transform .15s}
+  /* 빠른 한판 시트·종합 점수 시트 */
+  .qk-sheet{align-items:center;padding:16px}
+  .qk-box{width:min(clamp(440px,34vw,600px),100%);margin:0;border-radius:26px;padding:14px 18px 18px;transform:translateY(26px) scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,1.2,.4,1),opacity .2s;max-height:88vh}
+  .qk-sheet.show .qk-box{transform:none;opacity:1}
+  .qk-box h3{font-size:clamp(20px,2.2vh,30px)}
+  .qk-games button,.qk-lv button{padding:14px 6px;font-size:clamp(13px,1.35vh,18px)}
+  .qk-go{min-height:clamp(48px,5.4vh,76px);font-size:clamp(15px,1.6vh,21px)}
+  .hscore{align-items:center;padding:16px}
+  .hscore-box{width:min(clamp(440px,32vw,560px),100%);border-radius:24px;padding:24px 22px 20px}
+  .hscore-box h3{font-size:clamp(19px,2vh,27px)}
+  .hscore-box p,.hscore-box li{font-size:clamp(14px,1.5vh,20px)}
+  .hscore-box button{height:clamp(48px,5.2vh,70px);font-size:clamp(16px,1.7vh,22px)}
+  :where(button,a,[role="button"],#hId):focus-visible{outline:2px solid #f0cf7a;outline-offset:2px}
+}
+
+/* 데스크톱 마우스 호버 피드백 */
+@media (hover:hover) and (pointer:fine){
+  .hg:hover{background:rgba(30,22,26,.74)!important;border-color:rgba(255,196,120,.45)!important;transform:translateY(-1px)}
+  .hg:hover .gc{transform:translateX(3px)}
+  .hg:active{transform:scale(.985)}
+  .hc:hover,.hpromo:hover,.qk-tile:hover{filter:brightness(1.06)}
+  .hc,.hpromo,.qk-tile,.hg{transition:transform .15s,border-color .15s,filter .15s,background .15s}
+  .hs>#hAttWrap:hover,#hId:hover{border-color:rgba(240,207,122,.55)!important}
+  .hs>#hRank:hover,#hAttWrap:hover{filter:brightness(1.1)}
+  .hscore-box button:hover,.qk-close:hover,.qk-go:hover{filter:brightness(1.06)}
+  .qk-games button:hover:not(.on),.qk-lv button:hover:not(.on){background:rgba(255,255,255,.1)}
+}

@@ -314,6 +314,16 @@
       camera.aspect = w / h;
       if (wide) frameWide();
       camera.updateProjectionMatrix();
+      // 16:9 같은 넓은 화면에서는 벽·바닥을 화면 너비만큼 옆으로 늘려 양옆이 비지 않게 한다 (검은 막대 방지)
+      if (wide && officeRig) {
+        var distW = camera.position.z + 1.0;
+        var visW = 2 * distW * Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+        var kx = Math.max(1, visW / 4.2);
+        if (officeRig.wall) officeRig.wall.scale.x = kx;
+        if (officeRig.floor) officeRig.floor.scale.x = Math.max(1, visW / 3.4);
+        if (officeRig.tex) officeRig.tex.repeat.x = kx;
+        officeRig.kx = kx;
+      }
       if (!loop && ready) renderer.render(scene, camera);   // 정지 화면: 크기가 바뀌면 한 장 다시
     }
     fit();
@@ -322,7 +332,8 @@
     if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
     var shop = workshop(T);
     shop.own(bgTex); if (envTex) shop.own(envTex);
-    if (opts.office !== false) buildOffice(shop, T, scene, opts.rank, opts.room);
+    var officeRig = null;
+    if (opts.office !== false) officeRig = buildOffice(shop, T, scene, opts.rank, opts.room);
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
     var rig = buildBody(shop, L, plain);
@@ -763,9 +774,11 @@
     // 창밖은 장면의 장소(room)로만 정한다. 직급과 상관없이 아침 로비는 낮, 야근 장면은 밤이다.
     var mode = room === 'night' ? 'night' : room === 'roof' ? 'dusk' : 'day';
     var wt = wallTex(T, roomColor(rank, room)), vt = viewTex(T, mode);
+    wt.wrapS = T.RepeatWrapping; wt.needsUpdate = true;   // 16:9 큰 화면에서 벽을 옆으로 늘일 때 무늬가 늘어나지 않게 타일 반복
     shop.own(wt); shop.own(vt);
+    var wall = null;
     if (room !== 'roof') {
-      var wall = new T.Mesh(new T.PlaneGeometry(4.4, 3.2), new T.MeshStandardMaterial({ map: wt, roughness: 0.92, metalness: 0 }));
+      wall = new T.Mesh(new T.PlaneGeometry(4.4, 3.2), new T.MeshStandardMaterial({ map: wt, roughness: 0.92, metalness: 0 }));
       wall.position.set(0, 1.5, -1.0); wall.receiveShadow = true; g.add(wall);
       shop.own(wall.geometry); shop.own(wall.material);
     }
@@ -773,6 +786,7 @@
     if (room === 'roof') view.position.set(0, 1.2, -1.6); else view.position.set(0.7, 1.35, -0.808);
     g.add(view); shop.own(view.geometry); shop.own(view.material);
     shop.box(g, 3.6, 0.08, 3.6, 0x3a3228, 0, 0, 0.8);                        // 바닥 (카메라가 물러서도 끝이 안 보이게)
+    var floorMesh = g.children[g.children.length - 1];
     shop.box(g, 1.7, 0.025, 1.25, 0x27435f, 0, 0.045, 0.25);                  // 러그
     shop.box(g, 1.5, 0.028, 1.05, 0x2f5073, 0, 0.048, 0.25);
     shop.box(g, 1.3, 0.08, 0.62, 0x6b5340, 0, 0.72, -0.55);                   // 책상
@@ -792,6 +806,7 @@
     shop.sphere(g, 0.21, 0x3e7d4a, 1.05, 0.48, -0.35);
     shop.sphere(g, 0.15, 0x4c9459, 0.92, 0.60, -0.30);
     scene.add(g);
+    return { wall: wall, floor: floorMesh, tex: wt };
   }
 
   /* clear(node, keepCtx): keepCtx=true 면 3D 화면만 감추고 컨텍스트는 남긴다 (해설 줄에서 캐릭터만 잠시 빼는 경우).

@@ -143,20 +143,54 @@ var VX = (function () {
     g.closePath();
   }
 
+  /* ---------- 3D 캔버스 글자 (간판 · 이름표 · 말풍선) ----------
+     게임의 다른 화면처럼 현재 언어로 그린다 (shared/i18n.js 의 I18N.t).
+     글꼴은 Pretendard 우선 — 일본어·번체 중국어 모드에서는 i18n.js 가 같은 패밀리의
+     한자·가나 범위를 작은 전용 폰트(KaltoeJP · KaltoeTC)로 바꿔 끼운다.
+     한국어 모드에서는 I18N.t 가 그대로 돌려주므로 동작이 달라지지 않는다. */
+  var TEXT_FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans JP","Noto Sans TC",sans-serif';
+  function trText(s) {
+    try { return (window.I18N && I18N.t) ? I18N.t(s) : s; } catch (e) { return s; }
+  }
+  function setFont(g, weight, px) { g.font = weight + ' ' + px + 'px ' + TEXT_FONT; }
+  /* 영어처럼 긴 번역이 간판·이름표 밖으로 넘치지 않게 글자 크기를 줄여 폭에 맞춘다 */
+  function fitFont(g, text, weight, basePx, maxW, minPx) {
+    var px = basePx;
+    setFont(g, weight, px);
+    try {
+      while (px > minPx && g.measureText(text).width > maxW) { px -= 1; setFont(g, weight, px); }
+    } catch (e) {}
+    return px;
+  }
+  /* 웹폰트가 늦게 준비되면 그 폰트로 한 번 더 그려 텍스처를 갱신한다 (fallback 글꼴 · 두부 글자 방지) */
+  function redrawOnFont(weight, px, text, tex, paint) {
+    try {
+      if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return;
+      var p = document.fonts.load(weight + ' ' + px + 'px Pretendard', text);
+      if (document.fonts.ready) p = p.then(function () { return document.fonts.ready; });
+      p.then(function () {
+        try { paint(tex.image.getContext('2d')); tex.needsUpdate = true; } catch (e) {}
+      }, function () {});
+    } catch (e) {}
+  }
+
   // 이름표 스프라이트 (항상 앞에 보이게)
   function label(text, color, o) {
     o = o || {};
     var w = 256, h = 72;
-    var tex = canvasTex(w, h, function (g) {
+    var shown = trText(text);
+    var paint = function (g) {
       g.clearRect(0, 0, w, h);
       g.fillStyle = o.bg || 'rgba(8,12,20,.86)';
       rr(g, 8, 10, w - 16, h - 20, 18); g.fill();
       g.strokeStyle = color || '#ffd24a'; g.lineWidth = 4; g.stroke();
       g.fillStyle = color || '#ffd24a';
-      g.font = '800 34px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+      fitFont(g, shown, 800, 34, w - 44, 12);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(text, w / 2, h / 2 + 1);
-    });
+      g.fillText(shown, w / 2, h / 2 + 1, w - 40);
+    };
+    var tex = canvasTex(w, h, paint);
+    redrawOnFont(800, 34, shown, tex, paint);
     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
     sp.scale.set(o.w || 1.0, (o.w || 1.0) * h / w, 1);
     sp.renderOrder = 30;
@@ -416,14 +450,22 @@ var VX = (function () {
   function textTex(text, o) {
     o = o || {};
     var w = o.w || 512, h = o.h || 128;
-    return canvasTex(w, h, function (g) {
+    var shown = trText(text);
+    var maxW = o.maxW || (w - 44);   // 간판 옆에 다른 물체가 겹치는 경우 o.maxW 로 글자 폭을 좁힌다
+    var fm = /^(\d+)\s+(\d+(?:\.\d+)?)px$/.exec(o.font || '900 64px');
+    var weight = fm ? fm[1] : 900, basePx = fm ? +fm[2] : 64;
+    var paint = function (g) {
+      g.clearRect(0, 0, w, h);
       if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, w, h); }
       if (o.stroke) { g.strokeStyle = o.stroke; g.lineWidth = o.lw || 8; g.strokeRect(4, 4, w - 8, h - 8); }
       g.fillStyle = o.color || '#ffd24a';
-      g.font = (o.font || '900 64px') + ' "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+      fitFont(g, shown, weight, basePx, maxW, Math.max(12, Math.round(h * 0.3)));
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(text, w / 2, h / 2 + 2);
-    });
+      g.fillText(shown, w / 2, h / 2 + 2, maxW);
+    };
+    var tex = canvasTex(w, h, paint);
+    redrawOnFont(weight, Math.round(basePx), shown, tex, paint);
+    return tex;
   }
 
   // 5각 별(얇은 돌출)

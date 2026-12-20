@@ -105,7 +105,9 @@ var OfficeBgScene = (function () {
     VX.box(S, 0.98, 0.7, 0.04, 0x7fb6d6, -1.35, 1.62, -6.94, { rough: 0.25, metal: 0.2 });
     VX.box(S, 0.06, 0.9, 0.03, 0x2b374a, -1.35, 0.62, -6.94);
     VX.box(S, 0.1, 0.1, 0.16, 0xd7a93f, -1.95, 1.0, -6.9, { metal: 0.7, rough: 0.3 });
-    var doorSign = VX.flatText('부장실', { w: 512, h: 128, color: '#ffe6a6', bg: 'rgba(16,22,32,.9)', stroke: 'rgba(255,210,74,.7)', lw: 6, wu: 0.86, hu: 0.22 });
+    /* 4개국어 간판 — 글자와 글꼴은 VX.textTex 가 현재 언어(I18N.t · Pretendard/KaltoeJP/KaltoeTC)로 그린다.
+       간판 오른쪽 끝은 문틀에 가리므로 글자 폭을 좁혀(maxW) 어떤 언어든 글자가 다 보이게 한다. */
+    var doorSign = VX.flatText('부장실', { w: 512, h: 128, color: '#ffe6a6', bg: 'rgba(16,22,32,.9)', stroke: 'rgba(255,210,74,.7)', lw: 6, wu: 0.86, hu: 0.22, maxW: 380 });
     doorSign.position.set(-2.55, 2.08, -7.06);
     S.add(doorSign);
 

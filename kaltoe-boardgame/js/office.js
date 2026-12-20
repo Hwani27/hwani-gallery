@@ -6,6 +6,17 @@
   var TITLES = ['인턴', '사원', '주임', '대리', '과장', '차장', '부장', '이사', '상무', '전무', '사장'];
   var PENALTY = 30;
   var rawTimeout = window.setTimeout;
+  /* 캔버스에 직접 그리는 글자(시말서)도 화면 글자처럼 현재 언어로 — i18n.js 의 I18N.t */
+  function T(s) { try { return (window.I18N && I18N.t) ? I18N.t(s) : s; } catch (e) { return s; } }
+  var CANVAS_FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans JP","Noto Sans TC",sans-serif';
+  function fitCanvasText(g, text, x, y, maxW, weight, basePx, minPx) {
+    var px = basePx;
+    g.font = weight + ' ' + px + 'px ' + CANVAS_FONT;
+    try {
+      while (px > minPx && g.measureText(text).width > maxW) { px -= 1; g.font = weight + ' ' + px + 'px ' + CANVAS_FONT; }
+    } catch (e) {}
+    g.fillText(text, x, y, maxW);
+  }
   function flatHold() { return !!(window.Office && Office.holding()); }
   window.setTimeout = function (fn, ms) {
     if (!flatHold() || !(ms > 0 && ms < 8000) || typeof fn !== 'function') return rawTimeout.apply(window, arguments);
@@ -46,7 +57,9 @@
   function style() {
     if (document.getElementById('ofCss')) return;
     var s = document.createElement('style'); s.id = 'ofCss';
-    s.textContent = '.of-btn{position:fixed;right:14px;bottom:calc(118px + var(--sab, env(safe-area-inset-bottom,0px)));z-index:8200;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:15px}'
+    s.textContent = '.of-btn{position:fixed;right:14px;bottom:calc(118px + var(--sab, env(safe-area-inset-bottom,0px)));z-index:8200;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:15px;cursor:pointer}'
+      + '.of-btn:hover{filter:brightness(1.06)}.of-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}'
+      + '@media (min-width:900px) and (min-height:560px) and (orientation:landscape){.of-btn{bottom:calc(112px + var(--sab,0px));right:18px;min-height:54px;padding:0 20px;font-size:17px;border-radius:16px}}'
       + '.of-fig{position:fixed;right:8px;top:34%;width:132px;height:196px;z-index:8200;pointer-events:none;border-radius:12px;overflow:hidden;background:#243044;box-shadow:0 8px 24px rgba(0,0,0,.45)}'
       + '.of-fig canvas{display:block;width:100%;height:100%}'
       + '.of-hold .mount3d,.of-hold #app{pointer-events:none}'
@@ -320,6 +333,7 @@
     n.querySelector('#ofSend').onclick = function () { send(msg, url); };
   }
   function send(msg, url) {
+    if (window.I18N && I18N.t) msg = T(msg);   // 도전장 공유 문구도 현재 언어로
     var t = window.Toss;
     if (t && t.share) { t.share(msg, url); return; }
     if (navigator.share) { navigator.share({ text: msg, url: url }).catch(function () {}); return; }
@@ -335,11 +349,23 @@
       + '<button type="button" id="ofBackShare">돌려 보내기</button><button type="button" class="ghost" id="ofNo2">닫기</button></div>';
     n.classList.add('show');
     if (!win) {
-      var cv = n.querySelector('canvas'), g = cv.getContext('2d');
-      g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 320, 180);
-      g.strokeStyle = '#1a140e'; g.lineWidth = 4; g.strokeRect(16, 16, 288, 148);
-      g.fillStyle = '#1a140e'; g.font = '700 28px sans-serif'; g.textAlign = 'center';
-      g.fillText('시말서', 160, 70); g.font = '16px sans-serif'; g.fillText('이번 도전은 동료가 더 빨랐습니다', 160, 110);
+      var cv = n.querySelector('canvas');
+      var slipTitle = T('시말서'), slipMsg = T('이번 도전은 동료가 더 빨랐습니다');
+      var paintSlip = function () {
+        var g = cv.getContext('2d');
+        g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 320, 180);
+        g.strokeStyle = '#1a140e'; g.lineWidth = 4; g.strokeRect(16, 16, 288, 148);
+        g.fillStyle = '#1a140e'; g.textAlign = 'center';
+        fitCanvasText(g, slipTitle, 160, 70, 272, 700, 28, 14);
+        fitCanvasText(g, slipMsg, 160, 110, 272, 400, 16, 10);
+      };
+      paintSlip();
+      // 웹폰트가 준비된 뒤 한 번 더 그린다 (일본어·번체 중국어 두부 글자 방지)
+      try {
+        if (document.fonts && document.fonts.load) document.fonts.load('700 28px Pretendard', slipTitle + slipMsg).then(function () {
+          if (cv.isConnected) paintSlip();
+        }, function () {});
+      } catch (e) {}
     }
     n.querySelector('#ofNo2').onclick = function () { closeTop(); };
     n.querySelector('#ofBackShare').onclick = function () {
@@ -392,6 +418,20 @@
     document.body.appendChild(excel);
     nextAt = Date.now() + 15000;
     setInterval(tick, 400);
+    // PC 단축키 B — '부장님 몰래'를 켜고 끈다. 켜져 있는 대국 중에는 엑셀 위장 화면을 열고 닫는다(입력창 제외).
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.key !== 'b' && e.key !== 'B') return;
+      var t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+      if (ID === 'home' || !ID) return;
+      if (bossOn() && inGame()) {
+        var sh = document.getElementById('ofSheet');
+        if (sh && sh.classList.contains('show')) closeTop(); else openSheet(warn ? 'boss' : 'idle');
+        e.preventDefault(); return;
+      }
+      try { localStorage.setItem(BOSS_KEY, bossOn() ? '0' : '1'); } catch (err) {}
+      if (window.Meta) { Meta.renderHub(); Meta.toast(bossOn() ? '👔 부장님 몰래 켜짐 · 대국 중 B 키로 엑셀 화면' : '👔 부장님 몰래 꺼짐'); }
+    });
     try { if (window.Meta && Meta.addHubPart) Meta.addHubPart({
       act: 'boss', top: true,
       html: function () {

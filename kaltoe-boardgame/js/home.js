@@ -152,6 +152,27 @@
     if (window.APP_PLATFORM === 'toss' && t && t.openLeaderboard) { Promise.resolve(t.openLeaderboard()).then(ok => { if (ok === false) scoreSheet(); }).catch(scoreSheet); return; }
     scoreSheet();
   };
+  // PC 키보드: Enter 로 이어서/처음 시작 진행, ESC 로 열린 시트 닫기 (입력창 포커스 시 제외)
+  document.addEventListener('keydown', e => {
+    const t = e.target, typing = !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
+    if (typing) return;
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      const sc = document.getElementById('hScore'); if (sc) { const b = sc.querySelector('button'); if (b) b.click(); return; }
+      if (window.Quick && Quick.closeTop && Quick.closeTop()) return;
+      if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return; }
+      return;
+    }
+    if (e.key !== 'Enter' && e.key !== 'NumpadEnter') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const ae = document.activeElement, tag = ae && ae.tagName;
+    if (tag === 'BUTTON' || tag === 'A') return;                // 포커스된 카드·버튼은 브라우저가 누른다
+    if (document.querySelector('.qk-sheet.show')) return;       // 빠른 한판 시트가 열려 있으면 그 안에서 고른다
+    const sc = document.getElementById('hScore');
+    if (sc) { const b = sc.querySelector('button'); if (b) { e.preventDefault(); b.click(); } return; }
+    const cont = document.getElementById('hCont');
+    if (cont && !cont.hidden) { e.preventDefault(); cont.click(); return; }
+    const first = document.querySelector('.hg'); if (first) { e.preventDefault(); first.click(); }
+  });
   window.addEventListener('pageshow', render);   // coming back from a game refreshes coins and ranks
   render();
   const t = T(); if (t && t.log) t.log('home_open', {});

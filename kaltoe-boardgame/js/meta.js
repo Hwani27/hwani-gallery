@@ -409,9 +409,10 @@ const Meta = (function () {
     m.querySelector('.tg-t').textContent = title; m.querySelector('.tg-s').textContent = sub || '';
     const A = m.querySelector('.tg-acts');
     (actions || []).forEach((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = i === 0 ? 'pri' : ''; b.textContent = a.label; b.onclick = () => { closeModal(); a.fn && a.fn(); }; A.appendChild(b); });
-    requestAnimationFrame(() => m.classList.add('show')); if (typeof SFX !== 'undefined' && SFX.pop) SFX.pop();
+    requestAnimationFrame(() => { m.classList.add('show'); try { const pb = m.querySelector('.tg-acts button.pri') || m.querySelector('.tg-acts button'); if (pb) pb.focus({ preventScroll: true }); } catch (e) {} });
+    if (typeof SFX !== 'undefined' && SFX.pop) SFX.pop();
   }
-  function closeModal() { const m = document.getElementById('tgModal'); if (m) m.classList.remove('show'); }
+  function closeModal() { const m = document.getElementById('tgModal'); if (m) { if (m.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e) {} } m.classList.remove('show'); } }
   const modalOpen = () => { const m = document.getElementById('tgModal'); return !!(m && m.classList.contains('show')); };
 
   // ---- bottom sheet with arbitrary content ----
@@ -466,6 +467,16 @@ const Meta = (function () {
     return false;
   }
 
+  // ---- PC ESC 일시정지 창: 계속하기(기본) · 모드 선택 · 메인 메뉴 ----
+  let escDepth = 0;
+  function pauseModal() {
+    modal({ icon: '⏸️', kicker: '일시정지', title: '잠깐 멈췄어요', sub: '계속 두거나, 모드 선택·메인 메뉴로 나갈 수 있어요.', actions: [
+      { label: '계속하기' },
+      { label: '모드 선택', fn: function () { try { if (G && G.openSetup) G.openSetup(); } catch (e) {} } },
+      { label: '메인 메뉴', fn: function () { goHome(); } }
+    ] });
+  }
+
   // ---- platform back: one layer at a time.
   //   overlay (설정·장면·결과) → 튜토리얼 → 난이도/스테이지/트레이닝 → 대국 → 모드 화면 → 홈 → 종료 확인
   function onBack() {
@@ -488,9 +499,18 @@ const Meta = (function () {
     if (uix && uix.classList.contains('show')) { uix.classList.remove('show'); return true; }
     const promo = document.getElementById('promo');
     if (promo && promo.classList.contains('show')) { promo.classList.remove('show'); return true; }
+    // 규칙 카드(오목·체스)·체스 테마·원카드 색 고르기·인사 발령 공문도 ESC 로 한 겹씩 닫는다
+    const ruleL = document.getElementById('ruleLayer'); if (ruleL) { const x = ruleL.querySelector('.rule-x'); if (x) x.click(); else ruleL.remove(); return true; }
+    const tbox = document.querySelector('#chessMount .themebox.show'); if (tbox) { tbox.classList.remove('show'); return true; }
+    const cpick = document.getElementById('unoColorPicker'); if (cpick && cpick.offsetParent !== null && cpick.style.display !== 'none') { const x = cpick.querySelector('.uix-cp-x'); if (x) x.click(); else cpick.style.display = 'none'; return true; }
+    const ntc = document.getElementById('tgNotice'); if (ntc && ntc.classList.contains('show')) { const b = ntc.querySelector('[data-n="close"]'); if (b) b.click(); else ntc.classList.remove('show', 'stamp'); return true; }
     if (closeTutorial()) return true;
     if (closeSub()) return true;
-    if (isHidden(setupEl())) { if (G && G.openSetup) G.openSetup(); return true; }
+    if (isHidden(setupEl())) {
+      // PC ESC: 대국 중에는 바로 모드 화면으로 나가지 않고 일시정지/나가기 확인을 먼저 띄운다
+      if (escDepth > 0) { pauseModal(); return true; }
+      if (G && G.openSetup) G.openSetup(); return true;
+    }
     if (APP) { goHome(); return true; }
     // B1: 초기 화면에서는 바로 끄지 않고 "게임을 종료할까요?" 확인 모달을 먼저 띄운다 (앱인토스 심사 요건)
     if (window.SettingsUI && SettingsUI.confirmExit) { SettingsUI.confirmExit(); return true; }
@@ -505,6 +525,8 @@ const Meta = (function () {
     location.href = '../index.html';
   }
   window.__kaltoeOnBack = onBack;
+  // PC ESC 키: 한 겹씩 뒤로. 대국 중이면 일시정지/나가기 확인을 띄운다 (uix.js keys → 여기)
+  window.__kaltoeEscape = function () { escDepth++; try { return onBack(); } finally { escDepth--; } };
   let initP = null;
   function init(game) { if (!initP) initP = doInit(game); return initP; }
   async function doInit(game) {

@@ -129,10 +129,11 @@ function _sharedRenderer(){
   el.addEventListener('contextmenu',e=>e.preventDefault());
   let down=false,moved=false,lx=0,ly=0,sx=0,sy=0;
   el.addEventListener('pointerdown',e=>{if(!_activeInst)return;down=true;moved=false;lx=sx=e.clientX;ly=sy=e.clientY;el.setPointerCapture&&el.setPointerCapture(e.pointerId);});
-  el.addEventListener('pointermove',e=>{if(!_activeInst)return;if(!down){if(_activeInst._hover&&e.pointerType!=='touch')_activeInst._hover(e.clientX,e.clientY);return;}if(Math.hypot(e.clientX-sx,e.clientY-sy)>6)moved=true;
-    if(moved)_activeInst._dragRotate(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY;});
-  const up=e=>{if(!_activeInst){down=false;return;}if(down&&!moved)_activeInst._pickAt(e.clientX,e.clientY);down=false;};
+  el.addEventListener('pointermove',e=>{if(!_activeInst)return;if(!down){if(e.pointerType!=='touch'){var over=_activeInst._hover?!!_activeInst._hover(e.clientX,e.clientY):false;try{el.style.cursor=over?'pointer':'grab';}catch(_){}}return;}if(Math.hypot(e.clientX-sx,e.clientY-sy)>6)moved=true;
+    if(moved){_activeInst._dragRotate(e.clientX-lx,e.clientY-ly);try{el.style.cursor='grabbing';}catch(_){}}lx=e.clientX;ly=e.clientY;});
+  const up=e=>{if(!_activeInst){down=false;return;}if(down&&!moved)_activeInst._pickAt(e.clientX,e.clientY);down=false;try{el.style.cursor='grab';}catch(_){}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>down=false);
+  el.addEventListener('pointerleave',()=>{try{el.style.cursor='';}catch(_){}});
   el.addEventListener('wheel',e=>{if(!_activeInst)return;e.preventDefault();_activeInst._zoom(e.deltaY*0.01);},{passive:false});
   let pinch=null;
   const tdist=e=>{const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;return Math.hypot(dx,dy);};
@@ -273,6 +274,12 @@ function _aoMaterial(){ if(_aoMaterial.m)return _aoMaterial.m;
 function _vignetteBg(c0,c1){return _cvTex(512,512,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h*.42,w*.05,w/2,h/2,w*.75);
   gr.addColorStop(0,c0);gr.addColorStop(1,c1);g.fillStyle=gr;g.fillRect(0,0,w,h);});}
 
+// PC·태블릿 큰 가로 화면(16:9 등)에서는 보드가 화면 밖으로 잘리지 않게 카메라를 조금 물러선다 (2026-12-20)
+let _deskWide=false;
+const _deskMQ=(typeof matchMedia==='function')?matchMedia('(min-width:900px) and (min-height:560px) and (orientation:landscape)'):null;
+function _syncDeskWide(){_deskWide=!!(_deskMQ&&_deskMQ.matches);}
+_syncDeskWide();
+try{ if(_deskMQ){ if(_deskMQ.addEventListener)_deskMQ.addEventListener('change',_syncDeskWide); else if(_deskMQ.addListener)_deskMQ.addListener(_syncDeskWide); } }catch(e){}
 function makeBoard3D(opts){
   const mount=document.getElementById(opts.mountId);
   const COLS=opts.cols, ROWS=opts.rows;
@@ -404,8 +411,8 @@ function makeBoard3D(opts){
     return (r>=0&&r<ROWS&&c>=0&&c<COLS)?[r,c]:null;
   }
   function pick(clientX,clientY){const rc=cellAt(clientX,clientY);if(rc)opts.onPick(rc[0],rc[1]);}
-  function _hover(clientX,clientY){ if(!hoverMesh)return;const rc=cellAt(clientX,clientY);
-    if(!rc){hoverMesh.userData.on=0;_invalidate(2);return;}const {x,z}=toXZ(rc[0],rc[1]);hoverMesh.position.x=x;hoverMesh.position.z=z;hoverMesh.userData.on=1;_invalidate(2);}
+  function _hover(clientX,clientY){ if(!hoverMesh)return false;const rc=cellAt(clientX,clientY);
+    if(!rc){hoverMesh.userData.on=0;_invalidate(2);return false;}const {x,z}=toXZ(rc[0],rc[1]);hoverMesh.position.x=x;hoverMesh.position.z=z;hoverMesh.userData.on=1;_invalidate(2);return true;}
   function zoom(d){cam.rad=Math.max(CAMRAD*0.55,Math.min(CAMRAD*2.0,cam.rad+d));}
   function resetView(){cam.theta=DEF.theta;cam.phi=DEF.phi;cam.rad=DEF.rad;view2D=false;}
   let view2D=false, smPhi, smTheta;
@@ -416,7 +423,7 @@ function makeBoard3D(opts){
     const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = view2D?0:cam.theta;
     smPhi = smPhi===undefined?cam.phi:smPhi+(tgtPhi-smPhi)*0.15;
     smTheta = smTheta===undefined?cam.theta:smTheta+(tgtTheta-smTheta)*0.15;
-    const _asp=camera.aspect, _fit=_asp>=1.25?1:Math.min(2.3,Math.pow(1.25/_asp,0.8));
+    const _asp=camera.aspect, _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2.28/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
     let phi=Math.max(0.0001,smPhi-(_fit-1)*0.16), theta=smTheta, rad=cam.rad*_fit;
     if(scene.fog&&scene.fog.__fit!==_fit){scene.fog.__fit=_fit;const _sp=Math.max(COLS,ROWS);scene.fog.near=_sp*1.9*_fit;scene.fog.far=_sp*4.2*_fit;}
     // cinematic intro sweep: swing in from a low, wide angle
@@ -515,7 +522,8 @@ function makeBoard3D(opts){
     const mesh=new THREE.InstancedMesh(geo,mat,cap);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled=false;                 // 인스턴스 위치는 지오메트리 바운즈 밖 → 컬링하지 않는다
-    mesh.castShadow=true;mesh.receiveShadow=true;mesh.count=0;mesh.visible=false;
+    const noSh=!!(mat.userData&&mat.userData._noShadow);   // 외곽선 셸은 그림자를 만들지 않는다
+    mesh.castShadow=!noSh;mesh.receiveShadow=!noSh;mesh.count=0;mesh.visible=false;
     instGroup.add(mesh);
     b={mesh,cap};_instBatches.set(k,b);return b;
   }
@@ -589,6 +597,8 @@ function makeBoard3D(opts){
       // 이미 돌아가는 애니메이션이 있으면 그 프록시를 그대로 쓴다 (빠른 재그리기에서도 떨어짐이 이어진다)
       const proxy=live?live.obj:{position:new THREE.Vector3(rec.x,rec.y,rec.z),scale:new THREE.Vector3(1,1,1),visible:true,__proxy:1};
       _instPend.push({key,geo:obj.geometry,mat:obj.material,rotY:inst.rotation.y||0,proxy,ao:aoR});
+      const ol=obj.userData._outline;   // 흰 돌 외곽선 셸 — 같은 프록시를 따라 함께 움직인다
+      if(ol)_instPend.push({key:key+':ol',geo:ol.geo,mat:ol.mat,rotY:inst.rotation.y||0,proxy,ao:0});
       if(live)return;
       if(prevPieces.has(key)||o.static)return;
       _pieceAnim(key,proxy,rec,o);
@@ -777,6 +787,15 @@ function _matPair(kind){
 window.MatTex={flat:_matFlat,wood:()=>_matPair('wood'),marble:()=>_matPair('marble'),slate:()=>_matPair('slate')};
 /* cached, shared go/omok stones: biconvex slate & clamshell */
 // userData._inst=1 → board3d 가 흑/백 두 덩어리(InstancedMesh)로 묶는다. _ao 는 접촉 그림자 지름.
+// 흰 돌에는 보드와 대비가 약해 얇은 짙은 회색 외곽선 셸을 하나 더 그린다 (같은 인스턴스 묶음, 그림자 없음).
+const GO_OUTLINE_W=0.010, GO_OUTLINE_COLOR=0x55555a;
+function _outlineShell(geo,w){
+  const g=geo.clone();
+  const p=g.attributes.position,n=g.attributes.normal;
+  if(n){for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*w,p.getY(i)+n.getY(i)*w,p.getZ(i)+n.getZ(i)*w);}
+  p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
+  return g;
+}
 function _goStone(T,black){
   if(!_goStone.geo){
     const R=0.455,H=0.2,pts=[],N=28;
@@ -784,6 +803,7 @@ function _goStone(T,black){
       const r=(i===0||i===N)?0:R*Math.pow(s,0.42);
       const y=H/2-H/2*Math.sign(c)*Math.pow(Math.abs(c),0.9);pts.push(new T.Vector2(r,y));}
     const geo=new T.LatheGeometry(pts,40);_keep.add(geo);_goStone.geo=geo;
+    const olGeo=_outlineShell(geo,GO_OUTLINE_W);_keep.add(olGeo);_goStone.olGeo=olGeo;
     const sh=_texSize(256);
     // 조개껍데기: 성장륜(가로 띠) + 미세 반점. 범프도 같은 띠를 쓴다.
     const rings=[];for(let y=0;y<sh;){const hh=_rnd(2,6)*(sh/256);rings.push({y:y,h:hh,a:_rnd(.05,.22)});y+=hh;}
@@ -804,8 +824,10 @@ function _goStone(T,black){
     const wm=_pbrMat(T,{color:ST.white||0xffffff,map:_goStone.shell,bumpMap:_goStone.shellBump,bumpScale:0.0016,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
     bm.userData._lin=wm.userData._lin=1;[bm,wm].forEach(o=>_keep.add(o));_goStone.b=bm;_goStone.w=wm;_goStone.lv=lv;
   }
+  if(!_goStone.olMat){const om=new T.MeshBasicMaterial({color:GO_OUTLINE_COLOR,side:T.BackSide});om.userData._noShadow=1;_keep.add(om);_goStone.olMat=om;}
   const m=new T.Mesh(_goStone.geo,black?_goStone.b:_goStone.w);m.castShadow=true;m.receiveShadow=true;
   m.rotation.y=Math.random()*6.28;
   m.userData._inst=1;m.userData._ao=0.95;
+  if(!black)m.userData._outline={geo:_goStone.olGeo,mat:_goStone.olMat};
   return m;
 }

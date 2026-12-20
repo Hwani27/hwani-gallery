@@ -36,7 +36,13 @@
     (document.head || document.documentElement).appendChild(s);
   }
   function wide() { return (window.innerWidth || 1) > (window.innerHeight || 1) * 1.05; }
-  function paintStill(l) { var st = l.querySelector('.obg-st'); if (st) st.style.backgroundImage = 'url("' + A + (wide() ? 'still-l.webp' : 'still-p.webp') + '")'; }
+  /* 정지 화면도 현재 언어로 — 3D 장면을 그 언어 간판으로 구운 still-{p,l}.{en,ja,zh}.webp 가 있고,
+     한국어(또는 파일이 없는 언어)는 원래 still-{p,l}.webp 를 쓴다. */
+  function stillFile() {
+    var l = (window.I18N && I18N.lang) || 'ko';
+    return (wide() ? 'still-l' : 'still-p') + ((l === 'en' || l === 'ja' || l === 'zh') ? '.' + l : '') + '.webp';
+  }
+  function paintStill(l) { var st = l.querySelector('.obg-st'); if (st) st.style.backgroundImage = 'url("' + A + stillFile() + '")'; }
 
   function capable() {
     try {

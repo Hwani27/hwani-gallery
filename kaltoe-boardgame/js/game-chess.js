@@ -704,6 +704,47 @@ function renderThemePanel(){
 document.getElementById('themeBtn').onclick=()=>{const el=themeBox();el.classList.toggle('show');renderThemePanel();};
 Store.get('chess_theme').then(t=>{if(t&&t.w&&t.b){pieceTheme=t;applyPieceTheme(false);}}).catch(()=>{});
 Store.get('chess_board').then(t=>{if(t&&t.light&&t.dark){boardTheme=t;applyBoardTheme(false);}}).catch(()=>{});
+// ---------- 흰 말(선공, col 'w') 외곽선 ----------
+// 흰 말은 밝은 칸(크림·대리석)과 대비가 약해 실루엣이 묻힌다. 각 몸체 메시의 지오메트리를
+// 바깥으로 얇게(W) 부풀린 껍데기를 BackSide(안쪽 면)로 그려 얇은 짙은 회색 테두리만 보이게 한다.
+// 그림자·픽킹은 그대로, 재질은 공유 MeshBasicMaterial 하나라 비용이 작다.
+const PIECE_OUTLINE_W=0.006, PIECE_OUTLINE_COLOR=0x55555a;
+const _outlineGeoCache=new Map();
+let _pieceOutlineMat=null;
+function pieceOutlineGeo(geo){
+  const k=geo.uuid+'|'+PIECE_OUTLINE_W;
+  let g=_outlineGeoCache.get(k);if(g)return g;
+  g=geo.clone();
+  const p=g.attributes.position;
+  if(geo.type==='BoxGeometry'||geo.type==='ExtrudeGeometry'){
+    // 각진 지오메트리(룩 성가퀴·킹 십자가·나이트 머리)는 면마다 법선이 달라 법선 밀기가 틈을 만든다.
+    // 바운딩 박스 중심에서 축별로 2W만큼 키워 어느 방향에서나 W 두께의 껍데기가 되게 한다.
+    g.computeBoundingBox();const bb=g.boundingBox,cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2;
+    const sx=1+2*PIECE_OUTLINE_W/Math.max(1e-3,bb.max.x-bb.min.x),sy=1+2*PIECE_OUTLINE_W/Math.max(1e-3,bb.max.y-bb.min.y),sz=1+2*PIECE_OUTLINE_W/Math.max(1e-3,bb.max.z-bb.min.z);
+    for(let i=0;i<p.count;i++)p.setXYZ(i,cx+(p.getX(i)-cx)*sx,cy+(p.getY(i)-cy)*sy,cz+(p.getZ(i)-cz)*sz);
+    p.needsUpdate=true;
+  } else {
+    // 매끈한 회전체(폰·비숍·퀸·킹 몸통, 구)는 바깥 법선 방향으로 W만큼 밀어 고르게 부푼다.
+    const n=g.attributes.normal;
+    if(n){for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*PIECE_OUTLINE_W,p.getY(i)+n.getY(i)*PIECE_OUTLINE_W,p.getZ(i)+n.getZ(i)*PIECE_OUTLINE_W);
+      p.needsUpdate=true;}
+  }
+  g.computeBoundingBox();g.computeBoundingSphere();
+  _outlineGeoCache.set(k,g);return g;
+}
+function pieceOutlineMat(){
+  if(!_pieceOutlineMat)_pieceOutlineMat=new THREE.MeshBasicMaterial({color:new THREE.Color(PIECE_OUTLINE_COLOR).convertSRGBToLinear(),side:THREE.BackSide,toneMapped:false});
+  return _pieceOutlineMat;
+}
+function addPieceOutline(grp,mat){
+  const body=[];grp.traverse(o=>{if(o.isMesh&&o.material===mat)body.push(o);});
+  const ol=pieceOutlineMat();
+  body.forEach(m=>{
+    const o=new THREE.Mesh(pieceOutlineGeo(m.geometry),ol);
+    o.castShadow=false;o.receiveShadow=false;o.userData._outline=1;
+    m.add(o);
+  });
+}
 function makePieceMesh(type,col){
   const g=new THREE.Group();
   const white=col==="w", fin=pieceTheme[col].finish;
@@ -736,6 +777,7 @@ function makePieceMesh(type,col){
     add(new THREE.BoxGeometry(0.075,0.3,0.075),1.42);
     add(new THREE.BoxGeometry(0.22,0.075,0.075),1.45);
   }
+  if(white)addPieceOutline(g,mat);
   g.scale.set(0.92,0.92,0.92);
   return g;
 }

@@ -798,6 +798,8 @@ dict: {
 "나를 이기면 위로 올라가는 길을 알려주지": "Beat me and I'll show you the way up",
 "잼부장을 조심하게. 그 친구가 야근을 만든 장본인이야": "Watch out for the Jam Director. He's the one who invented overtime",
 "부장실 · 밤 9시": "Director's office · 9 PM",
+/* 3D 사무실 간판 (office-bg/office-scene.js → voxel.js textTex) — 캔버스에 그리는 글자라 I18N.t 로 직접 옮긴다 */
+"부장실": "Director's Office", "야근 금지": "No Overtime",
 "첫날 로비에서 본 신입이군. 여기까지 올 줄은 몰랐어": "The new hire from the lobby on day one. Didn't expect you here",
 "칼퇴? 우리 때는 말이야, 퇴근이란 단어도 없었어": "Leave on time? In my day we didn't even have a word for going home",
 "…사실 나도 집에 가고 싶었네. 임원실 엘리베이터는 저쪽이야": "…Truth is, I wanted to go home too. The executive elevator is over there",
