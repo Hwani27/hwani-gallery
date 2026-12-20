@@ -539,7 +539,7 @@ function knightHeadGeo(){
 }
 // ---------- piece color themes (player-selectable, saved like other progress) ----------
 const PIECE_THEMES=[
-  {id:'silver', label:'은색 · 검정',   w:{color:'#e3e7ed',finish:'metal',name:'은색'},  b:{color:'#3a3b40',finish:'lacquer',name:'검은색'}},
+  {id:'silver', label:'은색 · 검정',   w:{color:'#b6bfcb',finish:'metal',name:'은색'},  b:{color:'#3a3b40',finish:'lacquer',name:'검은색'}},
   {id:'gold',   label:'금색 · 검정',   w:{color:'#d9b04a',finish:'metal',name:'금색'},  b:{color:'#3a3b40',finish:'lacquer',name:'검은색'}},
   {id:'ivory',  label:'상아 · 흑단',   w:{color:'#efe3c8',finish:'lacquer',name:'상아색'},b:{color:'#2b1a10',finish:'lacquer',name:'흑단색'}},
   {id:'redblue',label:'빨강 · 파랑',   w:{color:'#d0352b',finish:'lacquer',name:'빨강'},  b:{color:'#1f4fb8',finish:'lacquer',name:'파랑'}},
@@ -567,7 +567,8 @@ function pieceMaterial(col){
   // light side reads as marble, dark side as lacquered wood; the theme colour still multiplies the map
   // 재질 값은 화질과 상관없이 같게 둔다. 예전엔 무늬를 끄는 '낮음'(자동 화질이 판 도중 내려가는 경우 포함)에서
   // 흰 말이 금속(metalness 1)으로 바뀌어 주변을 비추며 회색·반투명처럼 보였다. 이제 화질은 무늬 유무만 바꾼다.
-  if(hsl.l>0.55){mat.metalness=Math.min(mat.metalness,0.16);mat.roughness=0.2;if('clearcoat' in mat){mat.clearcoat=0.82;mat.clearcoatRoughness=0.14;}}
+  // 밝은 칸(대리석) 위에서 흰 말이 날아가 보이지 않게: 밝은 쪽은 밝기만 톤다운하고(채도는 그대로) 광택을 낮춰 입체 음영이 살아나게 한다
+  if(hsl.l>0.55){mat.metalness=Math.min(mat.metalness,0.1);mat.roughness=0.46;if('clearcoat' in mat){mat.clearcoat=0.3;mat.clearcoatRoughness=0.32;}mat.envMapIntensity=Math.min(mat.envMapIntensity,0.34);}
   else{mat.metalness=Math.min(mat.metalness,0.08);mat.roughness=0.4;if('clearcoat' in mat){mat.clearcoat=Math.max(mat.clearcoat,0.7);mat.clearcoatRoughness=0.16;}}
   if(window.MatTex&&!MatTex.flat()){
     const tx=hsl.l>0.55?MatTex.marble():MatTex.wood();
@@ -702,13 +703,15 @@ function renderThemePanel(){
   el.querySelector('.tclose').onclick=()=>el.classList.remove('show');
 }
 document.getElementById('themeBtn').onclick=()=>{const el=themeBox();el.classList.toggle('show');renderThemePanel();};
-Store.get('chess_theme').then(t=>{if(t&&t.w&&t.b){pieceTheme=t;applyPieceTheme(false);}}).catch(()=>{});
+Store.get('chess_theme').then(t=>{if(t&&t.w&&t.b){if(t.id==='silver'&&String(t.w.color).toLowerCase()==='#e3e7ed')t.w.color=PIECE_THEMES[0].w.color;pieceTheme=t;applyPieceTheme(false);}}).catch(()=>{});
 Store.get('chess_board').then(t=>{if(t&&t.light&&t.dark){boardTheme=t;applyBoardTheme(false);}}).catch(()=>{});
 // ---------- 흰 말(선공, col 'w') 외곽선 ----------
 // 흰 말은 밝은 칸(크림·대리석)과 대비가 약해 실루엣이 묻힌다. 각 몸체 메시의 지오메트리를
-// 바깥으로 얇게(W) 부풀린 껍데기를 BackSide(안쪽 면)로 그려 얇은 짙은 회색 테두리만 보이게 한다.
+// 바깥으로 얇게(W) 부풀린 껍데기를 BackSide(안쪽 면)로 그려 얇은 짙은 테두리만 보이게 한다.
 // 그림자·픽킹은 그대로, 재질은 공유 MeshBasicMaterial 하나라 비용이 작다.
-const PIECE_OUTLINE_W=0.006, PIECE_OUTLINE_COLOR=0x55555a;
+// (2026-12-20: 밝은 대리석 칸 몸에서 옅게 보이던 0x55555a·0.006 을 0x232831·0.008 로 짙게 하고,
+//  기본 은색 말의 색·광택도 함께 톤다운해 밝은 칸에서도 윤곽과 입체감이 또렷해지게 했다.)
+const PIECE_OUTLINE_W=0.008, PIECE_OUTLINE_COLOR=0x232831;
 const _outlineGeoCache=new Map();
 let _pieceOutlineMat=null;
 function pieceOutlineGeo(geo){

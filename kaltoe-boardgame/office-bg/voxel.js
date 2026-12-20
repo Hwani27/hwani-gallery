@@ -279,16 +279,19 @@ var VX = (function () {
     // 몸통
     var torso = pivot(model, 0, 0.76, 0);
     vbox(torso, 0.54, 0.62, 0.32, suit, 0, 0.31, 0);
+    /* 앞면 층별 Z 깊이(뒤 → 앞): 몸통 0.16 → 셔츠 0.1775~0.2225 → 라펠 0.226~0.266 → 넥타이 0.23~0.27 → 배지·손수건 0.268~0.298 → 배지 무늬 0.295~0.325.
+       예전에는 셔츠와 라펠 앞면이 둘 다 z=0.2225 로 똑같아서, 기울어진 라펠이 셔츠와 겹치는 경계에서
+       Z-fighting 줄무늬가 깜빡였다(잼대리 등 라펠이 회전한 캐릭터 전부). 층마다 간격을 벌려 앞면이 겹치지 않게 한다. */
     if (o.boss) {
       /* cast3d buildBody, L.boss — same shoulder/hip pivots as the old rig */
       vbox(torso, 0.14, 0.36, 0.045, shirt, 0, 0.42, 0.200);
       if (o.tie !== false) vbox(torso, 0.055, 0.34, 0.04, tie, 0, 0.36, 0.256);
-      vbox(torso, 0.07, 0.30, 0.045, suit, -0.145, 0.42, 0.200);
-      vbox(torso, 0.07, 0.30, 0.045, suit, 0.145, 0.42, 0.200);
-      vbox(torso, 0.07, 0.07, 0.04, 0xf7f4ee, -0.14, 0.50, 0.198, { pat: 0 });
+      vbox(torso, 0.07, 0.30, 0.04, suit, -0.145, 0.42, 0.246);
+      vbox(torso, 0.07, 0.30, 0.04, suit, 0.145, 0.42, 0.246);
+      vbox(torso, 0.07, 0.07, 0.03, 0xf7f4ee, -0.14, 0.50, 0.283, { pat: 0 });
       if (o.badge) {
-        vbox(torso, 0.09, 0.12, 0.04, 0xf2f4f8, 0.16, 0.40, 0.198, { pat: 0 });
-        decal(torso, 0.09, 0.026, 0.03, o.badge, 0.16, 0.445, 0.248, { pat: 0 });
+        vbox(torso, 0.09, 0.12, 0.03, 0xf2f4f8, 0.16, 0.40, 0.283, { pat: 0 });
+        decal(torso, 0.09, 0.026, 0.03, o.badge, 0.16, 0.445, 0.310, { pat: 0 });
       }
     } else {
       if (o.belly) vbox(torso, 0.44, 0.26, 0.12, suit, 0, 0.16, 0.18, { rough: 0.92 });
@@ -297,13 +300,13 @@ var VX = (function () {
         vbox(torso, 0.10, 0.08, 0.04, tie, 0, 0.55, 0.250);
         vbox(torso, 0.07, 0.30, 0.04, tie, 0, 0.36, 0.256);
       }
-      vbox(torso, 0.09, 0.34, 0.045, suit, -0.13, 0.44, 0.200).rotation.z = 0.16;
-      vbox(torso, 0.09, 0.34, 0.045, suit, 0.13, 0.44, 0.200).rotation.z = -0.16;
+      vbox(torso, 0.09, 0.34, 0.04, suit, -0.13, 0.44, 0.246).rotation.z = 0.16;
+      vbox(torso, 0.09, 0.34, 0.04, suit, 0.13, 0.44, 0.246).rotation.z = -0.16;
       vbox(torso, 0.58, 0.08, 0.38, 0x1f232c, 0, 0.02, 0);
       vbox(torso, 0.06, 0.06, 0.04, 0xd9c27a, 0, 0.115, 0.210, { metal: 0.6, rough: 0.4, pat: 0 });
       if (o.badge) {
-        vbox(torso, 0.09, 0.13, 0.04, 0xf2f4f8, 0.18, 0.40, 0.198, { pat: 0 });
-        decal(torso, 0.09, 0.028, 0.03, o.badge, 0.18, 0.44, 0.248, { pat: 0 });
+        vbox(torso, 0.09, 0.13, 0.03, 0xf2f4f8, 0.18, 0.40, 0.283, { pat: 0 });
+        decal(torso, 0.09, 0.028, 0.03, o.badge, 0.18, 0.44, 0.310, { pat: 0 });
       }
     }
 

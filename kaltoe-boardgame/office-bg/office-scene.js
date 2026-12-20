@@ -4,6 +4,10 @@
    돌리는 일은 office-bg.js 가 맡는다. */
 var OfficeBgScene = (function () {
   'use strict';
+  /* 메뉴·대기 화면에서 잼대리가 서는 자리. 가로 화면 카메라(사무실 오른쪽 앞)에서
+     앞쪽 회색 파티션(z=1.85~1.95)이 몸통을 가로질러 관통한 것처럼 보이던 자리(1.35, 1.55)를
+     파티션 앞쪽으로 조금 당기고 보도 안쪽으로 살짝 옮겼다. 파티션·책상 어느 것도 몸과 겹치지 않는다. */
+  var JAMDAERI_HOME = { x: 1.28, z: 2.05 };
   function OfficeScene(host) {
     this.host = host;
     this.ok = false;
@@ -377,7 +381,7 @@ var OfficeBgScene = (function () {
       jamdaeri: {
         name: '잼대리', color: '#69d8ff',
         look: { suit: 0x3f7893, shirt: 0xdff4ff, tie: false, hair: 0x4a3524, badge: 0x69d8ff, scale: 0.94 },
-        start: { x: 1.35, z: 1.55 }
+        start: { x: JAMDAERI_HOME.x, z: JAMDAERI_HOME.z }
       },
       /* 엔딩 컷신용 주인공(잼인턴) — 평소엔 숨겨 두고 칼퇴 연출에서만 걷는다 */
       jamintern: {
@@ -491,7 +495,7 @@ var OfficeBgScene = (function () {
       c[k].moveSpeed = 0;
       if (k === 'jambujang') { c[k].root.position.set(-0.25, 0, -6.15); c[k].visible = false; }
       if (k === 'jamsajang') { c[k].root.position.set(1.55, 0, -6.35); c[k].visible = false; }
-      if (k === 'jamdaeri') { c[k].root.position.set(1.35, 0, 1.55); c[k].visible = true; }
+      if (k === 'jamdaeri') { c[k].root.position.set(JAMDAERI_HOME.x, 0, JAMDAERI_HOME.z); c[k].visible = true; c[k].target = { x: JAMDAERI_HOME.x, z: JAMDAERI_HOME.z }; }
       if (k === 'jamintern') { c[k].root.position.set(2.35, 0, 1.5); c[k].visible = false; }
       c[k].root.visible = c[k].visible;
       c[k].root.rotation.y = 0;
