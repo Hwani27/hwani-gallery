@@ -4485,6 +4485,7 @@
     g.userData.kTorso = torso;
     g.userData.kS = K.scale.x;
     g.userData.kN = { "arm-left": armR, "arm-right": armL, "leg-left": legR, "leg-right": legL, torso: torso, head: head };
+    mergeRig(g);
     if (ally) { g.userData.phase = 0; g.userData.aimK = 0; }
     else if (!civ) enemyRim(g);
     return g;
@@ -4666,6 +4667,7 @@
     g.userData.shinL = legL.shin;
     g.userData.shinR = legR.shin;
     g.userData.role = role;
+    mergeRig(g);
     if (!civ) enemyRim(g);
     return g;
   }
@@ -4694,6 +4696,49 @@
     r.customProgramCacheKey = () => "enemyRim";
     rimCache.set(m, r);
     return r;
+  }
+  /* (v109) one draw per material per joint: the code-built boxes (caps,
+     stars, pouches, rifle parts) that hang off the same bone and share a
+     material are welded into one mesh in that bone's space. The model's own
+     limbs (kMeshes), anything named in userData, and meshes with children
+     are left alone, so poses, hoods, gold skins and hit boxes behave as
+     before. ?merge=0 turns it off. */
+  function mergeRig(root) {
+    if (!root || NO_MERGE || /[?&]rigmerge=0/.test(location.search)) return 0;
+    let cut = 0;
+    try {
+      const keep = new Set();
+      const ud = root.userData || {};
+      Object.keys(ud).forEach((k) => { const v = ud[k]; if (v && v.isObject3D) keep.add(v); else if (Array.isArray(v)) v.forEach((x) => { if (x && x.isObject3D) keep.add(x); }); });
+      const parents = [];
+      root.traverse((o) => { if (o.children && o.children.length > 1) parents.push(o); });
+      parents.forEach((p) => {
+        const buckets = new Map();
+        p.children.forEach((c) => {
+          if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || keep.has(c) || c.children.length) return;
+          if (!c.geometry || c.geometry.type !== "BoxGeometry" || Array.isArray(c.material) || !c.material || c.visible === false) return;
+          if (c.userData && (c.userData.noMerge || c.userData.anim)) return;
+          const key = c.material.uuid + (c.castShadow ? "c" : "") + (c.receiveShadow ? "r" : "");
+          let b = buckets.get(key);
+          if (!b) buckets.set(key, (b = []));
+          b.push(c);
+        });
+        buckets.forEach((list) => {
+          if (list.length < 2) return;
+          const geos = list.map((c) => { c.updateMatrix(); const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); g.applyMatrix4(c.matrix); return g; });
+          const g = mergeGeos(geos);
+          if (!g) return;
+          const m = new T.Mesh(g, list[0].material);
+          m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
+          m.userData.mergedPart = true; m.name = "rig-merged";
+          list.forEach((c) => { p.remove(c); c.geometry.dispose(); });
+          p.add(m);
+          cut += list.length - 1;
+        });
+      });
+    } catch (e) { window.__rigMergeErr = String(e); }
+    window.__rigCut = (window.__rigCut || 0) + cut;
+    return cut;
   }
   function enemyRim(g) {
     g.traverse((o) => {
@@ -5409,6 +5454,8 @@
     g.rotation.y = job.rotY;
     S.add(g);
     try { mergeStatic(g); } catch (e) { window.__bldgErr = String(e && e.stack || e); }
+    /* (v109) its 30-odd material draws cast through one depth-only child */
+    try { localShadowProxy(g); } catch (e) { window.__shLocalErr = String(e && e.stack || e); }
     /* the code shop front gives way; its panes/signs stop being shootable */
     job.fallback.visible = false;
     job.fallbackBreaks.forEach((b) => { b.broken = true; });
@@ -8923,14 +8970,14 @@
   const KEEP_SHADOW = /(character|covers?|barrel|flag|heli|tank|car|truck|bus|police|bike|weapon|gun|pistol|rifle|soldier|boss|pickup|refugee|civ|hostage|ally|torso|head|leg|arm)/i;
   const BAKE_SKIP = /(character|covers?|barrel|flag|cloud|sea|water|fire|smoke|heli|tank|car|truck|bus|police|bike|pane|glass|sign|pickup|light|lamp|lantern|sky|moon|amb|helmet|weapon|gun|pistol|rifle|refugee|civ|hostage|ally|billboard)/i;
   const BAKE_GEO = /^(Box|Plane|Circle|Cylinder|Cone|Sphere|Ring|Torus|TorusKnot|Dodecahedron|Icosahedron|Octahedron|Tetrahedron)Geometry$/;
-  let shadowTrimStats = null, bakeStats = null, bakeToken = 0, bakeSnap = null;
+  let shadowTrimStats = null, bakeStats = null, bakeToken = 0, bakeSnap = null, weldSnap = null;
   /* `?trim=0` and `?bake=0` switch either pass off: the same frame the game
      ships with can be brought back without a new build if one of them ever
      looks wrong on a particular device */
   const V67Q = (function () {
     try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; }
   })();
-  const NO_TRIM = V67Q.get("trim") === "0", NO_BAKE = V67Q.get("bake") === "0";
+  const NO_TRIM = V67Q.get("trim") === "0", NO_BAKE = V67Q.get("bake") === "0", NO_WELD = V67Q.get("weld") === "0";
 
   /* a rod, a panel or a small prop: its two smaller sides decide whether its
      shadow could ever be read at arm's length */
@@ -9021,6 +9068,8 @@
       if (groups) groups.forEach((list) => { if (list.length >= 8) list.forEach((o) => snap.set(o, o.matrixWorld.elements.slice())); });
     } catch (err) { window.__bakeErr = String(err && err.stack || err); return; }
     bakeSnap = snap;
+    try { shLayerOn(dress && dress.root); } catch (err) {}
+    try { weldSnap = new Map(); (weldPool() || []).forEach((o) => weldSnap.set(o, o.matrixWorld.elements.slice())); } catch (err) { weldSnap = null; window.__weldErr = String(err && err.stack || err); }
     setTimeout(() => { if (token === bakeToken) bakeStatic(); }, 320);
   }
 
@@ -9080,6 +9129,225 @@
     });
     bakeStats = { groups: gN, inst: instN, saved: Math.max(0, instN - gN) };
     window.__bake = bakeStats;
+    try { weldStatic(); } catch (err) { window.__weldErr = String(err && err.stack || err); }
+  }
+
+  /* (v109) WELD — the one-off pieces the bake cannot instance. A street prop
+     is a handful of boxes, each its own BoxGeometry, so no two are "the same
+     shape" and v67's bake leaves them all: ~600 draws a frame on 1-1. Here
+     every static leaf of the dressed street that kept still through the same
+     320 ms window is welded with the other leaves of its material in the same
+     16 m cell, into one mesh in the street's space. Left alone, exactly as
+     the bake does: anything the rail planner steers round or the bonnet can
+     knock away (with every group above it that can fly with it), walls,
+     barrels, breakables, named moving/special kinds (BAKE_SKIP), anim/keep,
+     earlier merged parts, and see-through materials (their draw order).
+     ?weld=0 turns it off; window.__weld reports [meshes in, meshes out]. */
+  function weldPool() {
+    const root = dress && dress.root;
+    if (!root || !root.parent || NO_MERGE || NO_WELD) return null;
+    root.updateMatrixWorld(true);
+    let scn = root; while (scn.parent) scn = scn.parent;
+    const skip = new Set();
+    /* exactly the group vehSmash would throw off the road for this blocker */
+    const knockRoot = (o) => {
+      let r = o;
+      while (r.parent && r.parent !== scn && r.parent !== root && !(r.parent.userData && r.parent.userData.legRoot)) {
+        const sz = new T.Box3().setFromObject(r.parent).getSize(new T.Vector3());
+        if (sz.x > 6.5 || sz.z > 6.5 || sz.y > 4) break;
+        r = r.parent;
+      }
+      skip.add(r);
+    };
+    (railBlockers || []).forEach((b) => { if (b && b.o) knockRoot(b.o); });
+    (dress.barrels || []).forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
+    (dress.blasts || []).forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
+    breakables.forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
+    const out = [];
+    root.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || (o.children && o.children.length)) return;
+      if (!o.material || Array.isArray(o.material) || o.material.transparent) return;
+      const at = o.geometry.attributes;
+      if (!at || !at.position || o.geometry.morphAttributes && Object.keys(o.geometry.morphAttributes).length) return;
+      const ud = o.userData || {};
+      if (ud.anim || ud.keep || ud.noMerge || ud.shadowProxy) return;
+      for (let a = o; a && a !== root; a = a.parent) {
+        if (!a.visible || skip.has(a)) return;
+        if (a.name && BAKE_SKIP.test(a.name)) return;
+        const u = a.userData || {};
+        if (u.anim || u.keep || u.cloth) return;
+      }
+      /* a wall mesh is what stops rounds and men: it keeps its own draw,
+         but it is as still as the street, so it may join a shadow proxy */
+      o.userData.__weldOk = !ud.wall && !ud.mergedPart && !!at.normal;
+      out.push(o);
+    });
+    return out;
+  }
+  function weldStatic() {
+    const snap = weldSnap;
+    weldSnap = null;
+    const root = dress && dress.root;
+    if (!snap || !snap.size || !root || !root.parent) return;
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+    const v = new T.Vector3();
+    const buckets = new Map();
+    const still = [];
+    snap.forEach((was, o) => {
+      if (!o.parent || !o.visible) return;
+      const now = o.matrixWorld.elements;
+      for (let i = 0; i < 16; i++) if (Math.abs(now[i] - was[i]) > 1e-5) return;
+      still.push(o);
+      if (!o.userData.__weldOk) return;      // walls and merged parts keep their draw
+      v.setFromMatrixPosition(o.matrixWorld);
+      const key = o.material.uuid + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + "@" + Math.floor(v.x / 16) + "," + Math.floor(v.z / 16);
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = []));
+      b.push(o);
+    });
+    let inN = 0, outN = 0;
+    const m4 = new T.Matrix4();
+    buckets.forEach((list) => {
+      if (list.length < 2) return;
+      const geos = [];
+      list.forEach((o) => {
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        m4.multiplyMatrices(inv, o.matrixWorld);
+        g.applyMatrix4(m4);
+        geos.push(g);
+      });
+      const g = mergeGeos(geos);
+      if (!g) return;
+      const m = new T.Mesh(g, list[0].material);
+      m.castShadow = list[0].castShadow;
+      m.receiveShadow = list[0].receiveShadow;
+      m.userData.noBlock = 1;
+      m.userData.mergedPart = 1;
+      m.name = "weld";
+      list.forEach((o) => { o.parent.remove(o); });
+      root.add(m);
+      still.push(m);
+      inN += list.length; outN++;
+    });
+    window.__weld = [inN, outN];
+    try { shadowProxy(root, still.filter((o) => o.parent)); } catch (err) { window.__shProxyErr = String(err && err.stack || err); }
+  }
+
+  /* (v109) SHADOW PROXIES — the shadow pass draws depth only, so the colour
+     of a caster does not matter there: every still caster of the street in a
+     24 m cell is folded into ONE position-only mesh that lives on a layer the
+     shadow camera sees and the view camera does not. The originals keep
+     drawing colour and receiving shadow but stop casting. ~430 shadow draws
+     on 1-1 become a few dozen; the shadows look the same. ?shproxy=0 = off. */
+  const SH_LAYER = 7;
+  /* the sun's shadow camera has to look at the proxy layer too */
+  function shLayerOn(from) {
+    let scn = from || (window.MG && MG.ctx && MG.ctx.scene);
+    if (!scn) return false;
+    while (scn.parent) scn = scn.parent;
+    let on = false;
+    scn.traverse((o) => { if (o.isDirectionalLight && o.castShadow) { o.shadow.camera.layers.enable(SH_LAYER); on = true; } });
+    return on;
+  }
+  /* the same idea for one rigid group that may be hidden or moved as a
+     whole (a GLB building): the proxy is the group's own child, so it goes
+     wherever the group goes and disappears with it */
+  function localShadowProxy(g) {
+    if (!g || /[?&]shproxy=0/.test(location.search)) return 0;
+    try { shLayerOn(); } catch (e) {}
+    g.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(g.matrixWorld).invert();
+    const m4 = new T.Matrix4(), v = new T.Vector3();
+    const buckets = new Map();
+    g.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.castShadow || !o.geometry || !o.geometry.attributes.position) return;
+      const mt = o.material;
+      if (!mt || Array.isArray(mt) || mt.transparent || mt.alphaTest > 0 || mt.alphaMap) return;
+      for (let a = o; a && a !== g; a = a.parent) { const u = a.userData || {}; if (u.anim || u.keep || u.cloth || u.shadowProxy) return; }
+      const side = mt.shadowSide != null ? mt.shadowSide : mt.side;
+      let b = buckets.get(side);
+      if (!b) buckets.set(side, (b = []));
+      b.push(o);
+    });
+    let n = 0;
+    buckets.forEach((list, side) => {
+      if (list.length < 2) return;
+      let total = 0;
+      const parts = list.map((o) => { const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; total += ge.attributes.position.count; return [o, ge]; });
+      const arr = new Float32Array(total * 3);
+      let w = 0;
+      parts.forEach(([o, ge]) => {
+        m4.multiplyMatrices(inv, o.matrixWorld);
+        const pa = ge.attributes.position;
+        for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m4); arr[w++] = v.x; arr[w++] = v.y; arr[w++] = v.z; }
+      });
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(arr, 3));
+      geo.computeBoundingSphere();
+      const mat = new T.MeshBasicMaterial({ side: side, colorWrite: false, depthWrite: false });
+      mat.shadowSide = side;
+      const px = new T.Mesh(geo, mat);
+      px.layers.set(SH_LAYER);
+      px.castShadow = true; px.receiveShadow = false;
+      px.userData.noBlock = 1; px.userData.mergedPart = 1; px.userData.shadowProxy = 1;
+      px.name = "shadow-proxy";
+      g.add(px);
+      list.forEach((o) => { o.castShadow = false; });
+      n += list.length - 1;
+    });
+    window.__shLocal = (window.__shLocal || 0) + n;
+    return n;
+  }
+  function shadowProxy(root, list) {
+    if (/[?&]shproxy=0/.test(location.search)) return;
+    if (!shLayerOn(root)) return;
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+    const m4 = new T.Matrix4(), v = new T.Vector3();
+    const buckets = new Map();
+    list.forEach((o) => {
+      if (!o.castShadow || !o.isMesh || o.isInstancedMesh) return;
+      const mt = o.material;
+      if (!mt || Array.isArray(mt) || mt.transparent || mt.alphaTest > 0 || mt.alphaMap || mt.clippingPlanes) return;
+      const side = mt.shadowSide != null ? mt.shadowSide : mt.side;
+      o.geometry.computeBoundingSphere && !o.geometry.boundingSphere && o.geometry.computeBoundingSphere();
+      v.setFromMatrixPosition(o.matrixWorld);
+      const key = side + "@" + Math.floor(v.x / 24) + "," + Math.floor(v.z / 24);
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = { side: side, list: [] }));
+      b.list.push(o);
+    });
+    let inN = 0, outN = 0;
+    buckets.forEach((b) => {
+      if (b.list.length < 2) return;
+      let total = 0;
+      const parts = b.list.map((o) => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; total += g.attributes.position.count; return [o, g]; });
+      const arr = new Float32Array(total * 3);
+      let w = 0;
+      parts.forEach(([o, g]) => {
+        m4.multiplyMatrices(inv, o.matrixWorld);
+        const pa = g.attributes.position;
+        for (let i = 0; i < pa.count; i++) {
+          v.fromBufferAttribute(pa, i).applyMatrix4(m4);
+          arr[w++] = v.x; arr[w++] = v.y; arr[w++] = v.z;
+        }
+      });
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(arr, 3));
+      geo.computeBoundingSphere();
+      const mat = new T.MeshBasicMaterial({ side: b.side, colorWrite: false, depthWrite: false });
+      mat.shadowSide = b.side;
+      const px = new T.Mesh(geo, mat);
+      px.layers.set(SH_LAYER);
+      px.castShadow = true; px.receiveShadow = false;
+      px.userData.noBlock = 1; px.userData.mergedPart = 1; px.userData.shadowProxy = 1;
+      px.name = "shadow-proxy";
+      root.add(px);
+      b.list.forEach((o) => { o.castShadow = false; });
+      inN += b.list.length; outN++;
+    });
+    window.__shProxy = [inN, outN];
   }
   /* ================= (v77) PART MERGES — P1 =================
      A parked bus was 156 draws and a police car 82: every window pillar, mirror
