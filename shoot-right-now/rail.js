@@ -4991,6 +4991,9 @@
     g.add(warn);
     g.position.set(x, y === undefined ? 0.3 : y, z);
     g.userData.h = 1.0;
+    /* (v113) a drum goes up, wobbles and hides as one: its bands, lips and
+       lid share a draw (7 → 3) */
+    mergeRig(g);
     return g;
   }
 
@@ -9103,6 +9106,7 @@
     } catch (err) { window.__bakeErr = String(err && err.stack || err); return; }
     bakeSnap = snap;
     try { shLayerOn(dress && dress.root); } catch (err) {}
+    WELD_SRC.clear(); PROXY_SRC.clear();
     try { weldSnap = new Map(); (weldPool() || []).forEach((o) => weldSnap.set(o, o.matrixWorld.elements.slice())); } catch (err) { weldSnap = null; window.__weldErr = String(err && err.stack || err); }
     setTimeout(() => { if (token === bakeToken) bakeStatic(); }, 320);
   }
@@ -9177,32 +9181,23 @@
      barrels, breakables, named moving/special kinds (BAKE_SKIP), anim/keep,
      earlier merged parts, and see-through materials (their draw order).
      ?weld=0 turns it off; window.__weld reports [meshes in, meshes out]. */
-  /* (v112) groups a jeep/boat can throw off the road: merged inside
-     themselves after the weld (see weldKnockGroups) */
-  const knockRoots = new Set();
+  /* (v113) what each welded piece became, so a piece the bonnet throws can
+     be handed back: source mesh -> its vertex range in the weld / proxy */
+  const WELD_SRC = new Map(), PROXY_SRC = new Map();
+  /* one weld per material per 40 m square: a street repeats the same kerb or
+     pole material along its whole length, and a phone pays per draw far more
+     than per triangle, so a cell this size still culls whole blocks */
+  const WELD_CELL = 40;
+  const NO_WALLWELD = /[?&]wallweld=0/.test(location.search);
   function weldPool() {
     const root = dress && dress.root;
     if (!root || !root.parent || NO_MERGE || NO_WELD) return null;
     root.updateMatrixWorld(true);
-    let scn = root; while (scn.parent) scn = scn.parent;
     const skip = new Set();
-    /* exactly the group vehSmash would throw off the road for this blocker */
-    const knockRoot = (o) => {
-      let r = o;
-      while (r.parent && r.parent !== scn && r.parent !== root && !(r.parent.userData && r.parent.userData.legRoot)) {
-        const sz = new T.Box3().setFromObject(r.parent).getSize(new T.Vector3());
-        if (sz.x > 6.5 || sz.z > 6.5 || sz.y > 4) break;
-        r = r.parent;
-      }
-      skip.add(r);
-      knockRoots.add(r);
-    };
-    knockRoots.clear();
-    /* only a ground chase (jeep, boat) ever shunts a blocker off the road
-       (vehSmash); elsewhere a blocker is just a box the planner steers round,
-       so only the blocker mesh itself stays out */
-    const smash = !!(STAGE && STAGE.chase && STAGE.chase !== "heli" && STAGE.chase !== "train" && STAGE.chase !== "para");
-    (railBlockers || []).forEach((b) => { if (b && b.o) { if (smash) knockRoot(b.o); else skip.add(b.o); } });
+    /* a blocker mesh stays itself: the planner boxed it, and vehSmash climbs
+       from it to find what to throw. Its neighbours may be welded — if the
+       bonnet does throw their group, unweldUnder() hands them back first. */
+    (railBlockers || []).forEach((b) => { if (b && b.o) skip.add(b.o); });
     (dress.barrels || []).forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
     (dress.blasts || []).forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
     breakables.forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
@@ -9222,31 +9217,53 @@
       }
       /* a wall mesh is what stops rounds and men: it keeps its own draw,
          but it is as still as the street, so it may join a shadow proxy */
-      o.userData.__weldOk = !ud.wall && !ud.mergedPart && !!at.normal;
+      /* (v113) a wall is drawn by the weld but stays where it is, hidden, as
+         the body that stops rounds and men: r128 raycasts and the wall boxes
+         never look at .visible */
+      o.userData.__weldOk = !ud.mergedPart && !!at.normal && !(ud.wall && NO_WALLWELD);
       out.push(o);
     });
     return out;
   }
-  /* a group the bonnet can shunt is thrown as a whole, so its own pieces may
-     share draws — but the blocker meshes themselves stay as they are
-     (vehSmash climbs from them to find the group), and so do walls,
-     anything animated and any flag cloth */
-  function weldKnockGroups() {
-    if (!knockRoots.size) return;
-    const blk = new Set();
-    (railBlockers || []).forEach((b) => { if (b && b.o) blk.add(b.o); });
-    let n = 0;
-    knockRoots.forEach((r) => {
-      if (!r || !r.parent || r.userData.merged || r.isMesh) return;
-      let bad = false;
-      r.traverse((o) => { const u = o.userData || {}; if (u.cloth || u.anim || u.keep || (o.name && BAKE_SKIP.test(o.name))) bad = true; });
-      if (bad) return;
-      const marked = [];
-      blk.forEach((o) => { if (o.userData && !o.userData.noMerge) { let a = o; while (a && a !== r) a = a.parent; if (a === r) { o.userData.noMerge = 1; marked.push(o); } } });
-      try { n += mergeStaticList([r], r)[0]; } finally { marked.forEach((o) => { delete o.userData.noMerge; }); }
-    });
-    window.__weldKnock = n;
+  /* collapse a range of a merged position buffer to one point: those
+     triangles stop drawing (and stop casting) without rebuilding anything */
+  function collapseRange(mesh, start, count) {
+    const pa = mesh && mesh.geometry && mesh.geometry.attributes.position;
+    if (!pa || !count) return;
+    const a = pa.array, i0 = start * 3, x = a[i0], y = a[i0 + 1], z = a[i0 + 2];
+    for (let k = start; k < start + count; k++) { a[k * 3] = x; a[k * 3 + 1] = y; a[k * 3 + 2] = z; }
+    pa.needsUpdate = true;
   }
+  /* (v113) the bonnet is about to throw group r: every piece of r that went
+     into a weld or a shadow proxy comes back as itself, so it flies with r */
+  function unweldUnder(r) {
+    if (!r) return 0;
+    const under = (o) => { for (let a = o; a; a = a.parent) if (a === r) return true; return false; };
+    let n = 0;
+    WELD_SRC.forEach((e, o) => {
+      if (!e.parent || !under(e.parent)) return;
+      collapseRange(e.m, e.start, e.count);
+      const pe = PROXY_SRC.get(e.m);
+      if (pe) collapseRange(pe.px, pe.start + e.start, e.count);
+      if (e.hidden) o.visible = true; else e.parent.add(o);
+      o.castShadow = !!e.cast;
+      WELD_SRC.delete(o);
+      n++;
+    });
+    r.traverse((o) => {
+      const pe = PROXY_SRC.get(o);
+      if (!pe) return;
+      collapseRange(pe.px, pe.start, pe.count);
+      o.castShadow = true;
+      PROXY_SRC.delete(o);
+      n++;
+    });
+    window.__unweld = (window.__unweld || 0) + n;
+    return n;
+  }
+  window.__unweldUnder = (r) => unweldUnder(r);   /* test hooks */
+  window.__weldPoolFn = () => weldPool();
+  window.__weldSrc = WELD_SRC;
   function weldStatic() {
     const snap = weldSnap;
     weldSnap = null;
@@ -9264,7 +9281,7 @@
       still.push(o);
       if (!o.userData.__weldOk) return;      // walls and merged parts keep their draw
       v.setFromMatrixPosition(o.matrixWorld);
-      const key = o.material.uuid + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + "@" + Math.floor(v.x / 16) + "," + Math.floor(v.z / 16);
+      const key = o.material.uuid + (o.castShadow ? "c" : "") + (o.receiveShadow ? "r" : "") + "@" + Math.floor(v.x / WELD_CELL) + "," + Math.floor(v.z / WELD_CELL);
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = []));
       b.push(o);
@@ -9288,14 +9305,20 @@
       m.userData.noBlock = 1;
       m.userData.mergedPart = 1;
       m.name = "weld";
-      list.forEach((o) => { o.parent.remove(o); });
+      let at = 0;
+      list.forEach((o, i) => {
+        const n = geos[i].attributes.position.count;
+        const hide = !!o.userData.wall;
+        WELD_SRC.set(o, { m: m, start: at, count: n, parent: o.parent, cast: o.castShadow, hidden: hide });
+        at += n;
+        if (hide) { o.visible = false; o.castShadow = false; } else o.parent.remove(o);
+      });
       root.add(m);
       still.push(m);
       inN += list.length; outN++;
     });
     window.__weld = [inN, outN];
-    try { weldKnockGroups(); } catch (err) { window.__weldKnockErr = String(err && err.stack || err); }
-    try { shadowProxy(root, still.filter((o) => o.parent)); } catch (err) { window.__shProxyErr = String(err && err.stack || err); }
+    try { shadowProxy(root, still.filter((o) => o.parent && o.visible)); } catch (err) { window.__shProxyErr = String(err && err.stack || err); }
   }
 
   /* (v109) SHADOW PROXIES — the shadow pass draws depth only, so the colour
@@ -9389,7 +9412,9 @@
       const parts = b.list.map((o) => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; total += g.attributes.position.count; return [o, g]; });
       const arr = new Float32Array(total * 3);
       let w = 0;
+      const rec = [];
       parts.forEach(([o, g]) => {
+        rec.push([o, w / 3, g.attributes.position.count]);
         m4.multiplyMatrices(inv, o.matrixWorld);
         const pa = g.attributes.position;
         for (let i = 0; i < pa.count; i++) {
@@ -9408,6 +9433,7 @@
       px.userData.noBlock = 1; px.userData.mergedPart = 1; px.userData.shadowProxy = 1;
       px.name = "shadow-proxy";
       root.add(px);
+      rec.forEach(([o, st, n]) => PROXY_SRC.set(o, { px: px, start: st, count: n }));
       b.list.forEach((o) => { o.castShadow = false; });
       inN += b.list.length; outN++;
     });
@@ -9674,6 +9700,7 @@
         r = r.parent;
       }
       railBlockers.forEach((C) => { if (C.o) { let q = C.o; while (q) { if (q === r) { C.dead = true; break; } q = q.parent; } } });
+      try { unweldUnder(r); } catch (e) { window.__unweldErr = String(e && e.stack || e); }
       ctx.scene.attach(r);
       const cx = new T.Box3().setFromObject(r).getCenter(new T.Vector3());
       const side = ((cx.x - px) * tz - (cx.z - pz) * tx) >= 0 ? 1 : -1;
