@@ -4703,6 +4703,28 @@
      limbs (kMeshes), anything named in userData, and meshes with children
      are left alone, so poses, hoods, gold skins and hit boxes behave as
      before. ?merge=0 turns it off. */
+  /* a material that is nothing but a colour (no texture, no glow, opaque)
+     can be told apart by roughness/metalness/side alone */
+  const RIG_VC = new Map();
+  /* code-built primitives only: a loaded model's own meshes are never touched */
+  const RIG_GEO = /^(Box|Cylinder|Torus|Circle|Sphere|Cone|Plane)(Buffer)?Geometry$/;
+  function rigVcKey(m) {
+    if (!m || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.vertexColors) return null;
+    if (m.map || m.bumpMap || m.normalMap || m.roughnessMap || m.metalnessMap || m.emissiveMap || m.alphaMap || m.aoMap || m.envMap) return null;
+    if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.001 && m.emissiveIntensity > 0) return null;
+    if (m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) return null;
+    if (/[?&]rigvc=0/.test(location.search)) return null;
+    return (Math.round(m.roughness * 4) / 4).toFixed(2) + "|" + m.metalness.toFixed(1) + "|" + m.side + "|" + (m.envMapIntensity == null ? 1 : m.envMapIntensity).toFixed(2) + "|" + (m.flatShading ? 1 : 0);
+  }
+  function rigVcMat(m, key) {
+    let r = RIG_VC.get(key);
+    if (r) return r;
+    r = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: Math.round(m.roughness * 4) / 4, metalness: +m.metalness.toFixed(1), side: m.side, flatShading: !!m.flatShading });
+    if (m.envMapIntensity != null) r.envMapIntensity = m.envMapIntensity;
+    r.name = "rigVC";
+    RIG_VC.set(key, r);
+    return r;
+  }
   function mergeRig(root) {
     if (!root || NO_MERGE || /[?&]rigmerge=0/.test(location.search)) return 0;
     let cut = 0;
@@ -4716,22 +4738,34 @@
         const buckets = new Map();
         p.children.forEach((c) => {
           if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || keep.has(c) || c.children.length) return;
-          if (!c.geometry || c.geometry.type !== "BoxGeometry" || Array.isArray(c.material) || !c.material || c.visible === false) return;
+          if (!c.geometry || !RIG_GEO.test(c.geometry.type) || !c.geometry.attributes.normal || Array.isArray(c.material) || !c.material || c.visible === false) return;
           if (c.userData && (c.userData.noMerge || c.userData.anim)) return;
-          const key = c.material.uuid + (c.castShadow ? "c" : "") + (c.receiveShadow ? "r" : "");
+          const sh = (c.castShadow ? "c" : "") + (c.receiveShadow ? "r" : "");
+          const vk = rigVcKey(c.material);
+          const key = vk ? "vc|" + vk + sh : c.material.uuid + sh;
           let b = buckets.get(key);
-          if (!b) buckets.set(key, (b = []));
-          b.push(c);
+          if (!b) buckets.set(key, (b = { vk: vk, list: [] }));
+          b.list.push(c);
         });
-        buckets.forEach((list) => {
+        buckets.forEach(({ vk, list }) => {
           if (list.length < 2) return;
           const geos = list.map((c) => { c.updateMatrix(); const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); g.applyMatrix4(c.matrix); return g; });
           const g = mergeGeos(geos);
           if (!g) return;
-          const m = new T.Mesh(g, list[0].material);
+          let mat = list[0].material;
+          /* (v112) plain colours on one joint share ONE draw: each box keeps its
+             own colour as a vertex colour on a shared vertex-coloured material */
+          if (vk) {
+            const n = g.attributes.position.count, col = new Float32Array(n * 3);
+            let w = 0;
+            geos.forEach((ge, i) => { const c = list[i].material.color; for (let k = 0; k < ge.attributes.position.count && w < n * 3; k++) { col[w++] = c.r; col[w++] = c.g; col[w++] = c.b; } });
+            g.setAttribute("color", new T.BufferAttribute(col, 3));
+            mat = rigVcMat(list[0].material, vk);
+          }
+          const m = new T.Mesh(g, mat);
           m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
           m.userData.mergedPart = true; m.name = "rig-merged";
-          list.forEach((c) => { p.remove(c); c.geometry.dispose(); });
+          list.forEach((c) => { p.remove(c); });
           p.add(m);
           cut += list.length - 1;
         });
@@ -9143,6 +9177,9 @@
      barrels, breakables, named moving/special kinds (BAKE_SKIP), anim/keep,
      earlier merged parts, and see-through materials (their draw order).
      ?weld=0 turns it off; window.__weld reports [meshes in, meshes out]. */
+  /* (v112) groups a jeep/boat can throw off the road: merged inside
+     themselves after the weld (see weldKnockGroups) */
+  const knockRoots = new Set();
   function weldPool() {
     const root = dress && dress.root;
     if (!root || !root.parent || NO_MERGE || NO_WELD) return null;
@@ -9158,8 +9195,14 @@
         r = r.parent;
       }
       skip.add(r);
+      knockRoots.add(r);
     };
-    (railBlockers || []).forEach((b) => { if (b && b.o) knockRoot(b.o); });
+    knockRoots.clear();
+    /* only a ground chase (jeep, boat) ever shunts a blocker off the road
+       (vehSmash); elsewhere a blocker is just a box the planner steers round,
+       so only the blocker mesh itself stays out */
+    const smash = !!(STAGE && STAGE.chase && STAGE.chase !== "heli" && STAGE.chase !== "train" && STAGE.chase !== "para");
+    (railBlockers || []).forEach((b) => { if (b && b.o) { if (smash) knockRoot(b.o); else skip.add(b.o); } });
     (dress.barrels || []).forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
     (dress.blasts || []).forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
     breakables.forEach((b) => { if (b && b.mesh) skip.add(b.mesh); });
@@ -9183,6 +9226,26 @@
       out.push(o);
     });
     return out;
+  }
+  /* a group the bonnet can shunt is thrown as a whole, so its own pieces may
+     share draws — but the blocker meshes themselves stay as they are
+     (vehSmash climbs from them to find the group), and so do walls,
+     anything animated and any flag cloth */
+  function weldKnockGroups() {
+    if (!knockRoots.size) return;
+    const blk = new Set();
+    (railBlockers || []).forEach((b) => { if (b && b.o) blk.add(b.o); });
+    let n = 0;
+    knockRoots.forEach((r) => {
+      if (!r || !r.parent || r.userData.merged || r.isMesh) return;
+      let bad = false;
+      r.traverse((o) => { const u = o.userData || {}; if (u.cloth || u.anim || u.keep || (o.name && BAKE_SKIP.test(o.name))) bad = true; });
+      if (bad) return;
+      const marked = [];
+      blk.forEach((o) => { if (o.userData && !o.userData.noMerge) { let a = o; while (a && a !== r) a = a.parent; if (a === r) { o.userData.noMerge = 1; marked.push(o); } } });
+      try { n += mergeStaticList([r], r)[0]; } finally { marked.forEach((o) => { delete o.userData.noMerge; }); }
+    });
+    window.__weldKnock = n;
   }
   function weldStatic() {
     const snap = weldSnap;
@@ -9231,6 +9294,7 @@
       inN += list.length; outN++;
     });
     window.__weld = [inN, outN];
+    try { weldKnockGroups(); } catch (err) { window.__weldKnockErr = String(err && err.stack || err); }
     try { shadowProxy(root, still.filter((o) => o.parent)); } catch (err) { window.__shProxyErr = String(err && err.stack || err); }
   }
 
@@ -17823,6 +17887,19 @@
     const apply = (tpl) => {
       if (stageId !== sid || g.userData.boomDead) return;
       if (!boomCarBuild(g, tpl, spec)) { boomCarFallback(g, paint); return; }
+      /* (v112) 18 GLB parts → one draw per material, one depth-only shadow
+         child. The car is only ever shown, shot or hidden as a whole. The
+         merged parts still count for the rail planner like the originals. */
+      try {
+        if (!NO_MERGE && !/[?&]carmerge=0/.test(location.search)) {
+          g.userData.keep = 0;
+          mergeStaticList([g], g);
+          g.userData.keep = 1;
+          g.traverse((o) => { if (o.isMesh && o.userData.mergedPart) delete o.userData.noBlock; });
+          localShadowProxy(g);
+          window.__boomCarMerged = (window.__boomCarMerged || 0) + 1;
+        }
+      } catch (e) { g.userData.keep = 1; window.__boomCarMergeErr = String(e && e.stack || e); }
       /* 한 번 프로그램·텍스처를 깨워 두어 첫 조우 프레임에 컴파일이 몰리지 않게 */
       try {
         const c = boomCarCtx;
@@ -19159,7 +19236,10 @@
     const tail = new T.Mesh(new T.BoxGeometry(0.08, 0.04, 0.02), SOL.lampRed); tail.position.set(0, 0.86, -0.95); g.add(tail);
     g.userData.wheels = [wf, wr];
     g.userData.stand = g.children[g.children.length - 2];
-    
+    /* (v112) 67 parts → a handful: each wheel spins as one group and the
+       stand (kept by userData) folds on its own, so the rest is rigid */
+    mergeRig(g);
+
     return g;
   }
   /* rider on the saddle: knees up, hands on the bars, leaning in */
