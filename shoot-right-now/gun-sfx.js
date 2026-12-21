@@ -509,13 +509,15 @@
   /* (v95) an enemy locking on: two short, dry pips above the radio band —
      audible on a phone speaker, never louder than the rifle that follows.
      Rate-limited by the caller, so six men aiming at once beep once. */
-  function warn() {
+  function warn(k) {
     if (muted()) return;
     const c = ac(); if (!c) return;
     const t = c.currentTime;
-    band(c, t, 0.045, "bandpass", 2500, 3.4, 0.11, 0.001, 0.038, bus);
-    ping(c, t, 1660, 0.045, 0.085, bus);
-    ping(c, t + 0.078, 2260, 0.05, 0.07, bus);
+    /* (v119) the closer the shot (smaller k), the higher the pip climbs */
+    const u = k != null && isFinite(k) ? Math.max(0.82, Math.min(1.28, 1.3 - k * 0.42)) : 1;
+    band(c, t, 0.045, "bandpass", 2500 * u, 3.4, 0.11, 0.001, 0.038, bus);
+    ping(c, t, 1660 * u, 0.045, 0.085, bus);
+    ping(c, t + 0.078, 2260 * u, 0.05, 0.07, bus);
     band(c, t + 0.078, 0.09, "bandpass", 240, 1.1, 0.09, 0.005, 0.07, bus);
   }
 
@@ -598,6 +600,86 @@
     ping(c, t + 0.045, 2640 * v, 0.11, 0.1, bus);
     ping(c, t + 0.085, 3520 * v, 0.09, 0.055, bus);
     thump(c, t, 640, 240, 0.06, 0.14, bus, "triangle");
+  }
+
+  /* ---- (v119) combat feedback layer: combo ladder, combo break, fever, boss klaxon, player hit ---- */
+  let lastComboUp = 0;
+  /* a rising tick as the streak climbs; each tier lifts the note, so the ear
+     hears "the number went up" before the HUD chip is glanced at */
+  function comboUp(n) {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const now = performance.now();
+    if (now - lastComboUp < 46) return;
+    lastComboUp = now;
+    const k = Math.max(0, (n || 1) - 1);
+    const tier = k >= 23 ? 3 : k >= 15 ? 2 : k >= 7 ? 1 : 0;
+    const base = [660, 784, 880, 1046][tier];
+    const t = c.currentTime;
+    ping(c, t, base, 0.07, 0.1 + tier * 0.018, bus);
+    ping(c, t + 0.04, base * 1.5, 0.09, 0.075 + tier * 0.016, bus);
+    band(c, t, 0.03, "bandpass", 3200, 2.6, 0.045, 0.0006, 0.022, bus);
+    if (tier >= 2) ping(c, t + 0.08, base * 2, 0.11, 0.05 + (tier - 2) * 0.02, bus);
+  }
+  /* the streak died to the clock or to a hit: a short, soft step down */
+  function comboBreak() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    ping(c, t, 520, 0.09, 0.075, bus);
+    ping(c, t + 0.07, 350, 0.13, 0.065, bus);
+    band(c, t, 0.12, "lowpass", 700, 0.8, 0.09, 0.002, 0.08, bus);
+  }
+  /* fever ignites: a bright fanfare arpeggio over a low push */
+  function fever() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    const notes = [523, 659, 784, 1046, 1318, 1568];
+    for (let i = 0; i < notes.length; i++) {
+      const tt = t + i * 0.055;
+      ping(c, tt, notes[i], 0.22, 0.13 - i * 0.008, bus);
+      ping(c, tt, notes[i] * 2, 0.1, 0.035, bus);
+    }
+    thump(c, t, 150, 60, 0.4, 0.5, bus, "sine");
+    band(c, t + 0.05, 0.55, "highpass", 4800, 0.7, 0.11, 0.02, 0.45, bus, 6500);
+    band(c, t + 0.02, 0.4, "bandpass", 1400, 0.6, 0.12, 0.01, 0.3, bus, 2600);
+  }
+  /* boss warning / phase klaxon: three two-tone sweeps with a low throb */
+  function bossAlarm() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const tt = t + i * 0.3;
+      const o = c.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(392, tt);
+      o.frequency.linearRampToValueAtTime(587, tt + 0.12);
+      o.frequency.linearRampToValueAtTime(392, tt + 0.24);
+      const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 760; bp.Q.value = 1.6;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.exponentialRampToValueAtTime(0.15, tt + 0.015);
+      g.gain.setValueAtTime(0.15, tt + 0.19);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.26);
+      o.connect(bp); bp.connect(g); g.connect(bus);
+      o.start(tt); o.stop(tt + 0.3);
+      ping(c, tt, 784, 0.12, 0.06, bus);
+    }
+    thump(c, t, 110, 44, 0.8, 0.42, bus, "sine");
+    band(c, t, 0.7, "lowpass", 520, 0.7, 0.16, 0.01, 0.6, bus, 220);
+  }
+  /* the player is hit: a chest-level thud, a rag of noise and a short ring */
+  function hurt() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    thump(c, t, 130, 42, 0.26, 0.8, bus, "sine");
+    thump(c, t, 260, 90, 0.1, 0.3, bus, "triangle");
+    band(c, t, 0.14, "bandpass", 520, 0.8, 0.5, 0.001, 0.1, bus, 260);
+    band(c, t, 0.05, "highpass", 3600, 0.8, 0.22, 0.0008, 0.03, bus);
+    ping(c, t + 0.01, 1900, 0.14, 0.05, bus);
   }
 
   /* ------------------------------------------------------------------
@@ -1410,6 +1492,11 @@
     siren,
     zap,
     boom,
+    comboUp,
+    comboBreak,
+    fever,
+    bossAlarm,
+    hurt,
     playHitGrunt,
     grunt: playHitGrunt,
     unlock() {

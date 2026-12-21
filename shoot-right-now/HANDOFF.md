@@ -1,8 +1,35 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v118, 2026-12-22)
+# 지금 바로 쏴! — 공동작업 인수인계 (v119, 2026-12-22)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v119 변경 요약 (2026-12-22, 타격감·연출 고도화 + 엄폐 템포 개선)
+
+### 1. 타격감(Juice)
+- **전투 텍스트 (`floatTxt`, `comboCall`, `phaseBanner` — `rail.js`)**: 히트 지점에 떠오르는 데미지 팝업. 일반 흰색 `−1`, 헤드 골드 `−2 CRIT`, 카운터 주황 `−2 COUNTER`, 피버 연금, 약점 청록 `−5 약점`, 방어/기체 회색 `−1`. 처치 시 `+점수`가 시체 위로 상승(보스 약점 처치 +2500/+3000 포함). 플레이어 피격은 조준점 옆 빨간 `−12` + 새 `#railHurtVig` 붉은 비네트 펄스. DOM 1개/이벤트·CSS 애니메이션(`.railDmg`, 삭제 660ms)이라 WebGL 비용 없음.
+- **약점 히트 마커 (`hitMark("weak")`)**: 로터(×2)·장갑차 흡기구(×5)를 기존 `head`/`kill`에서 청록 `weak` 스타일로 분리(헤드 골드·처치 적색과 색 구분). `critCross()` 크로스헤어 플래시 + 장갑 약점은 `hitStop` 0.04·`shake` 0.22.
+- **콤보 게이지 업그레이드 (`drawHud` 콤보 칩)**: 8/16/24 콤보마다 등급 색(골드→주황→적), 처치마다 팝(`comboPop`, 0.22배 스케일)과 글로우, 칩 아래 2.2초 창 소진 드레인 바(`comboLeftK`). HUD 서명(`hudSignature`)에 남은 시간 1/12·팝 1/5·보스 고스트 1/100 버킷을 넣어 그릴 때만 다시 그린다. 밀스톤(5·10·16·20·25+10)에서 중앙 콜아웃 `COMBO ×N`(`.railComboCall`, 16+ hot·24+ max) + `gun("comboUp", combo)` 상승 틱(등급별 음정), 콤보 소멸/피격 시 `gun("comboBreak")`.
+- **엘리트/보스 피격 무게**: `tough`·`shield`·`boss` 비살상 명중에 `hitStop` 0.03·`shake` 0.16.
+
+### 2. 보스전·시인성
+- **보스 게이지 고스트**: 피격 순간 전 체력 조각이 0.38초 유지(`bossGhostHold`) 뒤 초당 0.85로 흘러내려 실제 체력까지 따라옴(`bossGhostK`, 흰색 슬라이스 + `BOSS`/% 라벨 화이트 플래시). 새 게이지 텍스트/보스 진입 알림 없음 — 기존 HUD 카드 안에서만.
+- **보스 단계 경보**: `startBoss`/`bossPhaseCheck`(2/3·1/3 증원)/`bossPhase2`(승무원 하차)에서 `gun("bossAlarm")` + `phaseBanner` — "WARNING · 2단계 · 적 증원 강하" / "최종 단계 · 전력 강하" / "BOSS · 2페이즈 · 승무원 하차"(`.railPhase`, 1.75초, 2.7초 삭제).
+- **적 사격 예고 강화**: `stepPost` 글린트 빔이 마지막 28%(k>0.72)에 길어지고(최대 2.9길이) 주황백 `0xffd27a`로 달아오르며 호흡 펄스. `gun("warn", warnT)` 가 임박할수록 피치 상승(0.82~1.28×).
+- **화면 흔들림 설정**: 일시정지 메뉴 칩 `🎯 화면 흔들림 켜짐/꺼짐`(`localStorage srn_shake`, 미설정 시 OS `prefers-reduced-motion` 존중). `shakeOn()` 이 false면 카메라 흔들림만 끔(피격 플래시·총 반동 킥은 유지). 짧은 화면(max-height:560px) 일시정지 카드가 4개 칩을 광고 배너 위에 모두 표시하도록 오프셋 축소.
+
+### 3. 사운드 (`gun-sfx.js`, 모두 Web Audio 절차 합성)
+- `comboUp(n)` 상승 2음 틱(콤보 등급 4단 660/784/880/1046Hz, 46ms 레이트리밋), `comboBreak()` 하강 2음, `fever()` 6음 아르페지오+저역 밀기, `bossAlarm()` 3회 톱니 경보, `hurt()` 저역 타격+노이즈. `warn(k)` 피치 인자 추가. 기존 `hit`/`kill`/`crit`/`counter`/`ting`/`siren`/`zap` 유지.
+- `rail.js` `gun(name, a, b)` 가 인자를 전달. `hurtPlayer` 의 `ctx.snd("hurt")`(엔진 기본 hit)를 `gun("hurt")` 로 교체.
+
+### 4. 엄폐 템포 개선 (사용자 피드백: "엄폐를 너무 많이 해서 1발 맞고 바로 엄폐, 지겹다")
+- **적 엄폐 타이머 (`makePost`·`stepPost`)**: `fireMax` 1.5~2.2초→**2.8~3.4초**, `hideMin` 0.55~1.25초→**0.28~0.62초** + 숨은 시간 랜덤 0~1.3초→**0~0.45초**. `fire` 상태에서 점사가 끝나면(burstN≤0) 같은 노출에서 점사를 반복하지 않고 바로 `duck` 0.30초→`hidden`, 그 전에는 `aim <= 0` 가 다시 참이 돼 점사를 되풀이하거나 `fireMax` 가 짧으면 쏘지도 못하고 들어가던 버그도 정리. 한 번 나오면 조준~점사까지 2.5~3.4초 노출.
+- **피격 즉시 엄폐 완화**: 비살상 명중 시 `p.state="duck"` 즉시 강제 → **같은 노출에서 `hitStreak` 3발(방패병 4발)을 버틴 뒤에만** duck, 지휘관/보스(`role boss`/`isBoss`/`commander`)는 맞아도 스스로 들어가지 않음. `hidden→peek` 마다 `hitStreak=0`. 피격 경직·넉백·헬멧 이탈·스턴 연출은 유지.
+- **저격수 (`stepSniper`)**: 한 발 맞으면 즉시 조준 취소·도주(숨기 1.5~2.5초)하던 것 → 같은 노출에서 **3발(보스 4발, `sniperHits`)까지 버티고 계속 조준**, 카운트 도달 시에만 기존 "조준 취소" 연출·도주, 숨기 **0.65~1.05초**(사격 후 duck 1.5→0.9초, hop 후 0.55~1.0초). `stepSniper` 의 `hitFlash` 소비를 1회로 제한해 한 발이 여러 번 카운트되지 않게 함. `stageBossSniper` 조준 잠금 1.35→**1.75초**, 첫 노출 대기 1.6→1.0초.
+- **초반 인간형 보스 HP (`STAGES.bossHp`·`ROSTER` 동기)**: 1-2 대전 저격수 34→**19**, 2-4 의정부 저격수 38→**26**, 1-5 경주 드론 지휘관 36→**30**, 2-3 서울 지휘관 52→**44**, 2-6 원산 지휘관 58→**50**. (2-5 78·3-9 140은 그대로.)
+- **검증 훅**: `RAIL.settingsInfo()`, `RAIL.combatFx()`(popups/combos/bossGhost/phaseBanners), `RAIL.pacingInfo()`(적별 state/stateT/expose/hitStreak/sniperHits/fireMax/hideMin), `RAIL.bossHpInfo()`, `RAIL.coverDucks()`, `window.__lastStagger`·`__lastSniperHit`·`__sniperBroken`.
+- **검증(Playwright SwiftShader, 844×390, `gfx=low`)**: 1-1·1-2 실플레이 — 헤드샷 `−2 CRIT`·처치 `+점수`·약점 `−5 약점` 팝업/`railHit.weak`/콤보 칩·드레인 바·콜아웃 `COMBO ×5 연속 처치`·피버 바·피격 `−12` 비네트·일시정지 4칩(광고 배너 비겹침, `srn_shake` true→false→true)·재시작(점수 0·HP 100·목숨 3) 확인. 1-2 보스: `bossHp 19`, 한 노출에서 4연속 명중(`sniperHits 1→2→3→4`) 후에만 도주, 숨기 ≈0.65~1.05초(게임 시간). 3-1 DMZ 엄폐 적(수류탄병 hp2): 몸통 1발 후 `state:"fire"·expose 1·hitStreak 1·ducked:false`, 다음 1발로 처치. `fireMax 2.81~3.40`·`hideMin 0.28~0.61`, 상태 추적 `fire 27프레임→duck 7→hidden 16→peek`(한 프레임 0.05초). 페이지 오류 0·404 0.
+- 캐시 버스터 v120→v121 (`index.html`·`en.html`).
 
 ## v118 변경 요약 (2026-12-22, 근본 퀄리티 업그레이드 1~3번 묶음)
 
