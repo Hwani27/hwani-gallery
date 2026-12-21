@@ -131,14 +131,10 @@
      asphalt turning to soup */
   if (T.ACESFilmicToneMapping !== undefined) renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15; /* v90 */
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  /* (v83) the shadow pass redraws every caster in the street. At 60 Hz that is
-     a second walk of the scene per frame for a sun and a squad that move a few
-     centimetres between frames; the map is refreshed at ~33 Hz instead, which
-     no eye reads as different. */
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  /* (v117) the owner asked to take the moving rectangular shadow box out:
+     "저 이상한 그림자 효과는 그냥 빼". Real-time shadow maps are off; the
+     street is lit by the directional sun and the painted contact shadows. */
+  renderer.shadowMap.enabled = false;
   renderer.setClearColor(0x8ec7ee, 1);
 
   /* ---- (v46) shadow budget ------------------------------------------------
@@ -180,23 +176,11 @@
     const t = SHADOWS[level] || SHADOWS.high;
     if (shadowLevel === level) return;
     shadowLevel = level;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = t.soft ? T.PCFSoftShadowMap : T.PCFShadowMap;
-    key.shadow.mapSize.set(t.map, t.map);
-    key.shadow.camera.near = 1;
-    key.shadow.camera.far = t.far;
-    key.shadow.camera.left = -t.span[0];
-    key.shadow.camera.right = t.span[0];
-    key.shadow.camera.top = t.span[1];
-    key.shadow.camera.bottom = t.span[2];
-    key.shadow.bias = t.bias;
-    if ("normalBias" in key.shadow) key.shadow.normalBias = t.normalBias;
-    if ("radius" in key.shadow) key.shadow.radius = t.radius || 1; /* v90 */
-    key.shadow.camera.updateProjectionMatrix();
-    /* a new mapSize only takes effect once the old depth target is dropped */
-    if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
-    renderer.shadowMap.needsUpdate = true;
-    window.__shadowInfo = { level: level, map: t.map, type: t.soft ? "PCFSoftShadowMap" : "PCFShadowMap", span: t.span.slice(), far: t.far };
+    /* (v117) shadow maps are removed; the level is kept only so the settings
+       switch and the checks still read back what was chosen. */
+    renderer.shadowMap.enabled = false;
+    key.castShadow = false;
+    window.__shadowInfo = { level: level, enabled: false, map: 0, type: "none", span: t.span.slice(), far: t.far };
   }
 
   const scene = new T.Scene();
@@ -224,19 +208,8 @@
   const amb = new T.AmbientLight(0xb9d2e8, 0.11); /* v90 flat wash down */
   const key = new T.DirectionalLight(0xfff2d0, 2.05);
   key.position.set(32, 22, 14);
-  key.castShadow = true;
-  /* the numbers below are the `high` tier; applyShadow() sets the rest */
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.camera.near = 1;
-  key.shadow.camera.far = 190;
-  key.shadow.camera.left = -46;
-  key.shadow.camera.right = 46;
-  key.shadow.camera.top = 52;
-  key.shadow.camera.bottom = -40;
-  key.shadow.bias = -0.0004;
-  if ("normalBias" in key.shadow) key.shadow.normalBias = 0.03;
-  /* the frustum numbers above only take effect through a fresh projection */
-  key.shadow.camera.updateProjectionMatrix();
+  /* (v117) no shadow casting: the moving shadow-camera box is removed */
+  key.castShadow = false;
   applyShadow(pickShadow());
   if (window.MGPost) window.MGPost.onChange(() => applyShadow(pickShadow()));
   /* where the sun sits relative to the player: low enough to throw long
@@ -588,29 +561,14 @@
           } catch (e2) {}
         }
       }
-      /* a low winter sun from the right-front: long building shadows rake
-         across the road instead of a flat noon wash */
+      /* a low winter sun from the right-front, fixed in the sky: no shadow
+         camera follows the player any more, so no shadow box crosses the
+         street with them (v117). */
       const sun = window.__mgSun || SUN;
-      /* (fix) shadow stability: the sun rides with the camera, so a light that
-         slid by a fraction of a shadow texel every frame made every lit wall,
-         rooftop and street crawl and shimmer as the rail moved. The tracked
-         point is snapped to whole texels along the light's own axes, so the
-         texel grid stands still over the world and only moves when the camera
-         has really travelled a texel. */
-      const st = SHADOWS[shadowLevel] || SHADOWS.high;
-      const tx = (2 * st.span[0]) / st.map, ty = (st.span[1] - st.span[2]) / st.map;
-      _sdir.set(sun[0], sun[1], sun[2] - 10).normalize();
-      _sright.crossVectors(_sdir, _SUP).normalize();
-      _sup.crossVectors(_sright, _sdir).normalize();
-      const cxp = camera.position.x, czp = camera.position.z;
-      const ta = cxp * _sright.x + czp * _sright.z;
-      const tb = cxp * _sup.x + czp * _sup.z;
-      const da = (Math.round(ta / tx) * tx - ta), db = (Math.round(tb / ty) * ty - tb);
-      const ox = _sright.x * da + _sup.x * db, oz = _sright.z * da + _sup.z * db;
-      key.position.set(cxp + ox + sun[0], sun[1], czp + oz + sun[2]);
-      { const L = Math.hypot(sun[0], sun[1], sun[2]) || 1; window.__mgSunDir = { x: sun[0] / L, y: sun[1] / L, z: sun[2] / L }; }
-      key.target.position.set(cxp + ox, 0, czp + oz + 10);
+      key.position.set(sun[0], sun[1], sun[2]);
+      key.target.position.set(0, 0, 10);
       key.target.updateMatrixWorld();
+      { const L = Math.hypot(sun[0], sun[1], sun[2]) || 1; window.__mgSunDir = { x: sun[0] / L, y: sun[1] / L, z: sun[2] / L }; }
       rim.position.set(camera.position.x - 6, 10, camera.position.z - 26);
     }
     const nowT = performance.now();
@@ -628,7 +586,6 @@
       tick._menuT = nowT;
       tick._mode = state.mode;
       /* the one and only matrix walk of the frame (scene.autoUpdate is off) */
-      if (!tick._shT || nowT - tick._shT >= 30) { tick._shT = nowT; renderer.shadowMap.needsUpdate = true; }
       scene.updateMatrixWorld(true);
       if (window.MGPost) {
         if (state.mode === "play") window.MGPost.sample(nowT - (tick._t || nowT));
@@ -659,7 +616,6 @@
     tick._t = nowT;
   }
   let arAcc = 0, arN = 0;
-  const _sdir = new T.Vector3(), _sright = new T.Vector3(), _sup = new T.Vector3(), _SUP = new T.Vector3(0, 1, 0);
 
   function resize() {
     const w = Math.max(1, window.innerWidth || 1);
