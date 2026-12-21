@@ -1,8 +1,24 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v119, 2026-12-22)
+# 지금 바로 쏴! — 공동작업 인수인계 (v120, 2026-12-22)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v120 변경 요약 (2026-12-22, 3단계 적 AI & 파괴 — 빨간 드럼통·가스통 연쇄 폭발 · 방패병 약점 · 저격수 레이저 · 로켓/수류탄 요격)
+
+로드맵 #24·#25·#26·#32. `rail.js` 수정, 캐시 버스터 v121→v122(`index.html`·`en.html`).
+
+- **① 빨간 드럼통·가스통 연쇄 폭발 (`makeRedDrum`, `makeGasCylinder`, `blastR`, `boomProp`, `addBattleProps`)**: 강철 빨간 드럼통(노란 위험 띠·위험 표지)과 LPG 가스통(둥근 어깨·밸브·노란 띠)을 폭발물 소품으로 추가. `addBattleProps`의 연쇄 소품 배치가 웨이브마다 `transformer → reddrum → gas → car → tank → reddrum` 순으로 돌아가며 세워 모든 스테이지(1-1 포함)에 등장한다. 사격 시 `blast` 판정 → `boomProp`(빨간 드럼 반경 7.0 m·가스통 8.6 m) → 반경 내 적 −4 hp(일반병·방패병·저격수·로켓병 처치), 인접 폭발물이 `chainFrom`으로 0.18초 시차 연쇄. 가스통은 백색 `shockRing(…, true)` 충격파 링, 빨간 드럼은 주황 충격파 링. 폭발음은 `gun("boom")` → `GunSFX.boom()` → `playSample("explosion")` → `sfx/manifest.json`의 `boom_1~3.mp3`(랜덤)로 연결되고 `__boomSfx`/`__barrelSfx` 카운터를 올린다. 반경 안에 떠 있던 적 수류탄·로켓도 함께 요격된다.
+- **② 방패병 전면 방어 + 다리/틈 약점 (`addShield`, `shieldGapHit`, `shootRay`)**: 판(강철 `shieldPlate`)에 맞으면 피해 0 · 금속 스파크 `impactBurst("metal")` · `burst` · 튕기는 예광 `ricochet()` · `gun("ting")` · "방패에 튕김!/RICOCHET!" 히트마크 · 판 내구도 6→5(6발이면 파괴→`dropShield`). 판 위 머리(헤드샷 2 피해) 외에 **관측 틈**(`shieldGap`, 판 앞으로 나온 0.60×0.125 m 창)과 **판 아래 다리**(`shieldLeg`, 판 밑 y 이하)가 약점: 둘 다 정상 대미지 1 · 경직 0.46초(`__lastStun.weak: "gap"|"leg"`) · 붉은 X 약점 히트마크("틈샷!/GAP SHOT!"·"다리 약점!/LEG SHOT!"). 세로 보강재 깊이를 `plateT*1.2`로 줄이고 틈을 `plateT*0.8` 앞에 두어 틈 레이가 보강재에 가로막히지 않게 했다(기존 보강재가 틈보다 0.5 mm 앞이라 틈이 판에 막혔다).
+- **③ 필드 저격수 레이저 사이트 예고 (`stepFieldSniper`, `fieldSniperFire`, `sniperLaserStep`, `planFieldSnipers`)**: 새 적 `role:"sniper"`(hp 2, 1-3부터 웨이브 2·5에 1~2명, 후반 3명). wait(낮게 대기·`coverTop=p.y+0.34`) → aim(드러나 붉은 레이저 빔을 카메라로 조준, 2.15초) → 발사(26 피해, `gun("snipe")`, 엄폐 중이면 엄폐물에 박힘) → recover. 레이저는 k(0→1)에 따라 굵기·투명도가 커지고 0.55 이후 `16+(k−0.55)*90` 위상의 스트로보로 점점 빠르게 깜빡이며 `(1, 0.42→0.08, 0.34→0.05)`로 붉게 조인다. 조준 중 저격수를 맞히면 조준 취소(`__sniperBroken++`, +150점, "조준 취소! 저격수가 숨는다/Aim broken — the sniper repositions") 후 다시 대기. 보스 저격수도 같은 `sniperLaserStep`을 써서 깜빡임이 좋아진다.
+- **④ 적 수류탄·로켓 공중 요격 (`enemyShots`, `spawnEnemyNade`, `spawnEnemyRocket`, `stepEnemyShots`, `resolveEnemyShot`, `killEnemyShot`)**: 투척병(`role:"throw"`)의 `throwShot`이 예전의 평면 화살 대신 포물선 수류탄(12 피해)을 던진다. 새 적 `role:"rocket"` 로켓병(hp 2, 캠페인 index≥4 웨이브 1·4에 투척병을 교체 배치)은 직선 로켓(18 피해)을 쏜다. 둘 다 총탄이 궤적 옆(수류탄 1.35 m·로켓 1.9 m)을 지나면 공중에서 터져 무력화: `killEnemyShot` → 공중 폭발 + 반경 4.2 m 주변 적 −2 hp + 보너스(수류탄 +250·로켓 +350) + 붉은 X "요격!/INTERCEPT!" + `gun("crit")` · `__intercepts`/`__nadeIntercepts`/`__rocketIntercepts`. 놓치면 착탄해 `hurtPlayer(12/18)`(엄폐 중이면 `coverBlocked`로 무피해). 플레이어 RPG 폭발·드럼 폭발 반경 안에서도 함께 요격된다. 웨이브 종료·스테이지 정리 때 `clearEnemyShots`.
+- **검증 훅**: `RAIL.blastList()`·`shootBlast(kind,tx,tz)`·`spawnBlast(kind,dist,lat)`·`blastKills()`·`boomSfxInfo()`, `shieldWeakInfo()`(기존 `shieldWorld`에 `gap/leg/gapSize/legY` 추가), `sniperInfo()`·`spawnSniper(lat,dep,aim)`·`sniperForceAim(i)`, `spawnRocket(lat,dep)`·`enemyShotsInfo()`·`spawnEnemyShot(kind)`·`shootEnemyShot()`, `aiPlan()`·`waveInfo()`·`extendWave(sec)`·`disableAlly()`, `get score`. URL 토글 `?v97sniper=0`·`?v97rocket=0` 추가.
+- **검증 결과 (Playwright 헤드리스 Chromium, SwiftShader, 320×568, index·en 각각)**: JS 콘솔 오류 0건 · `__frameErr/__postErr/__railErrs` 없음.
+  - 드럼통(KO/EN): `spawnBlast` 클러스터 사격 → `lastShot sort:"blast"`, booms 0→5~7 · fired 0→2~3 · 적 처치 2~4 · `__boomSfx` 2→7 · barrel 0→3~4, 가스통 사격 booms→8 · fired→4 · sfx→9. `sfx/manifest.json` explosion `[boom_1,boom_2,boom_3]` 전부 200. 스테이지 기본 배치 `blastList` 종류 `barrel·car·gas·reddrum·tank·transformer` 모두 확인.
+  - 방패병(KO/EN 동일): 판 `sort:"shield"`·plateHp 6→5·hp 3 유지·"방패에 튕김!/RICOCHET!" → 틈 `sort:"foe"`·dmg 1·hp 2·`gapHits 1`·"틈샷!/GAP SHOT!"·stun 0.46 weak gap → 다리 dmg 1·hp 1·`legHits 1`·"다리 약점!/LEG SHOT!" → 머리 `head:true` dmg 2·hp −1·사망.
+  - 저격수: aim 중 `laser:true` laserOp 0.46~0.57 → blink 샘플 lit/dim 모두 관측 → 발사 `__sniperShots 1`, `__sniperFireInfo {dmg:26, hpBefore:100, hpAfter:74}`(EN) → 조준 중 피격 `__sniperBroken 1`, `sState:"wait"`, 레이저 off. `aiPlan` 스테이지 9 `snipers 2/rockets 0` · 10 `snipers 2/rockets 1`.
+  - 요격: 수류탄 `shootEnemyShot` → `intercepts 1/nadeIntercepts 1`·`lastIntercept {kind:"nade",bonus:250}`·score +250·label "요격!/INTERCEPT!"; 로켓병 발사(k 0.23) → `rocketIntercepts 1`·`bonus:350`·splash 1·score +350(+150); 미요격 로켓 착탄 `__lastEnemyShotHit {dmg:18, hpBefore:100, hpAfter:82}`(KO/EN).
+  - 스크린샷: `/workspace/downloads/shoot-right-now-p3/` — `00-ko-blast-props`, `01-{ko,en}-reddrum-chain`, `02-{ko,en}-gas-chain`, `03-{ko,en}-shield-ricochet`, `04-{ko,en}-shield-gap-shot`, `05-{ko,en}-sniper-laser-aim`, `06-{ko,en}-nade-intercept`, `07-{ko,en}-rocket-intercept`. 리포트 `report-{ko,en}-{A,B,C,D,C2}.json`, 로그 `/workspace/work/shoot-p3-tools/`.
 
 ## v119 변경 요약 (2026-12-22, 2단계 사격 손맛 — 머즐 플래시·반동·히트마크·동적 조준선·피탄 경고·킬캠)
 
