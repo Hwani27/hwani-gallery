@@ -1,8 +1,26 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v117, 2026-12-21)
+# 지금 바로 쏴! — 공동작업 인수인계 (v118, 2026-12-22)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v118 변경 요약 (2026-12-22, 근본 퀄리티 업그레이드 1~3번 묶음)
+
+- **1. 화면 톤 & 마감 통일**
+  - `post.js`: 기본 `TONE`/`mComp`/`mMid`를 military arcade grade로 조정(`sat 1.07→0.94`, `con 1.045→1.11`, `vig 0.26→0.29`, `bloom 0.26→0.24`, `tint` steel/olive, split-tone 시안↓·하이라이트 롤오프 `.16→.22`, `LOW_EXPOSURE 1.09→1.05`). `setTone`·품질 경로·`__tone` 호환 유지.
+  - `rail.js`: `TONES` 8종(day/war/dusk/morning/overcast/snow/rain/night)과 `MOODS` 7종의 하늘·안개·조명·노출을 저채도·고대비·무거운 톤으로 재조정. `makeSkyDome` 하늘 그라디언트와 `SOL.facA/B/C` + `dressCity` 도시 틴트(중성 회색으로 34% 혼합, 0.80배)를 muted concrete/steel로. `dressStage1`·`dressCity` 배경·안개(95~400)·노출(1.02)·조명 미세 조정.
+  - `engine.js`: 기본 노출 `1.15→1.08`, clearColor `0x8ec7ee→0x7f9fb7`, hemi `0.7→0.58`·amb `0.11→0.075`·key `2.05→2.18`·rim `0.7→0.56`·moon `0.18→0.15`. v117의 `shadowMap.enabled=false`·`__shadowInfo` 유지.
+  - **접지 그림자 (`rail.js` `contactSetup`/`stepContactShadows`)**: 실시간 그림자가 꺼진 대신 적·아군·차량(버스·경찰차·트럭·구조차·트럭드라이버·군용트럭·포터·지프·APC·전차) 발밑에 부드러운 둥근 blob shadow. 공유 radial `contactBlob` 텍스처 + `InstancedMesh` 2개(지상 96개 dark 0.66, 공중 40개 soft 0.29)로 스테이지 전체 **2 draw call**. 헬기·드론·낙하산병은 지면에 더 작고 옅은 soft shadow(고도에 따라 축소), 차량은 월드 yaw 따라 타원 정렬. `clearStage`에서 정리, `qualityInfo().contact`·`__contactShadows`로 검증.
+- **2. 파괴 범위 & 사격 타격감 강화**
+  - **새 파괴물 (`rail.js` `addBreakable`/`breakableLive`/`breakIt`)**: 기존 드럼통·유리·상점 간판·나무 상자 더미 외에 **경찰 바리케이드 커버·단독 바리케이드(hp 3, 150점)**, **나무 상자 단독(woodbox, hp 2, 100점 — DMZ 3개소)**, **도로 표지판 기둥(roadsign, hp 2, 140점 — 1-1 서울역/남산)** , **돌출 간판(bladesign, hp 2, 120점 — 1-1 5개)** 을 파괴 가능하게 등록. 바리케이드가 부서지면 뒤의 적은 엄폐를 잃고(기존·향후 웨이브 모두 `coverG=null`/`coverTop` 해제) `rebuildWallBoxes()`·`breakableLive()`로 시야·레이는 살아 있는 것만 계산. 파괴된 엄폐물은 `p.coverG`참조·`zoneCull`과 어긋나지 않게 처리.
+  - **3D 파편 물리 (`propDebris` + `stepChunks` 확장)**: cannon-es 없이 기존 pooled unit-box `chunks`(상한 170)에 plank/panel/rod 비정육면체 `sv` 스케일·중력 -9.8·바운스 0.34·마찰 0.64·회전·수명 페이드를 추가. wood/crate/barricade/road/blade/glass 팔레트. 표지판은 `detachFall`로 판·기둥이 실제 월드 변환으로 떨어져 회전하며 낙하.
+  - **사격 타격감**: `fire()`에 0.05초 **카메라 반동 킥**(`camKick`, `camKickSide`, 실시간 `dtReal` 기준 감쇠, pitch 0.013rad·roll 0.005·y +0.007) 추가 — 히트스톱에 늘어나지 않음. 머즐 플래시에 **부드러운 additive glow plane(`flashGlow`, skyGlowTex)** 추가, flashLight 9.2·16m·115ms로 조정, halo 2.8배·star 1.25배·95/85ms 연장, `goldFx` 색 동기화. `impactBurst`에 밝은 코어·additive glow·핫 스파크 6~8개를 추가해 벽·엄폐물·적 피격이 한 박자에 읽히게.
+- **3. 적 피격 연출**
+  - **히트 스턴**: 적 명중 시 `p.stunT=0.30`·`p.stunMax`·`p.stunSide` 설정. `stepPost`에서 첫 0.12초는 엄폐로 바로 숙지 않고 드러난 채로 버티게 하고, `posePost`에서 `body.rotation.x -0.42·st`, `body.position.z -0.12·st`, `body.rotation.z +stunSide·0.20·st`, 루트를 카메라 반대로 0.16·st 밀고, 머리·소총·팔도 젖혀지게. 스턴 동안 적 사격 사이클이 끊긴다.
+  - **헤드샷 헬멧 이탈**: Kenney 캐릭터의 모자/헬멧 박스를 `kHelmet` 그룹(폴백은 `fallbackHelmet`, 보스는 `kCap`)으로 분리해 `mergeRig`는 유지하되 `skinSoldier` 스킨 장비에서는 제외. 헤드샷 시 `detachHelmet()`이 헤드 본 월드 변환을 그대로 떼어내 장면으로 던지고 `stepHelmets(dt)`가 중력 12.5·바운스 0.36·회전으로 4.5초 날아가 착지·소멸시킨다(모자 색 파편 `voxBreak` 동반). `MS.heads`·`HEADSHOT!`·`headHit` 흐름 유지.
+- **검증용 테스트 훅**: `RAIL.qualityInfo()`(contact/camKick/flash/debris/stuns/broken/errors), `RAIL.structInfo()`(종류별 파괴물·화면좌표·bbox), `RAIL.shootStruct(kind[,nth])`, `RAIL.hitStunInfo()`, `window.__flashHold`, `window.__noIntro`(인트로 스킵), `window.__railFrame`(렌더 프레임 카운터).
+- **검증**: Playwright(SwiftShader, 가로/세로 모바일 비율) 스테이지 1-1·1-2·1-3 실플레이 — 콘솔 오류 0. 접지 그림자 `dark 15~16`/차량 9대(1-1)·3대(1-2), `shadowMapEnabled=false` 유지. 바리케이드·나무 상자(더미)·도로 표지판 `broken:true`, 파편 `props 3`·`chunks 54~77`. 머즐 `flashHold` 시 glow/star/light 활성·`camKick.last=1·n 1→2`. tough/방패병 헤드샷: `stuns=2`, `helmets=2`, `flyingHelmets` 상승, `stunned.stunT 0.24~0.29`·`bodyX -0.29~-0.36`·`bodyZ -0.10~-0.12`·`helmetLost:true`. 스크린샷 `/workspace/downloads/shoot-right-now-quality-up/{before,after}/`.
+- 캐시 버스터 v119→v120 (`index.html`·`en.html`).
 
 ## v117 변경 요약 (2026-12-21, 전 스테이지 구조물·부양 소품 전수조사 + 떠다니는 그림자 상자 제거)
 

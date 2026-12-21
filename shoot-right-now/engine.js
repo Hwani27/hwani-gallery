@@ -130,12 +130,12 @@
      and the shadows under the barriers, cars and men go deep without the
      asphalt turning to soup */
   if (T.ACESFilmicToneMapping !== undefined) renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15; /* v90 */
+  renderer.toneMappingExposure = 1.08; /* v90 1.15; v118 heavier military grade */
   /* (v117) the owner asked to take the moving rectangular shadow box out:
      "저 이상한 그림자 효과는 그냥 빼". Real-time shadow maps are off; the
      street is lit by the directional sun and the painted contact shadows. */
   renderer.shadowMap.enabled = false;
-  renderer.setClearColor(0x8ec7ee, 1);
+  renderer.setClearColor(0x7f9fb7, 1); /* v118 muted steel sky (was 0x8ec7ee) */
 
   /* ---- (v46) shadow budget ------------------------------------------------
      One sun, three sizes. What costs on a phone is the shadow pass: the map
@@ -203,10 +203,12 @@
   scene.add(camera);
 
   /* (v88) less flat ambient wash, more sky/ground bounce and warm rim:
-     faces and barriers model instead of flattening, shadows stay deep */
-  const hemi = new T.HemisphereLight(0xdcefff, 0x7d7154, 0.7); /* v90 sky/ground bounce up */
-  const amb = new T.AmbientLight(0xb9d2e8, 0.11); /* v90 flat wash down */
-  const key = new T.DirectionalLight(0xfff2d0, 2.05);
+     faces and barriers model instead of flattening, shadows stay deep.
+     (v118) slightly lower fill and a firmer key, so blocks read heavy and
+     sculpted instead of brightly lit toy plastic. */
+  const hemi = new T.HemisphereLight(0xcfe0f0, 0x6e6650, 0.58); /* v90 0.7; v118 0.58 */
+  const amb = new T.AmbientLight(0xa8c0d6, 0.075); /* v90 0.11; v118 0.075 */
+  const key = new T.DirectionalLight(0xffedc8, 2.18);
   key.position.set(32, 22, 14);
   /* (v117) no shadow casting: the moving shadow-camera box is removed */
   key.castShadow = false;
@@ -215,9 +217,9 @@
   /* where the sun sits relative to the player: low enough to throw long
      shadows down the street, high enough to light a man's face */
   const SUN = [32, 22, 14];
-  const moon = new T.DirectionalLight(0xa8c4e6, 0.18);
+  const moon = new T.DirectionalLight(0xa8c4e6, 0.15);
   moon.position.set(-18, 22, -20);
-  const rim = new T.DirectionalLight(0xffc79a, 0.7); /* v90 stronger warm rim */
+  const rim = new T.DirectionalLight(0xffc292, 0.56); /* v90 0.7; v118 0.56 */
   rim.position.set(-8, 10, -26);
   scene.add(hemi, amb, key, key.target, moon, rim);
 
