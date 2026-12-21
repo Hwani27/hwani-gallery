@@ -39,17 +39,16 @@
   }
   paintSound();
 
-  /* ---- graphics switch: auto -> high -> mid -> low (post.js) ---- */
+  /* ---- graphics switch: mid <-> low only (post.js, v122: 높음/자동 제거) ---- */
   let gfxBtn = document.getElementById("mgGfx");
-  const GFX = ko ? { auto: "그래픽 자동", high: "그래픽 높음", mid: "그래픽 중간", low: "그래픽 낮음" }
-                 : { auto: "Graphics: auto", high: "Graphics: high", mid: "Graphics: mid", low: "Graphics: low" };
-  const GFXQ = ko ? { high: "높음", mid: "중간", low: "낮음" } : { high: "high", mid: "mid", low: "low" };
+  const GFX = ko ? { mid: "그래픽 보통", low: "그래픽 낮음" }
+                 : { mid: "Graphics: normal", low: "Graphics: low" };
   function paintGfx() {
     if (!gfxBtn) return;
     if (!window.MGPost) { gfxBtn.hidden = true; return; }
     const p = window.MGPost.pref;
     const t = gfxBtn.querySelector(".tGfxTxt") || gfxBtn;
-    t.textContent = (GFX[p] || GFX.auto) + (p === "auto" ? " · " + (GFXQ[window.MGPost.quality] || GFXQ.low) : "");
+    t.textContent = GFX[p] || GFX.mid;
     gfxBtn.title = t.textContent;
     gfxBtn.setAttribute("aria-label", t.textContent);
     gfxBtn.classList.toggle("off", p === "low");
@@ -62,7 +61,7 @@
     gfxBtn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const order = ["auto", "high", "mid", "low"];
+      const order = ["mid", "low"];
       window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]);
       paintGfx();
     });
@@ -113,9 +112,9 @@
   }
 
   /* ---- renderer / scene / camera ---- */
-  /* (v89) antialias on everywhere: the high post path already carries its
-     own 4x MSAA target, but the low path draws straight to this canvas and
-     used to have no AA at all on a phone. Tile GPUs resolve the default
+  /* (v89) antialias on everywhere: the low path draws straight to this canvas
+     and used to have no AA at all on a phone. (v122) the high post path is
+     gone; mid draws into a plain 1x target. Tile GPUs resolve the default
      framebuffer MSAA in hardware, and the resolution is never lowered. */
   let renderer = null;
   try {
@@ -595,8 +594,8 @@
       } else renderer.render(scene, camera);
     }
     /* (v89) resolution is never lowered to buy frames (owner's rule):
-       prScale stays 1. A device that misses the budget sheds post effects
-       (post.js auto -> low) and shadow tier instead of pixels. */
+       prScale stays 1. (v122) post quality is now the player's 보통/낮음
+       choice (post.js mid/low); the shadow tier stays as before. */
     if (state.mode === "play") {
       const dt = nowT - (tick._pt || nowT);
       tick._pt = nowT;

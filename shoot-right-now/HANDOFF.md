@@ -1,8 +1,24 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v121, 2026-12-22)
+# 지금 바로 쏴! — 공동작업 인수인계 (v122, 2026-12-22)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v122 변경 요약 (2026-12-22, 그래픽 '높음' 옵션 제거 — '그래픽 보통 · 낮음' 2단계)
+
+사용자 지시: "높음 빼자 이상한 그림자" · "중간을 보통으로". `post.js`·`engine.js`·`rail.js`·`index.html`·`en.html`·`platform.js` 수정, 캐시 버스터 v123→v124.
+
+- **선택지는 '그래픽 보통(mid)'과 '그래픽 낮음(low)' 둘뿐**: 타이틀 하단 `#mgGfx` 칩과 일시정지 메뉴 `data-a="gfx"` 칩 모두 `보통 ↔ 낮음` 2단계만 순환한다. 한국어 라벨 `그래픽 보통` / `그래픽 낮음`, 영어 `Graphics: normal` / `Graphics: low`. 기존 `auto`(그래픽 자동)·`high`(그래픽 높음)·`중간` 표기는 UI·토글·URL·기본값에서 제거.
+- **기본값 mid · 강제 마이그레이션 (`post.js`)**: `PREFS = ["mid","low"]`, 기본 `pref = "mid"`. `localStorage`의 `mgGfx`(또는 옛 키 `srn_gfx`)에 `high`/`auto`/`med` 등이 남아 있거나 URL로 `?gfx=high`·`?gfx=auto`·`?gfx=med`가 들어와도 모두 `mid`로 매핑하고 저장값도 즉시 `mid`로 덮어쓴다(`?gfx=low`만 `low`). `setQuality()`도 `low` 외 모든 입력을 `mid`로 매핑. `platform.js` `DATA_KEYS`에 `srn_gfx` 추가(초기화 시 함께 삭제).
+- **높음 전용 경로 제거 (`post.js`)**: 4x MSAA 장면 타깃, AO 깊이 프리패스·양방향 블러, 밝기 추출·3단 블룸(1/4·1/8·1/16), 36탭 선샤프트, 공중 안개·필름 그레인·색수차가 들어 있던 `init()`·`render()` high 분기와 관련 렌더 타깃·셰이더를 파일에서 삭제해 실제로 실행될 수 없게 했다. 저프레임 시 자동으로 low로 떨어뜨리던 auto 샘플링(`sample`)도 no-op로 정리. `MGPost.mats`는 `{ mMid }`만 노출. **mid(단일 경량 패스)와 low(직행 + `LOW_EXPOSURE` 1.05)의 기존 룩·성능은 그대로.**
+- **검증 (Playwright 헤드리스 Chromium SwiftShader, 844×390 모바일, index.html·en.html)**:
+  - 기본(저장값 없음): `MGPost.pref/quality = "mid"`, `prefs = ["mid","low"]`, 타이틀 칩 `그래픽 보통`, `mats = ["mMid"]`, `fx.ao = 0`.
+  - `localStorage mgGfx='high'`+`srn_gfx='high'`로 로드 → `pref/quality = "mid"`, `mgGfx`·`srn_gfx` 모두 `"mid"`로 마이그레이션, 칩 `그래픽 보통`. `srn_gfx='high'`만 있어도 `mgGfx`·`srn_gfx` 모두 `"mid"`.
+  - `?gfx=high`·`?gfx=auto`·`?gfx=med` → 모두 `mid` 동작(칩 `그래픽 보통`), `?gfx=low`만 `low`(칩 `그래픽 낮음`).
+  - 타이틀 칩 6회 클릭: `그래픽 낮음 → 그래픽 보통` 반복(2단계만, `높음`·`중간` 없음). 일시정지(1-1) 칩 5회 클릭: `🖥 그래픽 낮음 → 🖥 그래픽 보통` 반복, pref/quality/저장값 일치.
+  - 1-1 인게임(Stage id 6): `mid`로 정상 동작, 일시정지 토글·복귀 후에도 `__postErr`·`__frameErr`·`__railErrs` 없음. pageerror 0 · console error 0 · HTTP 4xx/5xx 0 · 실패 요청 0.
+  - en.html: `Graphics: normal` ↔ `Graphics: low` 2단계.
+  - 증빙 스크린샷·리포트: `/workspace/tmp/shoot_tools_121/evidence/`(작업 산출물 `handoffs/🎯-쏴-그래픽-높음-옵션-제거-pr/evidence/`에 보관) — `01-pause-graphics-normal.png`(그래픽 보통), `02-pause-graphics-low.png`(그래픽 낮음), `03-ingame-1-1-graphics-normal.png`, `00-title-chip-graphics-normal.png`, `05-en-title-chip-graphics-normal.png`, `verification-result.json`.
 
 ## v120 변경 요약 (2026-12-22, 3단계 적 AI & 파괴 — 빨간 드럼통·가스통 연쇄 폭발 · 방패병 약점 · 저격수 레이저 · 로켓/수류탄 요격)
 
@@ -773,10 +789,10 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | 영어 페이지 | https://hwani27.github.io/hwani-gallery/shoot-right-now/en.html |
 | 갤러리 카드 | `index.html`의 `shoot-right-now/` 카드 → `thumb.png` |
 | 폴더 | `shoot-right-now/` (완전 독립 빌드) |
-| 현재 버전 | **v110** (연쇄 폭발 차량 SUV·Cybertruck GLB 교체 · 베이크로 바퀴만 남던 문제 수정 · 가로 무전창 버튼 겹침 수정) · v109 (성능 R1·R2·R3·R9·R11·R8) · v108 (소총·헬기 투명 파츠) · v107 (BGM 업그레이드 · 인게임 HUD 리뉴얼 · low 밝기 보정) · v106 (타이틀·일시정지 메뉴 리뉴얼 — 라이브 3D 배경 + 글래스 UI) · v105 (그래픽 중간 프리셋 · 높음 허연 화면 수정) · v104 (난이도 글자 가림 수정) · v103 (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
+| 현재 버전 | **v122** (그래픽 높음 옵션 제거 — 그래픽 보통·낮음 2단계 · 캐시 버스터 v=124) · **v121** (타격감·연출 고도화 · 엄폐 템포/초반 보스 HP) · **v110** (연쇄 폭발 차량 SUV·Cybertruck GLB 교체 · 베이크로 바퀴만 남던 문제 수정 · 가로 무전창 버튼 겹침 수정) · v109 (성능 R1·R2·R3·R9·R11·R8) · v108 (소총·헬기 투명 파츠) · v107 (BGM 업그레이드 · 인게임 HUD 리뉴얼 · low 밝기 보정) · v106 (타이틀·일시정지 메뉴 리뉴얼 — 라이브 3D 배경 + 글래스 UI) · v105 (그래픽 중간 프리셋 · 높음 허연 화면 수정) · v104 (난이도 글자 가림 수정) · v103 (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
 | 스테이지 | 캠페인 23개 작전(3장) + 기지 방어 작전(`sv`, 무한 디펜스, v85). `rail.js` `STAGES` + `profile.js` `STAGES`/`SCEN` 표 |
 | 의도된 설계 | 드론은 **날아다니며 사격**한다(고정 포탑 아님, v79). **보스 처치 시 스테이지 종료**는 의도된 규칙이다(v80 확정) — 둘 다 바꾸지 말 것 |
-| 캐시 버스터 | **`?v=106`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
+| 캐시 버스터 | **`?v=124`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
 
 | 로컬 실행 | 저장소 루트에서 `python3 -m http.server 8133` → `http://127.0.0.1:8133/shoot-right-now/index.html` |
 
