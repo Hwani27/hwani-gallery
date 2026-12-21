@@ -5901,9 +5901,11 @@
     plate.position.set(cx, py + 2.75, cz - PD / 2 - 0.25);
     plate.rotation.y = Math.PI;
     S.add(plate);
-    /* flags on short poles at the front corners of the stone base, clear of the roof */
-    const f1 = makeFlagPlane(S, "kr", cx - W * 0.4, py + 1.4, cz - D / 2 - 0.4, 1.9, 1.3, Math.PI);
-    const f2 = makeFlagPlane(S, "kr", cx + W * 0.4, py + 1.4, cz - D / 2 - 0.4, 1.9, 1.3, Math.PI);
+    /* flags on short poles at the front corners of the stone base, clear of the roof.
+       (v117) the poles were missing and the cloth hung in mid-air; pole=true
+       adds a pole whose foot reaches down into the stone base. */
+    const f1 = makeFlagPlane(S, "kr", cx - W * 0.4, py + 0.9, cz - D / 2 - 0.4, 1.9, 1.3, Math.PI, true);
+    const f2 = makeFlagPlane(S, "kr", cx + W * 0.4, py + 0.9, cz - D / 2 - 0.4, 1.9, 1.3, Math.PI, true);
     g.userData.flags = [f1, f2];
     return [f1, f2];
   }
@@ -11400,6 +11402,10 @@
     S.add(fbase);
     /* a second, smaller one on the far block, across the junction */
     makeFlagPlane(S, "kr", -12.9, 7.6, 14.0, 4.2, 2.8, Math.PI / 2).name = "towerFlag";
+    /* (v117) bracket arm from the block face: the flag used to hang 1.1 m in
+       front of the wall with nothing holding it */
+    bx(S, 2.6, 0.12, 0.12, -13.5, 9.08, 14.0, SOL.poleGray, { noCast: 1 });
+    bx(S, 0.3, 0.6, 0.3, -14.0, 8.85, 14.0, SOL.metalDark, { noCast: 1 });
 
     makeRoadSign(S, 4.6, 20.4, Math.PI).name = "roadSign";
     makeBillboard(S, -9.4, 7.3, 27.45, 7.0, 3.5, Math.PI).name = "billboard";
@@ -11823,11 +11829,17 @@
 
   function buildPickups(ctx) {
     const lane = [];
+    /* (v117) the crates used to hover at y=1.3 (the green ammo box floating
+       beside the drum in the owner's screenshot). Each kind now rests on the
+       road surface: the paint sits at ~0.32, and y is the half-height of the
+       lowest part of that crate. */
+    const PB = { life: 0.24, supply: 0.23, ammo: 0.19, smg: 0.17, shotgun: 0.17, rpg: 0.17, grenade: 0.17 };
+    const restY = (kind) => 0.32 + (PB[kind] != null ? PB[kind] : 0.2);
     waves.forEach((w, i) => {
       const def = w.def;
       (def.picks || []).forEach(([lat, dep, kind]) => {
         const p = waveXY(w, lat, dep);
-        lane.push({ x: p.x, y: 1.3, z: p.z, kind });
+        lane.push({ x: p.x, y: restY(kind), z: p.z, kind });
       });
     });
     /* (v70) every stage carries a rocket crate somewhere on the lane, so the
@@ -11835,7 +11847,7 @@
     if (!lane.some((s) => s.kind === "rpg") && waves.length) {
       const w = waves[Math.min(1, waves.length - 1)];
       const q = waveXY(w, 2.6, 6.4);
-      lane.push({ x: q.x, y: 1.3, z: q.z, kind: "rpg" });
+      lane.push({ x: q.x, y: restY("rpg"), z: q.z, kind: "rpg" });
     }
     lane.forEach((spot) => {
       let mesh = null;
@@ -20523,7 +20535,8 @@
       if (item.mesh.visible === far) item.mesh.visible = !far;
       if (far) return;
       item.mesh.rotation.y += dt * 1.1;
-      item.mesh.position.y = item.y + Math.sin((nowMs / 700) + (item.y || 0)) * 0.05;
+      /* (v117) no vertical bob: the crate stays planted on the ground */
+      item.mesh.position.y = item.y;
     });
 
     // ---- viewmodel ----
@@ -21587,6 +21600,9 @@
     lamp.rotation.x = -0.45;
     part(g, 0.26, 0.24, 0.06, 0.95, h + 2.32, 0.4, SOL.lightP);
     const sb = makeSandbags(0, 1.7, 3.0, 2);
+    /* (v117) makeSandbags already lifts its group to y=0.3; keeping that
+       inside makeGP (which sits at 0.3 too) left the bags 30 cm in the air */
+    sb.position.y = 0;
     g.add(sb);
     g.position.set(x, 0.3, z);
     g.userData.solid = 1;
@@ -21622,12 +21638,14 @@
       [-0.78, 0.78].forEach((wz) => {
         const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.26, 12), SOL.tire);
         w.rotation.x = Math.PI / 2;
-        w.position.set(wx, 0.66, wz);
+        /* (v117) wheel centre at its 0.38 radius: the jeep used to hover
+           28 cm over the road because the axles sat at 0.66 */
+        w.position.set(wx, 0.38, wz);
         w.castShadow = true;
         g.add(w);
         const hub = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.28, 8), SOL.steelP);
         hub.rotation.x = Math.PI / 2;
-        hub.position.set(wx, 0.66, wz);
+        hub.position.set(wx, 0.38, wz);
         g.add(hub);
       });
     });
@@ -21669,8 +21687,9 @@
     }
     part(g, 0.9, 1.5, 0.1, 0, 0.75, bd / 2 + 0.03, SOL.whiteP);
     part(g, 0.74, 1.34, 0.12, 0, 0.72, bd / 2 + 0.06, SOL.glassP);
-    part(g, bw * 0.7, 0.12, 0.5, 0, 0.34, bd / 2 + 0.28, SOL.concrete);
-    part(g, bw * 0.5, 0.12, 0.4, 0, 0.22, bd / 2 + 0.55, SOL.concrete);
+    /* (v117) the two door steps sit on the ground instead of 16-28 cm in the air */
+    part(g, bw * 0.7, 0.12, 0.5, 0, 0.06, bd / 2 + 0.28, SOL.concrete);
+    part(g, bw * 0.5, 0.24, 0.4, 0, 0.12, bd / 2 + 0.55, SOL.concrete);
     /* roof detail: a vent and a small antenna */
     part(g, 0.6, 0.32, 0.6, bw * 0.24, bh + 0.4, -bd * 0.2, SOL.steelP);
     part(g, 0.06, 1.1, 0.06, -bw * 0.3, bh + 0.75, -bd * 0.25, SOL.black);
@@ -21738,7 +21757,8 @@
       const px = -W / 2 + 1.6 + i * 2.0;
       part(g, 1.1, 1.7, 0.12, px, 1.5, D / 2 + 0.04, SOL.glassP);
     }
-    part(g, W * 0.8, 0.16, 1.9, 0, 0.16, D / 2 + 1.0, SOL.concrete);
+    /* (v117) porch slab rests on the ground under the columns */
+    part(g, W * 0.8, 0.16, 1.9, 0, 0.08, D / 2 + 1.0, SOL.concrete);
     g.position.set(x, 0.3, z);
     g.rotation.y = rot || 0;
     g.userData.solid = 1;
@@ -21943,7 +21963,8 @@
     S.add(makeTruck(9.2, 27.6));
     S.add(makeJeep(-10.6, 14.6, 0.5));
     S.add(makeJeep(5.4, 25.4, -1.2));
-    S.add(makeFlagEx("kp", 8.6, 9.4, 19.6, 1.9, 1.3));
+    /* (v117) pole foot rests on the command post roof (top 8.78) */
+    S.add(makeFlagEx("kp", 8.6, 9.28, 19.6, 1.9, 1.3));
 
     /* the minefield warning posts every few metres along the wire */
     for (let z = -8; z < 28; z += 7.5) {
@@ -22475,7 +22496,11 @@
       box(10, 0.4, 6, cx - 3, 0.3 + 4.6, cz - D / 2 - 3, repMat(SOL.stoneDark || SOL.gateStone, 3, 1));
       [-1, 1].forEach((k) => [-1, 1].forEach((j) => box(0.6, 4.4, 0.6, cx - 3 + k * 4.2, 0.3 + 2.2, cz - D / 2 - 3 + j * 2.4, stone)));
       box(10, 0.3, 5, cx - 3, 0.42, cz - D / 2 - 3, paveM(3, 2), { noCast: true });
-      const fk = makeFlagPlane(S, "kr", cx - 9.0, 6.2, cz - D / 2 - 5.5, 2.1, 1.4, Math.PI);
+      /* (v117) a real flagpole in front of the House of Peace: the flag
+         used to hang over the forecourt with no pole (flagged by the audit) */
+      const flagX = 9.35, flagZ = cz - D / 2 - 5.5;
+      cyl(S, 0.09, 0.11, 7.4, flagX + 1.15, 4.0, flagZ, cmat(0x8a8e92, 0.5), 8);
+      const fk = makeFlagPlane(S, "kr", flagX, 6.2, flagZ, 2.1, 1.4, Math.PI, true);
       fk && (fk.name = "peaceFlag");
       /* a parked dark sedan by the door */
       const car = new T.Group();
@@ -22519,6 +22544,8 @@
       box(0.06, 0.4, 0.06, cx, 0.75, 23.6, SOL.metalDark);
     });
     box(0.5, 0.06, 0.5, -2.2, 1.02, 23.4, new T.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }));
+    /* (v117) the table top had no leg and hung above the deck */
+    box(0.1, 0.42, 0.1, -2.2, 0.78, 23.4, SOL.metalDark);
     box(0.12, 1.5, 0.12, 2.9, 1.3, 25.4, new T.MeshStandardMaterial({ color: 0xe0c040, roughness: 0.6 }));
     box(0.8, 0.5, 0.05, 2.9, 2.1, 25.4, new T.MeshStandardMaterial({ map: ctex("mdlMark", 96, 64, (g, w, h) => {
       g.fillStyle = "#f0d040"; g.fillRect(0, 0, w, h); g.fillStyle = "#1b2a5a"; g.font = "900 18px sans-serif"; g.textAlign = "center"; g.fillText("군사분계선", w / 2, 28); g.font = "700 11px sans-serif"; g.fillText("MDL", w / 2, 48);
@@ -23253,7 +23280,10 @@
   }
   function lmLighthouse(S, x, z, col) {
     const c = cmat(col || 0xc8302a, 0.5), w = cmat(0xf2f0ea, 0.6);
-    bx(S, 4, 1.4, 4, x, 1.0, z, cmat(0x9a9890, 0.9));
+    /* (v117) the base reaches down to y=-0.7: the lighthouses in Busan,
+       Gangneung and Wonsan stand in the sea (surface 0.02), and the old
+       base (bottom 0.3) floated 28 cm above the water */
+    bx(S, 4, 2.4, 4, x, 0.5, z, cmat(0x9a9890, 0.9));
     for (let k = 0; k < 4; k++) cyl(S, 1.1 - k * 0.12, 1.2 - k * 0.12, 1.6, x, 2.5 + k * 1.6, z, k % 2 ? w : c, 14);
     cyl(S, 0.9, 0.9, 1.0, x, 9.1, z, cmat(0xfff6c8, 0.2, 0, { emissive: 0xffe9a0, emissiveIntensity: 0.9 }), 12);
     cyl(S, 0.2, 1.1, 0.8, x, 10.0, z, c, 12);
@@ -23299,6 +23329,10 @@
     t2.rotation.z = Math.PI; t2.position.set(x + 6 * s, 3 * s + 0.3 + 6 * s * 0, z); t2.position.y = 9 * s + 0.3;
     t2.position.x = x; S.add(t2);
     bx(S, 8 * s, 0.6, 3 * s, x, 0.6, z, cmat(0x9a968c, 0.9));
+    /* (v117) two stone plinths carry the lower arc's feet (the S used to
+       begin 3.9 m above its base with nothing under it) */
+    const py0 = 0.9, py1 = 2.1 * s + 0.3;
+    [-1, 1].forEach((sd) => bx(S, 1.3 * s, py1 - py0, 1.3 * s, x + sd * 3 * s, (py0 + py1) / 2, z, cmat(0x9a968c, 0.9)));
   }
   /* a tall stone memorial of two leaning pillars joined near the top */
   function lmTwinPillar(S, x, z, h) {
@@ -23322,9 +23356,12 @@
       bx(S, 3, 3, 3, x + s * 10.5, 8.7, z - 4, dark);
       cyl(S, 0.5, 0.5, 2.4, x + s * 10.5, 8.6, z + 4, steel, 8);
     });
-    bx(S, 26, 0.8, 6, x, 8.2, z, conc).userData.air = 1;
-    bx(S, 26, 0.9, 0.3, x, 9.2, z + 2.9, steel).userData.air = 1;
-    bx(S, 26, 0.9, 0.3, x, 9.2, z - 2.9, steel).userData.air = 1;
+    /* (v117) the deck sits on the pier caps (top 7.4) and the rails sit on
+       the deck: before, the deck floated 20 cm above the caps and the rails
+       15 cm above the deck */
+    bx(S, 26, 0.8, 6, x, 7.8, z, conc).userData.air = 1;
+    bx(S, 26, 0.9, 0.3, x, 8.65, z + 2.9, steel).userData.air = 1;
+    bx(S, 26, 0.9, 0.3, x, 8.65, z - 2.9, steel).userData.air = 1;
     for (let k = -6; k <= 6; k += 3) cyl(S, 0.3, 0.3, 1.0, x + k * 1.4, 0.8, z - 10, steel, 6);
   }
   function lmHedgehog(S, x, z) {
@@ -23582,15 +23619,31 @@
   /* 대전: an elevated maglev guideway over the west lane, with a car on it */
   function lmMonorail(S, x, zA, zB) {
     const c = cmat(0xe4e6e8, 0.6, 0.2), d = cmat(0x8a9096, 0.6, 0.4);
-    for (let z = zA; z <= zB; z += 18) { bx(S, 0.9, 7.2, 0.9, -11.6, 3.9, z, c); bx(S, 4.4, 0.7, 1.2, -9.6, 7.6, z, c); }
-    bx(S, 1.4, 0.9, zB - zA, x, 8.2, (zA + zB) / 2, c).userData.air = 1;
-    bx(S, 1.6, 0.12, zB - zA, x, 8.7, (zA + zB) / 2, d);
+    /* (v117) the guideway is one supported span: a pier at each end and one
+       in the middle (before, pillars only stood at zA and zA+18, the far end
+       of the beam stopped in mid-air, and the car sat on another street
+       50 m away). The beam itself overhangs each end pier by only 1.2 m and
+       carries a buffer stop at each end. */
+    const n = Math.max(1, Math.round((zB - zA) / 13));
+    for (let i = 0; i <= n; i++) {
+      const z = zA + (zB - zA) * i / n;
+      bx(S, 0.9, 7.2, 0.9, -11.6, 3.9, z, c);
+      bx(S, 4.4, 0.7, 1.2, -9.6, 7.6, z, c);
+    }
+    const len = zB - zA + 2.4, zc = (zA + zB) / 2;
+    bx(S, 1.4, 0.9, len, x, 8.2, zc, c).userData.air = 1;
+    bx(S, 1.6, 0.12, len, x, 8.7, zc, d);
+    [zA - 1.0, zB + 1.0].forEach((ez) => {
+      bx(S, 1.8, 1.0, 0.4, x, 9.26, ez, d);
+      bx(S, 1.4, 0.9, 0.5, x, 8.65, ez + (ez < zc ? -0.1 : 0.1), cmat(0xc8302a, 0.6));
+    });
     const car = new T.Group();
     const body = cmat(0xf2f4f6, 0.35, 0.3), band = cmat(0x2a6ab8, 0.4), glass = cmat(0x2a3a48, 0.1, 0.6);
     bx(car, 2.6, 2.4, 22, 0, 0, 0, body); bx(car, 2.62, 0.4, 22.02, 0, -0.5, 0, band);
     bx(car, 2.64, 0.8, 20, 0, 0.4, 0, glass);
     const nose = new T.Mesh(new T.SphereGeometry(1.3, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), body); nose.rotation.x = Math.PI / 2; nose.position.z = 11; car.add(nose);
-    car.position.set(x, 10.1, 18);
+    /* the car rides on the guide strip (top 8.76); its body is 2.4 tall */
+    car.position.set(x, 9.96, zc);
     car.traverse((o) => { o.userData.noBlock = 1; });
     S.add(car);
     return car;
@@ -24310,10 +24363,17 @@
       bx(S, w + 0.8, 1.0, w * 0.8 + 0.8, x, 0.25 + h + 0.5, z, cmat(0x5a5a56, 0.9));
       bx(S, 1.2, 3, 1.2, x, 0.25 + h * 0.5, z + w * 0.4 + 0.1, cmat(0xb04a3a, 0.8));
     });
+    /* (v117) lit windows used to be scattered at random in the air over the
+       far bank; each one is now fixed to the east face of one of the blocks */
+    const winMat = cmat(0xffe6a8, 0.4, 0, { emissive: 0xffd070, emissiveIntensity: 0.9 });
     for (let i = 0; i < 26; i++) {
-      const x = -136 - R() * 30, z = -240 + R() * 150, y = 3 + R() * 18;
-      const o = new T.Mesh(new T.PlaneGeometry(1.1, 1.5), cmat(0xffe6a8, 0.4, 0, { emissive: 0xffd070, emissiveIntensity: 0.9 }));
-      o.position.set(x, y, z); o.rotation.y = Math.PI / 2; o.userData.noBlock = 1; S.add(o);
+      const [fx, fz, fw, fh] = far[i % far.length];
+      const floors = Math.max(1, Math.floor((fh - 4.2) / 3.2));
+      const y = 3.1 + Math.floor(R() * floors) * 3.2;
+      const cols = Math.max(1, Math.floor((fw * 0.8 - 2.4) / 3.2));
+      const wz = fz + (Math.floor(R() * cols) - (cols - 1) / 2) * 3.2;
+      const o = new T.Mesh(new T.PlaneGeometry(1.1, 1.5), winMat);
+      o.position.set(fx + fw / 2 + 0.07, y, wz); o.rotation.y = Math.PI / 2; o.userData.noBlock = 1; S.add(o);
     }
     /* a barge on the water, riding high, and the churn it drags behind */
     bx(S, 6, 1.2, 18, -78, 0.7, -212, cmat(0x3a4a52, 0.8), {});
@@ -24760,7 +24820,9 @@
     });
     /* canopy over the top of the stairs, on four posts */
     bx(G, 4.6, 0.16, 2.2, 0, 2.6, 1.9, stone);
-    [[-2.0, 1.0], [2.0, 1.0], [-2.0, 2.8], [2.0, 2.8]].forEach(([sx, sz]) => bx(G, 0.16, 2.3, 0.16, sx, 1.45, sz, steel));
+    /* (v117) posts start on the pavement (0.42 world = 0.12 in G) instead of
+       hovering 18 cm above it */
+    [[-2.0, 1.0], [2.0, 1.0], [-2.0, 2.8], [2.0, 2.8]].forEach(([sx, sz]) => bx(G, 0.16, 2.3, 0.16, sx, 1.27, sz, steel));
     /* the sign pylon, green with the line dot, facing up the pavement */
     bx(G, 0.2, 2.0, 0.2, -2.5, 1.0, -1.4, steel);
     const board = new T.Mesh(new T.PlaneGeometry(2.2, 0.72),
@@ -24895,8 +24957,10 @@
       }
       bx(S, W, 0.45, 0.5, 0, 11.6, z + dz, steel).userData.air = 1;
     });
+    /* (v117) piers on the pavements (x ±11.8) instead of inside the shop
+       blocks at ±18, where nobody could see what held the deck up */
     [-1, 1].forEach((s) => {
-      const px = s * (W / 2 - 4);
+      const px = s * 11.8;
       bx(S, 3.6, 7.0, 5.4, px, 3.2, z, conc, { wall: 1 });
       bx(S, 4.4, 0.6, 6.2, px, 6.6, z, conc);
     });
@@ -25569,11 +25633,21 @@
         else if (k === "rocks") lmRocks(S, L[1]);
         else if (k === "truss") lmTrussBridge(S, L[1], L[2], L[3]);
         else if (k === "overpass") {
-          /* (v49) the deck counts as air clearance, so a gunship climbs
-             over the flyover instead of flying through its slab */
-          bx(S, 34, 1.0, 6, 0, 7.2, L[1], cmat(0xb4b4ae, 0.85)).userData.air = 1;
-          bx(S, 34, 0.9, 0.3, 0, 8.1, L[1] - 2.9, cmat(0x9a9a94, 0.85)).userData.air = 1; bx(S, 34, 0.9, 0.3, 0, 8.1, L[1] + 2.9, cmat(0x9a9a94, 0.85)).userData.air = 1;
-          [-15, 15].forEach((x) => bx(S, 1.6, 7, 4, x, 3.7, L[1], cmat(0xa4a49e, 0.85), { wall: 1 }));
+          /* (v117) the 34 m deck used to stop at x ±17 in mid-air and its
+             two pillars at ±15 were buried inside the shop blocks, so from
+             the street it read as a broken T. The deck now runs from block
+             to block (x ±24, its ends disappear into the buildings), and two
+             concrete piers stand on the pavements at ±11.8, clear of the
+             carriageway and the shop fronts, with a cap beam under the deck.
+             The deck still counts as air clearance for gunships. */
+          const OZ = L[1], conc = cmat(0xb4b4ae, 0.85), trim = cmat(0x9a9a94, 0.85), pier = cmat(0xa4a49e, 0.85);
+          bx(S, 48, 1.0, 6, 0, 7.2, OZ, conc).userData.air = 1;
+          bx(S, 48, 0.9, 0.3, 0, 8.1, OZ - 2.9, trim).userData.air = 1;
+          bx(S, 48, 0.9, 0.3, 0, 8.1, OZ + 2.9, trim).userData.air = 1;
+          [-11.8, 11.8].forEach((x) => {
+            bx(S, 1.4, 6.4, 3.4, x, 3.5, OZ, pier, { wall: 1 });
+            bx(S, 2.4, 0.5, 4.4, x, 6.45, OZ, trim);
+          });
         } else if (k === "beach") {
           /* (v47) sand from the waterline up to the promenade, laid a hair
              above the asphalt so the two never fight for the same pixel */
