@@ -12572,12 +12572,13 @@
        prefer the picture still; the same preference also follows the OS
        reduced-motion setting until the player picks a side */
     const shkLabel = () => "🎯 " + (shakeOn() ? (ko ? "화면 흔들림 켜짐" : "SHAKE ON") : (ko ? "화면 흔들림 꺼짐" : "SHAKE OFF"));
+    /* (v122) 높음 제거 — 일시정지 그래픽 토글은 보통(mid) <-> 낮음(low) 2단계 */
     const gfxLabel = () => {
-      const pref = (window.MGPost && window.MGPost.pref) || "auto";
+      const pref = (window.MGPost && window.MGPost.pref) || "mid";
       const map = ko
-        ? { auto: "그래픽 자동", high: "그래픽 높음", mid: "그래픽 중간", low: "그래픽 낮음" }
-        : { auto: "Graphics: auto", high: "Graphics: high", mid: "Graphics: mid", low: "Graphics: low" };
-      return "🖥 " + (map[pref] || map.auto);
+        ? { mid: "그래픽 보통", low: "그래픽 낮음" }
+        : { mid: "Graphics: normal", low: "Graphics: low" };
+      return "🖥 " + (map[pref] || map.mid);
     };
     box.innerHTML = '<div class="pc"><p class="k">' + (STAGE.label || "") + " · " + (ko ? "작전 일시정지" : "PAUSED") + "</p><h2>" + (ko ? "일시정지" : "PAUSED") + "</h2>" +
       '<button class="primary" data-a="resume" type="button">▶ ' + (ko ? "계속하기" : "RESUME") + "</button>" +
@@ -12612,7 +12613,7 @@
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
       else if (a === "shake") { try { localStorage.setItem("srn_shake", shakeOn() ? "0" : "1"); } catch (err) {} b.textContent = shkLabel(); }
-      else if (a === "gfx") { const order = ["auto", "high", "mid", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
+      else if (a === "gfx") { const order = ["mid", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
     });
     box.__resume = resume;
   }
@@ -13439,7 +13440,7 @@
        on a live frame with 10~19 new programs) */
     try { warmCompileNow(ctx); } catch (e) {}
     /* (v109) R11 — and one real frame through the post chain: compile() builds
-       screen-output programs, but mid/high draws the scene into a render
+       screen-output programs, but mid draws the scene into a render
        target and the shadow pass uses depth materials (see warmRenderStage) */
     try { warmRenderStage(ctx); } catch (e) {}
     return true;

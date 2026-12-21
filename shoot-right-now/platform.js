@@ -328,7 +328,7 @@
         });
       });
   }
-  var DATA_KEYS = ["srn_profile", "srn_daily", "srn_sound", "srn_haptics", "mgGfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
+  var DATA_KEYS = ["srn_profile", "srn_daily", "srn_sound", "srn_haptics", "mgGfx", "srn_gfx", "srn_tut", "srn_story", "srn_review", "myeolgong_profile", "myeolgong_sound", "myeolgong_tut", "myeolgong_story", "myeolgong_review"];
   function showReset() {
     dialog("mgReset",
       '<p class="k">RESET</p><h3>' + (KO ? "데이터를 초기화할까요?" : "Reset all data?") + "</h3>" +
