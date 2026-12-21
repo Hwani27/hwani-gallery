@@ -61,12 +61,16 @@
      materials, so this only nudges contrast, saturation and a colour cast on
      the display-ready image — the stage sets it (war = warm and heavy, snow =
      cool and flat, dusk = magenta shadows) without touching the lights */
-  const TONE = { sat: 1.07, con: 1.045, tint: [0.018, 0.008, -0.014], bloom: 0.26, vig: 0.26, rays: 0.20 }; /* v105: restrained glow (was 0.6 / 0.55) */
+  /* (v118) military arcade grade: heavier and more cohesive than the old
+     toy-bright defaults — a little less saturated, deeper contrast, cooler
+     shadows, restrained bloom and a slightly longer vignette. The stage
+     still sets its own mood values through setTone(). */
+  const TONE = { sat: 0.94, con: 1.11, tint: [0.008, 0.014, -0.006], bloom: 0.24, vig: 0.29, rays: 0.17 }; /* v105: restrained glow (was 0.6 / 0.55); v118 heavier grade */
   /* (v107) the low preset draws straight to the screen without the grade pass,
      so on the same lights it read a touch darker than mid/high (gallery
      thumbnails taken at ?gfx=low looked dim). Lift the exposure for the
      direct draw only — same ACES tone map, zero extra passes. */
-  const LOW_EXPOSURE = 1.09;
+  const LOW_EXPOSURE = 1.05;
   if (typeof window !== "undefined") window.__lowExposure = LOW_EXPOSURE;
   function setTone(o) {
     if (!o) return;
@@ -230,12 +234,12 @@
            flat black, with a gentle S so the highlights stay round */
         "c=(c-.45)*con+.45;" +
         "c=mix(c, smoothstep(0.,1.,c), clamp((con-1.)*1.1,0.,.18));" +
-        "c+=vec3(-.02,-.004,.028)*(1.-l)*(1.-l)+vec3(.03,.014,-.024)*l*l+tint*(.11*(.5-l)+.05);" /* v89 split tone: cool shadows, warm highlights */ +
+        "c+=vec3(-.012,.002,.016)*(1.-l)*(1.-l)+vec3(.026,.013,-.021)*l*l+tint*(.11*(.5-l)+.05);" /* v89 split tone: cool shadows, warm highlights; v118 less cyan, military steel */ +
         /* v90 aerial perspective: a second, height-thinned fog layer from the
            AO depth, so mid-distance blocks lose saturation into the haze
            instead of staying cardboard-sharp (sky excluded by depth) */
         "float cz2=lz2(vUv);float ff=fogK*smoothstep(fogNear,fogFar,cz2)*(1.-smoothstep(.5,.95,vUv.y)*.5)*step(cz2,cf*.92);c=mix(c,fogCol,clamp(ff,0.,.3));" +
-        "c-=max(c-.88,0.)*.16;" + /* v90 highlight shoulder: whites roll off instead of clipping flat */
+        "c-=max(c-.88,0.)*.22;" + /* v90 highlight shoulder: whites roll off instead of clipping flat; v118 heavier roll-off */
         /* (v88) fine film grain, strongest in the shadows where banding shows */
         "float gr=fract(sin(dot(vUv*vec2(1234.5,987.6)+grain,vec2(12.9898,78.233)))*43758.5453)-.5;c+=gr*.014*(1.-l);" +
         /* vignette */
@@ -245,8 +249,8 @@
         "if(dbg>.5)c=vec3(texture2D(tAO,vUv).r);gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
         { tScene: { value: null }, tB: { value: null }, tC: { value: null }, tE: { value: null }, tAO: { value: null }, tG: { value: null }, tD: { value: null },
           cn: { value: 0.06 }, cf: { value: 320 }, fogK: { value: 0 }, fogNear: { value: 60 }, fogFar: { value: 300 }, fogCol: { value: new T.Vector3(0.8, 0.87, 0.93) },
-          bloom: { value: 0.26 }, vig: { value: 0.26 }, aspect: { value: 1 }, aoK: { value: 0 }, hurt: { value: 0 }, raysK: { value: 0 }, dbg: { value: 0 },
-          sat: { value: 1.07 }, con: { value: 1.045 }, grain: { value: 0 }, px: { value: new T.Vector2() }, tint: { value: new T.Vector3(0.018, 0.008, -0.014) } });
+          bloom: { value: 0.24 }, vig: { value: 0.29 }, aspect: { value: 1 }, aoK: { value: 0 }, hurt: { value: 0 }, raysK: { value: 0 }, dbg: { value: 0 },
+          sat: { value: 0.94 }, con: { value: 1.11 }, grain: { value: 0 }, px: { value: new T.Vector2() }, tint: { value: new T.Vector3(0.008, 0.014, -0.006) } });
 
       if (!qCam) {
         qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -296,15 +300,15 @@
         /* stage grade, same numbers as the high composite */
         "float l=lum(c);c=mix(vec3(l),c,sat);c=(c-.45)*con+.45;" +
         "c=mix(c,smoothstep(0.,1.,c),clamp((con-1.)*1.1,0.,.18));" +
-        "c+=vec3(-.02,-.004,.028)*(1.-l)*(1.-l)+vec3(.03,.014,-.024)*l*l+tint*(.11*(.5-l)+.05);" +
-        "c-=max(c-.88,0.)*.16;" +
+        "c+=vec3(-.012,.002,.016)*(1.-l)*(1.-l)+vec3(.026,.013,-.021)*l*l+tint*(.11*(.5-l)+.05);" +
+        "c-=max(c-.88,0.)*.22;" +
         /* vignette + hurt pulse */
         "vec2 d=(vUv-.5)*vec2(aspect,1.);float r=length(d)/length(vec2(aspect,1.)*.5);" +
         "c*=1.-(vig+hurt*.35)*smoothstep(.55-hurt*.2,1.05,r);c=mix(c,c*vec3(1.25,.7,.65),hurt*.35*smoothstep(.4,1.,r));" +
         "float dth=fract(dot(gl_FragCoord.xy,vec2(.7548776662,.5698402909)))-.5;c+=dth/255.;" +
         "gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
-        { tScene: { value: null }, px: { value: new T.Vector2() }, sat: { value: 1.07 }, con: { value: 1.045 }, vig: { value: 0.26 },
-          hurt: { value: 0 }, aspect: { value: 1 }, tint: { value: new T.Vector3(0.018, 0.008, -0.014) } });
+        { tScene: { value: null }, px: { value: new T.Vector2() }, sat: { value: 0.94 }, con: { value: 1.11 }, vig: { value: 0.29 },
+          hurt: { value: 0 }, aspect: { value: 1 }, tint: { value: new T.Vector3(0.008, 0.014, -0.006) } });
       if (!qCam) {
         qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         qScene = new T.Scene();

@@ -47,6 +47,8 @@
   let flashHalo = null;
   let flashStar = null;
   let flashLight = null;
+  let flashGlow = null; /* (v118) soft additive muzzle halo sprite */
+  let camKick = 0, camKickSide = 0, camKickN = 0; /* (v118) 0.05 s camera recoil kick */
   let shells = [];
   let recoil = 0;
   let pistolBase = null;
@@ -100,6 +102,7 @@
     try {
       if (flash && flash.material) flash.material.color.setHex(GOLD ? 0xffe08a : 0xfff3b0).convertSRGBToLinear();
       if (flashHalo && flashHalo.material) flashHalo.material.color.setHex(GOLD ? 0xffb02a : 0xffc14a).convertSRGBToLinear();
+      if (flashGlow && flashGlow.material) flashGlow.material.color.setHex(GOLD ? 0xffb64a : 0xffc878).convertSRGBToLinear();
       if (flashLight) flashLight.color.setHex(GOLD ? 0xffcf5a : 0xffc878).convertSRGBToLinear();
     } catch (e) {}
     /* the CC0 pistol model, when it has loaded, wears the same finish: the
@@ -3879,12 +3882,14 @@
     /* ---- Seoul set materials ---- */
     SOL.pave = L(paveTex("pave", 21),
       { roughness: 0.86, metalness: 0.0, bumpMap: BM("pave", 2.6), bumpScale: 0.05 });
-    SOL.facA = L(facadeTex("facA", { wall: "#c2c8cf", glassTop: "#b6dcf4", glassBot: "#2c445a" }, 5),
-      { roughness: 0.55, metalness: 0.22, envMapIntensity: 0.6, bumpMap: BM("facA", 2.0), bumpScale: 0.02 });
-    SOL.facB = L(facadeTex("facB", { wall: "#cdc6b7", glassTop: "#cde8f4", glassBot: "#37545f" }, 7),
-      { roughness: 0.55, metalness: 0.22, envMapIntensity: 0.6, bumpMap: BM("facB", 2.0), bumpScale: 0.02 });
-    SOL.facC = L(facadeTex("facC", { wall: "#848d96", glassTop: "#9cc6de", glassBot: "#22384a" }, 9),
-      { roughness: 0.55, metalness: 0.22, envMapIntensity: 0.6, bumpMap: BM("facC", 2.0), bumpScale: 0.02 });
+    /* (v118) muted concrete/steel palettes: less pastel, lower value, so the
+       blocks read as a fought-over city instead of bright toy bricks */
+    SOL.facA = L(facadeTex("facA", { wall: "#969ca2", glassTop: "#8fa6b8", glassBot: "#223341" }, 5),
+      { roughness: 0.62, metalness: 0.20, envMapIntensity: 0.5, bumpMap: BM("facA", 2.0), bumpScale: 0.02 });
+    SOL.facB = L(facadeTex("facB", { wall: "#9d9688", glassTop: "#98aeb9", glassBot: "#2a3f49" }, 7),
+      { roughness: 0.62, metalness: 0.20, envMapIntensity: 0.5, bumpMap: BM("facB", 2.0), bumpScale: 0.02 });
+    SOL.facC = L(facadeTex("facC", { wall: "#697179", glassTop: "#7b96a8", glassBot: "#1c2c39" }, 9),
+      { roughness: 0.62, metalness: 0.20, envMapIntensity: 0.5, bumpMap: BM("facC", 2.0), bumpScale: 0.02 });
     SOL.facA.roughnessMap = MT["facA@rough"] || null;
     SOL.facB.roughnessMap = MT["facB@rough"] || null;
     SOL.facC.roughnessMap = MT["facC@rough"] || null;
@@ -4418,26 +4423,29 @@
       }
     } else if (boss) {
       /* an officer: peaked cap with a red band, gold badge and a black visor */
-      const cap = new T.Group(); head.add(cap); g.userData.kCap = cap;
+      const cap = new T.Group(); head.add(cap); g.userData.kCap = cap; g.userData.kHelmet = cap;
       B(cap, 10.4, 2.2, 10.8, 0, 9.5, -0.2, kKit("#4a4a2e")); B(cap, 9.4, 1.3, 9.6, 0, 8.2, 0, kKit("#a8231c"));
       B(cap, 9.4, 0.4, 3.4, 0, 7.6, 5.4, kKit("#111111", 0.3)); B(cap, 2.2, 1.6, 0.4, 0, 9.6, 5.5, kKit("#e0b440", 0.35));
       B(torso, 0.18, 0.24, 0.14, 0.36, 0.42, 0.2, kKit("#3a2416"));   // holster
     } else if (!civ && !tough) {
       /* (v43) the enemy rifleman in the icon's look: an olive peaked cap
-         with a red band and a red star */
+         with a red band and a red star. (v118) the cap lives in its own
+         group so a headshot can detach it and throw it into the air. */
+      const helmG = new T.Group(); head.add(helmG); g.userData.kHelmet = helmG;
       const cm = kKit("#4a4e30", 0.85);
-      B(head, 10.6, 2.6, 10.8, 0, 10.0, -0.2, cm); B(head, 9.8, 0.4, 10.0, 0, 11.4, -0.2, kKit("#44482c", 0.85));
-      B(head, 9.7, 1.4, 9.9, 0, 8.4, 0, kKit("#b8231c", 0.6));
-      B(head, 9.6, 0.45, 3.4, 0, 7.75, 5.5, kKit("#3a3d26", 0.6));
-      redStar(head, 0, 10.0, 5.45, 1);
+      B(helmG, 10.6, 2.6, 10.8, 0, 10.0, -0.2, cm); B(helmG, 9.8, 0.4, 10.0, 0, 11.4, -0.2, kKit("#44482c", 0.85));
+      B(helmG, 9.7, 1.4, 9.9, 0, 8.4, 0, kKit("#b8231c", 0.6));
+      B(helmG, 9.6, 0.45, 3.4, 0, 7.75, 5.5, kKit("#3a3d26", 0.6));
+      redStar(helmG, 0, 10.0, 5.45, 1);
       const pch = kKit("#5a4a2c");
       B(torso, 0.16, 0.42, 0.12, -0.28, 0.8, 0.34, pch); B(torso, 0.16, 0.42, 0.12, 0.28, 0.8, 0.34, pch);
       if (role === "throw") B(torso, 0.5, 0.56, 0.24, 0, 0.78, -0.42, kKit("#4a4a30"));
     } else if (!civ) {
+      const helmG = new T.Group(); head.add(helmG); g.userData.kHelmet = helmG;
       const hm = kKit(tough ? "#3f4429" : "#4b5232");
-      B(head, 9.2, 3.8, 9.4, 0, 9.7, 0, hm); B(head, 8.0, 1.0, 8.2, 0, 12.0, 0, hm); B(head, 9.8, 0.5, 10.0, 0, 7.7, 0, kKit(tough ? "#363a24" : "#434929"));
-      B(head, 0.3, 3.2, 0.3, 4.5, 6.6, 1.0, kKit("#5a3e24")); B(head, 0.3, 3.2, 0.3, -4.5, 6.6, 1.0, kKit("#5a3e24"));
-      redStar(head, 0, 10.0, 4.85, 0.8);
+      B(helmG, 9.2, 3.8, 9.4, 0, 9.7, 0, hm); B(helmG, 8.0, 1.0, 8.2, 0, 12.0, 0, hm); B(helmG, 9.8, 0.5, 10.0, 0, 7.7, 0, kKit(tough ? "#363a24" : "#434929"));
+      B(helmG, 0.3, 3.2, 0.3, 4.5, 6.6, 1.0, kKit("#5a3e24")); B(helmG, 0.3, 3.2, 0.3, -4.5, 6.6, 1.0, kKit("#5a3e24"));
+      redStar(helmG, 0, 10.0, 4.85, 0.8);
       const pch = kKit("#5a4a2c");
       B(torso, 0.16, 0.42, 0.12, -0.28, 0.8, 0.34, pch); B(torso, 0.16, 0.42, 0.12, 0.28, 0.8, 0.34, pch);
       if (role === "throw") B(torso, 0.5, 0.56, 0.24, 0, 0.78, -0.42, kKit("#4a4a30"));
@@ -4585,23 +4593,25 @@
       D(headG, 0.20, 0.06, 0.04, -0.26, 0.36, 0, SOL.gold);                  // cap badges
       D(headG, 0.20, 0.06, 0.04, 0.26, 0.36, 0, SOL.gold);
     } else {
+      /* (v118) fallback helmet/cap in its own group, so a headshot can detach it */
+      const helmG = new T.Group(); headG.add(helmG); g.userData.fallbackHelmet = helmG;
       const helmMat = tough ? SOL.steel : SOL.helm;
-      D(headG, 0.51, 0.055, 0.545, 0, 0.365, 0, helmMat);                    // helmet rim
-      D(headG, 0.47, 0.135, 0.50, 0, 0.425, -0.005, helmMat);                // crown
-      D(headG, 0.34, 0.06, 0.36, 0, 0.475, -0.01, helmMat);                  // top ridge
-      D(headG, 0.52, 0.045, 0.13, 0, 0.372, 0.255, helmMat);                 // front brim
-      D(headG, 0.13, 0.09, 0.05, 0, 0.47, 0.245, SOL.black);                 // NVG mount
-      D(headG, 0.075, 0.035, 0.04, 0, 0.505, 0.265, SOL.rubber);
-      D(headG, 0.135, 0.05, 0.03, -0.115, 0.475, 0.235, SOL.oliveDark);      // helmet band
-      D(headG, 0.135, 0.05, 0.03, 0.115, 0.475, 0.235, SOL.oliveDark);
-      D(headG, 0.09, 0.19, 0.03, -0.185, 0.10, 0.145, SOL.strap);            // chin strap
-      D(headG, 0.09, 0.19, 0.03, 0.185, 0.10, 0.145, SOL.strap);
-      if (tough) D(headG, 0.16, 0.16, 0.035, 0, 0.475, 0.28, SOL.gold);      // unit plate
-      else D(headG, 0.105, 0.095, 0.03, 0, 0.455, 0.265, SOL.red);           // cap star
-      D(headG, 0.505, 0.06, 0.515, 0, 0.352, 0, SOL.strap);                  // goggle strap
-      D(headG, 0.135, 0.085, 0.045, -0.10, 0.345, 0.245, SOL.lens);          // goggles, up on the rim
-      D(headG, 0.135, 0.085, 0.045, 0.10, 0.345, 0.245, SOL.lens);
-      D(headG, 0.05, 0.045, 0.04, 0, 0.345, 0.25, SOL.rubber);
+      D(helmG, 0.51, 0.055, 0.545, 0, 0.365, 0, helmMat);                    // helmet rim
+      D(helmG, 0.47, 0.135, 0.50, 0, 0.425, -0.005, helmMat);                // crown
+      D(helmG, 0.34, 0.06, 0.36, 0, 0.475, -0.01, helmMat);                  // top ridge
+      D(helmG, 0.52, 0.045, 0.13, 0, 0.372, 0.255, helmMat);                 // front brim
+      D(helmG, 0.13, 0.09, 0.05, 0, 0.47, 0.245, SOL.black);                 // NVG mount
+      D(helmG, 0.075, 0.035, 0.04, 0, 0.505, 0.265, SOL.rubber);
+      D(helmG, 0.135, 0.05, 0.03, -0.115, 0.475, 0.235, SOL.oliveDark);      // helmet band
+      D(helmG, 0.135, 0.05, 0.03, 0.115, 0.475, 0.235, SOL.oliveDark);
+      D(helmG, 0.09, 0.19, 0.03, -0.185, 0.10, 0.145, SOL.strap);            // chin strap
+      D(helmG, 0.09, 0.19, 0.03, 0.185, 0.10, 0.145, SOL.strap);
+      if (tough) D(helmG, 0.16, 0.16, 0.035, 0, 0.475, 0.28, SOL.gold);      // unit plate
+      else D(helmG, 0.105, 0.095, 0.03, 0, 0.455, 0.265, SOL.red);           // cap star
+      D(helmG, 0.505, 0.06, 0.515, 0, 0.352, 0, SOL.strap);                  // goggle strap
+      D(helmG, 0.135, 0.085, 0.045, -0.10, 0.345, 0.245, SOL.lens);          // goggles, up on the rim
+      D(helmG, 0.135, 0.085, 0.045, 0.10, 0.345, 0.245, SOL.lens);
+      D(helmG, 0.05, 0.045, 0.04, 0, 0.345, 0.25, SOL.rubber);
     }
 
     /* ---- arms on shoulder joints ---- */
@@ -4808,7 +4818,7 @@
     try {
       const rifle = u.rifle || null;
       /* parts that are shown, hidden or re-skinned on their own stay out */
-      const own = [rifle, u.kCap, u.nade, u.glint].filter(Boolean);
+      const own = [rifle, u.kCap, u.kHelmet, u.fallbackHelmet, u.nade, u.glint].filter(Boolean);
       const inRifle = (o) => { for (let a = o; a && a !== g; a = a.parent) if (own.indexOf(a) >= 0) return true; return false; };
       /* gear: the merged boxes hanging straight off a limb or the torso group */
       const gear = [];
@@ -5139,24 +5149,25 @@
   }
 
   function makeSkyDome() {
+    /* (v118) a heavier, dusty steel-blue sky instead of the bright toy blue */
     const t = ctex("sky", 256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, "#2f7ecd");
-      gr.addColorStop(0.35, "#5aa5e2");
-      gr.addColorStop(0.62, "#9ccdf1");
-      gr.addColorStop(0.8, "#cfe8fa");
-      gr.addColorStop(1, "#eef7fd");
+      gr.addColorStop(0, "#284c70");
+      gr.addColorStop(0.35, "#496b8c");
+      gr.addColorStop(0.62, "#7c97ad");
+      gr.addColorStop(0.8, "#a8bac6");
+      gr.addColorStop(1, "#c2cdd4");
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
       const R = rng(19);
       for (let c = 0; c < 9; c++) {
         const cx = R() * w, cy = h * (0.2 + R() * 0.44), ss = 5 + R() * 9;
-        g.fillStyle = "rgba(255,255,255,.92)";
+        g.fillStyle = "rgba(224,230,234,.80)";
         for (let i = 0; i < 6; i++) {
           const bw = ss * (1 + R() * 1.8), bh = ss * (0.5 + R() * 0.5);
           g.fillRect(cx + (R() - 0.5) * ss * 3.4, cy + (R() - 0.5) * ss * 0.9, bw, bh);
         }
-        g.fillStyle = "rgba(206,226,242,.85)";
+        g.fillStyle = "rgba(156,172,186,.78)";
         g.fillRect(cx - ss * 1.4, cy + ss * 0.8, ss * 3.4, ss * 0.32);
       }
     });
@@ -5281,6 +5292,12 @@
      pavement (+100). Counted on the result card as 파괴. */
   let breakables = [];
   const fallers = [];
+  const flyingHelmets = []; /* (v118) headshot helmets thrown into the air */
+  /* (v118) contact shadows: two InstancedMeshes (ground contact + soft air
+     shadow) cover every man, ally and vehicle with 2 draw calls total. */
+  let CS_ROOT = null, CS_DARK = null, CS_SOFT = null, CS_GEO = null, CS_VEH = [], CS_VEH_SCENE = null, CS_VEH_DRESS = null, CS_prevD = 0, CS_prevS = 0;
+  const CS_MAX = 96, CS_SOFT_N = 40;
+  const _csM = new T.Matrix4(), _csP = new T.Vector3(), _csQ = new T.Quaternion(), _csQ0 = new T.Quaternion(), _csS = new T.Vector3(), _csV = new T.Vector3(), _csZ = new T.Matrix4().makeScale(0, 0, 0);
   let brokenN = 0, brokenPts = 0;
   let SHOPIN = null;
   function shopInsideMat() {
@@ -5296,17 +5313,55 @@
     SHOPIN = new T.MeshBasicMaterial({ map: t, color: 0xb0a090, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 });
     return SHOPIN;
   }
+  /* (v118) a prop that can be shot apart: registered once at build time so
+     the bake / weld passes keep it alone, and shootRay can target it. */
+  function addBreakable(mesh, kind, opt) {
+    if (!mesh) return null;
+    const o = opt || {};
+    const b = Object.assign({ mesh: mesh, kind: kind, pts: 100, broken: false }, o);
+    mesh.userData.breakable = b;
+    mesh.userData.keep = 1;
+    breakables.push(b);
+    window.__breakables = breakables.length;
+    return b;
+  }
+  function breakableLive(b) {
+    return !!(b && !b.broken && b.mesh && b.mesh.visible && (!b.zone || b.zone.visible !== false) && (!b.mesh.parent || b.mesh.parent.visible !== false));
+  }
+  /* (v118) tear one piece off into world space and let gravity / spin carry
+     it to the road (the shop-sign and road-sign boards share this) */
+  function detachFall(scene, m, v, w, life, cloneMat) {
+    if (!scene || !m) return null;
+    try { m.updateMatrixWorld(true); } catch (e) {}
+    const wp = new T.Vector3(), wq = new T.Quaternion(), ws = new T.Vector3();
+    m.matrixWorld.decompose(wp, wq, ws);
+    if (m.parent) m.parent.remove(m);
+    m.position.copy(wp); m.quaternion.copy(wq); m.scale.copy(ws);
+    if (cloneMat) {
+      if (Array.isArray(m.material)) m.material = m.material.map((x) => { const c = x.clone(); c.side = T.DoubleSide; return c; });
+      else if (m.material) { m.material = m.material.clone(); m.material.side = T.DoubleSide; }
+    }
+    m.userData.v = v || new T.Vector3(0, 0.4, 0);
+    m.userData.w = w || new T.Vector3(0, 0, 0);
+    m.userData.life = life || 6;
+    m.traverse && m.traverse((o) => { o.userData.noBlock = 1; });
+    scene.add(m);
+    fallers.push(m);
+    return m;
+  }
   function breakIt(ctx, b, at) {
     if (!b || b.broken) return;
+    const kd = b.kind;
     /* (v69) the wooden stack takes three rounds: the first two only splinter
        it, the third brings it down and the men behind lose their cover */
     if (b.hp != null && b.hp > 0) {
       b.hp--;
       if (b.hp > 0) {
         const sp0 = screenOf(at, ctx.camera);
-        impactBurst(ctx.scene, at, "wood");
-        hitMark("block", sp0.x, sp0.y, false, (isKO() ? "목재 " : "WOOD ") + b.hp);
-        if (b.mesh) b.mesh.rotation.z = (Math.random() - 0.5) * 0.05;
+        const hard = kd === "barricade" || kd === "roadsign" || kd === "bladesign";
+        impactBurst(ctx.scene, at, hard ? "metal" : (kd === "crate" || kd === "woodbox") ? "wood" : "concrete");
+        hitMark("block", sp0.x, sp0.y, false, (isKO() ? (hard ? "철제 " : "목재 ") : (hard ? "STEEL " : "WOOD ")) + b.hp);
+        if (b.mesh && kd === "crate") b.mesh.rotation.z = (Math.random() - 0.5) * 0.05;
         try { gun("clank"); } catch (e) {}
         window.__crateHits = (window.__crateHits || 0) + 1;
         return;
@@ -5316,10 +5371,12 @@
     brokenN++; brokenPts += b.pts;
     addPts(ctx, b.pts);
     const sp = screenOf(at, ctx.camera);
-    hitMark("pickup", sp.x, sp.y, false, (b.kind === "glass" ? "GLASS +" : b.kind === "crate" ? "COVER +" : "SIGN +") + b.pts);
-    if (b.kind === "crate") {
+    const lbl = kd === "glass" ? "GLASS +" : kd === "crate" ? "COVER +" : kd === "barricade" ? "BARRICADE +" : kd === "woodbox" ? "CRATE +" : "SIGN +";
+    hitMark("pickup", sp.x, sp.y, false, lbl + b.pts);
+    if (kd === "crate") {
       if (b.mesh) { b.mesh.visible = false; b.mesh.userData.broken = 1; }
-      voxBreak(ctx.scene, at.x, Math.max(0.45, at.y), at.z, [0x8a6a3e, 0xb08a52, 0x5c4426, 0x3d3a32], 24, 1.05);
+      /* (v118) planks and splinters fly out with the dark wood dust */
+      propDebris(ctx.scene, at.x, Math.max(0.45, at.y), at.z, "crate", 28, 1.15);
       impactBurst(ctx.scene, at, "wood");
       (b.of || []).forEach((p) => {
         if (!p || !p.e || p.e.alive === false) return;
@@ -5337,10 +5394,74 @@
       window.__broken = { n: brokenN, pts: brokenPts };
       return;
     }
-    if (b.kind === "glass") {
+    if (kd === "glass") {
       b.mesh.visible = false;
       voxBreak(ctx.scene, at.x, at.y - 0.6, at.z, [0xd8eef8, 0xa9cfe2, 0xffffff, 0x7fa9c0], 18, 0.7);
+      propDebris(ctx.scene, at.x, Math.max(0.5, at.y - 0.5), at.z, "glass", 12, 0.9);
       gun("glass");
+    } else if (kd === "woodbox") {
+      /* standalone wooden crate: splinters into planks and chunks */
+      const m = b.mesh;
+      if (m) {
+        if (m.parent) m.parent.remove(m);
+        m.visible = false; m.userData.broken = 1;
+      }
+      propDebris(ctx.scene, at.x, Math.max(0.45, at.y), at.z, "wood", 26, 1.15);
+      impactBurst(ctx.scene, at, "wood");
+      gun("clank");
+    } else if (kd === "barricade") {
+      /* police barricade: panel and frame buckle, sandbags burst, and any man
+         relying on it as cover is left standing in the open */
+      const m = b.mesh;
+      const linked = b.of || posts.filter((p) => p && p.coverG === m);
+      linked.forEach((p) => {
+        if (!p || !p.e || p.e.alive === false) return;
+        if (p.coverG === m || p.coverG === undefined) {
+          p.coverG = null;
+          p.coverTop = p.y + (p.headTop || 1.67);
+          p.coverCX = p.x; p.coverCZ = p.z;
+        }
+        p.expose = 1;
+        p.state = p.state === "dead" ? p.state : "peek";
+        p.stateT = Math.max(p.stateT || 0, 2.0);
+        p.hitFlash = 0.06;
+        window.__crateExposed = (window.__crateExposed || 0) + 1;
+      });
+      if (m) {
+        if (m.parent) m.parent.remove(m);
+        m.visible = false; m.userData.broken = 1;
+      }
+      propDebris(ctx.scene, at.x, Math.max(0.45, at.y), at.z, "barricade", 26, 1.2);
+      impactBurst(ctx.scene, at, "metal");
+      gun("clank");
+      if (linked.length) say("바리케이드 파괴! 적이 드러났다", "Barricade destroyed — they're in the open", 2000);
+      try { if (coverRoot) rebuildWallBoxes(); } catch (e) {}
+    } else if (kd === "roadsign") {
+      /* the overhead gantry: both boards tear off and the post comes down */
+      const g = b.mesh;
+      if (g) { try { g.updateMatrixWorld(true); } catch (e) {} }
+      (b.parts || []).forEach((m, i) => {
+        if (!m || !m.parent) return;
+        const v = new T.Vector3((Math.random() - 0.5) * 1.2 + 0.5, i < 2 ? 0.8 : 0.2, (Math.random() - 0.5) * 1.2 + 0.6);
+        detachFall(ctx.scene, m, v, new T.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5), 5.5, true);
+      });
+      if (g) { if (g.parent) g.parent.remove(g); g.visible = false; g.userData.broken = 1; }
+      propDebris(ctx.scene, at.x, Math.max(0.45, at.y), at.z, "road", 24, 1.25);
+      impactBurst(ctx.scene, at, "metal");
+      gun("clank");
+    } else if (kd === "bladesign") {
+      /* projecting shop sign: torn off its bracket and drops to the pavement */
+      const m = b.mesh;
+      if (m) {
+        try { m.updateMatrixWorld(true); } catch (e) {}
+        const q = new T.Quaternion(); m.getWorldQuaternion(q);
+        const n = new T.Vector3(0, 0, 1).applyQuaternion(q);
+        detachFall(ctx.scene, m, new T.Vector3(n.x * 1.4, 0.5, n.z * 1.4), new T.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5), 6, false);
+        m.userData.broken = 1;
+      }
+      propDebris(ctx.scene, at.x, at.y, at.z, "blade", 18, 1.05);
+      impactBurst(ctx.scene, at, "metal");
+      gun("clank");
     } else {
       /* tear the sign off into world space and let it fall */
       const m = b.mesh;
@@ -5374,6 +5495,166 @@
       }
       if (u.life <= 0) { m.parent && m.parent.remove(m); fallers.splice(i, 1); }
     }
+  }
+  /* ---- (v118) headshot: knock the helmet (or cap) off and into the air ----
+     The helmet/cap is its own group under the head joint (kHelmet /
+     fallbackHelmet), so it can be detached with its real world transform and
+     thrown into the scene with simple gravity, bounce and spin. */
+  function detachHelmet(ctx, p, at) {
+    if (!ctx || !ctx.scene || !p || p.helmetLost) return false;
+    const m = p.mesh, u = m && m.userData;
+    if (!u) return false;
+    const helm = u.kHelmet || u.fallbackHelmet || (u.kCap && u.kCap.visible !== false ? u.kCap : null);
+    if (!helm || !helm.parent || helm.visible === false) return false;
+    p.helmetLost = true;
+    try {
+      helm.updateWorldMatrix(true, false);
+      const wp = new T.Vector3(), wq = new T.Quaternion(), ws = new T.Vector3();
+      helm.matrixWorld.decompose(wp, wq, ws);
+      helm.parent.remove(helm);
+      helm.position.copy(wp); helm.quaternion.copy(wq); helm.scale.copy(ws);
+      helm.traverse((o) => { o.userData.noBlock = 1; });
+      const cam = ctx.camera ? ctx.camera.position : { x: 0, z: 20 };
+      let dx = (p.x != null ? p.x : wp.x) - cam.x, dz = (p.z != null ? p.z : wp.z) - cam.z;
+      const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const side = (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 1.1);
+      helm.userData.v = new T.Vector3(dx * (1.4 + Math.random() * 1.0) - dz * side, 3.6 + Math.random() * 1.5, dz * (1.4 + Math.random() * 1.0) + dx * side);
+      helm.userData.w = new T.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 14);
+      helm.userData.life = 4.5;
+      helm.userData.s0 = ws.clone();
+      helm.userData.floor = 0.44;
+      ctx.scene.add(helm);
+      flyingHelmets.push(helm);
+      window.__helmetsLost = (window.__helmetsLost || 0) + 1;
+      window.__lastHelmet = { role: p.role, pos: [+wp.x.toFixed(2), +wp.y.toFixed(2), +wp.z.toFixed(2)] };
+      try { voxBreak(ctx.scene, (at ? at.x : wp.x), (at ? at.y : wp.y + 0.2), (at ? at.z : wp.z), [0x4d5a33, 0x3a4526, 0x8a9096, 0x20242a], 8, 0.9); } catch (e) {}
+      return true;
+    } catch (e) { window.__helmetErr = String(e && e.stack || e); return false; }
+  }
+  function stepHelmets(dt) {
+    for (let i = flyingHelmets.length - 1; i >= 0; i--) {
+      const h = flyingHelmets[i], u = h.userData;
+      u.life -= dt;
+      u.v.y -= 12.5 * dt;
+      h.position.addScaledVector(u.v, dt);
+      h.rotation.x += u.w.x * dt; h.rotation.y += u.w.y * dt; h.rotation.z += u.w.z * dt;
+      if (h.position.y < u.floor) {
+        h.position.y = u.floor;
+        u.v.y = Math.abs(u.v.y) * 0.36;
+        if (u.v.y < 0.65) u.v.y = 0;
+        u.v.x *= 0.62; u.v.z *= 0.62;
+        u.w.multiplyScalar(0.55);
+      }
+      if (u.life < 0.5) {
+        const k = Math.max(0.001, u.life / 0.5);
+        if (u.s0) h.scale.set(u.s0.x * k, u.s0.y * k, u.s0.z * k);
+      }
+      if (u.life <= 0) { if (h.parent) h.parent.remove(h); flyingHelmets.splice(i, 1); }
+    }
+  }
+  /* ---- (v118) painted contact shadows ----
+     Real-time shadow maps are off since v117. A soft radial blob is painted
+     under each foot so nobody floats; airborne units get a smaller, lighter
+     shadow projected onto the road below. Dense instancing keeps it at two
+     draw calls per frame regardless of how many men are on the street. */
+  function contactSetup(ctx) {
+    if (!ctx || !ctx.scene) return;
+    if (CS_ROOT && CS_ROOT.parent === ctx.scene) return;
+    if (CS_ROOT && CS_ROOT.parent) CS_ROOT.parent.remove(CS_ROOT);
+    const tex = ctex("contactBlob", 64, 64, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+      gr.addColorStop(0, "rgba(0,0,0,0.96)");
+      gr.addColorStop(0.34, "rgba(0,0,0,0.82)");
+      gr.addColorStop(0.66, "rgba(0,0,0,0.40)");
+      gr.addColorStop(0.9, "rgba(0,0,0,0.08)");
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }, { smooth: true });
+    if (!CS_GEO) { CS_GEO = new T.PlaneGeometry(1, 1); CS_GEO.rotateX(-Math.PI / 2); }
+    const mkMat = (op) => new T.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: op, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    CS_ROOT = new T.Group(); CS_ROOT.name = "contactShadows"; CS_ROOT.userData.noBlock = 1;
+    CS_DARK = new T.InstancedMesh(CS_GEO, mkMat(0.66), CS_MAX);
+    CS_SOFT = new T.InstancedMesh(CS_GEO, mkMat(0.29), CS_SOFT_N);
+    [CS_DARK, CS_SOFT].forEach((im) => {
+      im.frustumCulled = false; im.renderOrder = 1; im.userData.noBlock = 1;
+      if (im.instanceMatrix && im.instanceMatrix.setUsage && T.DynamicDrawUsage) im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      for (let i = 0; i < im.count; i++) im.setMatrixAt(i, _csZ);
+      im.instanceMatrix.needsUpdate = true;
+      CS_ROOT.add(im);
+    });
+    ctx.scene.add(CS_ROOT);
+    CS_VEH = []; CS_VEH_SCENE = null; CS_VEH_DRESS = null; CS_prevD = 0; CS_prevS = 0;
+    window.__contactShadows = { ready: true, dark: 0, soft: 0, vehicles: 0, max: CS_MAX, softMax: CS_SOFT_N };
+  }
+  function stepContactShadows(ctx) {
+    if (!ctx || !CS_ROOT || !ctx.scene) return;
+    if (!CS_ROOT.parent) ctx.scene.add(CS_ROOT);
+    const cam = ctx.camera.position;
+    if (CS_VEH_DRESS !== dress || CS_VEH_SCENE !== ctx.scene) {
+      CS_VEH_DRESS = dress; CS_VEH_SCENE = ctx.scene; CS_VEH = [];
+      if (ctx.scene) ctx.scene.traverse((o) => { if (o && o.userData && o.userData.contactBlob) CS_VEH.push(o); });
+    }
+    let di = 0, si = 0;
+    const put = (soft, x, y, z, rx, rz, yaw) => {
+      const im = soft ? CS_SOFT : CS_DARK;
+      const idx = soft ? si : di;
+      if (!im || idx >= im.count) return;
+      _csP.set(x, y, z); _csS.set(rx * 2, 1, rz * 2);
+      if (yaw) _csQ.setFromAxisAngle(_csV.set(0, 1, 0), yaw); else _csQ.copy(_csQ0);
+      _csM.compose(_csP, _csQ, _csS);
+      im.setMatrixAt(idx, _csM);
+      if (soft) si++; else di++;
+    };
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      if (!p || !p.mesh || !p.e) continue;
+      if (p.e.alive === false && !(p.dying > 0)) continue;
+      if (p.mesh.visible === false) continue;
+      const mp = p.mesh.position;
+      if (Math.hypot(mp.x - cam.x, mp.z - cam.z) > 56) continue;
+      if (p.air === "heli" || p.air === "drone" || p.air === "para") {
+        const gy = 0.335;
+        const h = Math.max(0, (p.y || 0) - gy);
+        const r = p.air === "heli" ? (p.isBoss ? 2.9 : (p.convoy ? 2.2 : 2.1)) : p.air === "drone" ? 0.58 : 0.46;
+        const k = Math.max(0.42, 1 - h * 0.03);
+        put(true, mp.x, gy + 0.006, mp.z, r * k, r * k, 0);
+      } else if (p.air === "apc" || p.air === "art") {
+        if (p.air === "art") put(true, mp.x, 0.342, mp.z, 2.6, 3.1, p.mesh.rotation.y || 0);
+        else put(false, mp.x, (p.y || 0.3) + 0.036, mp.z, p.tank || p.isBoss ? 2.1 : 1.8, p.tank || p.isBoss ? 3.6 : 3.2, p.mesh.rotation.y || 0);
+      } else {
+        const ex = Math.max(0.22, Math.min(1, p.expose == null ? 1 : p.expose));
+        const base = p.role === "boss" ? 0.62 : (p.role === "tough" || p.role === "shield") ? 0.55 : p.role === "hostage" ? 0.42 : 0.46;
+        const dyingK = p.e.alive === false ? Math.max(0, Math.min(1, (p.dying || 0.35) / 0.35)) : 1;
+        if (dyingK <= 0.02) continue;
+        const r = base * (0.72 + 0.28 * ex) * (0.55 + 0.45 * dyingK);
+        put(false, mp.x, (p.y || 0.3) + 0.036, mp.z, r, r, 0);
+      }
+    }
+    if (dress && dress.ally && dress.ally.parent && dress.ally.visible !== false) {
+      const a = dress.ally.position;
+      if (Math.hypot(a.x - cam.x, a.z - cam.z) < 56) put(false, a.x, 0.336, a.z, 0.5, 0.5, 0);
+    }
+    for (let i = 0; i < CS_VEH.length; i++) {
+      const o = CS_VEH[i];
+      if (!o || !o.parent) continue;
+      let vis = true;
+      for (let q = o; q; q = q.parent) { if (q.visible === false) { vis = false; break; } }
+      if (!vis) continue;
+      const cb = o.userData.contactBlob;
+      if (!cb) continue;
+      _csP.setFromMatrixPosition(o.matrixWorld);
+      if (Math.hypot(_csP.x - cam.x, _csP.z - cam.z) > 70) continue;
+      _csV.setFromMatrixColumn(o.matrixWorld, 2);
+      const yaw = Math.atan2(_csV.x, _csV.z);
+      put(false, _csP.x, cb.y != null ? cb.y : 0.34, _csP.z, cb.rx || 1, cb.rz || 1, yaw);
+    }
+    for (let i = di; i < CS_prevD; i++) CS_DARK.setMatrixAt(i, _csZ);
+    for (let i = si; i < CS_prevS; i++) CS_SOFT.setMatrixAt(i, _csZ);
+    CS_prevD = di; CS_prevS = si;
+    CS_DARK.instanceMatrix.needsUpdate = true; CS_SOFT.instanceMatrix.needsUpdate = true;
+    const qc = window.__contactShadows || (window.__contactShadows = {});
+    qc.ready = true; qc.dark = di; qc.soft = si; qc.vehicles = CS_VEH.length; qc.max = CS_MAX; qc.softMax = CS_SOFT_N;
   }
 
   function streetFront(S, opt) {
@@ -5786,6 +6067,9 @@
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
     S.add(g);
+    /* (v118) shootable gantry: boards and post come down as 3D debris */
+    g.userData.signParts = [a, b, backA, post, arm];
+    addBreakable(g, "roadsign", { pts: 140, hp: 2, parts: g.userData.signParts });
     return g;
   }
 
@@ -6119,6 +6403,7 @@
     g.rotation.y = -0.08;
     g.userData.solid = 1;
     g.traverse((o) => { if (o.isMesh) o.userData.solid = 1; });
+    g.userData.contactBlob = { rx: 1.25, rz: 2.4 }; /* v118 ground contact shadow */
     return g;
   }
 
@@ -6130,55 +6415,55 @@
      single Points cloud that follows the camera, so it costs one draw call. */
   const MOODS = {
     overcast: {
-      sky: ["#6e7a88", "#8a96a2", "#a4aeb8", "#bcc4cc", "#cdd3d8", "#d8dde0"],
-      bg: 0xb8c0c8, fog: 0xbcc4ca, fogNear: 60, fogFar: 300,
+      sky: ["#505a64", "#68737d", "#7d8791", "#929ba4", "#a2a9b0", "#aeb4ba"],
+      bg: 0x8a929a, fog: 0x8d969e, fogNear: 48, fogFar: 245,
       sun: [20, 40, 30], sunDisc: null,
-      hemi: [0.7, 0xd4dce4, 0x8a8a80], amb: [0.28, 0xcfd8e0], key: [1.1, 0xe8ecf0], rim: [0.25, 0xc8d0d8], moon: [0.15, 0xb8c4d0],
-      exposure: 1.05, cloud: [0xd0d6dc, 0x8a929a, 0.6], wx: null
+      hemi: [0.55, 0xc4ced8, 0x6e6e66], amb: [0.18, 0xb4c0cc], key: [1.35, 0xe4e8ec], rim: [0.28, 0xbac4cc], moon: [0.14, 0xa8b4c4],
+      exposure: 0.94, cloud: [0xa8b0b8, 0x5c646c, 0.55], wx: null
     },
     morning: {
-      sky: ["#4a78b8", "#7aa0cc", "#b8c8dc", "#f0d0c0", "#f8dcc0", "#fff0dc"],
-      bg: 0xe8d4c4, fog: 0xead8c8, fogNear: 70, fogFar: 320,
-      sun: [30, 10, 80], sunDisc: 0xffe0b0,
-      hemi: [0.5, 0xf0dcd0, 0x6a6a58], amb: [0.14, 0xe0c8c0], key: [2.0, 0xffd8b0], rim: [0.6, 0xffc89a], moon: [0.1, 0xa8b0d8],
-      exposure: 1.06, cloud: [0xffe0d0, 0xd8a0a0, 0.5], wx: "motes"
+      sky: ["#375a84", "#5d7fa3", "#93a8bd", "#cfb9ac", "#dcbca6", "#e3cdb9"],
+      bg: 0xc4b4a5, fog: 0xc8b9ab, fogNear: 58, fogFar: 280,
+      sun: [30, 10, 80], sunDisc: 0xe8b98a,
+      hemi: [0.42, 0xdcc9bb, 0x5a5a4a], amb: [0.11, 0xc4b2aa], key: [1.85, 0xf2c8a2], rim: [0.52, 0xe8b88e], moon: [0.09, 0x98a0c4],
+      exposure: 0.98, cloud: [0xd8b8a8, 0xa07a7a, 0.5], wx: "motes"
     },
     war: {
-      sky: ["#2a1a1c", "#4a2420", "#7a3420", "#b8502a", "#d87a3a", "#e8a060"],
-      bg: 0x7a4a34, fog: 0x96654a, fogNear: 44, fogFar: 270,
-      sun: [-20, 8, 70], sunDisc: 0xff8a3a,
-      hemi: [0.9, 0xd89070, 0x5a4636], amb: [0.3, 0xc08070], key: [1.85, 0xff9a50], rim: [1.05, 0xff6a30], moon: [0.12, 0x8a7080],
-      exposure: 1.18, cloud: [0x5a3a34, 0x2a1c1c, 0.6], wx: "motes"
+      sky: ["#22161a", "#3a1e1c", "#5f2b1d", "#8f4125", "#aa5f2e", "#bd7c48"],
+      bg: 0x5e3a2a, fog: 0x734f3c, fogNear: 40, fogFar: 245,
+      sun: [-20, 8, 70], sunDisc: 0xd8742e,
+      hemi: [0.70, 0xb87c60, 0x44362c], amb: [0.20, 0x9c685c], key: [1.75, 0xe88648], rim: [0.85, 0xd85a2a], moon: [0.11, 0x766070],
+      exposure: 1.08, cloud: [0x4a2f2b, 0x221616, 0.55], wx: "motes"
     },
     dusk: {
-      sky: ["#1e2f63", "#4a3f7c", "#a35a7e", "#ef8452", "#ffc073", "#ffe0a8"],
-      bg: 0xd98a5c, fog: 0xe39a6c, fogNear: 55, fogFar: 230,
-      sun: [-26, 9, 70], sunDisc: 0xffb25a,
-      hemi: [0.42, 0xffc9a0, 0x4a5a3a], amb: [0.16, 0xd8a7a0], key: [2.05, 0xffa45c], rim: [0.75, 0xff8a52], moon: [0.18, 0x8a90d8],
-      exposure: 1.0, cloud: [0xffc7a6, 0xc0607a, 0.55], wx: "motes"
+      sky: ["#19264f", "#3b3366", "#844a68", "#c46c44", "#d89c5c", "#dbb886"],
+      bg: 0xb4744e, fog: 0xba7f5a, fogNear: 48, fogFar: 215,
+      sun: [-26, 9, 70], sunDisc: 0xe09648,
+      hemi: [0.36, 0xd4a484, 0x3c4a30], amb: [0.13, 0xb48a84], key: [1.92, 0xe68c4e], rim: [0.62, 0xd67644], moon: [0.16, 0x747ab4],
+      exposure: 0.95, cloud: [0xd4a488, 0x965064, 0.5], wx: "motes"
     },
     snow: {
-      sky: ["#8e9aa8", "#aab4bf", "#c4ccd4", "#d8dee4", "#e6eaee", "#eef1f4"],
-      bg: 0xd6dce2, fog: 0xdfe4e9, fogNear: 34, fogFar: 240,
+      sky: ["#74808c", "#8b96a1", "#a4adb6", "#b8bfc6", "#c6cdd3", "#d2d8dd"],
+      bg: 0xb2b9c0, fog: 0xbcc3ca, fogNear: 30, fogFar: 215,
       sun: [20, 40, 30], sunDisc: null,
-      hemi: [0.8, 0xe6eef6, 0x9aa2a8], amb: [0.34, 0xdbe4ee], key: [0.85, 0xe8eef8], rim: [0.2, 0xd0dcf0], moon: [0.2, 0xc8d4e8],
-      exposure: 1.05, cloud: [0xeef1f4, 0xb8c0c8, 0.5], wx: "snow"
+      hemi: [0.62, 0xd4dce4, 0x7e868c], amb: [0.24, 0xc4ced8], key: [0.78, 0xdce4ee], rim: [0.18, 0xb8c4d8], moon: [0.17, 0xb4c0d4],
+      exposure: 0.96, cloud: [0xc8cdd2, 0x989fa6, 0.5], wx: "snow"
     },
     /* (v52) two more skies, so the twelve missions do not all play under the
        same light: a wet grey street and a night coast */
     rain: {
-      sky: ["#2c343b", "#39434c", "#47525b", "#55616a", "#626e77", "#6e7a84"],
-      bg: 0x5f6a73, fog: 0x66727b, fogNear: 30, fogFar: 172,
+      sky: ["#232a30", "#2e373f", "#3a444c", "#47525a", "#525d66", "#5c6872"],
+      bg: 0x4a545c, fog: 0x505b64, fogNear: 26, fogFar: 155,
       sun: [20, 30, 25], sunDisc: null,
-      hemi: [0.44, 0xa4b6c4, 0x4a5054], amb: [0.17, 0x98acbc], key: [0.74, 0xb4c6d4], rim: [0.24, 0x8aa4b8], moon: [0.1, 0x8aa0b8],
-      exposure: 0.93, cloud: [0x7e8a94, 0x464f57, 0.55], wx: "rain"
+      hemi: [0.36, 0x8c9eac, 0x3c4246], amb: [0.13, 0x7c90a0], key: [0.68, 0x9eb0c0], rim: [0.20, 0x768e9f], moon: [0.09, 0x788ca0],
+      exposure: 0.86, cloud: [0x68727c, 0x3a4249, 0.5], wx: "rain"
     },
     night: {
-      sky: ["#04070f", "#070d19", "#0c1526", "#111d30", "#16253a", "#1c2e44"],
-      bg: 0x080f1a, fog: 0x0c1626, fogNear: 38, fogFar: 190,
+      sky: ["#03060c", "#050a14", "#0a111f", "#0e1727", "#121d2e", "#172638"],
+      bg: 0x060c16, fog: 0x0a121f, fogNear: 34, fogFar: 175,
       sun: [-20, 26, 30], sunDisc: null,
-      hemi: [0.14, 0x4c6c98, 0x0a1018], amb: [0.06, 0x2e4670], key: [0.24, 0x9ab8e0], rim: [0.16, 0x5a7ab0], moon: [0.5, 0xbcd2f4],
-      exposure: 0.68, cloud: [0x1c2638, 0x080e18, 0.35], wx: null
+      hemi: [0.12, 0x405c84, 0x080d14], amb: [0.05, 0x263a5c], key: [0.22, 0x8aa8d0], rim: [0.14, 0x506e9c], moon: [0.45, 0xa8c0e4],
+      exposure: 0.62, cloud: [0x162030, 0x060b14, 0.3], wx: null
     }
   };
   let weather = null;
@@ -6188,15 +6473,18 @@
   /* (v105) bloom was 0.55~0.86: with the old 0.90 bright threshold the whole
      daylight frame glowed and washed out. Now 0.22~0.35 sits only on lamps,
      sun disc, muzzle flashes and explosions. */
+  /* (v118) military arcade grade per mood: desaturated, deeper contrast,
+     restrained bloom, longer vignette; each mood keeps its own colour cast
+     but none of them goes back to toy-bright pastel. */
   const TONES = {
-    day: { bloom: 0.26, vig: 0.24, sat: 1.06, con: 1.04, tint: [0.02, 0.01, -0.012] },
-    war: { bloom: 0.33, vig: 0.28, sat: 1.13, con: 1.07, tint: [0.11, 0.02, -0.06] },
-    dusk: { bloom: 0.31, vig: 0.30, sat: 1.10, con: 1.05, tint: [0.09, 0.005, -0.015] },
-    morning: { bloom: 0.28, vig: 0.25, sat: 1.08, con: 1.04, tint: [0.06, 0.018, -0.028] },
-    overcast: { bloom: 0.24, vig: 0.27, sat: 1.01, con: 1.03, tint: [0.0, 0.01, 0.03] },
-    snow: { bloom: 0.24, vig: 0.29, sat: 0.97, con: 1.03, tint: [-0.045, 0.0, 0.05] },
-    rain: { bloom: 0.28, vig: 0.33, sat: 0.93, con: 1.06, tint: [-0.022, 0.004, 0.05] },
-    night: { bloom: 0.35, vig: 0.4, sat: 1.04, con: 1.12, tint: [-0.01, 0.0, 0.085] }
+    day: { bloom: 0.22, vig: 0.28, sat: 0.94, con: 1.10, tint: [0.012, 0.014, -0.008] },
+    war: { bloom: 0.28, vig: 0.31, sat: 0.98, con: 1.13, tint: [0.08, 0.02, -0.045] },
+    dusk: { bloom: 0.27, vig: 0.32, sat: 0.96, con: 1.11, tint: [0.07, 0.012, -0.02] },
+    morning: { bloom: 0.23, vig: 0.29, sat: 0.94, con: 1.10, tint: [0.045, 0.02, -0.025] },
+    overcast: { bloom: 0.21, vig: 0.30, sat: 0.90, con: 1.10, tint: [0.0, 0.014, 0.018] },
+    snow: { bloom: 0.21, vig: 0.31, sat: 0.88, con: 1.09, tint: [-0.03, 0.006, 0.036] },
+    rain: { bloom: 0.25, vig: 0.35, sat: 0.88, con: 1.12, tint: [-0.018, 0.012, 0.038] },
+    night: { bloom: 0.31, vig: 0.41, sat: 0.96, con: 1.15, tint: [-0.008, 0.006, 0.062] }
   };
   let combatTone = 0;
   function applyTone(name) {
@@ -6981,6 +7269,7 @@
     /* (v77) 82 draws -> one per material. The body (userData.wall) is left
        alone so the parked car still stops a round exactly where it did. */
     mergeStatic(g);
+    g.userData.contactBlob = { rx: 1.05, rz: 2.5 }; /* v118 */
     return g;
   }
 
@@ -7187,6 +7476,7 @@
        userData.wall and is never merged: wallList/wallBoxes keep that exact
        box, so a round still stops on the bus instead of passing through it. */
     mergeStatic(g);
+    g.userData.contactBlob = { rx: 1.6, rz: 5.6 }; /* v118 */
     return g;
   }
 
@@ -7360,6 +7650,7 @@
     g.rotation.y = rotY || 0;
     g.rotation.z = o.tilt == null ? 0.045 : o.tilt;
     g.position.set(x, 0.3, z);
+    g.userData.contactBlob = { rx: 1.05, rz: 2.3 }; /* v118 */
     S.add(g);
     return g;
   }
@@ -7397,6 +7688,8 @@
     g.rotation.y = rotY || 0;
     g.traverse((o) => { o.userData.noBlock = 1; });
     S.add(g);
+    /* (v118) shootable projecting sign: two hits tear it off the wall */
+    addBreakable(g, "bladesign", { pts: 120, hp: 2 });
     return g;
   }
 
@@ -7504,6 +7797,7 @@
     });
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
+    g.userData.contactBlob = { rx: 1.3, rz: 2.9 }; /* v118 */
     S.add(g);
     return g;
   }
@@ -7547,6 +7841,7 @@
     });
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
+    g.userData.contactBlob = { rx: 1.15, rz: 2.5 }; /* v118 */
     S.add(g);
     return g;
   }
@@ -10849,7 +11144,17 @@
     star.position.set(0, 0.062, -0.44);
     star.visible = false;
     aim.add(star);
-    const flashLight = new T.PointLight(0xffc878, 0, 14, 1.8);
+    /* (v118) a soft radial halo sprite on top of the star: the muzzle light
+       spreads into the frame instead of ending at a hard box edge */
+    const glow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
+      map: skyGlowTex(), color: 0xffc878, transparent: true, opacity: 0.9, side: T.DoubleSide,
+      depthWrite: false, depthTest: false, blending: T.AdditiveBlending, toneMapped: false
+    }));
+    glow.position.set(0, 0.062, -0.46);
+    glow.scale.set(0.42, 0.42, 1);
+    glow.visible = false;
+    aim.add(glow);
+    const flashLight = new T.PointLight(0xffc878, 0, 16, 1.7);
     flashLight.position.set(0, 0.06, -0.42);
     aim.add(flashLight);
 
@@ -10858,7 +11163,7 @@
        carries the position and the viewport scale. */
     /* (v16) the pick-up weapons are built onto the same `aim` group: the
        pistol pieces are hidden while one of them is in hand */
-    const base = aim.children.filter((c) => c !== f && c !== halo && c !== star && c !== flashLight && codeGun.indexOf(c) < 0);
+    const base = aim.children.filter((c) => c !== f && c !== halo && c !== star && c !== glow && c !== flashLight && codeGun.indexOf(c) < 0);
     const wg = (name) => { const gg = new T.Group(); gg.name = name; gg.visible = false; aim.add(gg); return gg; };
     const P = (gg, w, h, d, x, y, z, mat) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); gg.add(m); return m; };
     const blk = mk(0x23272d, { roughness: 0.5, metalness: 0.6 });
@@ -10924,7 +11229,7 @@
     aim.rotation.order = "YXZ";
     aim.rotation.set(0, 0, 0);
     camera.add(g);
-    return { g, aim, body, upperL, flash: f, halo, star, light: flashLight, weapons: weaponRig };
+    return { g, aim, body, upperL, flash: f, halo, star, glow, light: flashLight, weapons: weaponRig };
   }
 
   function roleTag(el) {
@@ -11216,17 +11521,17 @@
     S.name = "battlefield";
     ctx.scene.add(S);
 
-    /* a bright Seoul morning: high blue sky, thin haze over the far end of
-       the boulevard and warm sun from the south-west */
+    /* (v118) a heavy steel-blue Seoul morning: dustier haze, firmer key and
+       deeper shadows, so the boulevard reads as a fought-over city */
     const sky = makeSkyDome();
     sky.geometry.dispose();
     sky.geometry = new T.SphereGeometry(300, 24, 16);
     sky.position.set(0, 0, 10);
     S.add(sky);
-    ctx.scene.background = new T.Color(0x72b8f0).convertSRGBToLinear();
+    ctx.scene.background = new T.Color(0x557b95).convertSRGBToLinear();
     /* haze that closes the far end of the boulevard: Sungnyemun and Namsan sit
        in it, so they read as distance instead of painted cardboard */
-    ctx.scene.fog = new T.Fog(0xd6e6f2, 130, 460);
+    ctx.scene.fog = new T.Fog(0xaebcc4, 95, 390);
     if (ctx.scene.fog.color && ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     buildSceneEnv(ctx);
     if (window.__mgEnv) ctx.scene.environment = window.__mgEnv;
@@ -11235,13 +11540,13 @@
       /* a hard low-winter sun with a cool sky dome over it, a warm bounce off
          the asphalt from the right, and almost nothing from the north: enough
          contrast for shadows to read as shapes, not as grey smears */
-      if (LT.hemi) { LT.hemi.intensity = 0.26; LT.hemi.color.setHex(0xd8e9fb); LT.hemi.groundColor && LT.hemi.groundColor.setHex(0xa89a80); }
-      if (LT.amb) { LT.amb.intensity = 0.05; LT.amb.color && LT.amb.color.setHex(0xbfd6ea); }
-      if (LT.key) { LT.key.intensity = 2.35; LT.key.color.setHex(0xffeecd); }
-      if (LT.moon) { LT.moon.intensity = 0.1; LT.moon.color && LT.moon.color.setHex(0xa8c4e6); }
-      if (LT.rim) { LT.rim.intensity = 0.5; LT.rim.color && LT.rim.color.setHex(0xffd7ab); }
+      if (LT.hemi) { LT.hemi.intensity = 0.24; LT.hemi.color.setHex(0xc8d8e8); LT.hemi.groundColor && LT.hemi.groundColor.setHex(0x8a7e68); }
+      if (LT.amb) { LT.amb.intensity = 0.045; LT.amb.color && LT.amb.color.setHex(0xa8c0d6); }
+      if (LT.key) { LT.key.intensity = 2.15; LT.key.color.setHex(0xffe8c4); }
+      if (LT.moon) { LT.moon.intensity = 0.09; LT.moon.color && LT.moon.color.setHex(0xa8c4e6); }
+      if (LT.rim) { LT.rim.intensity = 0.42; LT.rim.color && LT.rim.color.setHex(0xe8c49c); }
     }
-    if (ctx.renderer) ctx.renderer.toneMappingExposure = 1.12;
+    if (ctx.renderer) ctx.renderer.toneMappingExposure = 1.02;
     try {
       const caps = ctx.renderer && ctx.renderer.capabilities;
       if (caps && caps.getMaxAnisotropy) MAXANISO = Math.min(MOBILE ? 8 : 16, caps.getMaxAnisotropy() || 4); /* v90 */
@@ -11464,7 +11769,7 @@
 
     /* concrete barriers and cones dressing the kerbs */
     S.add(makeJersey(-8.9, 21.0, 2.2));
-    S.add(makeBarricade(9.1, 3.0, 2.0));
+    { const bd = makeBarricade(9.1, 3.0, 2.0); S.add(bd); addBreakable(bd, "barricade", { pts: 150, hp: 3 }); }
     S.add(makeSiteWall(-18.4, 21.9, 2.6, 1.45));
     makeCone(S, -9.0, 6.6);
 
@@ -11632,6 +11937,11 @@
     g.userData.centerX = (bb.min.x + bb.max.x) / 2;
     g.userData.centerZ = (bb.min.z + bb.max.z) / 2;
     try { coverMerge(g); } catch (e) { window.__coverMergeErr = String(e && e.stack || e); }
+    /* (v118) the police barricade cover is shootable: three rounds bring it
+       down and the man behind it loses his cover (sandbags / concrete stay) */
+    if (p.cover === "crate") {
+      try { addBreakable(g, "barricade", { pts: 150, hp: 3, zone: coverTarget }); } catch (e) { window.__covBreakErr = String(e && e.stack || e); }
+    }
     return g;
   }
   /* (v114) a cover prop draws as one mesh per material (plain colours share
@@ -11927,6 +12237,11 @@
     breakables = [];
     fallers.forEach((m) => m.parent && m.parent.remove(m));
     fallers.length = 0;
+    flyingHelmets.forEach((m) => m.parent && m.parent.remove(m));
+    flyingHelmets.length = 0;
+    window.__helmetsLost = 0; window.__hitStuns = 0; window.__lastHelmet = null;
+    if (CS_ROOT) { if (CS_ROOT.parent) CS_ROOT.parent.remove(CS_ROOT); CS_ROOT = null; CS_DARK = null; CS_SOFT = null; }
+    CS_VEH = []; CS_VEH_SCENE = null; CS_VEH_DRESS = null; CS_prevD = 0; CS_prevS = 0;
     brokenN = 0; brokenPts = 0;
     window.__broken = { n: 0, pts: 0 };
     sparks = [];
@@ -12093,6 +12408,7 @@
       if (flash) flash.position.z = weaponRig.flashZ.f + dz;
       if (flashHalo) flashHalo.position.z = weaponRig.flashZ.h + dz;
       if (flashStar) flashStar.position.z = weaponRig.flashZ.s + dz;
+      if (flashGlow) flashGlow.position.z = weaponRig.flashZ.f - 0.02 + dz;
       if (flashLight) flashLight.position.z = weaponRig.flashZ.l + dz;
     }
     window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades, s2: specW, s2a: specAmmo };
@@ -12227,7 +12543,7 @@
     combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0; civPenalty = 0;
     hitTaken = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
-    lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0;
+    lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0; camKick = 0; camKickSide = 0;
     pathU = 0; camX = 0; waveI = 0; wave = null; waveT = 0; waveClean = true; ended = false;
     bossSpawned = false;
     window.__allyShots = 0;
@@ -12294,6 +12610,7 @@
     flash = rig.flash;
     flashHalo = rig.halo;
     flashStar = rig.star;
+    flashGlow = rig.glow;
     flashLight = rig.light;
     weaponRig = rig.weapons;
     window.__pistol = pistol;
@@ -12848,6 +13165,7 @@
     /* (v109) R8+R9 — prepare what the fight will ask for later while the stage
        is still loading: stage2Mats, the boss vehicle's GLB template (parsed
        now, warmed into the program cache), and the radio portraits */
+    try { contactSetup(ctx); } catch (err) { window.__contactSetupErr = String(err && err.stack || err); }
     try { prewarmStage(ctx); } catch (err) { window.__prewarmErr = String(err && err.stack || err); }
     /* (v109) R11 — compile the stage's shader programs inside the load, before
        the first frame (v77 deferred the same compile by 3.6 s and it landed
@@ -13007,8 +13325,12 @@
          cover build must not plant one under him */
       if (m.breach) { post.coverG = null; post.coverTop = undefined; post.breach = true; }
     } else {
+      /* (v118) a cover prop shot apart before this wave spawns leaves this man
+         with no cover at all instead of an invisible wall */
+      let brokenCover = false;
       post.coverG = w && w.covers ? w.covers[i] : null;
-      if (!post.coverG) {
+      if (post.coverG && post.coverG.userData && post.coverG.userData.broken) { post.coverG = null; brokenCover = true; }
+      if (!post.coverG && !brokenCover) {
         let g = null;
         try { g = buildCover(coverPlace(w, m, i), w); } catch (e) {}
         post.coverG = g;
@@ -13023,7 +13345,9 @@
           post.coverG.userData.centerZ += ndz;
         }
       }
-      if (post.coverG && post.coverG.userData.topY !== undefined) {
+      if (brokenCover) {
+        post.coverTop = undefined; post.coverCX = undefined; post.coverCZ = undefined; post.expose = 1;
+      } else if (post.coverG && post.coverG.userData.topY !== undefined) {
         post.coverTop = post.coverG.userData.topY;
         post.coverCX = post.coverG.userData.centerX;
         post.coverCZ = post.coverG.userData.centerZ;
@@ -17415,6 +17739,7 @@
       m.userData.w.set(Math.random() * 9, Math.random() * 9, Math.random() * 9);
       m.userData.life = 1.1 + Math.random() * 0.5;
       m.userData.sz = sz;
+      m.userData.sv = null; /* (v118) clear prop-planck dimensions when reusing a pooled chunk */
       /* (v77) debris shadows were never read and cost a caster each */
       m.castShadow = false;
       scene.add(m);
@@ -17422,16 +17747,73 @@
     }
     while (chunks.length > 160) { const o = chunks.shift(); o.parent && o.parent.remove(o); if (chunkFree.length < 80) chunkFree.push(o); }
   }
+  /* (v118) prop debris: planks, panels, rods and chunks that tumble with a
+     light gravity/bounce/spin simulation — the same pooled unit-box chunks
+     as voxBreak, so no physics library and no per-piece allocation. */
+  const DEBRIS_PAL = {
+    wood: [0x8a6a3e, 0xb08a52, 0x6a4f2c, 0x4a3720, 0x3d3a32],
+    crate: [0x8a6a3e, 0xb08a52, 0x5c4426, 0x3d3a32, 0xd8c39a],
+    barricade: [0xd8d2c4, 0xc23a2a, 0x5a626a, 0x8a7a5a, 0x2a2e34],
+    road: [0x2f6a4a, 0xd6dde2, 0x5e666e, 0x384048],
+    blade: [0xf08a24, 0x5b2a8f, 0x2a6ab8, 0x5a626a, 0xe8e2d4],
+    glass: [0xcfe8f4, 0xa9cfe2, 0xffffff, 0x7fa9c0]
+  };
+  function propDebris(scene, x, y, z, kind, n, power) {
+    const k = power || 1;
+    const cols = DEBRIS_PAL[kind] || DEBRIS_PAL.wood;
+    const count = n || 18;
+    for (let i = 0; i < count; i++) {
+      if (!fxRoom(chunks, FX_CAP.chunks)) break;
+      const m = chunkMesh(cols[i % cols.length]);
+      let sx, sy, sz;
+      if (kind === "glass") { sx = 0.05 + Math.random() * 0.06; sy = 0.05 + Math.random() * 0.07; sz = 0.02 + Math.random() * 0.03; }
+      else if (kind === "wood" || kind === "crate") {
+        if (i % 3 === 0) { sx = 0.14 + Math.random() * 0.1; sy = 0.07 + Math.random() * 0.05; sz = 0.1 + Math.random() * 0.08; }
+        else { sx = 0.045 + Math.random() * 0.035; sy = 0.28 + Math.random() * 0.25; sz = 0.07 + Math.random() * 0.06; }
+      } else if (kind === "barricade") {
+        if (i % 4 === 0) { sx = 0.18 + Math.random() * 0.14; sy = 0.12 + Math.random() * 0.08; sz = 0.035 + Math.random() * 0.025; }
+        else if (i % 4 === 1) { sx = 0.045 + Math.random() * 0.03; sy = 0.34 + Math.random() * 0.24; sz = 0.045 + Math.random() * 0.03; }
+        else { sx = 0.1 + Math.random() * 0.09; sy = 0.07 + Math.random() * 0.05; sz = 0.1 + Math.random() * 0.08; }
+      } else {
+        if (i % 3 === 0) { sx = 0.24 + Math.random() * 0.16; sy = 0.15 + Math.random() * 0.1; sz = 0.03 + Math.random() * 0.02; }
+        else { sx = 0.04 + Math.random() * 0.035; sy = 0.2 + Math.random() * 0.2; sz = 0.04 + Math.random() * 0.035; }
+      }
+      m.scale.set(sx, sy, sz);
+      m.position.set(x + (Math.random() - 0.5) * 0.55, Math.max(0.4, y + (Math.random() - 0.5) * 0.4), z + (Math.random() - 0.5) * 0.55);
+      m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      const ang = Math.random() * 6.283, sp = (1.2 + Math.random() * 2.2) * k;
+      m.userData.v.set(Math.cos(ang) * sp, (1.8 + Math.random() * 2.6) * k, Math.sin(ang) * sp);
+      m.userData.w.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 12);
+      m.userData.life = 1.15 + Math.random() * 0.55;
+      m.userData.sv = { x: sx, y: sy, z: sz };
+      m.userData.sz = Math.max(sx, sy, sz);
+      m.castShadow = false;
+      scene.add(m);
+      chunks.push(m);
+    }
+    while (chunks.length > 170) { const o = chunks.shift(); o.parent && o.parent.remove(o); if (chunkFree.length < 80) chunkFree.push(o); }
+    window.__propDebris = (window.__propDebris || 0) + 1;
+  }
   function stepChunks(dt) {
     for (let i = chunks.length - 1; i >= 0; i--) {
       const m = chunks[i], u = m.userData;
       u.life -= dt;
       u.v.y -= 9.8 * dt;
       m.position.addScaledVector(u.v, dt);
-      const floor = 0.3 + u.sz / 2;
-      if (m.position.y < floor) { m.position.y = floor; u.v.y *= -0.32; u.v.x *= 0.6; u.v.z *= 0.6; u.w.multiplyScalar(0.6); }
+      const sv = u.sv;
+      const floor = 0.3 + (sv ? sv.y : u.sz) / 2;
+      if (m.position.y < floor) {
+        m.position.y = floor;
+        u.v.y *= -0.34;
+        if (Math.abs(u.v.y) < 0.35) u.v.y = 0;
+        u.v.x *= 0.64; u.v.z *= 0.64;
+        u.w.multiplyScalar(0.62);
+      }
       m.rotation.x += u.w.x * dt; m.rotation.y += u.w.y * dt; m.rotation.z += u.w.z * dt;
-      if (u.life < 0.3) m.scale.setScalar(Math.max(0.001, u.sz * (u.life / 0.3)));
+      if (u.life < 0.3) {
+        const kk = Math.max(0.001, u.life / 0.3);
+        if (sv) m.scale.set(sv.x * kk, sv.y * kk, sv.z * kk); else m.scale.setScalar(Math.max(0.001, u.sz * kk));
+      }
       if (u.life <= 0) {
         if (m.parent) m.parent.remove(m);
         if (!u.fxMatShared && m.material) m.material.dispose();
@@ -17506,12 +17888,33 @@
       scene.add(p);
       smokes.push(p);
     }
-    const fr = conc ? 0.1 : skull ? 0.12 : 0.07;
+    /* (v118) a sharper one-beat impact flash: brighter core, an additive
+       bloom-fed glow and hot sparks that fly off the hit point */
+    const fr = conc ? 0.14 : skull ? 0.17 : metal ? 0.12 : wood ? 0.11 : 0.10;
     const fl = fxSharedMesh(fxSphereGeo(), fxMat(conc ? 0xfff8e6 : skull ? 0xffe08a : metal ? 0xfff2c4 : wood ? 0xffd9a0 : 0xffb6a8, { transparent: true, opacity: 0.95, depthWrite: false }));
     fl.scale.setScalar(fr);
     fl.position.copy(at);
     scene.add(fl);
-    tracers.push({ mesh: fl, life: skull ? 0.12 : 0.07, grow: 1, shared: 1, base: fr });
+    tracers.push({ mesh: fl, life: skull ? 0.16 : 0.1, grow: 1, shared: 1, base: fr });
+    const gcol = skull ? 0xffe27a : metal ? 0xfff0b0 : wood ? 0xffd28a : 0xffc9a0;
+    const glow = fxSharedMesh(fxSphereGeo(), fxMat(gcol, { transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    glow.scale.setScalar(fr * 2.4);
+    glow.position.copy(at);
+    scene.add(glow);
+    tracers.push({ mesh: glow, life: skull ? 0.15 : 0.1, grow: 1, shared: 1, base: fr * 2.4 });
+    if (fxRoom(sparks, FX_CAP.sparks)) {
+      const ns = conc ? 5 : skull ? 8 : metal ? 8 : wood ? 6 : 6;
+      for (let i = 0; i < ns && fxRoom(sparks, FX_CAP.sparks); i++) {
+        const sp = fxSharedMesh(fxUnitBox(), fxMat(i % 2 ? 0xfff6c8 : 0xffc24a, { transparent: true, opacity: 0.98, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        sp.scale.setScalar(0.025 + Math.random() * 0.035);
+        sp.position.copy(at);
+        sp.userData.v = new T.Vector3((Math.random() - 0.5) * 5.2, 0.5 + Math.random() * 3.2, (Math.random() - 0.5) * 5.2 + 0.6);
+        sp.userData.life = 0.14 + Math.random() * 0.14;
+        scene.add(sp);
+        sparks.push(sp);
+      }
+    }
+    window.__impactBursts = (window.__impactBursts || 0) + 1;
   }
 
   /* the crosshair itself flashes gold for a beat on a skull hit */
@@ -18383,7 +18786,7 @@
       ray.far = 34;
       const tgt = [];
       posts.forEach((p) => { if (p.mesh && p.e && p.e.alive !== false && p.role !== "hostage") tgt.push(p.mesh); });
-      breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) tgt.push(b.mesh); });
+      breakables.forEach((b) => { if (breakableLive(b)) tgt.push(b.mesh); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) tgt.push(b.mesh); });
       if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) tgt.push(b.mesh); });
       occluders().forEach((m) => tgt.push(m));
@@ -18424,7 +18827,7 @@
           boomBarrel(ctx, { x: p.x, y: 0.0, z: p.z, dead: false, mesh: null }, survBlastR());
           voxBreak(ctx.scene, p.x, 0.4, p.z, [0x5a4a36, 0x7a6448, 0x3a3226, 0x8a8a80], 22, 1.5);
           breakables.forEach((b) => {
-            if (b.broken || !b.mesh.visible) return;
+            if (!breakableLive(b)) return;
             const w = new T.Vector3(); b.mesh.getWorldPosition(w);
             if (Math.hypot(w.x - p.x, w.z - p.z) < 5 && w.y < 7) breakIt(ctx, b, w);
           });
@@ -18474,7 +18877,7 @@
       ray.far = 70;
       const target = [];
       posts.forEach((p) => { if (p.mesh && p.e.alive !== false) target.push(p.mesh); });
-      breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) target.push(b.mesh); });
+      breakables.forEach((b) => { if (breakableLive(b)) target.push(b.mesh); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) target.push(b.mesh); });
       occluders().forEach((m) => target.push(m));
       const hits = ray.intersectObjects(target, true);
@@ -18578,7 +18981,7 @@
       chainFrom(ctx, p.x, p.z, ROCKET_R * 0.8, null);
     }
     breakables.forEach((b) => {
-      if (b.broken || !b.mesh || !b.mesh.visible) return;
+      if (!breakableLive(b)) return;
       const w = new T.Vector3(); b.mesh.getWorldPosition(w);
       if (Math.hypot(w.x - p.x, w.z - p.z) < ROCKET_R * 0.85 && w.y < 8) { try { breakIt(ctx, b, w); } catch (e) {} }
     });
@@ -18618,6 +19021,12 @@
     lastShot = now;
     shotsFired++;
     recoil = W.kick * partRecoilK();
+    /* (v118) a sharp 0.05 s camera kick on every shot (stronger with the
+       heavier gun), layered with the viewmodel recoil */
+    camKick = Math.min(1.35, 0.55 + W.kick * partRecoilK() * 0.45);
+    camKickSide = (Math.random() * 2 - 1) * 0.55;
+    camKickN++;
+    window.__camKickLast = +camKick.toFixed(3);
     if (weapon === "rpg") {
       shake = Math.max(shake, 0.8);
       haptic("shot");
@@ -18628,10 +19037,15 @@
     }
     if (flash) { flash.visible = true; flash.scale.setScalar(1); }
     if (flashHalo) { flashHalo.visible = true; flashHalo.scale.setScalar(1); }
+    if (flashGlow) {
+      flashGlow.visible = true;
+      flashGlow.scale.set(0.42, 0.42, 1);
+      if (flashGlow.material) flashGlow.material.opacity = 0.9;
+    }
     if (flashStar) {
       flashStar.visible = true;
       flashStar.scale.setScalar(0.72);
-      flashStar.rotation.z = 0;
+      flashStar.rotation.z = Math.random() * 6.283;
       if (flashStar.children[0] && flashStar.children[0].material) flashStar.children[0].material.opacity = 0.95;
     }
     spawnSmoke(ctx.camera);
@@ -18749,7 +19163,7 @@
     /* (v97) 변압기·탱크·차량도 직접 쏠 수 있다 */
     if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) addOwned(b.mesh, b, "blast"); });
     /* and the things that stop a round before it gets there */
-    breakables.forEach((b) => { if (!b.broken && b.mesh && b.mesh.visible) addOwned(b.mesh, b, "break"); });
+    breakables.forEach((b) => { if (breakableLive(b)) addOwned(b.mesh, b, "break"); });
     occluders().forEach((m) => addOwned(m, null, "block"));
     const found = ray.intersectObjects(ownedMeshes, true);
     /* (v47) the civilians running across the street are people too. They used
@@ -19061,6 +19475,13 @@
     }
     p.hitFlash = 0.09;
     p.knock = 0.16;
+    /* (v118) hit stun: the body rocks back for 0.3 s, his shot breaks, and
+       a headshot throws the helmet/cap off into the air */
+    p.stunT = 0.30; p.stunMax = 0.30;
+    p.stunSide = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.65);
+    window.__hitStuns = (window.__hitStuns || 0) + 1;
+    window.__lastStun = { role: p.role, head: !!head, t: 0.30 };
+    if (head) { try { detachHelmet(ctx, p, hit.at); } catch (e) { window.__helmetErr = String(e && e.stack || e); } }
     /* head shot pays twice, three times on the boss — and twice again with
        the fever burning */
     let dmg = head ? (p.role === "boss" ? 3 : 2) : 1;
@@ -19120,6 +19541,10 @@
     const u = p.mesh.userData;
     const k = dt > 0 ? Math.min(1, dt * 9) : 1;
     const ex = p.expose;
+    /* (v118) hit-stun envelope: 1 on the hit frame, easing to 0 over 0.3 s */
+    const stMax = p.stunMax || 0.3;
+    const st = p.stunT > 0 ? Math.pow(Math.min(1, p.stunT / stMax), 0.85) : 0;
+    const stS = p.stunSide || 0;
 
     /* the sight line that just clears his cover: anything above it is visible */
     let hideTop = p.y + p.headTop;
@@ -19141,9 +19566,9 @@
     const side = p.role === "shield" ? 0 : (p.peekDir || 1) * 0.66 * ex;
     const rx = -dz, rz = dx;
     p.mesh.position.set(
-      p.x + rx * side - dx * (1 - ex) * 0.12,
+      p.x + rx * side - dx * (1 - ex) * 0.12 + dx * st * 0.16,
       p.y - (1 - ex) * 0.02,
-      p.z + rz * side - dz * (1 - ex) * 0.12
+      p.z + rz * side - dz * (1 - ex) * 0.12 + dz * st * 0.16
     );
     p.mesh.rotation.y = Math.atan2(cam.x - p.mesh.position.x, cam.z - p.mesh.position.z);
 
@@ -19153,8 +19578,9 @@
     if (p.body) {
       p.body.scale.y = sy;
       p.body.position.y = Math.sin(p.breath) * 0.008 * ex;
-      p.body.rotation.z = (p.knock || 0) * 0.9 + Math.sin(p.bob * 0.63) * 0.022 * ex;
-      p.body.rotation.x = (1 - ex) * 0.14 + 0.05 * ex;
+      p.body.position.z = -st * 0.12;
+      p.body.rotation.z = (p.knock || 0) * 0.9 + stS * st * 0.20 + Math.sin(p.bob * 0.63) * 0.022 * ex;
+      p.body.rotation.x = (1 - ex) * 0.14 + 0.05 * ex - st * 0.42;
     }
 
     /* rifle up and arms to it as he comes out, back down as he ducks */
@@ -19168,10 +19594,10 @@
     if (u.armR) u.armR.rotation.set(-0.72 - 0.62 * ak + rc * 0.30, 0, -0.20 - 0.10 * ak);
     if (u.armL) u.armL.rotation.set(-1.05 - 0.35 * ak + rc * 0.22, 0, 0.42 - 0.12 * ak);
     if (u.rifle) {
-      u.rifle.position.set(-0.02, 0.99 + 0.17 * ak, 0.30 + 0.06 * ak - rc * 0.045);
-      u.rifle.rotation.set(0.16 - 0.14 * ak + rc * 0.20, Math.PI, -0.42 + 0.42 * ak);
+      u.rifle.position.set(-0.02, 0.99 + 0.17 * ak + st * 0.05, 0.30 + 0.06 * ak - rc * 0.045);
+      u.rifle.rotation.set(0.16 - 0.14 * ak + rc * 0.20 + st * 0.42, Math.PI, -0.42 + 0.42 * ak);
     }
-    if (u.headG) u.headG.rotation.x = 0.09 * ak - (1 - ex) * 0.06 + Math.sin(p.breath * 0.7) * 0.02;
+    if (u.headG) u.headG.rotation.x = 0.09 * ak - (1 - ex) * 0.06 + Math.sin(p.breath * 0.7) * 0.02 - st * 0.35;
     if (u.legL) u.legL.rotation.x = 0.12 * (1 - ex) + Math.sin(p.bob) * 0.03 * ex;
     if (u.legR) u.legR.rotation.x = -0.16 * (1 - ex) - Math.sin(p.bob) * 0.03 * ex;
     if (u.shinL) u.shinL.rotation.x = 0.22 * (1 - ex);
@@ -19206,15 +19632,17 @@
         const sq = Math.max(0.55, Math.min(1, (H * sy) / Math.max(0.5, H - drop)));
         p.body.scale.y = sq;
         p.body.position.y = -drop * sq + Math.sin(p.breath) * 0.008 * ex;
+        p.body.position.z = -st * 0.12;
         u.legL.rotation.set(a, 0, -0.08 * (a / 1.45));
         u.legR.rotation.set(a * 0.92, 0, 0.08 * (a / 1.45));
-        p.body.rotation.x = (1 - ex) * 0.06 + 0.05 * ex;
+        p.body.rotation.x = (1 - ex) * 0.06 + 0.05 * ex - st * 0.42;
       }
       /* (v37) behind cover the rifle hangs muzzle-down along the body (and is
          put away altogether while he is fully down), so no barrel pokes out
          through the front of the wall */
       if (u.rifle) u.rifle.visible = ak > 0.18 || ex > 0.3;
-      kRifle(p, -0.04 + (1 - ak) * 1.2 + rc * 0.25, 0);
+      kRifle(p, -0.04 + (1 - ak) * 1.2 + rc * 0.25 + st * 0.40, 0);
+      if (u.kHead) u.kHead.rotateX(-st * 0.38);
     }
 
     /* keep the visible top around for the tag and for the hit test */
@@ -19374,6 +19802,12 @@
 
     p.breath += dt * 1.7;
     p.bob += dt * 2.4;
+    /* (v118) hit stun timer: for the first beat of the stagger he is rocked
+       back in the open before his duck finishes */
+    if (p.stunT > 0) {
+      p.stunT = Math.max(0, p.stunT - dt);
+      if (p.state === "duck" && p.stunT > (p.stunMax || 0.3) * 0.4) p.expose = Math.max(p.expose, 0.82);
+    }
 
     /* a trooper running the open ground: waypoint to waypoint, stopped at
        walls, firing from a stand between dashes */
@@ -20181,7 +20615,9 @@
       if (o.parent) { _skyV.set(cam.position.x, 0, cam.position.z); o.parent.worldToLocal(_skyV); o.position.x = _skyV.x; o.position.z = _skyV.z; }
     });
     const nowMs = performance.now();
+    window.__railFrame = (window.__railFrame || 0) + 1; /* v118 test hook: rendered frame count */
     let dt = Math.min(0.05, (nowMs - (frame._t || nowMs)) / 1000) || 0.016;
+    const dtReal = dt; /* (v118) wall-clock dt for the 0.05 s camera kick, unaffected by hit-stop */
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); dt *= 0.16; }
     if (window.__railSpeed) dt *= window.__railSpeed;
     if (slowmo > 0) { slowmo = Math.max(0, slowmo - dt); dt *= slowK; }
@@ -20227,7 +20663,7 @@
       if (phase === "intro") {
         /* 3.8 s of camera intro with the radio open */
         if (STORY.on) introT0 = nowMs;
-        introT = (nowMs - introT0) / 1000;
+        introT = window.__noIntro ? 999 : (nowMs - introT0) / 1000; /* v118 test hook: headless checks skip the fly-through */
         const a = STAGE.introCam[0], b = STAGE.introCam[1];
         const k = Math.min(1, introT / (STAGE.introDur || 3.6));
         const e = k * k * (3 - 2 * k);
@@ -20245,7 +20681,7 @@
         }
         /* (fix) the drift must not drift the camera into a shed or a tower */
         keepCamClear(cam);
-        if (!STORY.skipRadio) (STAGE.introLines || []).forEach((ln, li) => {
+        if (!STORY.skipRadio && !window.__noIntro) (STAGE.introLines || []).forEach((ln, li) => {
           if (li >= introLineI && introT >= ln.t) { radio(KO ? ln.text : (ln.textEn || ln.text), 4400); introLineI = li + 1; }
         });
         if (introT >= (STAGE.introDur || 3.6)) {
@@ -20375,6 +20811,16 @@
     keepCamClear(cam);
     cam.lookAt(lookSmooth.x, lookSmooth.y + sway, lookSmooth.z);
     if (roll) cam.rotateZ(roll);
+    /* (v118) muzzle recoil kick: a tiny upward/roll nudge for 0.05 s on each
+       shot, decaying on real time so hit-stop cannot stretch it */
+    if (camKick > 0) {
+      const ck = camKick;
+      camKick = Math.max(0, camKick - dtReal / 0.05);
+      cam.rotateX(ck * 0.013);
+      cam.rotateZ(ck * camKickSide * 0.005);
+      cam.position.y += ck * 0.007;
+      window.__camKick = +camKick.toFixed(3);
+    } else if (window.__camKick) window.__camKick = 0;
     cam.near = 0.12;
     cam.fov = aimFov();
     cam.updateProjectionMatrix();
@@ -20540,7 +20986,9 @@
     });
 
     // ---- viewmodel ----
-    const since = performance.now() - lastShot;
+    /* (v118) test hook: __flashHold keeps the muzzle flash at 35 ms for a
+       headless screenshot (no effect unless a check sets the flag) */
+    const since = window.__flashHold ? 35 : (performance.now() - lastShot);
     const kick = Math.max(0, recoil);
     recoil = Math.max(0, recoil - 0.08);
     if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
@@ -20660,19 +21108,25 @@
     window.__allyObj = () => dress && dress.ally;
     window.__posts = posts;
     window.__aimN = aimN;
-    if (flash) { flash.visible = since < 70; flash.scale.setScalar(1 + (1 - Math.min(1, since / 70)) * 1.4); }
-    if (flashLight) flashLight.intensity = since < 95 ? (1 - since / 95) * 7.4 * (0.82 + Math.random() * 0.36) : 0;
+    if (flash) { flash.visible = since < 78; flash.scale.setScalar(1 + (1 - Math.min(1, since / 78)) * 1.5); }
+    if (flashLight) flashLight.intensity = since < 115 ? (1 - since / 115) * 9.2 * (0.82 + Math.random() * 0.36) : 0;
+    if (flashGlow) {
+      const kg = Math.min(1, since / 100);
+      flashGlow.visible = since < 100;
+      flashGlow.scale.set(0.42 + kg * 0.85, 0.42 + kg * 0.85, 1);
+      if (flashGlow.material) flashGlow.material.opacity = 0.9 * (1 - kg) * (1 - kg);
+    }
     if (flashHalo) {
-      flashHalo.visible = since < 90;
-      const k = Math.min(1, since / 90);
-      flashHalo.scale.setScalar(1 + k * 2.2);
-      if (flashHalo.material) flashHalo.material.opacity = 0.8 * (1 - k);
+      flashHalo.visible = since < 95;
+      const k = Math.min(1, since / 95);
+      flashHalo.scale.setScalar(1 + k * 2.8);
+      if (flashHalo.material) flashHalo.material.opacity = 0.95 * (1 - k);
     }
     if (flashStar) {
-      const k = Math.min(1, since / 80);
-      flashStar.visible = since < 80;
-      flashStar.scale.setScalar(0.72 + k * 1.05);
-      flashStar.rotation.z = k * 0.7;
+      const k = Math.min(1, since / 85);
+      flashStar.visible = since < 85;
+      flashStar.scale.setScalar(0.72 + k * 1.25);
+      flashStar.rotation.z += k * 0.08;
       if (flashStar.children[0] && flashStar.children[0].material) {
         flashStar.children[0].material.opacity = 0.95 * (1 - k);
       }
@@ -20715,6 +21169,8 @@
     stepChunks(dt);
     stepWeather(ctx, dt);
     stepFallers(dt);
+    stepHelmets(dt);
+    stepContactShadows(ctx);
     stepCrashed(ctx, dt);
     if (debris.length) stepDebris(dt);
     if (dress && dress.fires && dress.fires.length) stepFires(dt);
@@ -21659,6 +22115,7 @@
        the rail steering and the riders' dodge test read it per mesh */
     g.userData.solid = 1;
     g.traverse((o) => { if (o.isMesh) o.userData.solid = 1; });
+    g.userData.contactBlob = { rx: 0.9, rz: 1.8 }; /* v118 */
     return g;
   }
 
@@ -21957,8 +22414,8 @@
     S.add(makeSandbags(-5.4, 7.6, 2.6, 3));
     S.add(makeSandbags(5.6, 12.4, 2.2, 3));
     S.add(makeSandbags(-8.4, 18.2, 3.0, 3));
-    S.add(makeCrate(8.2, 6.4, 0.85));
-    S.add(makeCrate(-8.8, 9.4, 0.7));
+    { const cr = makeCrate(8.2, 6.4, 0.85); S.add(cr); addBreakable(cr, "woodbox", { pts: 100, hp: 2 }); }
+    { const cr = makeCrate(-8.8, 9.4, 0.7); S.add(cr); addBreakable(cr, "woodbox", { pts: 100, hp: 2 }); }
     S.add(makeBarrier(7.2, 23.2));
     S.add(makeTruck(9.2, 27.6));
     S.add(makeJeep(-10.6, 14.6, 0.5));
@@ -22024,7 +22481,7 @@
       part(S, 0.34, 0.12, 0.34, lx, 3.9, 60.4, SOL.lightP);
     }
     S.add(makeSandbags(-33.0, 64.0, 3.2, 3));
-    S.add(makeCrate(-4.4, 61.2, 0.8));
+    { const cr = makeCrate(-4.4, 61.2, 0.8); S.add(cr); addBreakable(cr, "woodbox", { pts: 100, hp: 2 }); }
     S.add(makeBarrier(-34.6, 51.0));
 
     /* ---- the DMZ has gone back to forest: pines and oaks crowd both
@@ -25283,19 +25740,19 @@
     sky.position.set(0, 0, 20);
     S.add(sky);
     try { const rb = makeRidgeBand(701); rb.position.set(0, 30, 20); S.add(rb); } catch (e) { window.__ridgeErr = String(e); }
-    ctx.scene.background = new T.Color(0x72b8f0).convertSRGBToLinear();
-    ctx.scene.fog = new T.Fog(C.fog || 0xd6e6f2, 130, 520);
+    ctx.scene.background = new T.Color(0x557b95).convertSRGBToLinear();
+    ctx.scene.fog = new T.Fog(C.fog || 0xaebcc4, 95, 400);
     if (ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     try { buildSceneEnv(ctx); if (window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) {}
     if (ctx.LT) {
       const LT = ctx.LT;
-      if (LT.hemi) { LT.hemi.intensity = 0.28; LT.hemi.color.setHex(0xd8e9fb); LT.hemi.groundColor && LT.hemi.groundColor.setHex(0xa89a80); }
-      if (LT.amb) LT.amb.intensity = 0.06;
-      if (LT.key) { LT.key.intensity = 2.3; LT.key.color.setHex(0xffeecd); }
-      if (LT.rim) LT.rim.intensity = 0.5;
-      if (LT.moon) LT.moon.intensity = 0.1;
+      if (LT.hemi) { LT.hemi.intensity = 0.25; LT.hemi.color.setHex(0xc8d8e8); LT.hemi.groundColor && LT.hemi.groundColor.setHex(0x8a7e68); }
+      if (LT.amb) LT.amb.intensity = 0.05;
+      if (LT.key) { LT.key.intensity = 2.15; LT.key.color.setHex(0xffe8c4); }
+      if (LT.rim) LT.rim.intensity = 0.42;
+      if (LT.moon) LT.moon.intensity = 0.09;
     }
-    if (ctx.renderer) ctx.renderer.toneMappingExposure = 1.1;
+    if (ctx.renderer) ctx.renderer.toneMappingExposure = 1.02;
     const z0 = (C.sea ? -70 : CITY_Z0 - 18), z1 = CITY_Z1 + 30;
     /* (v68) a stage whose road begins south of the city ground (2-4 at z −150)
        gets the ground and the lane paint carried back to its start line, so the
@@ -25410,7 +25867,15 @@
     const facs = [SOL.facA, SOL.facB, SOL.facC].map((m, i) => {
       const t = C.tints && C.tints[i];
       if (!t) return m;
-      const c = m.clone(); c.color = new T.Color(t).convertSRGBToLinear(); return c;
+      /* (v118) pull each city's facade tint toward heavy neutral concrete and
+         knock the value down: the old pastel tints read like toy blocks */
+      const c = m.clone();
+      const raw = new T.Color(t).convertSRGBToLinear();
+      const lum = raw.r * 0.2126 + raw.g * 0.7152 + raw.b * 0.0722;
+      raw.lerp(new T.Color(lum, lum, lum), 0.34);
+      raw.multiplyScalar(0.80);
+      c.color = raw;
+      return c;
     });
     const block = (side, za, zb, back, leg) => { const G = new T.Group(); G.userData.blk = 1; if (leg != null) G.userData.leg = leg; S.add(G); blockIn(G, side, za, zb, back); };
     const blockIn = (S, side, za, zb, back) => {
@@ -26779,6 +27244,7 @@
     star.rotation.y = Math.PI / 2;
     b.add(star);
     g.userData.body = b;
+    g.userData.contactBlob = { rx: 1.8, rz: 3.2 }; /* v118 */
     enemyRim(g); /* the same warm edge the riflemen carry */
     return g;
   }
@@ -26846,6 +27312,7 @@
     g.userData.turret = turret;
     g.userData.cannon = gun;
     g.userData.cannonMuzzle = muzzle;
+    g.userData.contactBlob = { rx: 2.1, rz: 3.6 }; /* v118 */
     enemyRim(g);
     return g;
   }
@@ -28241,6 +28708,93 @@
       try { fire(ctx); } catch (e) { return String(e); }
       return st;
     },
+    /* ---- (v118) quality upgrade verification hooks ---- */
+    qualityInfo: () => ({
+      contact: window.__contactShadows || null,
+      camKick: { kick: +camKick.toFixed(3), n: camKickN, last: window.__camKickLast || 0 },
+      flash: { glow: !!(flashGlow && flashGlow.visible), star: !!(flashStar && flashStar.visible), light: flashLight ? +flashLight.intensity.toFixed(2) : 0 },
+      debris: { chunks: chunks.length, bursts: window.__impactBursts || 0, props: window.__propDebris || 0 },
+      stuns: { hit: window.__hitStuns || 0, helmets: window.__helmetsLost || 0, flying: flyingHelmets.length, last: window.__lastHelmet || null },
+      broken: window.__broken || null,
+      errors: { frame: window.__frameErr || null, post: window.__postErr || null, rail: (window.__railErrs || []).slice(0, 3), contact: window.__contactSetupErr || null, helmet: window.__helmetErr || null, struct: window.__shootStructErr || null }
+    }),
+    structInfo: () => {
+      const ctx = window.__railCtx, cam = ctx && ctx.camera;
+      const counts = {};
+      breakables.forEach((b) => { counts[b.kind] = (counts[b.kind] || 0) + 1; });
+      const list = breakables.map((b, i) => {
+        const live = breakableLive(b);
+        let x = null, y = null, z = null, px = null, py = null, inView = false, bbOut = null;
+        if (b.mesh && b.mesh.parent) {
+          const w = new T.Vector3(); b.mesh.getWorldPosition(w);
+          x = +w.x.toFixed(1); y = +w.y.toFixed(1); z = +w.z.toFixed(1);
+          if (cam && live) {
+            const bb = new T.Box3().setFromObject((b.kind === "roadsign" && b.parts && b.parts[0]) ? b.parts[0] : b.mesh);
+            if (!bb.isEmpty()) {
+              bbOut = [+bb.min.x.toFixed(2), +bb.min.y.toFixed(2), +bb.min.z.toFixed(2), +bb.max.x.toFixed(2), +bb.max.y.toFixed(2), +bb.max.z.toFixed(2)];
+              const c = new T.Vector3(); bb.getCenter(c);
+              const v = c.project(cam);
+              inView = v.z > -1 && v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.92;
+              px = Math.round((v.x * 0.5 + 0.5) * innerWidth); py = Math.round((-v.y * 0.5 + 0.5) * innerHeight);
+            }
+          }
+        }
+        return { i: i, kind: b.kind, hp: b.hp == null ? null : b.hp, pts: b.pts, broken: !!b.broken, live: live, x: x, y: y, z: z, px: px, py: py, inView: inView, cover: !!b.zone, bb: bbOut };
+      });
+      return { counts: counts, total: breakables.length, list: list };
+    },
+    shootStruct: (kind, nth) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      try {
+        ctx.camera.updateMatrixWorld(true);
+        const cam = ctx.camera;
+        const wantKind = kind || "barricade";
+        const aimCenter = (b) => {
+          const obj = (b.kind === "roadsign" && b.parts && b.parts[0]) ? b.parts[0] : b.mesh;
+          const bb = new T.Box3().setFromObject(obj);
+          if (bb.isEmpty()) return null;
+          return new T.Vector3();
+        };
+        let best = null, bd = 1e9;
+        breakables.forEach((b) => {
+          if (wantKind !== "any" && b.kind !== wantKind) return;
+          if (!breakableLive(b)) return;
+          const c = aimCenter(b);
+          if (!c) return;
+          const bb = new T.Box3().setFromObject((b.kind === "roadsign" && b.parts && b.parts[0]) ? b.parts[0] : b.mesh);
+          bb.getCenter(c);
+          const v = c.clone().project(cam);
+          if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 0.86 || Math.abs(v.y) > 0.86) return;
+          const d = Math.hypot(v.x, v.y);
+          if (d < bd) { bd = d; best = { b: b, v: v, c: c }; }
+        });
+        if (!best) return null;
+        if (nth != null) {
+          const list = breakables.filter((q) => (wantKind === "any" || q.kind === wantKind) && breakableLive(q));
+          const b2 = list[nth];
+          if (!b2) return null;
+          const c2 = new T.Vector3(); new T.Box3().setFromObject((b2.kind === "roadsign" && b2.parts && b2.parts[0]) ? b2.parts[0] : b2.mesh).getCenter(c2);
+          best = { b: b2, v: c2.clone().project(cam), c: c2 };
+        }
+        const b = best.b;
+        if (b.mesh) b.mesh.updateMatrixWorld(true);
+        aimN.x = best.v.x; aimN.y = best.v.y;
+        const before = { hp: b.hp, broken: !!b.broken };
+        try { fire(ctx); } catch (e) { window.__fireErr = String(e && e.stack || e); }
+        return { kind: b.kind, hpBefore: before.hp, brokenBefore: before.broken, hpAfter: b.hp, broken: !!b.broken,
+          x: +((best.v.x * 0.5 + 0.5) * innerWidth).toFixed(0), y: +((-best.v.y * 0.5 + 0.5) * innerHeight).toFixed(0),
+          world: [+best.c.x.toFixed(1), +best.c.y.toFixed(1), +best.c.z.toFixed(1)], last: window.__lastShot };
+      } catch (e) { window.__shootStructErr = String(e && e.stack || e); return null; }
+    },
+    hitStunInfo: () => ({
+      stuns: window.__hitStuns || 0, helmets: window.__helmetsLost || 0, flying: flyingHelmets.length,
+      lastHelmet: window.__lastHelmet || null, lastStun: window.__lastStun || null,
+      stunned: posts.filter((p) => p && p.stunT > 0).map((p) => ({ role: p.role, stunT: +p.stunT.toFixed(2), helmetLost: !!p.helmetLost, hp: p.e ? p.e.hp : null, x: +p.x.toFixed(1), z: +p.z.toFixed(1), bodyX: p.body ? +p.body.rotation.x.toFixed(2) : null, bodyZ: p.body ? +p.body.position.z.toFixed(2) : null })),
+      helmetPosts: posts.filter((p) => p && p.mesh && p.mesh.userData && (p.mesh.userData.kHelmet || p.mesh.userData.fallbackHelmet)).map((p) => ({ role: p.role, lost: !!p.helmetLost, hp: p.e ? p.e.hp : null, attached: !!(p.mesh.userData.kHelmet || p.mesh.userData.fallbackHelmet).parent })),
+      flyingHelmets: flyingHelmets.map((h) => ({ x: +h.position.x.toFixed(2), y: +h.position.y.toFixed(2), z: +h.position.z.toFixed(2) })),
+      camKick: { kick: +camKick.toFixed(3), last: window.__camKickLast || 0, n: camKickN, live: window.__camKick || 0 }
+    }),
     pause,
     frame,
     /* (v52) test hook: jump straight to the boss arena, so a headless run can
