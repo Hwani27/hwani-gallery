@@ -40,6 +40,7 @@
   const aimWish = new T.Vector3();
   const tmpT3 = new T.Vector3();
   const tmpT4 = new T.Vector3();
+  const _hurtFwd = new T.Vector3();
   const UPY_VIEW = new T.Vector3(0, 1, 0);
   let aimSnapAt = -1e9;
   let gunAim = { yaw: 0, pitch: 0 };
@@ -47,8 +48,13 @@
   let flashHalo = null;
   let flashStar = null;
   let flashLight = null;
-  let flashGlow = null; /* (v118) soft additive muzzle halo sprite */
-  let camKick = 0, camKickSide = 0, camKickN = 0; /* (v118) 0.05 s camera recoil kick */
+  let flashGlow = null; /* (118) soft additive muzzle halo sprite */
+  let flashCone = null; /* (119) 3D flame tongue cone at the muzzle */
+  let camKick = 0, camKickSide = 0, camKickN = 0; /* (118) 0.05 s camera recoil kick */
+  let vmKick = 0, vmKickSide = 0, vmKickN = 0; /* (119) viewmodel recoil spring: gun kicks back/down and rolls */
+  let crossSpread = 0; /* (119) dynamic crosshair: blooms on every shot, closes when idle */
+  let hurtVig = 0, hurtDirT = 0, hurtFlashN = 0; /* (119) red hurt vignette + directional arrow */
+  let killCamT = 0, killCamDur = 0.4, killCamN = 0, killCamKind = "", killCamK = 0; /* (119) 0.4 s last-enemy/boss slow-mo killcam */
   let shells = [];
   let recoil = 0;
   let pistolBase = null;
@@ -103,6 +109,7 @@
       if (flash && flash.material) flash.material.color.setHex(GOLD ? 0xffe08a : 0xfff3b0).convertSRGBToLinear();
       if (flashHalo && flashHalo.material) flashHalo.material.color.setHex(GOLD ? 0xffb02a : 0xffc14a).convertSRGBToLinear();
       if (flashGlow && flashGlow.material) flashGlow.material.color.setHex(GOLD ? 0xffb64a : 0xffc878).convertSRGBToLinear();
+      if (flashCone && flashCone.material) flashCone.material.color.setHex(GOLD ? 0xffc45a : 0xffd27a).convertSRGBToLinear();
       if (flashLight) flashLight.color.setHex(GOLD ? 0xffcf5a : 0xffc878).convertSRGBToLinear();
     } catch (e) {}
     /* the CC0 pistol model, when it has loaded, wears the same finish: the
@@ -264,6 +271,83 @@
     void flashEl.offsetWidth;
     flashEl.style.transition = "opacity .42s ease-out";
     flashEl.style.opacity = "0";
+  }
+
+  /* (v119) red hurt vignette + hit-direction arrow. DOM so it also reads on
+     the low preset, where the post shader vignette is skipped. */
+  let hurtEls = null, killCamEl = null;
+  function hurtFxDom() {
+    if (hurtEls && hurtEls.vig.isConnected && hurtEls.dir.isConnected) return hurtEls;
+    let vig = document.getElementById("railHurtVig");
+    if (!vig) { vig = document.createElement("div"); vig.id = "railHurtVig"; document.body.appendChild(vig); }
+    let dir = document.getElementById("railHurtDir");
+    if (!dir) {
+      dir = document.createElement("div"); dir.id = "railHurtDir";
+      dir.innerHTML = '<svg viewBox="0 0 54 54" aria-hidden="true"><path d="M27 4 L46 44 L27 34 L8 44 Z" fill="#ff3a28" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+      document.body.appendChild(dir);
+    }
+    hurtEls = { vig: vig, dir: dir };
+    return hurtEls;
+  }
+  function killCamDom() {
+    if (killCamEl && killCamEl.isConnected) return killCamEl;
+    killCamEl = document.createElement("div");
+    killCamEl.id = "railKillCam";
+    killCamEl.innerHTML = '<i class="t"></i><i class="b"></i><span class="kc"></span>';
+    document.body.appendChild(killCamEl);
+    return killCamEl;
+  }
+  /* (v119) 0.4 s last-enemy / boss killcam: real-time timer, slow motion and
+     a small lens push, with letterbox bars and a short label */
+  function triggerKillCam(ctx, p) {
+    killCamT = killCamDur;
+    killCamN++;
+    killCamKind = p && (p.role === "boss" || p.isBoss) ? "boss" : "last";
+    killCamK = 0;
+    slowmo = Math.max(slowmo, killCamDur);
+    slowK = Math.min(slowK, 0.35);
+    window.__killCamLast = { kind: killCamKind, role: (p && p.role) || null, t: killCamDur, at: performance.now() };
+    const el = killCamDom();
+    const kc = el.querySelector(".kc");
+    if (kc) kc.textContent = killCamKind === "boss" ? (KO ? "보스 격파" : "BOSS DOWN") : (KO ? "마지막 적" : "LAST TARGET");
+    document.body.classList.add("railKillcamOn");
+    window.__killCamOn = true;
+  }
+  function hurtHitFx(ctx, dmg, src) {
+    hurtFlashN++;
+    hurtVig = Math.min(1, Math.max(hurtVig, 0.55 + Math.min(0.45, (dmg || 10) / 28)));
+    const els = hurtFxDom();
+    /* direction arrow: 0° = straight ahead (top), +90° = right of the eye */
+    try {
+      let ox = null, oz = null;
+      if (src) {
+        if (typeof src.x === "number") { ox = src.x; oz = src.z; }
+        else if (src.position && typeof src.position.x === "number") { ox = src.position.x; oz = src.position.z; }
+        else if (src.mesh && src.mesh.position) { ox = src.mesh.position.x; oz = src.mesh.position.z; }
+      }
+      const cam = ctx && ctx.camera;
+      if (ox != null && oz != null && cam) {
+        const fwd = cam.getWorldDirection(_hurtFwd);
+        const fl = Math.hypot(fwd.x, fwd.z) || 1;
+        const fx = fwd.x / fl, fz = fwd.z / fl;
+        const rx = -fz, rz = fx;
+        const dx = ox - cam.position.x, dz = oz - cam.position.z;
+        const dl = Math.hypot(dx, dz) || 1;
+        const ang = Math.atan2((dx * rx + dz * rz) / dl, (dx * fx + dz * fz) / dl);
+        const rad = Math.min(innerWidth, innerHeight) * 0.36;
+        const px = innerWidth / 2 + Math.sin(ang) * rad;
+        const py = innerHeight / 2 - Math.cos(ang) * rad;
+        const deg = +(ang * 180 / Math.PI).toFixed(1);
+        els.dir.style.left = px.toFixed(0) + "px";
+        els.dir.style.top = py.toFixed(0) + "px";
+        els.dir.style.transform = "rotate(" + deg + "deg)";
+        els.dir.style.opacity = "1";
+        els.dir.style.display = "block";
+        hurtDirT = 0.9;
+        window.__hurtDir = { deg: deg, x: Math.round(px), y: Math.round(py), show: true };
+      }
+    } catch (e) { window.__hurtDirErr = String(e && e.stack || e); }
+    window.__hurtVigN = hurtFlashN;
   }
 
   function css() {
@@ -599,26 +683,49 @@
       .railHit b:nth-child(2){transform:translate(-50%,-50%) rotate(45deg) translateY(11px)}
       .railHit b:nth-child(3){transform:translate(-50%,-50%) rotate(-45deg) translateY(-11px)}
       .railHit b:nth-child(4){transform:translate(-50%,-50%) rotate(-45deg) translateY(11px)}
-      .railHit.head{width:48px;height:48px;margin:-24px 0 0 -24px}
-      .railHit.head b{background:#ffd24a;width:6px;height:18px;box-shadow:0 0 10px rgba(255,214,90,.95),0 0 2px #3a2400}
-      .railHit.head:before{content:"";position:absolute;inset:4px;border:2px solid rgba(255,210,74,.9);border-radius:50%;box-shadow:0 0 12px rgba(255,210,74,.7);animation:railCritRing .26s ease-out forwards}
-      .railHit.head:after{content:"";position:absolute;inset:13px;border:3px solid rgba(255,246,214,.95);border-radius:50%}
+      /* (v119) 헤드샷/약점 = 빨간 X, 더 크게 + 붉은 링/크로스헤어 전용 피드백 */
+      .railHit.head{width:58px;height:58px;margin:-29px 0 0 -29px}
+      .railHit.head b{background:#ff3426;width:7px;height:22px;box-shadow:0 0 12px rgba(255,50,30,.95),0 0 2px #3a0000}
+      .railHit.head b:nth-child(1){transform:translate(-50%,-50%) rotate(45deg) translateY(-15px)}
+      .railHit.head b:nth-child(2){transform:translate(-50%,-50%) rotate(45deg) translateY(15px)}
+      .railHit.head b:nth-child(3){transform:translate(-50%,-50%) rotate(-45deg) translateY(-15px)}
+      .railHit.head b:nth-child(4){transform:translate(-50%,-50%) rotate(-45deg) translateY(15px)}
+      .railHit.head:before{content:"";position:absolute;inset:2px;border:3px solid rgba(255,60,40,.95);border-radius:50%;box-shadow:0 0 14px rgba(255,50,30,.8);animation:railCritRing .28s ease-out forwards}
+      .railHit.head:after{content:"";position:absolute;inset:15px;border:3px solid rgba(255,120,100,.95);border-radius:50%}
       .railHit.kill b{background:#ff6a58;width:5px;height:15px}
-      .railHit.head.kill b{background:#ff8a3a}
-      #railX.crit i{background:#ffd24a;box-shadow:0 0 8px rgba(255,214,90,.95),0 0 0 2px #3a2400}
-      #railX.crit b{border-color:#ffd24a;box-shadow:0 0 12px rgba(255,214,90,.9)}
+      .railHit.head.kill b{background:#ff5a3c}
+      .railHit.head span{color:#ff6a58;text-shadow:0 2px 0 #2a0000,0 0 8px rgba(255,50,30,.75)}
+      #railX.crit i{background:#ff3426;box-shadow:0 0 8px rgba(255,50,30,.95),0 0 0 2px #3a0000}
+      #railX.crit b{border-color:#ff3426;box-shadow:0 0 12px rgba(255,50,30,.9)}
       #railX.crit{animation:railCritPulse .22s ease-out}
-      @keyframes railCritRing{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.5);opacity:0}}
-      @keyframes railCritPulse{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.5)}100%{transform:translate(-50%,-50%) scale(1)}}
+      @keyframes railCritRing{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.6);opacity:0}}
+      @keyframes railCritPulse{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.45)}100%{transform:translate(-50%,-50%) scale(1)}}
       .railHit.block b{background:#d6d2c6;width:3px;height:9px;opacity:.9}
       .railHit.pickup b{background:#7ef0a0}
       .railHit span{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font:900 12px/1 ui-monospace,monospace;letter-spacing:.1em;color:#ffd24a;text-shadow:0 2px 0 #201a00,0 0 6px rgba(255,210,74,.6);white-space:nowrap}
       @keyframes railHitPop{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.12);opacity:.92}}
-      #railX i{position:absolute;background:#ff2a2a;box-shadow:0 0 0 2px #1a0505}
-      #railX i:nth-child(1){left:20px;top:0;width:6px;height:12px}
-      #railX i:nth-child(2){left:20px;bottom:0;width:6px;height:12px}
-      #railX i:nth-child(3){top:20px;left:0;width:12px;height:6px}
-      #railX i:nth-child(4){top:20px;right:0;width:12px;height:6px}
+      /* (v119) dynamically spreading crosshair: --cs = spread in px set every frame */
+      #railX i{position:absolute;background:#ff2a2a;box-shadow:0 0 0 2px #1a0505;will-change:transform}
+      #railX i:nth-child(1){left:20px;top:0;width:6px;height:12px;transform:translateY(calc(var(--cs,0px) * -1))}
+      #railX i:nth-child(2){left:20px;bottom:0;width:6px;height:12px;transform:translateY(var(--cs,0px))}
+      #railX i:nth-child(3){top:20px;left:0;width:12px;height:6px;transform:translateX(calc(var(--cs,0px) * -1))}
+      #railX i:nth-child(4){top:20px;right:0;width:12px;height:6px;transform:translateX(var(--cs,0px))}
+      /* (v119) 피탄 경고: 화면 주변 붉은 비네트 + 맞은 방향 화살표 */
+      #railHurtVig{position:fixed;inset:0;z-index:39;pointer-events:none;opacity:0;will-change:opacity;
+        background:radial-gradient(ellipse at 50% 50%,rgba(255,40,20,0) 40%,rgba(220,30,18,.42) 74%,rgba(150,0,0,.86) 100%)}
+      #railHurtDir{position:fixed;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:44;pointer-events:none;opacity:0;display:none;
+        filter:drop-shadow(0 0 8px rgba(255,50,30,.95));will-change:transform,opacity}
+      #railHurtDir svg{width:100%;height:100%;display:block}
+      /* (v119) 마지막 적/보스 킬캠: 0.4초 슬로우 모션과 함께 레터박스 */
+      #railKillCam{position:fixed;inset:0;z-index:43;pointer-events:none}
+      #railKillCam i{position:absolute;left:0;right:0;height:8.5vh;background:#050604;transition:transform .1s ease-out}
+      #railKillCam i.t{top:0;transform:translateY(-100%)}
+      #railKillCam i.b{bottom:0;transform:translateY(100%)}
+      body.railKillcamOn #railKillCam i.t{transform:translateY(0)}
+      body.railKillcamOn #railKillCam i.b{transform:translateY(0)}
+      #railKillCam .kc{position:absolute;left:50%;top:calc(4.25vh);transform:translate(-50%,-50%);font:900 11px/1 ui-monospace,monospace;letter-spacing:.32em;color:#ffd24a;text-shadow:0 1px 0 #000,0 0 10px rgba(255,180,50,.6);white-space:nowrap;opacity:0}
+      body.railKillcamOn #railKillCam .kc{opacity:1;transition:opacity .08s linear}
+      body.mgStoryOn #railHurtVig,body.mgStoryOn #railHurtDir,body.mgStoryOn #railKillCam{visibility:hidden!important}
       /* 경고 중인 적 중 가장 급한 한 명에게만 붙는 금빛 카운터 라벨 */
       .railThreat .cw{display:none;position:absolute;left:50%;top:-20px;transform:translateX(-50%);font:900 9px/1 ui-monospace,monospace;letter-spacing:.16em;color:#ffe6a0;text-shadow:0 1px 0 rgba(0,0,0,.9),0 0 9px rgba(255,186,50,.85);white-space:nowrap;pointer-events:none}
       .railThreat.counter .cw{display:block;animation:railCwBlink .4s steps(2,end) infinite}
@@ -9288,7 +9395,7 @@
     try { burst(ctx.scene, px, 1.0, pz, true); } catch (e) {}
     try { smokeAt(ctx, px, 1.0, pz, 0x9a8a6a); smokeAt(ctx, px - 0.6, 0.7, pz, 0x8a7a5c); } catch (e) {}
     shake = Math.max(shake, 0.85);
-    try { hurtPlayer(ctx, 5); } catch (e) {}
+    try { hurtPlayer(ctx, 5, { x: px, z: pz }); } catch (e) {}
     const lost = survWallHurt(ctx, 8, { x: px });
     window.__survBreaches = (window.__survBreaches || 0) + 1;
     if (lost && !ended) SVR("돌격병이 방어벽에 붙었다! 벽 −" + lost + " · 벽을 지켜라!", "A breacher got to the wall! Wall −" + lost + " — hold the line!", 2600);
@@ -11144,6 +11251,39 @@
     star.position.set(0, 0.062, -0.44);
     star.visible = false;
     aim.add(star);
+    /* (v119) 3D muzzle flame tongue: an open cone with a procedural flame
+       texture, stretching forward from the barrel so the flash reads as a
+       solid flame in 3D (the star cards give the wide silhouette) */
+    const coneTex = ctex("muzzleCone", 64, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const lg = g.createLinearGradient(0, 0, 0, h);
+      lg.addColorStop(0, "rgba(255,90,10,0)");
+      lg.addColorStop(0.28, "rgba(255,156,40,.55)");
+      lg.addColorStop(0.62, "rgba(255,226,130,.92)");
+      lg.addColorStop(0.86, "rgba(255,250,220,1)");
+      lg.addColorStop(1, "rgba(255,255,245,1)");
+      g.fillStyle = lg;
+      g.fillRect(0, 0, w, h);
+      /* ragged flame tongues clipped into the cone sheet */
+      g.globalCompositeOperation = "destination-out";
+      const lines = [0, 20, 34, 50, 68, 84, 100, 114, 128];
+      for (let i = 1; i < lines.length; i += 2) {
+        const a = lines[i - 1], b = lines[i];
+        g.fillStyle = "rgba(0,0,0,0.88)";
+        g.beginPath();
+        g.moveTo(0, a); g.lineTo(w, (a + b) * 0.5); g.lineTo(0, b); g.closePath(); g.fill();
+      }
+      g.globalCompositeOperation = "source-over";
+    });
+    const coneMat = new T.MeshBasicMaterial({
+      map: coneTex, color: 0xffd27a, transparent: true, opacity: 0.95,
+      blending: T.AdditiveBlending, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false
+    });
+    const cone = new T.Mesh(new T.ConeGeometry(0.075, 0.36, 8, 1, true), coneMat);
+    cone.rotation.x = -Math.PI / 2;   /* apex forward down -Z, base at the muzzle */
+    cone.position.set(0, 0.062, -0.62);
+    cone.visible = false;
+    aim.add(cone);
     /* (v118) a soft radial halo sprite on top of the star: the muzzle light
        spreads into the frame instead of ending at a hard box edge */
     const glow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
@@ -11163,7 +11303,7 @@
        carries the position and the viewport scale. */
     /* (v16) the pick-up weapons are built onto the same `aim` group: the
        pistol pieces are hidden while one of them is in hand */
-    const base = aim.children.filter((c) => c !== f && c !== halo && c !== star && c !== glow && c !== flashLight && codeGun.indexOf(c) < 0);
+    const base = aim.children.filter((c) => c !== f && c !== halo && c !== star && c !== cone && c !== glow && c !== flashLight && codeGun.indexOf(c) < 0);
     const wg = (name) => { const gg = new T.Group(); gg.name = name; gg.visible = false; aim.add(gg); return gg; };
     const P = (gg, w, h, d, x, y, z, mat) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); gg.add(m); return m; };
     const blk = mk(0x23272d, { roughness: 0.5, metalness: 0.6 });
@@ -11208,7 +11348,7 @@
     P(rpG, 0.14, 0.14, 0.26, 0, 0.02, -1.42, mk(0x6a7250, { roughness: 0.5, metalness: 0.35 }));
     { const nose = new T.Mesh(new T.ConeGeometry(0.095, 0.3, 10), mk(0x8a8f6a, { roughness: 0.4, metalness: 0.45 })); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.02, -1.7); rpG.add(nose); }
     [-0.09, 0.09].forEach((fx) => P(rpG, 0.03, 0.12, 0.14, fx, 0.02, 0.16, blk2)); /* venturi fins */
-    const weaponRig = { base, smg: smgG, shotgun: sgG, rpg: rpG, pump, codeGun, smgBoxes: smgG.children.slice(), flashZ: { f: f.position.z, h: halo.position.z, s: star.position.z, l: flashLight.position.z } };
+    const weaponRig = { base, smg: smgG, shotgun: sgG, rpg: rpG, pump, codeGun, smgBoxes: smgG.children.slice(), flashZ: { f: f.position.z, h: halo.position.z, s: star.position.z, c: cone.position.z, l: flashLight.position.z } };
     /* (v28) the CC0 viewmodels live in their own hosts: empty until the .glb
        arrives, so the box models show in the meantime */
     const pistolHost = new T.Group();
@@ -11229,7 +11369,7 @@
     aim.rotation.order = "YXZ";
     aim.rotation.set(0, 0, 0);
     camera.add(g);
-    return { g, aim, body, upperL, flash: f, halo, star, glow, light: flashLight, weapons: weaponRig };
+    return { g, aim, body, upperL, flash: f, halo, star, cone, glow, light: flashLight, weapons: weaponRig };
   }
 
   function roleTag(el) {
@@ -12408,6 +12548,7 @@
       if (flash) flash.position.z = weaponRig.flashZ.f + dz;
       if (flashHalo) flashHalo.position.z = weaponRig.flashZ.h + dz;
       if (flashStar) flashStar.position.z = weaponRig.flashZ.s + dz;
+      if (flashCone) flashCone.position.z = weaponRig.flashZ.c + dz;
       if (flashGlow) flashGlow.position.z = weaponRig.flashZ.f - 0.02 + dz;
       if (flashLight) flashLight.position.z = weaponRig.flashZ.l + dz;
     }
@@ -12498,6 +12639,11 @@
     readProfile();
     armor = 0;
     slowmo = 0; slowK = 1; finishing = false; finishNow = false; invulT = 0; pauseOpen = false; clockOut = false;
+    /* (v119) reset the new feel state per mission */
+    killCamT = 0; killCamK = 0; try { document.body.classList.remove("railKillcamOn"); } catch (e) {}
+    hurtVig = 0; hurtDirT = 0; if (hurtEls && hurtEls.vig) hurtEls.vig.style.opacity = "0";
+    if (hurtEls && hurtEls.dir) { hurtEls.dir.style.display = "none"; hurtEls.dir.style.opacity = "0"; }
+    crossSpread = 0; vmKick = 0; vmKickSide = 0;
     { const sh = document.getElementById("railShield"); if (sh) sh.remove(); const pm = document.getElementById("railPauseMenu"); if (pm) pm.remove(); }
     if (CHX && CHX.fx.clock) CLOCK0 = Math.round(CLOCK0 * CHX.fx.clock);
     clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false;
@@ -12610,6 +12756,7 @@
     flash = rig.flash;
     flashHalo = rig.halo;
     flashStar = rig.star;
+    flashCone = rig.cone;
     flashGlow = rig.glow;
     flashLight = rig.light;
     weaponRig = rig.weapons;
@@ -13850,7 +13997,7 @@
     if (hitPlayer) {
       flashScreen(0.45);
       shake = 1.2;
-      try { hurtPlayer(ctx, 12); } catch (e) {}
+      try { hurtPlayer(ctx, 12, at); } catch (e) {}
       window.__droneHits = (window.__droneHits || 0) + 1;
       /* (v85) a drone that gets through also takes a bite out of the base wall */
       if (SURV) { try { survWallHurt(ctx, 4, { x: p.x }); } catch (e) {} }
@@ -15110,7 +15257,7 @@
        base defence never reaches finish() on a clear. */
     try {
       setCombatTone(false);
-      slowmo = 0; slowK = 1;
+      if (killCamT <= 0) { slowmo = 0; slowK = 1; }
       bossCamT = 0; bossCamK = 0; bossCamPost = null;
       const bt = document.getElementById("railBossTag");
       if (bt) bt.classList.remove("on");
@@ -15980,7 +16127,7 @@
     shake = Math.max(shake, 0.22);
     if (p.role === "boss") { slowmo = Math.max(slowmo, 0.16); slowK = 0.5; }
   }
-  function hurtPlayer(ctx, dmg) {
+  function hurtPlayer(ctx, dmg, src) {
     if (ended || contOpen || finishing || pauseOpen || invulT > 0 || window.__railGod) return;
     hitTaken++;
     let dd = Math.max(1, Math.round(dmg * (DIFF.dmg || 1)));
@@ -15990,6 +16137,8 @@
     if (hp > 0 && hp < HPMAX * 0.35 && !barkHurt) { barkHurt = true; bark("hurt", 300); }
     if (hp >= HPMAX * 0.6) barkHurt = false;
     try { window.MGPost && window.MGPost.hurt && window.MGPost.hurt(Math.min(1, 0.35 + dmg / 30)); } catch (e) {}
+    /* (v119) red edge vignette + arrow pointing at where the shot came from */
+    try { hurtHitFx(ctx, dd, src || null); } catch (e) { window.__hurtFxErr = String(e && e.stack || e); }
     haptic("hurt");
     shake = 0.7;
     flashScreen(0.6, "radial-gradient(circle at 50% 50%,rgba(255,90,70,.75),rgba(180,20,20,.35) 60%,rgba(120,0,0,0) 85%)");
@@ -17639,12 +17788,15 @@
     }
   }
 
-  /* the crosshair answers every shot: a white × for a body hit, a gold one
-     with HEAD over it for a skull hit, red when the man goes down, grey when
-     the round stopped in concrete, green for a pickup */
+  /* the crosshair answers every shot: a white × for a body hit, a bigger red
+     one with a ring for a headshot/weak point, red when the man goes down,
+     grey when the round stopped in concrete, green for a pickup */
   function hitMark(kind, sx, sy, head, label) {
+    const knd = kind || "foe";
     const d = document.createElement("div");
-    d.className = "railHit " + (kind || "foe") + (head ? " head" : "");
+    d.className = "railHit " + knd + (head ? (knd === "head" ? " crit" : " head crit") : "");
+    d.dataset.kind = knd;
+    d.dataset.crit = head ? "1" : "0";
     d.style.left = sx + "px";
     d.style.top = sy + "px";
     for (let i = 0; i < 4; i++) d.appendChild(document.createElement("b"));
@@ -17654,7 +17806,15 @@
       d.appendChild(sp);
     }
     document.body.appendChild(d);
-    setTimeout(() => d.remove(), head ? 320 : 200);
+    /* (v119) test hooks: what kind of mark was just shown and how it is styled */
+    const hm = window.__hitMarks || (window.__hitMarks = { n: 0, head: 0, foe: 0, kill: 0, block: 0, other: 0, last: null });
+    hm.n++;
+    if (head) hm.head++; else if (kind === "foe") hm.foe++; else if (kind === "kill") hm.kill++; else if (kind === "block") hm.block++; else hm.other++;
+    const cs = getComputedStyle(d.querySelector("b"));
+    hm.last = { kind: kind || "foe", head: !!head, crit: !!head, label: label || null, px: Math.round(sx), py: Math.round(sy),
+      cls: d.className, size: [d.offsetWidth, d.offsetHeight], barBg: cs.backgroundColor, barW: cs.width, barH: cs.height };
+    window.__lastHitMark = hm.last;
+    setTimeout(() => d.remove(), window.__hitMarkHold ? 60000 : (head ? 340 : 200));
   }
 
   function screenOf(pt, cam) {
@@ -18058,6 +18218,9 @@
   function killPost(ctx, p, pts) {
     if (!p || p.e.alive === false) return;
     if (p.drone) { droneBlow(ctx, p, false); return; }
+    /* (v119) was this the last hostile of the wave, or the boss? -> 0.4 s killcam */
+    let lastHostile = false;
+    try { lastHostile = phase !== "result" && livingHostiles().filter((q) => q !== p).length === 0; } catch (e) {}
     combo++;
     hitStop = Math.max(hitStop, 0.085);
     if (p.role === "boss") { hitStop = 0.2; flashScreen(0.7); }
@@ -18071,6 +18234,9 @@
     p.e.alive = false;
     p.state = "dead";
     p.dying = 1.05;
+    if (lastHostile || p.role === "boss") {
+      try { triggerKillCam(ctx, p); } catch (e) { window.__killCamErr = String(e && e.stack || e); }
+    }
     MS.kills++;
     if (p.bikeMesh) { dropBike(ctx, p, true); p.y = 0.3; addPts(ctx, 200); MS.bikes++; }
     if (p.mount && p.mount.parent) { ctx.scene.attach(p.mount); if (chase) chase.sink.push(p.mount); p.mount = null; addPts(ctx, 200); }
@@ -18383,7 +18549,7 @@
     if (hitPlayer) {
       /* (v97) 엄폐로 못 막는 폭발 — 숙여도 카메라 앞에서 터진다 */
       flashScreen(0.6);
-      try { hurtPlayer(ctx, 14); } catch (e) {}
+      try { hurtPlayer(ctx, 14, at); } catch (e) {}
       window.__kamikazeHits = (window.__kamikazeHits || 0) + 1;
       if (SURV) { try { survWallHurt(ctx, 5, { x: p.x }); } catch (e) {} }
       try { radio(KO ? "자폭 드론에 피격! 하늘도 봐라!" : "Hit by a suicide drone — watch the sky!", 2400); } catch (e) {}
@@ -19027,6 +19193,15 @@
     camKickSide = (Math.random() * 2 - 1) * 0.55;
     camKickN++;
     window.__camKickLast = +camKick.toFixed(3);
+    /* (v119) weapon-model recoil spring: the gun kicks back, drops a hair
+       and its muzzle climbs with a little side roll; heavier guns hit harder */
+    vmKick = Math.min(1.8, 0.45 + W.kick * partRecoilK() * 0.55);
+    vmKickSide = (Math.random() * 2 - 1) * (0.4 + W.kick * 0.22);
+    vmKickN++;
+    window.__vmKickLast = +vmKick.toFixed(3);
+    /* (v119) dynamic crosshair blooms on the shot and closes when idle */
+    crossSpread = Math.min(24, crossSpread + (weapon === "shotgun" ? 12 : weapon === "smg" ? 3.4 : weapon === "rpg" ? 9 : 4.6) * (feverT > 0 ? 0.7 : 1));
+    window.__crossSpreadPeak = Math.max(window.__crossSpreadPeak || 0, +crossSpread.toFixed(2));
     if (weapon === "rpg") {
       shake = Math.max(shake, 0.8);
       haptic("shot");
@@ -19047,6 +19222,15 @@
       flashStar.scale.setScalar(0.72);
       flashStar.rotation.z = Math.random() * 6.283;
       if (flashStar.children[0] && flashStar.children[0].material) flashStar.children[0].material.opacity = 0.95;
+    }
+    if (flashCone) {
+      flashCone.visible = true;
+      const ck = 0.85 + Math.random() * 0.4;
+      const cl = 0.9 + Math.random() * 0.45;
+      flashCone.userData.base = [ck, cl, ck];
+      flashCone.scale.set(ck, cl, ck);
+      if (flashCone.material) flashCone.material.opacity = 0.95;
+      window.__coneN = (window.__coneN || 0) + 1;
     }
     spawnSmoke(ctx.camera);
     ejectShell(ctx);
@@ -20274,7 +20458,7 @@
     toCam.multiplyScalar(Math.max(0.2, (dCam - 5) / dCam));
     tracerTo(ctx, from, new T.Vector3(from.x + toCam.x, from.y + toCam.y, from.z + toCam.z), 0xffe6a0, 0.05);
     gun("rifle");
-    if (dmg) hurtPlayer(ctx, dmg);
+    if (dmg) hurtPlayer(ctx, dmg, from);
   }
 
   /* (v83) a soft halo behind an enemy's muzzle spark: a shared plane and a
@@ -20618,6 +20802,14 @@
     window.__railFrame = (window.__railFrame || 0) + 1; /* v118 test hook: rendered frame count */
     let dt = Math.min(0.05, (nowMs - (frame._t || nowMs)) / 1000) || 0.016;
     const dtReal = dt; /* (v118) wall-clock dt for the 0.05 s camera kick, unaffected by hit-stop */
+    /* (v119) killcam timer runs on real time; __killCamHold freezes it for a still */
+    if (killCamT > 0) {
+      if (!window.__killCamHold) killCamT = Math.max(0, killCamT - dtReal);
+      const kp = Math.max(0, Math.min(1, 1 - killCamT / killCamDur));
+      killCamK = Math.min(1, kp / 0.2) * Math.min(1, (1 - kp) / 0.3);
+      if (killCamT <= 0) { killCamK = 0; document.body.classList.remove("railKillcamOn"); window.__killCamOn = false; }
+    } else killCamK = 0;
+    window.__killCam = { on: killCamT > 0, t: +killCamT.toFixed(3), k: +killCamK.toFixed(2), n: killCamN, kind: killCamKind };
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); dt *= 0.16; }
     if (window.__railSpeed) dt *= window.__railSpeed;
     if (slowmo > 0) { slowmo = Math.max(0, slowmo - dt); dt *= slowK; }
@@ -20859,7 +21051,7 @@
         s.mesh.position.set(s.x, s.y, s.z);
       });
       shots3 = shots3.filter((s) => {
-        if (s.x < cam.position.x + 0.8) { if (coverDown()) { try { coverBlocked(ctx); } catch (e) {} } else hurtPlayer(ctx, 10); s.mesh.parent && s.mesh.parent.remove(s.mesh); return false; }
+        if (s.x < cam.position.x + 0.8) { if (coverDown()) { try { coverBlocked(ctx); } catch (e) {} } else hurtPlayer(ctx, 10, s.mesh.position); s.mesh.parent && s.mesh.parent.remove(s.mesh); return false; }
         return true;
       });
       const left = livingHostiles().length;
@@ -20990,7 +21182,12 @@
        headless screenshot (no effect unless a check sets the flag) */
     const since = window.__flashHold ? 35 : (performance.now() - lastShot);
     const kick = Math.max(0, recoil);
-    recoil = Math.max(0, recoil - 0.08);
+    recoil = Math.max(0, recoil - dtReal * 5.0);
+    /* (v119) viewmodel recoil spring decays on real time (not hit-stop or slow-mo) */
+    vmKick = Math.max(0, vmKick - dtReal * 6.8);
+    if (vmKick <= 0) vmKickSide *= 0.82;
+    const vmk = vmKick;
+    window.__recoilModel = { vm: +vmk.toFixed(3), side: +vmKickSide.toFixed(3), n: vmKickN, last: window.__vmKickLast || 0 };
     if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
     if (pistol && pistolBase) {
       { const want = phase !== "intro" && phase !== "result"; if (pistol.visible !== want) pistol.visible = want; }
@@ -21023,9 +21220,9 @@
       window.__swapDip = SWAP.dip;
       const swayX = aimN.x * 0.006 + Math.sin(nowMs / 740) * 0.0025;
       const swayY = aimN.y * 0.004 + Math.cos(nowMs / 960) * 0.0025;
-      pistol.position.x = baseX + swayX + swapDip * 0.03;
-      pistol.position.z = pistolBase.z + kick * 0.045 + dip * 0.03 + swapDip * 0.05;
-      pistol.position.y = baseY - kick * 0.018 - dip * 0.1 - swapDip * 0.46 + swayY - COVER.k2 * 0.14;
+      pistol.position.x = baseX + swayX + swapDip * 0.03 + vmk * vmKickSide * 0.018;
+      pistol.position.z = pistolBase.z + kick * 0.045 + vmk * 0.085 + dip * 0.03 + swapDip * 0.05;
+      pistol.position.y = baseY - kick * 0.018 - vmk * 0.022 - dip * 0.1 - swapDip * 0.46 + swayY - COVER.k2 * 0.14;
       /* (v69) the slide/bolt really cycles with each round: the pistol's slide
          runs back inside the hand, the rifle's bolt follows it, the shotgun's
          fore-end gets pumped */
@@ -21079,8 +21276,8 @@
       else gunQ.slerp(gunQd, 1 - Math.exp(-12 * dt));
       pistolAim.quaternion.copy(gunQ);
       // kick rides up the barrel, the reload dip drops the muzzle and rolls it
-      pistolAim.rotation.x += kick * 0.15 + dip * 0.55;
-      pistolAim.rotation.z += dip * 0.3;
+      pistolAim.rotation.x += kick * 0.15 + vmk * 0.11 + dip * 0.55;
+      pistolAim.rotation.z += dip * 0.3 + vmk * vmKickSide * 0.055;
       // pivot the turn on the right elbow, so the hand stays in the sleeve
       tmpV.copy(pistolPivot).applyQuaternion(pistolAim.quaternion);
       pistolAim.position.copy(pistolPivot).sub(tmpV);
@@ -21131,6 +21328,36 @@
         flashStar.children[0].material.opacity = 0.95 * (1 - k);
       }
     }
+    if (flashCone) {
+      const kc = Math.min(1, since / 95);
+      flashCone.visible = since < 95;
+      const cb = flashCone.userData.base || [1, 1, 1];
+      flashCone.scale.set(cb[0] * (1 + kc * 0.45), cb[1] * (1 + kc * 0.7), cb[2] * (1 + kc * 0.45));
+      if (flashCone.material) flashCone.material.opacity = 0.95 * (1 - kc) * (1 - kc * 0.35);
+      window.__flashConeState = { vis: flashCone.visible, op: flashCone.material ? +flashCone.material.opacity.toFixed(2) : 0, sc: +flashCone.scale.y.toFixed(2) };
+    }
+    /* (119) dynamic crosshair: --cs drives the four arm offsets in CSS */
+    {
+      const xh = document.getElementById("railX");
+      if (!window.__crossHold) crossSpread *= Math.exp(-dtReal * 8.5);
+      if (crossSpread < 0.02) crossSpread = 0;
+      if (xh) {
+        const cs = crossSpread.toFixed(2) + "px";
+        if (xh.__cs !== cs) { xh.__cs = cs; xh.style.setProperty("--cs", cs); }
+      }
+      window.__crosshair = { spread: +crossSpread.toFixed(2), peak: window.__crossSpreadPeak || 0, cs: xh ? xh.style.getPropertyValue("--cs") : null };
+    }
+    /* (119) hurt vignette + direction arrow fade on real time; __hurtHold freezes it for a still */
+    if (!window.__hurtHold) hurtVig = Math.max(0, hurtVig - dtReal * 2.1);
+    if (hurtEls && hurtEls.vig) hurtEls.vig.style.opacity = (hurtVig * 0.92).toFixed(3);
+    if (hurtDirT > 0) {
+      if (!window.__hurtHold) hurtDirT = Math.max(0, hurtDirT - dtReal);
+      if (hurtEls && hurtEls.dir) {
+        hurtEls.dir.style.opacity = Math.min(1, hurtDirT / 0.3).toFixed(2);
+        if (hurtDirT <= 0) { hurtEls.dir.style.display = "none"; if (window.__hurtDir) window.__hurtDir.show = false; }
+      }
+    }
+    window.__hurtVig = +hurtVig.toFixed(3);
     for (let i = shells.length - 1; i >= 0; i--) {
       const sh = shells[i];
       sh.userData.life -= dt;
@@ -26496,7 +26723,7 @@
     gun("rifle");
     /* (v95) 기관포탄도 엄폐물에 막힌다 */
     if (coverDown()) { try { coverBlocked(ctx); } catch (e) {} return; }
-    hurtPlayer(ctx, dmg == null ? 11 : dmg);
+    hurtPlayer(ctx, dmg == null ? 11 : dmg, from);
   }
 
   function stepHeli(p, ctx, dt) {
@@ -27621,6 +27848,12 @@
     window.__lastDmg = { role: p.role, head: crit, dmg: dmg };
     if ((p.air === "apc" || p.isBoss) && p.e.hp > 0 && !p.convoy) bossPhaseCheck(ctx, p);
     if (p.e.hp > 0) { gun(dmg >= 3 ? "crit" : "hit"); return; }
+    /* (v119) air/vehicle boss or the last hostile of the wave -> 0.4 s killcam */
+    {
+      let lastHostile = false;
+      try { lastHostile = phase !== "result" && livingHostiles().filter((q) => q !== p).length === 0; } catch (e) {}
+      if (p.isBoss || lastHostile) { try { triggerKillCam(ctx, p); } catch (e) { window.__killCamErr = String(e && e.stack || e); } }
+    }
     if (p.air === "heli") {
       p.e.alive = false;
       p.fallV = -2.6;
@@ -28128,7 +28361,7 @@
         try { flashScreen(0.7); } catch (e) {}
         shake = 1.7;
         try { gun("boom"); } catch (e) {}
-        hurtPlayer(ctx, s.dmg);
+        hurtPlayer(ctx, s.dmg, s.mesh ? s.mesh.position : (s.from || s.to));
         window.__bossShotHits = (window.__bossShotHits || 0) + 1;
       }
     }
@@ -28288,6 +28521,8 @@
   function aimFov() {
     let f = viewFov();
     if (bossCamK > 0.02) f *= 1 - 0.2 * bossCamK;
+    /* (v119) killcam push-in: a short 10 % lens punch on the last-enemy / boss kill */
+    if (killCamK > 0.01) f *= 1 - 0.1 * killCamK;
     /* v90 FOV punch: each shot widens the lens a hair (pistol ~0.7°,
        shotgun/RPG more), decaying with the recoil — firing feel without
        moving the aim point */
@@ -28559,7 +28794,7 @@
       aimN.y = -(y / innerHeight) * 2 + 1;
       return { x: aimN.x, y: aimN.y };
     },
-    hurt: (n) => { invulT = 0; const ctx = window.__railCtx; if (ctx) hurtPlayer(ctx, n || 10); },
+    hurt: (n, src) => { invulT = 0; const ctx = window.__railCtx; if (ctx) hurtPlayer(ctx, n || 10, src || null); },
     /* test hook: advance the effect pools (fireball, smoke column, debris,
        smoke puffs, sparks) by `sec` without running the game, so a screenshot
        can hold a mid-explosion frame instead of its first one */
@@ -28712,7 +28947,12 @@
     qualityInfo: () => ({
       contact: window.__contactShadows || null,
       camKick: { kick: +camKick.toFixed(3), n: camKickN, last: window.__camKickLast || 0 },
-      flash: { glow: !!(flashGlow && flashGlow.visible), star: !!(flashStar && flashStar.visible), light: flashLight ? +flashLight.intensity.toFixed(2) : 0 },
+      flash: { glow: !!(flashGlow && flashGlow.visible), star: !!(flashStar && flashStar.visible), cone: !!(flashCone && flashCone.visible), light: flashLight ? +flashLight.intensity.toFixed(2) : 0, lightDist: flashLight ? flashLight.distance : 0, coneState: window.__flashConeState || null },
+      recoil: { vm: +vmKick.toFixed(3), side: +vmKickSide.toFixed(3), n: vmKickN, last: window.__vmKickLast || 0, model: window.__recoilModel || null },
+      crosshair: window.__crosshair || null,
+      hitMarks: window.__hitMarks || null,
+      hurt: { n: hurtFlashN, vig: +hurtVig.toFixed(3), dir: window.__hurtDir || null, dirT: +hurtDirT.toFixed(2) },
+      killCam: window.__killCam || null,
       debris: { chunks: chunks.length, bursts: window.__impactBursts || 0, props: window.__propDebris || 0 },
       stuns: { hit: window.__hitStuns || 0, helmets: window.__helmetsLost || 0, flying: flyingHelmets.length, last: window.__lastHelmet || null },
       broken: window.__broken || null,
@@ -28794,6 +29034,34 @@
       helmetPosts: posts.filter((p) => p && p.mesh && p.mesh.userData && (p.mesh.userData.kHelmet || p.mesh.userData.fallbackHelmet)).map((p) => ({ role: p.role, lost: !!p.helmetLost, hp: p.e ? p.e.hp : null, attached: !!(p.mesh.userData.kHelmet || p.mesh.userData.fallbackHelmet).parent })),
       flyingHelmets: flyingHelmets.map((h) => ({ x: +h.position.x.toFixed(2), y: +h.position.y.toFixed(2), z: +h.position.z.toFixed(2) })),
       camKick: { kick: +camKick.toFixed(3), last: window.__camKickLast || 0, n: camKickN, live: window.__camKick || 0 }
+    }),
+    /* (v119) 2-stage shooting feel hooks: muzzle cone, viewmodel recoil, dynamic crosshair, hit marks, hurt vignette/arrow, killcam */
+    crosshairInfo: () => {
+      const xh = document.getElementById("railX");
+      const arms = xh ? Array.from(xh.querySelectorAll("i")).map((el) => { const cs = getComputedStyle(el); return { t: cs.transform, l: cs.left, tp: cs.top }; }) : [];
+      return { spread: +crossSpread.toFixed(2), peak: window.__crossSpreadPeak || 0, cs: xh ? xh.style.getPropertyValue("--cs") : null, arms: arms };
+    },
+    hurtInfo: () => ({
+      n: hurtFlashN, vig: +hurtVig.toFixed(3), vigOp: hurtEls && hurtEls.vig ? getComputedStyle(hurtEls.vig).opacity : null,
+      dir: window.__hurtDir || null, dirT: +hurtDirT.toFixed(2),
+      dirOp: hurtEls && hurtEls.dir ? getComputedStyle(hurtEls.dir).opacity : null,
+      dirDisp: hurtEls && hurtEls.dir ? hurtEls.dir.style.display : null,
+      err: window.__hurtFxErr || window.__hurtDirErr || null
+    }),
+    killCamInfo: () => ({
+      n: killCamN, on: killCamT > 0, t: +killCamT.toFixed(3), dur: killCamDur, k: +killCamK.toFixed(2), kind: killCamKind,
+      slowmo: +slowmo.toFixed(2), slowK: slowK, last: window.__killCamLast || null,
+      body: document.body.classList.contains("railKillcamOn"),
+      el: !!document.getElementById("railKillCam"), label: (document.querySelector("#railKillCam .kc") || {}).textContent || null,
+      barT: (() => { const e = document.querySelector("#railKillCam i.t"); return e ? getComputedStyle(e).transform : null; })(),
+      err: window.__killCamErr || null
+    }),
+    recoilInfo: () => ({
+      cam: { kick: +camKick.toFixed(3), side: +camKickSide.toFixed(3), n: camKickN, last: window.__camKickLast || 0, live: window.__camKick || 0 },
+      model: window.__recoilModel || null, last: window.__vmKickLast || 0, n: vmKickN,
+      gunZ: pistol ? +pistol.position.z.toFixed(3) : null, gunY: pistol ? +pistol.position.y.toFixed(3) : null,
+      aimX: pistolAim ? +pistolAim.rotation.x.toFixed(3) : null, aimZ: pistolAim ? +pistolAim.rotation.z.toFixed(3) : null,
+      base: pistolBase ? { x: +pistolBase.x.toFixed(3), y: +pistolBase.y.toFixed(3), z: +pistolBase.z.toFixed(3) } : null
     }),
     pause,
     frame,
