@@ -1,8 +1,22 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v122, 2026-12-22)
+# 지금 바로 쏴! — 공동작업 인수인계 (v123, 2026-12-22)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v123 변경 요약 (2026-12-22, 4단계 탄피·총구 연기 · 보급품 사격 획득 · 총알 자국 데칼 · 바닥 먼지)
+
+로드맵 #15·#38·#34·#39. `rail.js` 수정, 캐시 버스터 v124→v125(`index.html`·`en.html`).
+
+- **① 탄피 배출 & 총구 연기 (`ejectShell`, `shellMesh`, `muzzlePuffMesh`, `spawnSmoke`)**: 권총·SMG·샷건 사격 때마다 황동 탄피(공유 `CylinderGeometry(0.011, 0.011, 0.042, 6)` + 금속 재질 `SHELL_MAT`, 2.2cm×4.2cm)가 `pistolAim` 배출구 `(0.057, 0.075, -0.11 + dz)`(SMG dz −0.44, 샷건 −0.8)에서 화면 오른쪽·위로 튀어나와 회전(16~28 rad/s) · 중력(−9.4) · 바닥(0.25) 바운스(0.34) 후 1.45~1.7초에 사라진다. `shellPool` 풀링 + `FX_CAP.shells` 캡(기본 12, 저프레임 5)으로 오래된 탄피부터 순환 재사용(사격을 빠뜨리지 않음). 총구 연기는 `muzzlePuffMesh` 풀(전용 상한 `MUZZLE_PUFF_MAX=8`, 탄마다 2개: 옅은 회색 `0xd8d4ca`, 스케일 0.028~0.054, 0.32~0.52초 페이드) — 이전처럼 공용 `smokes` 목록이 8개를 넘으면 총구 연기가 아예 안 나오던 문제를 전용 풀로 해결. 총구 원점은 `pistolAim` 로컬 `(0, 0.062, -0.5 + dz)`.
+- **② 보급품 사격 획득 (`shootRay`의 supply/life/ammo 분기, `pickupSparkle`, `pickupSfx`, `buildPickups`)**: 구급상자(`life`)에 맞히면 HP +30(최대 `HPMAX`, `drawHud` 갱신) + 기존 생명 +1·300점, 라벨 `회복!`/`HEAL!`; 탄약통(`ammo`)은 예비탄 +12(최대 30) + 특수무기 탄창 50% 보충·80점, 나무 상자(`supply`)는 예비탄 +8 + 특수무기 35%·120점, 라벨 `보급!`/`SUPPLY!`. 맞히면 `pickupSparkle`(additive 민트/황금 코어 3 + 파편 16개 상승)이 반짝이고 `pickupSfx`가 전용 징글(회복=상승 4음 사인 아르페지오, 보급=삼각파 3음+금속 클랙; 자체 AudioContext, `srn_sound`·음소거 설정 존중)을 낸다. `hitMark("pickup", …, label)` 초록 X + 라벨. 모든 스테이지에 탄약통·구급상자가 최소 1개씩 있도록 `buildPickups`에서 빈 자리(기존 픽업 반경 1.4m 회피)에 보충.
+- **③ 총알 자국 데칼 & 바닥 먼지 (`decalMesh`/`placeDecal`/`bulletHole`, `groundImpact`, `groundDust`, `groundList`)**: 매 발 새 메시를 만들던 `bulletHole`(최대 90)을 공유 `PlaneGeometry(0.13)` + 절차적 크레이터 텍스처(`ctex("bulletHole", 32)`)의 **풀 40개 순환**(`DECAL_MAX=40`, 수명 없음, 41번째부터 가장 오래된 것 재사용)으로 교체. 벽·바리케이드·엄폐물에 막힌 탄(`blocked`)은 금속(`impactFor==="metal"`)만 빼고 표면 법선을 따라 데칼을 남기고, 바닥·도로·인도는 각 스테이지 바닥 메시에 `userData.ground`/`gdust`(asphalt/dirt/concrete/grass/snow/sand)를 태그해 모은 `groundList`에 레이를 쏴 맞힌 지점에 데칼(법선 +Y)과 `groundDust`(먼지 퍼프 3개 + 칩 5개)를 남긴다. `groundImpact`는 탄이 사람·엄폐물·파괴물 어디에도 안 맞았을 때만(`!hit && !blocked`) 최대 46m까지 바닥을 검사한다. `clearFx2`/`clearStage`에서 데칼은 풀만 비우고 메시는 재사용.
+- **검증 훅**: `RAIL.shellInfo()`, `RAIL.muzzleInfo()`, `RAIL.pickupInfo()`, `RAIL.pickupList()`, `RAIL.spawnPickup(kind, dist, lat)`, `RAIL.shootPickup(kind)`, `RAIL.decalInfo()`, `RAIL.groundInfo()`, `RAIL.shootGround(sx, sy)`, `RAIL.shootWallAt(sx, sy)`(한 발만 조준 보좌 건너뜀), `window.__shellsN/__shellLive/__muzzleN/__groundHits/__decals/__decalRecycled/__pickupShot/__pickupSparkles/__pickupSfx/__lastGroundHit/__decalLast/__groundMeshes`.
+- **검증 결과 (Playwright 헤드리스 Chromium, SwiftShader, 320×568, index.html·en.html 각각)**: JS 콘솔 오류 0건 · `__frameErr/__postErr/__railErrs/__decalErr/__groundDustErr/__pickupFxErr` 없음.
+  - 탄피·연기(KO/EN): 권총 1발 → `ejected 1`, `vx −1.7~−2.4`(화면 오른쪽), spin 18~26, 회전각 변화, 0.25 바닥에 `bounces 1` 후 소멸; SMG 8연발 → `ejected 9`, `live 5 = max 5`, `recycled 4`; 총구 연기 `puffs 18`, `live 8 = max 8`, `recycled 10`, 첫 연기 opacity 0.27~0.31; 샷건 `weapon "shotgun"` 확인.
+  - 보급품(KO/EN): 탄약통 → `ammoAdded 11~12`, `label "보급!"/"SUPPLY!"`, `sparkles +1`, `sfx +1`, `barBg rgb(126,240,160)`; 구급상자(HP 60에서) → `healed 30`(60→90), `label "회복!"/"HEAL!"`, lives 3→4; 나무 상자 → `label "보급!"`, +8, 120점; SMG 상자 → `sort "smg"`로 무기 교체 유지.
+  - 데칼·먼지(KO/EN): 바닥 3발 → `ground hits 3`(asphalt, y 0.26, normal [0,1,0]), `decals 3`, `dust 3`, `smokes` 증가; 벽 1발(`blocked`, 11.4, 4.0, 27.6) → `decal kind "wall"`; 46발 추가 사격(총 51) → `n 51`, `live 40 = pool 40 = max 40`, `recycled 11`.
+  - 스크린샷: `/workspace/downloads/shoot-right-now-p4/` — `01-{ko,en}-pistol-casing-muzzle-smoke`, `02-{ko,en}-smg-casings-smoke`, `03-{ko,en}-ammo-supply-label`, `04-{ko,en}-medkit-heal-label`, `05-{ko,en}-supply-crate-label`, `06-{ko,en}-ground-dust-bullet-marks`, `07-{ko,en}-wall-bullet-mark-dust`. 리포트 `report-{ko,en}-{A,B,C}.json`, 스크립트/로그 `/workspace/work/shoot-p4-tools/`.
 
 ## v122 변경 요약 (2026-12-22, 그래픽 '높음' 옵션 제거 — '그래픽 보통 · 낮음' 2단계)
 

@@ -56,6 +56,13 @@
   let hurtVig = 0, hurtDirT = 0, hurtFlashN = 0; /* (119) red hurt vignette + directional arrow */
   let killCamT = 0, killCamDur = 0.4, killCamN = 0, killCamKind = "", killCamK = 0; /* (119) 0.4 s last-enemy/boss slow-mo killcam */
   let shells = [];
+  /* (v123) 4단계 풀링 상태: 탄피·총구 연기·총알 자국 데칼·바닥 먼지 */
+  let shellPool = [], shellN = 0;
+  let muzzlePuffs = [], muzzlePuffN = 0;
+  const MUZZLE_PUFF_MAX = 8;
+  let decals = [], decalIdx = 0, decalN = 0, decalCycled = 0;
+  const DECAL_MAX = 40;
+  let groundList = [], groundHitN = 0;
   let recoil = 0;
   let pistolBase = null;
   let smokes = [];
@@ -11775,6 +11782,7 @@
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(-18, 0.24, 30);
     ground.receiveShadow = true;
+    ground.userData.ground = 1; ground.userData.gdust = "asphalt";
     S.add(ground);
 
     /* sidewalks: 10 cm of raised pavers with a granite curb, along every
@@ -11784,6 +11792,7 @@
       const m = new T.Mesh(new T.BoxGeometry(w, 0.1, d), repMat(SOL.pave, w / 3.2, d / 3.2));
       m.position.set((x0 + x1) / 2, 0.35, (z0 + z1) / 2);
       m.receiveShadow = true;
+      m.userData.ground = 1; m.userData.gdust = "concrete";
       S.add(m);
       return m;
     };
@@ -12412,6 +12421,25 @@
       const q = waveXY(w, 2.6, 6.4);
       lane.push({ x: q.x, y: restY("rpg"), z: q.z, kind: "rpg" });
     }
+    /* (v123) every stage carries at least one ammo box and one medkit to shoot
+       open, on a free spot of wave 2 (supply pickups learned by shooting) */
+    if (waves.length) {
+      const w1 = waves[Math.min(1, waves.length - 1)];
+      const freeSpot = (lat, dep) => {
+        const q = waveXY(w1, lat, dep);
+        return lane.every((s) => Math.hypot(s.x - q.x, s.z - q.z) > 1.4) ? q : null;
+      };
+      const addKind = (kind, tries) => {
+        if (lane.some((s) => s.kind === kind)) return;
+        for (let i = 0; i < tries.length; i++) {
+          const q = freeSpot(tries[i][0], tries[i][1]);
+          if (q) { lane.push({ x: q.x, y: restY(kind), z: q.z, kind: kind }); return; }
+        }
+      };
+      addKind("ammo", [[4.3, 7.0], [-4.3, 7.0], [2.9, 8.4], [-2.9, 8.4]]);
+      addKind("life", [[-4.3, 7.0], [4.3, 7.0], [-2.9, 8.4], [2.9, 8.4]]);
+      window.__pickupGuarantee = { ammo: lane.some((s) => s.kind === "ammo"), life: lane.some((s) => s.kind === "life") };
+    }
     lane.forEach((spot) => {
       let mesh = null;
       try { mesh = makePickup(spot.kind); } catch (err) { window.__pickupErr = String(err && err.message || err); }
@@ -12506,6 +12534,11 @@
     kickV.x = 0; kickV.z = 0;
     shells.forEach((s) => s.parent && s.parent.remove(s));
     shells = [];
+    shellPool = []; shellN = 0;
+    muzzlePuffs.forEach((m) => { if (m.parent) m.parent.remove(m); });
+    muzzlePuffs = []; muzzlePuffN = 0;
+    groundList = []; groundHitN = 0;
+    decalN = 0; decalCycled = 0; decalIdx = 0;
     if (dress && dress.root) {
       dress.root.parent && dress.root.parent.remove(dress.root);
       disposeGeo(dress.root);
@@ -13336,6 +13369,13 @@
     try {
       if (dress && dress.root) dress.root.traverse((o) => { if (o.isMesh && o.userData && o.userData.wall) wallList.push(o); });
     } catch (e) {}
+    /* (v123) ground surfaces a stray round can bite: asphalt, paving, dirt,
+       snow and sidewalks, tagged `ground` when the stage lays them */
+    groundList = [];
+    try {
+      if (dress && dress.root) dress.root.traverse((o) => { if (o.isMesh && o.userData && o.userData.ground) groundList.push(o); });
+    } catch (e) {}
+    window.__groundMeshes = groundList.length;
     try { rebuildWallBoxes(); } catch (err) { window.__wallErr = String(err && err.stack || err); }
     try { declutter(); } catch (err) { window.__declutterErr = String(err && err.stack || err); }
     /* (v69) drums on every battle line, and motes that belong to the mood */
@@ -18150,6 +18190,82 @@
     } catch (e) {}
   }
 
+  /* (v123) a supply crate shot open: bright additive sparkles spiral up off
+     the spot and a brief core flash makes it read as a reward. */
+  let pickupSparkleN = 0;
+  function pickupSparkle(scene, x, y, z, col) {
+    if (!scene) return;
+    const heal = col === 0x7ef0a0;
+    const cols = heal ? [0xc8ffe0, 0x7ef0a0, 0xffffff, 0x4ad68a] : [0xfff6c8, 0xffd870, 0xffffff, 0xffb040];
+    /* brief bright core + halo so even a single frame reads as a sparkle */
+    for (let i = 0; i < 3 && fxRoom(sparks, FX_CAP.sparks); i++) {
+      const m = fxSharedMesh(fxSphereGeo(), fxMat(cols[i], { transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+      m.scale.setScalar(i ? 0.1 : 0.16);
+      m.position.set(x, y + 0.28, z);
+      m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.3, 0.25 + Math.random() * 0.3, (Math.random() - 0.5) * 0.3);
+      m.userData.life = 0.2 + i * 0.05;
+      scene.add(m);
+      sparks.push(m);
+    }
+    const n = 16;
+    for (let i = 0; i < n && fxRoom(sparks, FX_CAP.sparks); i++) {
+      const m = fxSharedMesh(i % 3 === 0 ? fxSphereGeo() : fxUnitBox(), fxMat(cols[i % cols.length], { transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+      m.scale.setScalar(i % 3 === 0 ? 0.035 + Math.random() * 0.035 : 0.03 + Math.random() * 0.04);
+      m.position.set(x + (Math.random() - 0.5) * 0.42, y + 0.1 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.42);
+      const a = (i / n) * 6.283 + Math.random() * 0.5, sp = 0.9 + Math.random() * 1.7;
+      m.userData.v = new T.Vector3(Math.cos(a) * sp, 1.4 + Math.random() * 2.0, Math.sin(a) * sp);
+      m.userData.life = 0.32 + Math.random() * 0.28;
+      scene.add(m);
+      sparks.push(m);
+    }
+    pickupSparkleN++;
+    window.__pickupSparkles = pickupSparkleN;
+  }
+
+  /* (v123) a short jingle for a supply crate shot open — the medkit climbs a
+     soft major arpeggio, the ammo box answers with a metallic clack and a
+     bright ping. Own AudioContext so gun-sfx.js stays untouched. */
+  let PICK_AC = null;
+  function pickupSfx(kind) {
+    let on = true;
+    try { if (localStorage.getItem("srn_sound") === "0") on = false; } catch (e) {}
+    try { if (typeof AFX !== "undefined" && AFX.on && !AFX.on()) on = false; } catch (e) {}
+    try { if (typeof SFX !== "undefined" && SFX.isOn && !SFX.isOn()) on = false; } catch (e) {}
+    window.__pickupSfx = (window.__pickupSfx || 0) + 1;
+    window.__pickupSfxLast = { kind: kind, muted: !on, at: Math.round(performance.now()) };
+    if (!on) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!PICK_AC) PICK_AC = new AC();
+      const c = PICK_AC;
+      if (c.state === "suspended" && c.resume) c.resume();
+      const t = c.currentTime;
+      const heal = kind === "life";
+      const notes = heal ? [659.25, 830.61, 987.77, 1318.51] : [523.25, 783.99, 1046.5];
+      notes.forEach((f, i) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = heal ? "sine" : "triangle";
+        o.frequency.setValueAtTime(f, t + i * 0.055);
+        g.gain.setValueAtTime(0.0001, t + i * 0.055);
+        g.gain.exponentialRampToValueAtTime(heal ? 0.16 : 0.13, t + i * 0.055 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.055 + 0.24);
+        o.connect(g); g.connect(c.destination);
+        o.start(t + i * 0.055); o.stop(t + i * 0.055 + 0.27);
+      });
+      if (!heal) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = "square";
+        o.frequency.setValueAtTime(180, t);
+        o.frequency.exponentialRampToValueAtTime(90, t + 0.06);
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.08);
+      }
+    } catch (e) { window.__pickupSfxErr = String(e && e.stack || e); }
+  }
+
   function screenOf(pt, cam) {
     const v = pt.clone().project(cam);
     return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, z: v.z };
@@ -18205,8 +18321,7 @@
      square on the surface that stays for the rest of the stage. */
   const chunks = [];
   const chunkFree = [];
-  const holes = [];
-  let holeGeo = null, holeMat = null;
+  let holeGeo = null, holeMat = null; /* (v123) kept for compatibility; decals own the pool below */
   function chunkMesh(color) {
     let m = chunkFree.pop();
     if (!m) {
@@ -18316,34 +18431,146 @@
     }
   }
   const _hn = new T.Vector3(), _nm = new T.Matrix3();
+  /* (v123) bullet-mark decals: one shared plane + one crater texture, at most
+     DECAL_MAX (40) meshes kept alive and recycled oldest-first. A stray round
+     that bites a barricade, a concrete wall or the asphalt road leaves one of
+     these, turned to the surface normal. */
+  function decalMesh() {
+    if (!holeGeo) {
+      holeGeo = new T.PlaneGeometry(0.13, 0.13);
+      holeMat = new T.MeshBasicMaterial({ map: ctex("bulletHole", 32, 32, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        const rg = g.createRadialGradient(w * 0.5, h * 0.5, 1, w * 0.5, h * 0.5, w * 0.5);
+        rg.addColorStop(0, "rgba(6,5,4,.97)");
+        rg.addColorStop(0.3, "rgba(18,15,12,.94)");
+        rg.addColorStop(0.48, "rgba(62,55,46,.66)");
+        rg.addColorStop(0.68, "rgba(200,190,170,.52)");
+        rg.addColorStop(0.84, "rgba(120,110,96,.3)");
+        rg.addColorStop(1, "rgba(60,56,50,0)");
+        g.fillStyle = rg; g.fillRect(0, 0, w, h);
+        /* chipped pale flecks around the crater rim */
+        g.fillStyle = "rgba(236,228,208,.62)";
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.82 + 0.35, rr = w * (0.35 + (i % 3) * 0.06), s = 2 + (i % 2);
+          g.fillRect(w * 0.5 + Math.cos(a) * rr - s * 0.5, h * 0.5 + Math.sin(a) * rr - s * 0.5, s, s);
+        }
+        /* a dark scratch trail off the core */
+        g.strokeStyle = "rgba(10,9,8,.55)"; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(w * 0.5, h * 0.5); g.lineTo(w * 0.5 + 7, h * 0.5 - 6); g.stroke();
+      }, { smooth: true }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      holeMat.map.magFilter = T.LinearFilter;
+    }
+    let m = null;
+    if (decals.length < DECAL_MAX) {
+      m = new T.Mesh(holeGeo, holeMat);
+      m.userData.noBlock = 1;
+      m.renderOrder = 2;
+      m.visible = true;
+      decals.push(m);
+    } else {
+      m = decals[decalIdx % DECAL_MAX];
+      decalCycled++;
+      window.__decalRecycled = decalCycled;
+    }
+    decalIdx++;
+    return m;
+  }
+  function placeDecal(scene, point, normal, kind) {
+    if (!scene || !point) return null;
+    try {
+      const m = decalMesh();
+      const n = _hn.copy(normal || UPY_VIEW).normalize();
+      m.position.copy(point).addScaledVector(n, kind === "ground" ? 0.016 : 0.012);
+      m.lookAt(point.x + n.x, point.y + n.y, point.z + n.z);
+      m.rotateZ(Math.random() * 6.283);
+      const sc = (kind === "wood" ? 0.82 : 1) * (0.85 + Math.random() * 0.4);
+      m.scale.set(sc, sc, 1);
+      m.visible = true;
+      if (!m.parent) scene.add(m);
+      decalN++;
+      window.__decals = decalN;
+      window.__decalLast = { x: +m.position.x.toFixed(2), y: +m.position.y.toFixed(2), z: +m.position.z.toFixed(2), kind: kind || "wall", n: decalN, pool: decals.length, recycled: decalCycled };
+      return m;
+    } catch (e) { window.__decalErr = String(e && e.stack || e); return null; }
+  }
   function bulletHole(scene, hit) {
     if (!hit || !hit.face || !hit.object) return;
-    if (!holeGeo) {
-      holeGeo = new T.PlaneGeometry(0.12, 0.12);
-      holeMat = new T.MeshBasicMaterial({ map: ctex("bulletHole", 16, 16, (g, w, h) => {
-        g.clearRect(0, 0, w, h);
-        g.fillStyle = "rgba(40,36,32,.55)"; g.fillRect(2, 2, 12, 12);
-        g.fillStyle = "rgba(12,10,9,.95)"; g.fillRect(5, 5, 6, 6);
-        g.fillStyle = "rgba(230,225,215,.5)"; g.fillRect(3, 2, 3, 2); g.fillRect(11, 11, 2, 3);
-      }, { smooth: true }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-      holeMat.map.magFilter = T.NearestFilter;
-    }
     _nm.getNormalMatrix(hit.object.matrixWorld);
-    _hn.copy(hit.face.normal).applyMatrix3(_nm).normalize();
-    const m = new T.Mesh(holeGeo, holeMat);
-    m.position.copy(hit.point).addScaledVector(_hn, 0.012);
-    m.lookAt(hit.point.x + _hn.x, hit.point.y + _hn.y, hit.point.z + _hn.z);
-    m.rotation.z = Math.random() * 3;
-    m.userData.noBlock = 1;
-    scene.add(m);
-    holes.push(m);
-    while (holes.length > 90) { const o = holes.shift(); o.parent && o.parent.remove(o); }
+    const n = new T.Vector3().copy(hit.face.normal).applyMatrix3(_nm).normalize();
+    const p = new T.Vector3().copy(hit.point);
+    return placeDecal(scene, p, n, "wall");
   }
   function clearFx2() {
     chunks.forEach((m) => { m.parent && m.parent.remove(m); if (!m.userData.fxMatShared && m.material) m.material.dispose(); if (chunkFree.length < 80) chunkFree.push(m); });
     chunks.length = 0;
-    holes.forEach((m) => m.parent && m.parent.remove(m));
-    holes.length = 0;
+    /* (v123) decals are pooled: unparent them but keep the pool for the next stage */
+    decals.forEach((m) => { if (m.parent) m.parent.remove(m); });
+    decalIdx = 0;
+  }
+  /* (v123) a round that stops in the ground: pale dust puffs that hang for a
+     beat, a few dark chips, and its own bullet mark on the surface. */
+  const GDUST_COL = { asphalt: 0xb9b5ac, concrete: 0xd8d3c6, dirt: 0xbfa585, grass: 0xb2a482, snow: 0xf2f4f6, sand: 0xd8c59c };
+  function groundDust(scene, pt, kind, quiet) {
+    if (!scene || !pt) return;
+    const col = GDUST_COL[kind] || GDUST_COL.asphalt;
+    const nP = quiet ? 1 : 3;
+    for (let i = 0; i < nP; i++) {
+      if (!fxRoom(smokes, FX_CAP.smokes)) break;
+      const r = 0.09 + Math.random() * 0.07;
+      const p = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.42, depthWrite: false }));
+      p.userData.fxGeoShared = 1;
+      p.scale.setScalar(r);
+      p.position.set(pt.x + (Math.random() - 0.5) * 0.24, pt.y + 0.05 + Math.random() * 0.06, pt.z + (Math.random() - 0.5) * 0.24);
+      /* the smoke pool steps its puffs per frame (no dt) — a small drift makes the dust hang around the hit */
+      p.userData.v = new T.Vector3((Math.random() - 0.5) * 0.014, 0.012 + Math.random() * 0.012, (Math.random() - 0.5) * 0.014);
+      p.userData.life = 0.34 + Math.random() * 0.22;
+      p.userData.smoke = 1;
+      p.userData.gdust = 1;
+      scene.add(p);
+      smokes.push(p);
+    }
+    const nC = quiet ? 3 : 5;
+    const chipCol = kind === "asphalt" || kind === "snow" ? [0x4a4844, 0x6a6660, 0x9a958c] : [0xc9b596, 0xa8906c, 0xe0d3b8];
+    for (let i = 0; i < nC && fxRoom(sparks, FX_CAP.sparks); i++) {
+      const m = fxSharedMesh(fxUnitBox(), fxMat(chipCol[i % chipCol.length]));
+      m.scale.setScalar(0.025 + Math.random() * 0.03);
+      m.position.set(pt.x, pt.y + 0.03, pt.z);
+      m.userData.v = new T.Vector3((Math.random() - 0.5) * 1.6, 0.8 + Math.random() * 1.5, (Math.random() - 0.5) * 1.6);
+      m.userData.life = 0.22 + Math.random() * 0.2;
+      scene.add(m);
+      sparks.push(m);
+    }
+    window.__groundDust = (window.__groundDust || 0) + 1;
+  }
+  const _gRay = new T.Raycaster();
+  function groundImpact(ctx, ray, quiet) {
+    if (!ctx || !ray) return null;
+    let pt = null, gkind = "asphalt";
+    if (groundList.length) {
+      _gRay.ray.origin.copy(ray.ray.origin);
+      _gRay.ray.direction.copy(ray.ray.direction);
+      _gRay.near = 1.2; _gRay.far = Math.min(ray.far || 60, 46);
+      let hits = null;
+      try { hits = _gRay.intersectObjects(groundList, false); } catch (e) { hits = null; }
+      if (hits && hits.length) {
+        pt = hits[0].point.clone();
+        gkind = (hits[0].object.userData && hits[0].object.userData.gdust) || "asphalt";
+      }
+    }
+    if (!pt) {
+      const gy = window.__groundY != null ? window.__groundY : 0.26;
+      const d = ray.ray.direction;
+      if (d.y > -0.02) return null;
+      const t = (gy - ray.ray.origin.y) / d.y;
+      if (t < 1.2 || t > Math.min(ray.far || 60, 46)) return null;
+      pt = ray.ray.origin.clone().addScaledVector(d, t);
+    }
+    groundHitN++;
+    window.__groundHits = groundHitN;
+    window.__lastGroundHit = { x: +pt.x.toFixed(2), y: +pt.y.toFixed(2), z: +pt.z.toFixed(2), kind: gkind, quiet: !!quiet, d: +pt.distanceTo(ray.ray.origin).toFixed(1) };
+    try { groundDust(ctx.scene, pt, gkind, quiet); } catch (e) { window.__groundDustErr = String(e && e.stack || e); }
+    try { placeDecal(ctx.scene, pt, UPY_VIEW, "ground"); } catch (e) { window.__decalErr = String(e && e.stack || e); }
+    return pt;
   }
 
   function impactBurst(scene, at, kind) {
@@ -18468,43 +18695,128 @@
     } catch (e) { window.__gruntErr = String(e && e.stack || e); }
   }
 
-  /* a spent case: brass, thrown out of the ejection port, spinning, bouncing
-     off the asphalt once and gone. One shared geometry and material, at most a
-     dozen in the air, so the effect costs a handful of draw calls. */
-  let SHELL_GEO = null;
+  /* (v123) spent casings: a small brass cylinder thrown out of the ejection
+     port to the right, tumbling as it flies, bouncing once on the road. One
+     shared geometry and material; pooled meshes, live list capped at
+     FX_CAP.shells (12) and the oldest casing recycled so an SMG burst never
+     drops a single round. */
+  let SHELL_GEO = null, SHELL_MAT = null;
+  function shellMesh() {
+    if (!SHELL_GEO) SHELL_GEO = new T.CylinderGeometry(0.011, 0.011, 0.042, 6);
+    if (!SHELL_MAT) {
+      SHELL_MAT = new T.MeshStandardMaterial({ color: 0xd9a83a, roughness: 0.24, metalness: 0.92, emissive: 0x3a2604, emissiveIntensity: 0.6, envMapIntensity: 1.1 });
+      SHELL_MAT.color.convertSRGBToLinear();
+    }
+    let m = shellPool.pop();
+    if (!m) m = new T.Mesh(SHELL_GEO, SHELL_MAT);
+    m.visible = true;
+    if (!m.userData.v) m.userData.v = new T.Vector3();
+    if (!m.userData.spin) m.userData.spin = new T.Vector3();
+    return m;
+  }
   function ejectShell(ctx) {
-    if (!ctx || !pistol || !SOL.brass) return;
-    if (shells.length > 10) return;
-    if (!SHELL_GEO) SHELL_GEO = new T.BoxGeometry(0.017, 0.017, 0.04);
-    pistol.updateMatrixWorld(true);
-    const p = new T.Vector3(0.06, 0.085, -0.11);
-    pistol.localToWorld(p);
-    const m = new T.Mesh(SHELL_GEO, SOL.brass);
+    if (!ctx || !pistol || !pistolAim) return;
+    const cap = Math.max(4, FX_CAP.shells || 12);
+    if (shells.length >= cap) {
+      const old = shells.shift();
+      if (old) { if (old.parent) old.parent.remove(old); if (shellPool.indexOf(old) < 0) shellPool.push(old); }
+      window.__shellRecycled = (window.__shellRecycled || 0) + 1;
+    }
+    const dz = weapon === "smg" ? -0.44 : weapon === "shotgun" ? -0.8 : 0;
+    pistolAim.updateMatrixWorld(true);
+    const p = new T.Vector3(0.057, 0.075, -0.11 + dz);
+    pistolAim.localToWorld(p);
+    const m = shellMesh();
     m.position.copy(p);
     m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     const q = ctx.camera.quaternion;
     const right = new T.Vector3(1, 0, 0).applyQuaternion(q);
     const up = new T.Vector3(0, 1, 0).applyQuaternion(q);
     const fwd = new T.Vector3(0, 0, -1).applyQuaternion(q);
-    m.userData.v = right.multiplyScalar(1.5 + Math.random() * 0.8)
-      .addScaledVector(up, 1.3 + Math.random() * 0.5)
-      .addScaledVector(fwd, 0.3);
-    m.userData.spin = new T.Vector3(14 + Math.random() * 10, 12 + Math.random() * 10, 10 + Math.random() * 10);
-    m.userData.life = 1.5;
+    m.userData.v.copy(right).multiplyScalar(1.7 + Math.random() * 0.9)
+      .addScaledVector(up, 1.25 + Math.random() * 0.55)
+      .addScaledVector(fwd, -0.25 + Math.random() * 0.5);
+    m.userData.spin.set(16 + Math.random() * 12, 14 + Math.random() * 12, 12 + Math.random() * 12);
+    m.userData.life = 1.45 + Math.random() * 0.25;
+    m.userData.bounces = 0;
     ctx.scene.add(m);
     shells.push(m);
+    shellN++;
+    window.__shellsN = shellN;
+    window.__shellLast = {
+      x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3),
+      vx: +m.userData.v.x.toFixed(2), vy: +m.userData.v.y.toFixed(2), vz: +m.userData.v.z.toFixed(2),
+      spin: +m.userData.spin.x.toFixed(1), live: shells.length, pool: shellPool.length, size: [0.022, 0.042], weapon: weapon
+    };
+    if (window.__shellHold) m.userData.life = 0.18;
   }
 
-  function spawnSmoke(camera) {
-    if (smokes.length > 8 || !pistol) return;
-    const m = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: 0xd8d2c4, transparent: true, opacity: 0.35, depthWrite: false }));
-    m.userData.fxGeoShared = 1;   /* the puff fades its own material, so it owns that */
-    m.scale.setScalar(0.05);
-    m.position.set(0, 0.07, -0.5);
-    m.userData.life = 0.4;
-    m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.05, 0.08, -0.03);
-    pistol.add(m);
-    smokes.push(m);
+  /* (v123) muzzle smoke: a pair of faint grey puffs that drift off the muzzle
+     after each shot. Pooled meshes with their own material so each fades on
+     its own; a dedicated cap of MUZZLE_PUFF_MAX (8) keeps them showing even
+     when the shared smoke list is full of impact dust. */
+  function muzzlePuffMesh() {
+    let m = null;
+    for (let i = 0; i < muzzlePuffs.length; i++) { if (!muzzlePuffs[i].parent) { m = muzzlePuffs[i]; break; } }
+    if (m) return m;
+    if (muzzlePuffs.length >= MUZZLE_PUFF_MAX) {
+      /* recycle the oldest live muzzle puff */
+      let old = null;
+      for (let i = 0; i < smokes.length && !old; i++) { const s = smokes[i]; if (s.userData && s.userData.muzzle) old = s; }
+      if (old) {
+        if (old.parent) old.parent.remove(old);
+        const oi = smokes.indexOf(old); if (oi >= 0) smokes.splice(oi, 1);
+        window.__muzzleRecycled = (window.__muzzleRecycled || 0) + 1;
+        old.userData.life = 0;
+        old.userData.v && old.userData.v.set(0, 0, 0);
+        return old;
+      }
+      return null;
+    }
+    m = new T.Mesh(fxSphereGeo(), new T.MeshBasicMaterial({ color: 0xd8d4ca, transparent: true, opacity: 0.26, depthWrite: false }));
+    m.userData.fxGeoShared = 1;
+    m.userData.fxMatShared = 1;   /* pooled material: the smoke loop must not dispose it */
+    m.userData.muzzle = 1;
+    m.userData.smoke = 1;
+    m.userData.v = new T.Vector3();
+    m.frustumCulled = false;
+    m.userData.noBlock = 1;
+    muzzlePuffs.push(m);
+    return m;
+  }
+  function spawnSmoke(ctx) {
+    const camera = ctx && ctx.camera;
+    if (!camera || !pistolAim) return;
+    const dz = weapon === "smg" ? -0.44 : weapon === "shotgun" ? -0.8 : 0;
+    const q = camera.quaternion;
+    const fwd = new T.Vector3(0, 0, -1).applyQuaternion(q);
+    const right = new T.Vector3(1, 0, 0).applyQuaternion(q);
+    const up = new T.Vector3(0, 1, 0).applyQuaternion(q);
+    const origin = new T.Vector3();
+    pistolAim.updateMatrixWorld(true);
+    for (let i = 0; i < 2; i++) {
+      const m = muzzlePuffMesh();
+      if (!m) break;
+      origin.set((Math.random() - 0.5) * 0.03, 0.062 + (Math.random() - 0.5) * 0.02, -0.5 + dz - i * 0.06);
+      pistolAim.localToWorld(origin);
+      m.position.copy(origin);
+      m.scale.setScalar(0.028 + Math.random() * 0.014 + i * 0.012);
+      m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+      m.material.opacity = 0.26;
+      m.visible = true;
+      m.userData.life = 0.32 + Math.random() * 0.14 + i * 0.06;
+      /* smoke pool velocities are per-frame — a slow drift keeps the puff at the muzzle */
+      m.userData.v.copy(fwd).multiplyScalar(0.014 + Math.random() * 0.01 + i * 0.006)
+        .addScaledVector(up, 0.006 + Math.random() * 0.004)
+        .addScaledVector(right, (Math.random() - 0.5) * 0.006);
+      ctx.scene.add(m);
+      smokes.push(m);
+      muzzlePuffN++;
+    }
+    window.__muzzleN = muzzlePuffN;
+    let live = 0, lastLife = 0;
+    for (let i = 0; i < smokes.length; i++) { const s = smokes[i]; if (s.userData && s.userData.muzzle) { live++; lastLife = s.userData.life; } }
+    window.__muzzleLast = { live: live, pool: muzzlePuffs.length, life: +lastLife.toFixed(2), weapon: weapon };
   }
 
   function throwShot(ctx, p) {
@@ -19683,7 +19995,7 @@
       if (flashCone.material) flashCone.material.opacity = 0.95;
       window.__coneN = (window.__coneN || 0) + 1;
     }
-    spawnSmoke(ctx.camera);
+    spawnSmoke(ctx);
     ejectShell(ctx);
     gun(W.snd);
     haptic("shot");
@@ -19998,6 +20310,9 @@
       }
       window.__miss = bestPx;
       if (bestPx > assistPx) hit = null;
+      /* (v123) test hook: a headless check of wall/cover bullet marks can skip
+         the aim assist for one shot so the round really stops on the wall */
+      if (window.__noAssistOnce) { hit = null; window.__noAssistOnce = 0; }
     }
     if (!hit) {
       if (!quiet) combo = 0;
@@ -20007,8 +20322,14 @@
         const surf = impactFor(blocked.object);
         hitMark("block", sp.x, sp.y);
         impactBurst(ctx.scene, blocked.point, surf);
-        bulletHole(ctx.scene, blocked);
+        /* (v123) concrete / wooden cover takes a pooled bullet-mark decal; metal only sparks */
+        if (surf !== "metal") bulletHole(ctx.scene, blocked);
         gun(surf === "metal" ? "clank" : "dry");
+      } else if (!blocked) {
+        /* (v123) a stray round that hits nothing solid falls to the road:
+           dust puff + small bullet mark where it bites */
+        const gp = groundImpact(ctx, ray, quiet);
+        if (gp) window.__lastShot = { sort: "miss", blocked: false, ground: true };
       }
       return;
     }
@@ -20066,18 +20387,58 @@
       return;
     }
     if (hit.sort === "supply" || hit.sort === "life" || hit.sort === "ammo") {
+      /* (v123) supply crates are shot open: a medkit patches HP, an ammo box or
+         the wooden supply crate tops the magazine back up. Each one bursts
+         into a sparkle, prints its own label and plays its own jingle. */
       const item = hit.extra;
       item.taken = true;
       if (item.mesh) item.mesh.visible = false;
-      if (hit.sort === "life") { lives = Math.min(5, lives + 1); addPts(ctx, 300); }
-      else if (hit.sort === "ammo") { bullets = Math.min(30, bullets + 10); addPts(ctx, 50); }
-      else {
-        addPts(ctx, 120);
-        bullets = Math.min(30, bullets + 2);
+      const kind = hit.sort;
+      const hpBefore = hp, ammoBefore = bullets, wAmmoBefore = wAmmo, livesBefore = lives;
+      let label = "", pts = 0, healWant = 0;
+      if (kind === "life") {
+        healWant = 30;
+        hp = Math.min(HPMAX, hp + healWant);
+        lives = Math.min(5, lives + 1);
+        addPts(ctx, 300); pts = 300;
+        label = KO ? "회복!" : "HEAL!";
+      } else if (kind === "ammo") {
+        bullets = Math.min(30, bullets + 12);
+        if (weapon !== "pistol" && WEAPONS[weapon]) {
+          const mx = WEAPONS[weapon].ammo || 0;
+          wAmmo = Math.min(mx, wAmmo + Math.max(2, Math.ceil(mx * 0.5)));
+          specAmmo = wAmmo;
+        }
+        addPts(ctx, 80); pts = 80;
+        label = KO ? "보급!" : "SUPPLY!";
+      } else {
+        bullets = Math.min(30, bullets + 8);
+        if (weapon !== "pistol" && WEAPONS[weapon]) {
+          const mx = WEAPONS[weapon].ammo || 0;
+          wAmmo = Math.min(mx, wAmmo + Math.max(1, Math.ceil(mx * 0.35)));
+          specAmmo = wAmmo;
+        }
+        addPts(ctx, 120); pts = 120;
+        label = KO ? "보급!" : "SUPPLY!";
       }
-      hitMark("pickup", window.__lastHitPx.x, window.__lastHitPx.y);
+      try { drawHud(); } catch (e) {}
+      const at = new T.Vector3();
+      if (item.mesh) item.mesh.getWorldPosition(at); else at.set(hit.at.x, hit.at.y, hit.at.z);
+      try { pickupSparkle(ctx.scene, at.x, at.y + 0.05, at.z, kind === "life" ? 0x7ef0a0 : 0xffd870); } catch (e) { window.__pickupFxErr = String(e && e.stack || e); }
+      try { pickupSfx(kind); } catch (e) { window.__pickupSfxErr = String(e && e.stack || e); }
+      hitMark("pickup", window.__lastHitPx.x, window.__lastHitPx.y, false, label);
       gun("hit");
-      if (hit.sort === "supply") { try { offerSupplyAd(ctx); } catch (e) { window.__supplyAdErr = String(e); } }
+      window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades, s2: specW, s2a: specAmmo };
+      window.__pickupShot = {
+        kind: kind, label: label, pts: pts,
+        hpBefore: hpBefore, hpAfter: hp, healed: Math.max(0, hp - hpBefore), healWant: healWant,
+        ammoBefore: ammoBefore, ammoAfter: bullets, ammoAdded: Math.max(0, bullets - ammoBefore),
+        wAmmoBefore: wAmmoBefore, wAmmoAfter: wAmmo, weapon: weapon, livesBefore: livesBefore, livesAfter: lives,
+        taken: pickups.filter((p) => p.taken).length,
+        at: [+at.x.toFixed(2), +at.y.toFixed(2), +at.z.toFixed(2)],
+        sparkles: window.__pickupSparkles || 0, sfx: window.__pickupSfx || 0
+      };
+      if (kind === "supply") { try { offerSupplyAd(ctx); } catch (e) { window.__supplyAdErr = String(e); } }
       return;
     }
     const p = hit.extra;
@@ -21855,7 +22216,7 @@
         kick: +kick.toFixed(3), dip: +dip.toFixed(3), aimD: +aimD.toFixed(1) };
     }
     window.__gunAim = gunAim;
-    window.__fxCount = () => ({ sparks: sparks.length, smokes: smokes.length, tracers: tracers.length, chunks: chunks.length, holes: holes.length });
+    window.__fxCount = () => ({ sparks: sparks.length, smokes: smokes.length, tracers: tracers.length, chunks: chunks.length, holes: decals.filter((m) => !!m.parent).length, decals: decals.length, shells: shells.length, muzzle: smokes.filter((s) => s.userData && s.userData.muzzle).length });
     window.__insideWall = insideWall;
     window.__wallStats = () => ({ boxes: wallBoxes.length, allyNudges: window.__allyWallNudges || 0, postNudges: window.__postWallNudge || 0 });
     window.__allyObj = () => dress && dress.ally;
@@ -21922,9 +22283,10 @@
       sh.rotation.x += sh.userData.spin.x * dt;
       sh.rotation.y += sh.userData.spin.y * dt;
       sh.rotation.z += sh.userData.spin.z * dt;
-      const floor = 0.33;
+      const floor = 0.25;
       if (sh.position.y < floor) {
         sh.position.y = floor;
+        if (sh.userData.v.y < -0.5) sh.userData.bounces = (sh.userData.bounces || 0) + 1;
         sh.userData.v.y = Math.abs(sh.userData.v.y) * 0.34;
         sh.userData.v.x *= 0.55;
         sh.userData.v.z *= 0.55;
@@ -21933,9 +22295,11 @@
       }
       if (sh.userData.life <= 0 || !sh.parent) {
         if (sh.parent) sh.parent.remove(sh);
+        if (shellPool.indexOf(sh) < 0) shellPool.push(sh);
         shells.splice(i, 1);
       }
     }
+    window.__shellLive = shells.length;
     for (let i = smokes.length - 1; i >= 0; i--) {
       const s = smokes[i];
       s.userData.life -= dt;
@@ -23142,6 +23506,7 @@
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0.24, 34);
     ground.receiveShadow = true;
+    ground.userData.ground = 1; ground.userData.gdust = "dirt";
     S.add(ground);
 
     const roadMat = surf(soilTex(), 1, 6, { shine: 2, spec: 0x1a160f, bump: bumpNoise("soilB", 256, 61, 0.9), bumpScale: 0.2 });
@@ -23150,12 +23515,14 @@
     road1.rotation.x = -Math.PI / 2;
     road1.position.set(0, 0.28, -10);
     road1.receiveShadow = true;
+    road1.userData.ground = 1; road1.userData.gdust = "dirt";
     S.add(road1);
     const road2 = new T.Mesh(new T.PlaneGeometry(9.0, 20), surf(soilTex(), 1, 3, { shine: 2, spec: 0x1a160f, bump: bumpNoise("soilB", 256, 61, 0.9), bumpScale: 0.2 }));
     road2.rotation.x = -Math.PI / 2;
     road2.rotation.z = -0.62;
     road2.position.set(-9.6, 0.281, 32);
     road2.receiveShadow = true;
+    road2.userData.ground = 1; road2.userData.gdust = "dirt";
     S.add(road2);
     /* the JSA concrete apron */
     const conc = surf(concreteTex("conc2", "#b9b7ad", 31), 9, 8, { shine: 10, spec: 0x2a2924, color: 0xd9d5c7, bump: bumpNoise("cnBump", 256, 71, 0.6), bumpScale: 0.1 });
@@ -23163,6 +23530,7 @@
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(-18, 0.30, 61);
     plaza.receiveShadow = true;
+    plaza.userData.ground = 1; plaza.userData.gdust = "concrete";
     S.add(plaza);
 
     /* ---- fences: double barbed line both sides of the road ---- */
@@ -23472,7 +23840,7 @@
     /* ---- ground: two banks either side of the gorge, a trail on each ---- */
     const gT = vm.grass.map.clone(); gT.needsUpdate = true; gT.wrapS = gT.wrapT = T.RepeatWrapping; gT.repeat.set(60, 40);
     const grassM = new T.MeshStandardMaterial({ map: gT, color: 0xc0d6a4, roughness: 0.96 });
-    const plane = (w, d, x, z, m, y) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y == null ? 0.24 : y, z); o.receiveShadow = true; o.userData.noBlock = 1; S.add(o); return o; };
+    const plane = (w, d, x, z, m, y) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y == null ? 0.24 : y, z); o.receiveShadow = true; o.userData.noBlock = 1; o.userData.ground = 1; o.userData.gdust = "dirt"; S.add(o); return o; };
     plane(400, 260, 0, -122, grassM);
     const gN = new T.MeshStandardMaterial({ map: gT, color: 0xb4c69a, roughness: 0.96 });
     plane(400, 70, 0, 67, gN);
@@ -23715,6 +24083,7 @@
     const gT = vm.grass.map.clone(); gT.needsUpdate = true; gT.wrapS = gT.wrapT = T.RepeatWrapping; gT.repeat.set(90, 90);
     const ground = new T.Mesh(new T.PlaneGeometry(360, 360), new T.MeshStandardMaterial({ map: gT, color: 0xc8dcae, roughness: 0.96 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0.24, 30); ground.receiveShadow = true;
+    ground.userData.ground = 1; ground.userData.gdust = "grass";
     S.add(ground);
     /* (v63) granite slabs in running bond with dark joints and weathering
        (the old pale tile read as a white sheet in the sun) */
@@ -23731,7 +24100,7 @@
       for (let i = 0; i < 18; i++) { g.globalAlpha = 0.25; g.fillStyle = "#4a463c"; g.fillRect(r() * w, r() * h, 10 + r() * 30, 6 + r() * 12); } g.globalAlpha = 1;
     });
     const paveM = (rx, ry) => { const t = paveT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return new T.MeshStandardMaterial({ map: t, roughness: 0.85 }); };
-    const flat = (w, d, x, z, m, y) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y || 0.27, z); o.receiveShadow = true; o.userData.noBlock = 1; S.add(o); return o; };
+    const flat = (w, d, x, z, m, y) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y || 0.27, z); o.receiveShadow = true; o.userData.noBlock = 1; o.userData.ground = 1; o.userData.gdust = "concrete"; S.add(o); return o; };
     flat(9, 52, 0, -30, paveM(3, 16));
     flat(40, 30, 6, 46, paveM(12, 9), 0.272);
     flat(30, 18, 7, 64, paveM(10, 6), 0.274);
@@ -23980,14 +24349,17 @@
     /* ---- ground ---- */
     const ground = new T.Mesh(new T.PlaneGeometry(400, 400), snowM);
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0.24, 40); ground.receiveShadow = true;
+    ground.userData.ground = 1; ground.userData.gdust = "snow";
     S.add(ground);
     const roadT = slushTex.clone(); roadT.needsUpdate = true; roadT.wrapS = roadT.wrapT = T.RepeatWrapping; roadT.repeat.set(4, 34);
     const road = new T.Mesh(new T.PlaneGeometry(17, 120), new T.MeshStandardMaterial({ map: roadT, roughness: 0.6, metalness: 0.05 }));
     road.rotation.x = -Math.PI / 2; road.position.set(0, 0.27, -20); road.receiveShadow = true;
+    road.userData.ground = 1; road.userData.gdust = "snow";
     S.add(road);
     const plT = pavTex.clone(); plT.needsUpdate = true; plT.wrapS = plT.wrapT = T.RepeatWrapping; plT.repeat.set(16, 16);
     const plaza = new T.Mesh(new T.PlaneGeometry(70, 66), new T.MeshStandardMaterial({ map: plT, roughness: 0.85 }));
     plaza.rotation.x = -Math.PI / 2; plaza.position.set(12, 0.275, 62); plaza.receiveShadow = true;
+    plaza.userData.ground = 1; plaza.userData.gdust = "concrete";
     S.add(plaza);
     /* centre line and lane marks under the slush */
     for (let z = -76; z < 36; z += 6) { const m = new T.Mesh(new T.PlaneGeometry(0.2, 3), SOL.paintWhite); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.29, z); S.add(m); }
@@ -25100,7 +25472,7 @@
     const Z0 = -440, Z1 = -64;
     const HM = hnMats(), gtx = HM.ground.clone(); gtx.needsUpdate = true; gtx.repeat.set(1400 / 3.2, 1400 / 3.2);
     const skirt = new T.Mesh(new T.PlaneGeometry(1400, 1400), new T.MeshStandardMaterial({ map: gtx, roughness: 1 }));
-    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -200); skirt.userData.noBlock = 1; S.add(skirt);
+    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -200); skirt.userData.noBlock = 1; S.add(skirt); skirt.userData.ground = 1; skirt.userData.gdust = "dirt";
     /* the sea to the east, a pebble shore */
     const sea = new T.Mesh(new T.PlaneGeometry(500, 420), waterMat(0x2a5a80, 60, 0.008));
     sea.rotation.x = -Math.PI / 2; sea.position.set(60 + 250, 0.23, -250); sea.userData.noBlock = 1; S.add(sea);
@@ -25397,9 +25769,9 @@
       for (let i = 0; i < 900; i++) { g.fillStyle = cols[(r() * cols.length) | 0]; g.fillRect(r() * w, r() * h, 8 + r() * 8, 8 + r() * 8); }
     }).clone(); gtx.needsUpdate = true; gtx.wrapS = gtx.wrapT = T.RepeatWrapping; gtx.repeat.set(1400 / 4, 1400 / 4);
     const skirt = new T.Mesh(new T.PlaneGeometry(1400, 1400), new T.MeshStandardMaterial({ map: gtx, roughness: 1 }));
-    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -200); skirt.userData.noBlock = 1; S.add(skirt);
+    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -200); skirt.userData.noBlock = 1; S.add(skirt); skirt.userData.ground = 1; skirt.userData.gdust = "dirt";
     /* the road from Seoul, kerbs, centre line */
-    const rd = new T.Mesh(new T.PlaneGeometry(10, 170), cmat(0x5e5c58, 0.92)); rd.rotation.x = -Math.PI / 2; rd.position.set(0, 0.262, -170); rd.userData.noBlock = 1; S.add(rd);
+    const rd = new T.Mesh(new T.PlaneGeometry(10, 170), cmat(0x5e5c58, 0.92)); rd.rotation.x = -Math.PI / 2; rd.position.set(0, 0.262, -170); rd.userData.noBlock = 1; S.add(rd); rd.userData.ground = 1; rd.userData.gdust = "asphalt";
     for (let z = -252; z < -90; z += 6) { const m = new T.Mesh(new T.PlaneGeometry(0.22, 3), cmat(0xe8c020, 0.7)); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.27, z); m.userData.noBlock = 1; S.add(m); }
     [-5.2, 5.2].forEach((x) => bx(S, 0.3, 0.2, 165, x, 0.32, -172, cmat(0xb8b4aa, 0.9), { noCast: 1 }));
     /* the north wall: a long run beside the road, then across it with the gate */
@@ -25460,7 +25832,7 @@
     g.setIndex(idx);
     g.computeVertexNormals();
     const me = new T.Mesh(g, mat);
-    me.receiveShadow = true; me.userData.noBlock = 1;
+    me.receiveShadow = true; me.userData.noBlock = 1; me.userData.ground = 1; me.userData.gdust = "asphalt";
     S.add(me);
     return me;
   }
@@ -25505,7 +25877,7 @@
     /* the plain: dry autumn grass and stubble to the horizon */
     const gt = HM.ground.clone(); gt.needsUpdate = true; gt.wrapS = gt.wrapT = T.RepeatWrapping; gt.repeat.set(1400 / 11, 1400 / 11);
     const skirt = new T.Mesh(new T.PlaneGeometry(1400, 1400), new T.MeshStandardMaterial({ map: gt, roughness: 1 }));
-    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -90); skirt.userData.noBlock = 1; S.add(skirt);
+    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -90); skirt.userData.noBlock = 1; S.add(skirt); skirt.userData.ground = 1; skirt.userData.gdust = "grass";
     /* the farm road: tarmac in the middle, gravel shoulders either side */
     apRoad(S, Z0, Z1, { shoulder: "gravel" });
     /* the paddies: cut rice between mud dikes, a shade apart field by field */
@@ -25526,7 +25898,7 @@
       [[-166, 176], [8, 172]].forEach(([cz, len]) => {
         [0, 1].forEach((k) => {
           const p = new T.Mesh(new T.PlaneGeometry(150, len), pm);
-          p.rotation.x = -Math.PI / 2; p.position.set(sd * (24 + 76 + k * 152), 0.234, cz); p.receiveShadow = true; p.userData.noBlock = 1; S.add(p);
+          p.rotation.x = -Math.PI / 2; p.position.set(sd * (24 + 76 + k * 152), 0.234, cz); p.receiveShadow = true; p.userData.noBlock = 1; S.add(p); p.userData.ground = 1; p.userData.gdust = "dirt";
         });
       });
     });
@@ -25585,7 +25957,7 @@
     const Z0 = -248, Z1 = -58;
     const st = soilTex().clone(); st.needsUpdate = true; st.wrapS = st.wrapT = T.RepeatWrapping; st.repeat.set(1400 / 13, 1400 / 13);
     const skirt = new T.Mesh(new T.PlaneGeometry(1400, 1400), new T.MeshStandardMaterial({ map: st, roughness: 1 }));
-    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -200); skirt.userData.noBlock = 1; S.add(skirt);
+    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, -200); skirt.userData.noBlock = 1; S.add(skirt); skirt.userData.ground = 1; skirt.userData.gdust = "dirt";
     apRoad(S, Z0, Z1, { shoulder: "concrete" });
     /* 압록강: water from x −125 to −25, the far bank and its town beyond.
        (v69) the current runs with the river (down +z), long swells under the
@@ -25597,7 +25969,7 @@
     foamStrip(S, -124.4, -166, 172, 2.0, Math.PI / 2, 0.4, 0.225);
     /* the promenade, its parapet and the stone revetment down to the water */
     const walk = new T.Mesh(new T.PlaneGeometry(11, 176), hanMats().conc);
-    walk.rotation.x = -Math.PI / 2; walk.position.set(-19.4, 0.244, -166); walk.receiveShadow = true; walk.userData.noBlock = 1; S.add(walk);
+    walk.rotation.x = -Math.PI / 2; walk.position.set(-19.4, 0.244, -166); walk.receiveShadow = true; walk.userData.noBlock = 1; S.add(walk); walk.userData.ground = 1; walk.userData.gdust = "concrete";
     bx(S, 0.5, 1.0, 176, -13.6, 0.75, -166, hanMats().conc, { wall: 1 });
     bx(S, 0.62, 0.16, 176, -13.6, 1.3, -166, cmat(0xc8c4ba, 0.9), { noCast: 1 });
     VB.cube(M.rock, -25.6, 0.5, -166, 3.6, 0.7, 176, 0xa8a49c);
@@ -25994,11 +26366,11 @@
     /* a wide grass skirt under everything, so the helicopter's height never
        shows the edge of the world */
     const skirt = new T.Mesh(new T.PlaneGeometry(1400, 1400), new T.MeshStandardMaterial({ color: new T.Color(0x7da656).convertSRGBToLinear(), roughness: 1 }));
-    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, 0); skirt.userData.noBlock = 1; S.add(skirt);
+    skirt.rotation.x = -Math.PI / 2; skirt.position.set(0, 0.2, 0); skirt.userData.noBlock = 1; S.add(skirt); skirt.userData.ground = 1; skirt.userData.gdust = "grass";
     const field = new T.Mesh(new T.PlaneGeometry(480, 340), new T.MeshStandardMaterial({ map: t2, roughness: 0.95 }));
-    field.rotation.x = -Math.PI / 2; field.position.set(0, 0.255, -66 - 170); field.receiveShadow = true; field.userData.noBlock = 1; S.add(field);
+    field.rotation.x = -Math.PI / 2; field.position.set(0, 0.255, -66 - 170); field.receiveShadow = true; field.userData.noBlock = 1; S.add(field); field.userData.ground = 1; field.userData.gdust = "grass";
     const rd = new T.Mesh(new T.PlaneGeometry(9, 300), cmat(0x6e6c68, 0.9));
-    rd.rotation.x = -Math.PI / 2; rd.position.set(0, 0.262, -66 - 150); rd.userData.noBlock = 1; S.add(rd);
+    rd.rotation.x = -Math.PI / 2; rd.position.set(0, 0.262, -66 - 150); rd.userData.noBlock = 1; S.add(rd); rd.userData.ground = 1; rd.userData.gdust = "asphalt";
     const V = voxBatch(); const R = rng(1313);
     for (let i = 0; i < 70; i++) {
       const side = i % 2 ? 1 : -1, x = side * (9 + R() * 70), z = -320 + R() * 250;
@@ -26581,7 +26953,7 @@
     if (C.seaSide) { ground.geometry.dispose(); ground.geometry = new T.PlaneGeometry(GS, GS); ground.position.x = -GS / 2 + 12; }
     if (TURNS.length || back) gtx.repeat.set(C.paved ? GS / 5 : GS / 8, C.paved ? GS / 5 : GS / 8);
     ground.receiveShadow = true;
-    ground.userData.noBlock = 1;
+    ground.userData.noBlock = 1; ground.userData.ground = 1; ground.userData.gdust = (C.paved ? "concrete" : "asphalt");
     if (RURAL) ground.visible = false;              /* the plain lays its own grass and road */
     S.add(ground);
     void gKey;
@@ -26930,7 +27302,7 @@
           }).clone();
           st.needsUpdate = true; st.wrapS = st.wrapT = T.RepeatWrapping; st.repeat.set(240 / 4, (L[2] - L[1]) / 4);
           const sand = new T.Mesh(new T.PlaneGeometry(240, L[2] - L[1]), new T.MeshStandardMaterial({ map: st, roughness: 0.95 }));
-          sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0.27, (L[1] + L[2]) / 2); sand.userData.noBlock = 1; S.add(sand);
+          sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0.27, (L[1] + L[2]) / 2); sand.userData.noBlock = 1; S.add(sand); sand.userData.ground = 1; sand.userData.gdust = "sand";
           /* the wet line the surf leaves, and a second line a metre up the sand */
           [[-0.6, 0.9, 0.34], [1.6, 0.5, 0.22]].forEach(([dz, h, op]) => {
             const w = new T.Mesh(new T.PlaneGeometry(236, h), new T.MeshBasicMaterial({ color: 0xdfeef6, transparent: true, opacity: op, depthWrite: false }));
@@ -30065,6 +30437,100 @@
       aimX: pistolAim ? +pistolAim.rotation.x.toFixed(3) : null, aimZ: pistolAim ? +pistolAim.rotation.z.toFixed(3) : null,
       base: pistolBase ? { x: +pistolBase.x.toFixed(3), y: +pistolBase.y.toFixed(3), z: +pistolBase.z.toFixed(3) } : null
     }),
+    /* (v123) 4단계 검증 훅: 탄피·총구 연기·보급품 사격·탄흔 데칼·바닥 먼지 */
+    shellInfo: () => ({
+      ejected: shellN, live: shells.length, pool: shellPool.length, max: Math.max(4, FX_CAP.shells || 12),
+      recycled: window.__shellRecycled || 0, last: window.__shellLast || null,
+      list: shells.slice(-5).map((s) => ({
+        x: +s.position.x.toFixed(3), y: +s.position.y.toFixed(3), z: +s.position.z.toFixed(3), life: +s.userData.life.toFixed(2),
+        vx: +s.userData.v.x.toFixed(2), vy: +s.userData.v.y.toFixed(2), vz: +s.userData.v.z.toFixed(2),
+        spin: +s.userData.spin.x.toFixed(1), rot: [+s.rotation.x.toFixed(2), +s.rotation.y.toFixed(2), +s.rotation.z.toFixed(2)],
+        bounces: s.userData.bounces || 0, size: [0.022, 0.042], mat: s.material === SHELL_MAT
+      }))
+    }),
+    muzzleInfo: () => ({
+      puffs: muzzlePuffN, live: smokes.filter((s) => s.userData && s.userData.muzzle).length, pool: muzzlePuffs.length, max: MUZZLE_PUFF_MAX,
+      recycled: window.__muzzleRecycled || 0, last: window.__muzzleLast || null,
+      list: smokes.filter((s) => s.userData && s.userData.muzzle).slice(-4).map((s) => ({
+        x: +s.position.x.toFixed(3), y: +s.position.y.toFixed(3), z: +s.position.z.toFixed(3), life: +s.userData.life.toFixed(2),
+        scale: +s.scale.x.toFixed(3), op: +s.material.opacity.toFixed(2), col: s.material.color ? s.material.color.getHexString() : null
+      }))
+    }),
+    pickupInfo: () => ({
+      total: pickups.length, taken: pickups.filter((p) => p.taken).length,
+      kinds: pickups.reduce((m, p) => { m[p.kind] = (m[p.kind] || 0) + 1; return m; }, {}),
+      hp: hp, hpMax: HPMAX, bullets: bullets, wAmmo: wAmmo, weapon: weapon, lives: lives,
+      sparkles: window.__pickupSparkles || 0, sfx: window.__pickupSfx || 0, sfxLast: window.__pickupSfxLast || null,
+      last: window.__pickupShot || null, err: window.__pickupFxErr || window.__pickupSfxErr || null
+    }),
+    pickupList: () => pickups.filter((p) => !p.taken && p.mesh).map((p) => ({
+      i: pickups.indexOf(p), kind: p.kind, x: +p.mesh.position.x.toFixed(1), y: +p.mesh.position.y.toFixed(2), z: +p.mesh.position.z.toFixed(1), visible: p.mesh.visible !== false,
+      sx: (() => { try { const v = p.mesh.position.clone().project(window.__railCtx.camera); return Math.round((v.x * 0.5 + 0.5) * innerWidth); } catch (e) { return null; } })(),
+      sy: (() => { try { const v = p.mesh.position.clone().project(window.__railCtx.camera); return Math.round((-v.y * 0.5 + 0.5) * innerHeight); } catch (e) { return null; } })()
+    })),
+    spawnPickup: (kind, dist, lat) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      try {
+        const cam = ctx.camera.position;
+        const f = new T.Vector3(); try { ctx.camera.getWorldDirection(f); } catch (e) { f.set(0, 0, -1); }
+        f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
+        const r = new T.Vector3(-f.z, 0, f.x);
+        const d = dist || 5.2, l = lat === undefined ? 0 : lat;
+        const x = cam.x + f.x * d + r.x * l, z = cam.z + f.z * d + r.z * l;
+        const k = kind || "ammo";
+        const mesh = makePickup(k);
+        if (!mesh) return null;
+        const y = 0.32 + ({ life: 0.24, ammo: 0.19, supply: 0.23 }[k] != null ? { life: 0.24, ammo: 0.19, supply: 0.23 }[k] : 0.2);
+        mesh.position.set(x, y, z);
+        mesh.userData.noBlock = 1;
+        ctx.scene.add(mesh);
+        pickups.push({ mesh: mesh, kind: k, taken: false, y: y });
+        return { kind: k, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), i: pickups.length - 1 };
+      } catch (e) { window.__spawnPickupErr = String(e && e.stack || e); return null; }
+    },
+    shootPickup: (kind) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      let best = null, bd = 9;
+      pickups.forEach((p) => {
+        if (p.taken || !p.mesh || p.mesh.visible === false) return;
+        if (kind && p.kind !== kind) return;
+        const v = new T.Vector3(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z).project(ctx.camera);
+        if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) return;
+        const d = Math.hypot(v.x, v.y);
+        if (d < bd) { bd = d; best = { p: p, v: v.clone() }; }
+      });
+      if (!best) return null;
+      aimN.x = best.v.x; aimN.y = best.v.y;
+      const k = best.p.kind;
+      try { fire(ctx); } catch (e) { return { err: String(e && e.stack || e) }; }
+      return { kind: k, x: +((best.v.x * 0.5 + 0.5) * innerWidth).toFixed(0), y: +((-best.v.y * 0.5 + 0.5) * innerHeight).toFixed(0), shot: window.__pickupShot || null, last: window.__lastShot || null };
+    },
+    decalInfo: () => ({
+      n: decalN, live: decals.filter((m) => !!m.parent).length, pool: decals.length, max: DECAL_MAX, recycled: decalCycled || 0,
+      last: window.__decalLast || null,
+      list: decals.filter((m) => m.parent).slice(-6).map((m) => ({ x: +m.position.x.toFixed(2), y: +m.position.y.toFixed(2), z: +m.position.z.toFixed(2), sx: +m.scale.x.toFixed(2), size: 0.13, normal: [+m.up.x.toFixed(2), +m.up.y.toFixed(2), +m.up.z.toFixed(2)] }))
+    }),
+    groundInfo: () => ({ hits: groundHitN, last: window.__lastGroundHit || null, meshes: groundList.length, dust: window.__groundDust || 0, err: window.__groundDustErr || window.__decalErr || null }),
+    shootGround: (sx, sy) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      const px = sx == null ? innerWidth * 0.5 : sx, py = sy == null ? innerHeight * 0.86 : sy;
+      aimN.x = (px / innerWidth) * 2 - 1; aimN.y = -(py / innerHeight) * 2 + 1;
+      try { fire(ctx); } catch (e) { return { err: String(e && e.stack || e) }; }
+      return { last: window.__lastShot || null, ground: window.__lastGroundHit || null, decal: window.__decalLast || null };
+    },
+    /* (v123) 벽·엄폐물에 맞히는 한 발(조준 보좌 한 번 건너뜀) — 데칼 검증용 */
+    shootWallAt: (sx, sy) => {
+      const ctx = window.__railCtx;
+      if (!ctx) return null;
+      const px = sx == null ? innerWidth * 0.5 : sx, py = sy == null ? innerHeight * 0.5 : sy;
+      aimN.x = (px / innerWidth) * 2 - 1; aimN.y = -(py / innerHeight) * 2 + 1;
+      window.__noAssistOnce = 1;
+      try { fire(ctx); } catch (e) { window.__noAssistOnce = 0; return { err: String(e && e.stack || e) }; }
+      return { last: window.__lastShot || null, blocked: window.__lastBlocked || null, decal: window.__decalLast || null };
+    },
     pause,
     frame,
     /* (v52) test hook: jump straight to the boss arena, so a headless run can
