@@ -190,6 +190,8 @@
   }
   let combo = 0;
   let bestCombo = 0;
+  /* (v119) combo chip pop envelope, and the lagging "ghost" on the boss gauge */
+  let comboPop = 0, bossGhostK = 1, bossGhostHold = 0, bossHpLast = 1;
   /* (v26) tallies for the daily missions */
   const MS = { kills: 0, heads: 0, bikes: 0, nades: 0 };
   let shotsFired = 0;
@@ -206,6 +208,15 @@
   let camX = 8;
   let shake = 0;
   let bossPost = null;
+  /* (v119) "screen shake" player switch (pause menu) — default on, off under reduced motion */
+  function shakeOn() {
+    try {
+      const v = localStorage.getItem("srn_shake");
+      if (v === "0") return false;
+      if (v === "1") return true;
+    } catch (e) {}
+    try { return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return true; }
+  }
   let shots3 = [];
   let pickups = [];
   let ended = false;
@@ -479,7 +490,7 @@
       #railPauseMenu .row{display:flex;gap:8px}#railPauseMenu .row button{flex:1;min-height:52px}
       #railPauseMenu .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
       #railPauseMenu .chips button{min-height:40px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:#d9dfcc;background:rgba(8,16,14,.55);border:1px solid rgba(232,208,138,.2);white-space:nowrap}
-      @media (max-height:560px){#railPauseMenu .pc{padding:14px 14px 12px;gap:7px}#railPauseMenu h2{font-size:26px;margin:0 0 4px}#railPauseMenu button{min-height:44px;font-size:15px}#railPauseMenu button.primary{min-height:48px;font-size:16px}#railPauseMenu .menu{grid-template-columns:1fr 1fr}#railPauseMenu .menu button[data-a="title"]{grid-column:1/-1}#railPauseMenu .tip{display:none}html.mgHasBanner #railPauseMenu{align-items:flex-start}}
+      @media (max-height:560px){#railPauseMenu .pc{padding:10px 12px 9px;gap:5px}#railPauseMenu h2{font-size:23px;margin:0}#railPauseMenu button{min-height:40px;font-size:14.5px}#railPauseMenu button.primary{min-height:44px;font-size:15.5px}#railPauseMenu .menu{grid-template-columns:1fr 1fr}#railPauseMenu .menu button[data-a="title"]{grid-column:1/-1}#railPauseMenu .chips{gap:5px;margin-top:1px}#railPauseMenu .chips button{min-height:32px;padding:0 10px;font-size:12px}#railPauseMenu .tip{display:none}html.mgHasBanner #railPauseMenu{align-items:flex-start}}
       #mgBark{position:fixed;left:12px;top:calc(var(--sat) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
       #mgBark.on{opacity:1;transform:none}
       #mgBark img,#mgBark .rd{flex:none;width:40px;height:48px;border-radius:9px;object-fit:cover;background:linear-gradient(180deg,#3a4a32,#1c2418);border:1.5px solid var(--c,#c9b871)}
@@ -976,6 +987,10 @@
       return Math.round(r.top) + "," + Math.round(r.right);
     } catch (e) { return 0; }
   }
+  /* (v119) remaining fraction of the 2.2 s combo window — drives the drain bar */
+  function comboLeftK() {
+    try { return Math.max(0, Math.min(1, 1 - (performance.now() / 1000 - (window.__comboAt || 0)) / 2.2)); } catch (e) { return 0; }
+  }
   function hudSignature() {
     const w = Math.max(280, innerWidth), h = Math.max(160, (hud && hud.clientHeight) || innerHeight);
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -987,7 +1002,9 @@
        10 Hz instead of freezing on one phase */
     const blink = civWarn > 0 ? (1 + (((performance.now() / 100) | 0) & 1)) : 0;
     return [hud._score | 0, Math.ceil(clock), hp, HPMAX, armor, lives, weapon,
-            weapon === "pistol" ? bullets : wAmmo, clipMax, grenades, combo, phase,
+            weapon === "pistol" ? bullets : wAmmo, clipMax, grenades, combo,
+            combo > 1 ? Math.round(comboLeftK() * 12) : 0, Math.round(comboPop * 5),
+            phase === "boss" ? Math.round(bossGhostK * 100) : -1, phase,
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
             SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
@@ -1085,20 +1102,39 @@
         ry += gk;
         if (survUpN > 0) { hText(g, (ko ? "업그레이드 " : "UPGRADE ") + "×" + survUpN, m + pad, ry + 8 * k, 8 * k, 800, "#9fd8ff"); ry += gk; }
       }
-      /* combo chip under the card */
+      /* (v119) combo chip under the card: tier colour (8 / 16 / 24), pop on
+         every kill, and a drain bar showing the 2.2 s window eating itself */
       if (combo > 1) {
+        const left = comboLeftK();
+        const tier = combo >= 24 ? 3 : combo >= 16 ? 2 : combo >= 8 ? 1 : 0;
+        const pal = [["#ffeaad", "#f0cf7a", "#c8953a", "#ffd36a"],
+          ["#fff0b8", "#ffc24a", "#c97a1e", "#ffb03a"],
+          ["#ffd7a0", "#ff8f3a", "#b8541e", "#ff7a30"],
+          ["#ffc0a8", "#ff5a3c", "#a82418", "#ff4a2c"]][tier];
         const txt = "COMBO ×" + combo;
-        g.save(); hudFont(g, 10.5 * k, 900, false);
+        const pop = 1 + comboPop * 0.22;
+        g.save(); hudFont(g, 10.5 * k * pop, 900, false);
         const tw = g.measureText(txt).width; g.restore();
-        const cw2 = Math.round(tw + 20 * k), ch2 = Math.round(21 * k);
+        const cw2 = Math.round(tw + 20 * k), ch2 = Math.round(21 * k * pop);
         const cx2 = m, cy2 = y0 + scoreH + 6 * k;
         g.save();
         const cg = g.createLinearGradient(0, cy2, 0, cy2 + ch2);
-        cg.addColorStop(0, "#ffeaad"); cg.addColorStop(0.5, "#f0cf7a"); cg.addColorStop(1, "#c8953a");
-        g.shadowColor = "rgba(255,200,80,.55)"; g.shadowBlur = 12; g.fillStyle = cg;
+        cg.addColorStop(0, pal[0]); cg.addColorStop(0.5, pal[1]); cg.addColorStop(1, pal[2]);
+        g.shadowColor = "rgba(255,200,80," + (0.45 + 0.45 * Math.max(comboPop, tier * 0.22)).toFixed(2) + ")";
+        g.shadowBlur = 12 + tier * 4 + comboPop * 10; g.fillStyle = cg;
         hRound(g, cx2, cy2, cw2, ch2, ch2 / 2); g.fill();
         g.restore();
-        hText(g, txt, cx2 + cw2 / 2, cy2 + ch2 / 2 + 3.6 * k, 10.5 * k, 900, "#1b1406", "center");
+        hText(g, txt, cx2 + cw2 / 2, cy2 + ch2 / 2 + 3.6 * k * pop, 10.5 * k * pop, 900, "#1b1406", "center");
+        const dw = cw2, dh = Math.max(3, Math.round(4 * k)), dy = cy2 + ch2 + 3 * k;
+        g.save();
+        hRound(g, cx2, dy, dw, dh, dh / 2); g.fillStyle = "rgba(6,10,9,.78)"; g.fill();
+        g.lineWidth = 1; g.strokeStyle = "rgba(232,208,138,.35)";
+        hRound(g, cx2 + 0.5, dy + 0.5, dw - 1, dh - 1, dh / 2); g.stroke();
+        if (left > 0.01) {
+          g.fillStyle = pal[3]; g.shadowColor = pal[3]; g.shadowBlur = 6;
+          hRound(g, cx2 + 1, dy + 1, Math.max(1, (dw - 2) * left), dh - 2, Math.max(1, (dh - 2) / 2)); g.fill();
+        }
+        g.restore();
       }
     }
 
@@ -1123,11 +1159,20 @@
       const bx = Math.round((w - bw) / 2), cardY = Math.round(y0 + ch + 6 * k);
       const cardH = Math.round(14 * k + bh + 8 * k);
       hPanel(g, bx - 9 * k, cardY, bw + 18 * k, cardH, Math.round(10 * k));
-      hText(g, "BOSS", bx, cardY + 11 * k, 8.5 * k, 800, "#ffb0a0");
-      hText(g, Math.round(kk * 100) + "%", bx + bw, cardY + 11 * k, 8.5 * k, 800, "#ffd6c8", "right", true);
+      const hurtNow = bossGhostHold > 0 && bossGhostK > kk + 0.004;
+      hText(g, "BOSS", bx, cardY + 11 * k, 8.5 * k, 800, hurtNow ? "#fff1e8" : "#ffb0a0");
+      hText(g, Math.round(kk * 100) + "%", bx + bw, cardY + 11 * k, 8.5 * k, 800, hurtNow ? "#fff" : "#ffd6c8", "right", true);
       hBar(g, bx, cardY + 15 * k, bw, bh, kk,
         kk > 0.5 ? "#ff8a5c" : kk > 0.22 ? "#ffb04a" : "#ffd34a",
         kk > 0.5 ? "#d92a1e" : kk > 0.22 ? "#ff7a2a" : "#e8a21e");
+      /* (v119) ghost chip: a bright slice that holds a beat after the hit and
+         then drains down to the true health, so every boss hit visibly bites */
+      if (bossGhostK > kk + 0.004) {
+        const gx = bx + Math.max(2, bw * kk), gw = Math.max(2, bw * (bossGhostK - kk) - 2);
+        g.save(); hRound(g, gx, cardY + 15 * k + 1, gw, bh - 2, (bh - 2) / 2);
+        g.fillStyle = "rgba(255,244,228,.82)"; g.shadowColor = "rgba(255,220,170,.7)"; g.shadowBlur = 7; g.fill();
+        g.restore();
+      }
     }
 
     /* ===== top-right: stage · zone (aligned to the pause button) ===== */
@@ -8611,7 +8656,7 @@
         "민간인 대피 중, 오사 주의!", "적 증원 접근! 교차로를 지켜라!", "갑천 방면 적 헬기 재접근!", "공수부대 강하! 지휘소를 지켜라!"], [
         "Hold Daejeon! Buy time with a delaying action!", "Enemy scout bikes on Expo-ro!", "Enemy chopper above! Take cover by the bridge!",
         "Civilians evacuating — watch for friendlies!", "Enemy reinforcements closing! Hold the junction!", "Enemy chopper coming back over Gapcheon!", "Paratroopers dropping! Defend the command post!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "sniper", bossHp: 34,
+      dress: "citygen", bossKind: "sniper", bossHp: 19,
       city: {
         seed: 7, mood: "morning", tall: 14, fogNear: 24, fogFar: 152, tints: [0xdfe8f0, 0xe6e2d8, 0xa8b4c0], sign: [-12.4, -44, "대전광역시", "DAEJEON", Math.PI / 2, "#2f8a4a"],
         cars: [["bus", 7.6, -12, 0, "152"], ["police", -7.4, 26, Math.PI]],
@@ -8668,7 +8713,7 @@
         "관광객 대피 중, 오사 주의!", "적 증원, 첨성대 방향!", "적 헬기 재접근!", "적 공수 강하! 탑 앞 광장을 지켜라!"], [
         "Gyeongju, the thousand-year capital! Hold the line and protect the heritage sites!", "Enemy bikes on the stone-wall road!", "Enemy chopper! Take cover behind the stone pagoda!",
         "Tourists evacuating — watch for friendlies!", "Enemy reinforcements, toward Cheomseongdae!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the plaza before the pagoda!"], { bikes: true, hostage: true }),
-      dress: "citygen", bossKind: "drone", bossHp: 36,
+      dress: "citygen", bossKind: "drone", bossHp: 30,
       city: {
         seed: 10, mood: "day", paved: true, hanok: true, low: true, cherry: true,
         sign: [12.4, -44, "경주", "Gyeongju", -Math.PI / 2, "#8a5a2a"],
@@ -8861,7 +8906,7 @@
         "주민 대피 중, 오사 주의!", "적 증원, 동두천 방향!", "적 헬기 재접근!", "적 공수 강하! 고개 정상을 지켜라!"], [
         "Take the Uijeongbu ridge first! Take cover below the crest!", "Enemy bikes around the mountain-road bend!", "Enemy chopper! Take cover under the pines!",
         "Residents evacuating — watch for friendlies!", "Enemy reinforcements, toward Dongducheon!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the top of the ridge!"], { bikes: true, hostage: true, heliWaves: [2, 5], tight: true }),
-      dress: "citygen", bossKind: "sniper", bossHp: 38, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "sniper", bossHp: 26, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 18, mood: "morning", pine: true, tints: [0xcfd8c8, 0xc0ccb6, 0xb4c0a8], sign: [12.4, -44, "의정부", "UIJEONGBU", -Math.PI / 2, "#2f6a3a"],
         cars: [["truck", -7.8, -16, 0.1]],
@@ -8908,7 +8953,7 @@
     },
     1: {
       id: 1, music: "seoul", label: "STAGE 2-3", clock: 400, path: PATH1, waves: WAVES1, boss: BOSS1,
-      dress: "city", bossKind: "man", bossHp: 52,
+      dress: "city", bossKind: "man", bossHp: 44,
       introDur: 4.2,
       introCam: [[9.0, 11.5, -26.0, 0, 7.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
@@ -9056,7 +9101,7 @@
         "농민 대피 중, 오사 주의!", "적 증원, 감시초소 방면!", "적 헬기 재접근!", "적 공수 강하! 철책선을 지켜라!"], [
         "Paddy path secured! Take cover behind the puddles!", "Enemy bikes along the wire!", "Enemy chopper! Take cover in the guard post's shadow!",
         "Farmers evacuating — watch for friendlies!", "Enemy reinforcements, toward the watch post!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the wire line!"], { bikes: true, hostage: true, tight: true }),
-      dress: "citygen", bossKind: "commander", bossHp: 58, armorWave: 4, armorTank: false, armorHp: 14,
+      dress: "citygen", bossKind: "commander", bossHp: 50, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 22, mood: "morning", low: true, cheorwon: true, rural: true, tints: [0xd8e0c0, 0xcad4b0, 0xbcc8a0],
         sign: [-12.4, -196, "철원", "CHEORWON", Math.PI / 2, "#4a6a3a"],
@@ -9138,20 +9183,20 @@
          commander to 3-damage head shots), so the late chapters no longer dip
          back to chapter-1 values between two heavy stages. */
       6: { kind: "apc", tank: true, hp: 56, z: 52, phase2: true, mark: 0x8a2a1a },
-      7: { kind: "sniper", hp: 34, z: 50, escort: "shield", mark: 0x2f5a7a },
+      7: { kind: "sniper", hp: 19, z: 50, escort: "shield", mark: 0x2f5a7a },
       8: { kind: "apc", tank: false, hp: 66, z: 52, mark: 0x6a3a5a },
       9: { kind: "heli", hp: 40, z: 44 },
-      10: { kind: "drone", hp: 36, z: 50, mark: 0x7a5a2a },
+      10: { kind: "drone", hp: 30, z: 50, mark: 0x7a5a2a },
       21: { kind: "art", hp: 92, z: 44, artKind: "coastal", mark: 0x2a6a6a },
       17: { kind: "apc", tank: true, hp: 100, z: 52, night: true, mark: 0x5a3a2a },
       11: { kind: "art", hp: 118, z: 48, artKind: "mlrs", night: true, mark: 0x2a4a7a },
       /* chapter 2 — the landing and the drive north */
       12: { kind: "heli", hp: 48, z: 44 },
       14: { kind: "apc", tank: false, hp: 60, z: 52, phase2: true, mark: 0x2a5a7a },
-      1: { kind: "man", hp: 52, escort: "shield" },
-      18: { kind: "sniper", hp: 38, z: 44, mark: 0x4a5a3a },
+      1: { kind: "man", hp: 44, escort: "shield" },
+      18: { kind: "sniper", hp: 26, z: 44, mark: 0x4a5a3a },
       16: { kind: "apc", tank: true, hp: 84, z: 52, escort: "assault", mark: 0x7a4a2a },
-      22: { kind: "commander", hp: 58, z: 52, escort: "assault" },
+      22: { kind: "commander", hp: 50, z: 52, escort: "assault" },
       /* chapter 3 — across the DMZ and up to the Yalu */
       2: { kind: "apc", tank: false, hp: 72 },
       3: { kind: "heli", hp: 56 },
@@ -12523,6 +12568,10 @@
     /* (v76) the phone's own buzz sits next to the sound and graphics switches */
     const hapOn = () => { try { return localStorage.getItem("srn_haptics") !== "0"; } catch (e) { return true; } };
     const hapLabel = () => "📳 " + (hapOn() ? (ko ? "진동 켜짐" : "HAPTICS ON") : (ko ? "진동 꺼짐" : "HAPTICS OFF"));
+    /* (v119) screen-shake switch: some players (and motion-sensitive ones)
+       prefer the picture still; the same preference also follows the OS
+       reduced-motion setting until the player picks a side */
+    const shkLabel = () => "🎯 " + (shakeOn() ? (ko ? "화면 흔들림 켜짐" : "SHAKE ON") : (ko ? "화면 흔들림 꺼짐" : "SHAKE OFF"));
     const gfxLabel = () => {
       const pref = (window.MGPost && window.MGPost.pref) || "auto";
       const map = ko
@@ -12538,7 +12587,8 @@
       '<button data-a="title" type="button">⌂ ' + (ko ? "메뉴로 돌아가기" : "MAIN MENU") + "</button></div>" +
       '<div class="chips"><button data-a="sound" type="button">' + (muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF")) + "</button>" +
       '<button data-a="gfx" type="button">' + gfxLabel() + "</button>" +
-      '<button data-a="haptics" type="button">' + hapLabel() + "</button></div>" +
+      '<button data-a="haptics" type="button">' + hapLabel() + "</button>" +
+      '<button data-a="shake" type="button">' + shkLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -12561,6 +12611,7 @@
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
+      else if (a === "shake") { try { localStorage.setItem("srn_shake", shakeOn() ? "0" : "1"); } catch (err) {} b.textContent = shkLabel(); }
       else if (a === "gfx") { const order = ["auto", "high", "mid", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
     });
     box.__resume = resume;
@@ -13481,8 +13532,11 @@
       state: role === "hostage" ? "civ" : "hidden",
       stateT: 0.7 + i * 0.42 + Math.random() * 0.7,
       aimMax: roleAim(role), aim: roleAim(role),
-      fireMax: 1.5 + Math.random() * 0.7,
-      hideMin: 0.55 + Math.random() * 0.7,
+      /* (v119) 엄폐 템포: 숨는 시간을 줄이고 드러나 있는 시간을 늘린다 —
+         한 번 고개를 들면 조준·사격이 끝날 때까지(약 2.6~3.5 초) 버틴다 */
+      fireMax: 2.8 + Math.random() * 0.6,
+      hideMin: 0.28 + Math.random() * 0.34,
+      hitStreak: 0,
       nextThrow: 0.8,
       bob: Math.random() * 6, breath: Math.random() * 6,
       knock: 0, recoil: 0, armK: 0, shotT: 0, burstN: 0, glint: null,
@@ -14359,9 +14413,10 @@
     post.spotI = 1;
     post.coverG = bossCovers[1];
     post.state = "hidden";
-    post.stateT = 1.6;
-    post.aimMax = 1.35 * (DIFF.aim || 1);
+    post.stateT = 1.0;
+    post.aimMax = 1.75 * (DIFF.aim || 1);
     post.laserAim = 0;
+    post.sniperHits = 0;
     post.phaseN = 0;
     post.expose = 0;
     try { dressSniper(post.mesh); } catch (err) { window.__sniperErr = String(err && err.stack || err); }
@@ -14414,6 +14469,7 @@
         p.aim = p.aimMax;
         p.expose = 1;
         p.coverTop = p.y + 0.14;
+        p.sniperHits = 0;   /* (v119) 새 조준 시작: 연속 명중 카운트 초기화 */
         if (!p.called) {
           p.called = 1;
           radio(isKO() ? "적 저격수! 붉은 조준선이 잡히면 그 전에 쏴라!" : "Enemy sniper — shoot him before the laser locks!", 4400);
@@ -14425,21 +14481,30 @@
       p.laserAim += dt;
       p.aim = Math.max(0, p.aimMax - p.laserAim);
       sniperLaserStep(p, ctx, dt);
+      /* (v119) 한 발 맞고 바로 숨지 않는다: 같은 노출에서 3발(보스 4발)까지
+         맞아도 조준을 계속하고, 버티다 마지막 한 발에 물러난다 */
       if (p.hitFlash > 0 && p.laserAim > 0.1) {
-        /* a round into him breaks the shot: he loses the aim and bounds away */
-        sniperLaserOff(p);
-        addPts(ctx, 150);
-        say("조준 취소! 저격수가 숨는다", "Aim broken — the sniper repositions", 1800);
-        try { burst(ctx.scene, p.mesh.position.x, p.y + 1.4, p.mesh.position.z, false); } catch (e) {}
-        hop();
-        p.state = "hidden";
-        p.stateT = 1.5 + Math.random();
-        p.aim = p.aimMax;
-        window.__sniperBroken = (window.__sniperBroken || 0) + 1;
+        p.hitFlash = 0;
+        p.sniperHits = (p.sniperHits || 0) + 1;
+        const need = p.isBoss ? 4 : 3;
+        window.__lastSniperHit = { hits: p.sniperHits, need: need, broke: p.sniperHits >= need };
+        if (p.sniperHits >= need) {
+          /* a round into him breaks the shot: he loses the aim and bounds away */
+          sniperLaserOff(p);
+          addPts(ctx, 150);
+          say("조준 취소! 저격수가 숨는다", "Aim broken — the sniper repositions", 1800);
+          try { burst(ctx.scene, p.mesh.position.x, p.y + 1.4, p.mesh.position.z, false); } catch (e) {}
+          hop();
+          p.state = "hidden";
+          p.stateT = 0.65 + Math.random() * 0.4;
+          p.aim = p.aimMax;
+          p.sniperHits = 0;
+          window.__sniperBroken = (window.__sniperBroken || 0) + 1;
+        }
       } else if (p.laserAim >= p.aimMax) {
         sniperLaserOff(p);
         p.state = "duck";
-        p.stateT = 1.5;
+        p.stateT = 0.9;
         p.recoil = 1;
         p.aim = p.aimMax;
         flashScreen(0.35);
@@ -14453,7 +14518,7 @@
       if (p.stateT <= 0) {
         hop();
         p.state = "hidden";
-        p.stateT = 1.6 + Math.random();
+        p.stateT = 0.6 + Math.random() * 0.45;
       }
     } else {
       p.expose = Math.max(0, p.expose - dt * 3.2);
@@ -14461,7 +14526,7 @@
       if (p.stateT <= 0) {
         hop();
         p.state = "hidden";
-        p.stateT = 1.5 + Math.random() * 1.2;
+        p.stateT = 0.55 + Math.random() * 0.45;
       }
     }
     posePost(p, cam, dt);
@@ -14985,6 +15050,8 @@
     }
     try { addPts(ctx, 800); } catch (e) {}
     radio(isKO() ? "전차 승무원이 하차한다! 지휘관을 사살하라!" : "The crew is bailing out — kill the officer!", 4200);
+    try { gun("bossAlarm"); } catch (e) {}
+    try { phaseBanner("BOSS", isKO() ? "2페이즈 · 승무원 하차" : "PHASE 2 · CREW BAILOUT"); } catch (e) {}
     window.__phase2 = (window.__phase2 || 0) + 1;
   }
 
@@ -15104,6 +15171,7 @@
       });
     }
     try { cutIn(bossName(post), (STAGE.label || "") + " · BOSS"); } catch (e) {}
+    try { gun("bossAlarm"); } catch (e) {}
     /* (v78) the stage's own variant: a searchlight for a night fight, and
        ground escorts that belong to this stretch of the line */
     try {
@@ -16304,7 +16372,7 @@
     const now = performance.now();
     if (now - (window.__warnBeepT || 0) > 230) {
       window.__warnBeepT = now;
-      try { gun("warn"); } catch (e) {}
+      try { gun("warn", p.warnLen); } catch (e) {}
     }
     window.__warnTotal = (window.__warnTotal || 0) + 1;
     coverGuide();
@@ -16358,8 +16426,12 @@
     shake = 0.7;
     flashScreen(0.6, "radial-gradient(circle at 50% 50%,rgba(255,90,70,.75),rgba(180,20,20,.35) 60%,rgba(120,0,0,0) 85%)");
     waveClean = false;
+    if (combo >= 4) { try { gun("comboBreak"); } catch (e) {} }
     combo = 0;
-    try { ctx.snd && ctx.snd("hurt"); } catch (e) {}
+    /* (v119) the bite lands where the eye is: red "−12" by the crosshair */
+    floatTxt(innerWidth / 2 + 46, innerHeight * 0.46 - 22, "−" + dd, "hurt");
+    try { gun("hurt"); } catch (e) {}
+    try { const fxh = document.getElementById("railHurtVig"); if (fxh) { fxh.classList.remove("on"); void fxh.offsetWidth; fxh.classList.add("on"); } } catch (e) {}
     if (hp <= 0) {
       lives--;
       hp = HPMAX;
@@ -18032,6 +18104,51 @@
     setTimeout(() => d.remove(), window.__hitMarkHold ? 60000 : (head ? 340 : 200));
   }
 
+  /* ---- (v119) combat text ----
+     Floating numbers where the round landed: "−2" gold on a skull hit, cyan
+     on a weak point, orange on a counter, red on the player taking a hit; and
+     the score of a kill rising off the man who went down. One small div per
+     event, the same cost class as the hit marker, no canvas or WebGL work. */
+  function floatTxt(sx, sy, txt, cls, sub) {
+    try {
+      const d = document.createElement("div");
+      d.className = "railDmg " + (cls || "");
+      d.style.left = Math.max(36, Math.min(innerWidth - 36, sx)) + "px";
+      d.style.top = Math.max(44, Math.min(innerHeight - 48, sy)) + "px";
+      d.textContent = txt;
+      if (sub) { const s = document.createElement("small"); s.textContent = sub; d.appendChild(s); }
+      document.body.appendChild(d);
+      setTimeout(() => { if (d.parentNode) d.remove(); }, 660);
+      window.__popups = (window.__popups || 0) + 1;
+      window.__lastPopup = { txt: txt, cls: cls || "", sub: sub || "" };
+    } catch (e) { window.__popupErr = String(e && e.stack || e); }
+  }
+  function comboCall(txt, sub, tier) {
+    try {
+      const d = document.createElement("div");
+      d.className = "railComboCall" + (tier ? " " + tier : "");
+      const b = document.createElement("b"); b.textContent = txt;
+      d.appendChild(b);
+      if (sub) { const s = document.createElement("small"); s.textContent = sub; d.appendChild(s); }
+      document.body.appendChild(d);
+      setTimeout(() => { if (d.parentNode) d.remove(); }, 1100);
+      window.__comboCalls = (window.__comboCalls || 0) + 1;
+      window.__lastComboCall = { txt: txt, sub: sub || "", tier: tier || "" };
+    } catch (e) {}
+  }
+  function phaseBanner(small, big) {
+    try {
+      const d = document.createElement("div");
+      d.className = "railPhase";
+      const s = document.createElement("small"); s.textContent = small;
+      const b = document.createElement("b"); b.textContent = big;
+      d.appendChild(s); d.appendChild(b);
+      document.body.appendChild(d);
+      setTimeout(() => { if (d.parentNode) d.remove(); }, 1750);
+      window.__phaseBanners = (window.__phaseBanners || 0) + 1;
+    } catch (e) {}
+  }
+
   function screenOf(pt, cam) {
     const v = pt.clone().project(cam);
     return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, z: v.z };
@@ -18304,10 +18421,10 @@
     critT = setTimeout(() => xh.classList.remove("crit"), 240);
   }
 
-  function gun(name) {
+  function gun(name, a, b) {
     const g = window.GunSFX;
     if (!g) return;
-    try { g.unlock(); g[name] && g[name](); } catch (e) {}
+    try { g.unlock(); g[name] && g[name](a, b); } catch (e) {}
   }
 
   /* (v76) haptics: the one feedback the screen cannot give — a short buzz on
@@ -18434,11 +18551,28 @@
     let lastHostile = false;
     try { lastHostile = phase !== "result" && livingHostiles().filter((q) => q !== p).length === 0; } catch (e) {}
     combo++;
+    comboPop = 1;
     hitStop = Math.max(hitStop, 0.085);
     if (p.role === "boss") { hitStop = 0.2; flashScreen(0.7); }
     else flashScreen(0.34);
     bestCombo = Math.max(bestCombo, combo);
     window.__comboAt = performance.now() / 1000;
+    /* (v119) the streak answers in three voices: the gauge pops and climbs
+       its tier colour, a callout lands on milestones, and a rising tick (pitch
+       by tier) says the number went up */
+    try { if (combo >= 2) gun("comboUp", combo); } catch (e) {}
+    {
+      const ms = combo === 5 || combo === 10 || combo === 16 || combo === 25 || (combo > 25 && combo % 10 === 0) || (combo === 20);
+      if (ms) {
+        const tier = combo >= 24 ? "max" : combo >= 16 ? "hot" : "";
+        comboCall("COMBO ×" + combo, combo >= 24 ? (isKO() ? "불태우는 중" : "ON FIRE") : combo >= 16 ? (isKO() ? "거침없다" : "UNSTOPPABLE") : (isKO() ? "연속 처치" : "KILL STREAK"), tier);
+      }
+    }
+    /* (v119) the score of the kill lifts off the body */
+    try {
+      const spk = screenOf(new T.Vector3(p.x, (p.y || 0.3) + 1.5, p.z), ctx.camera);
+      if (spk.z < 1.2) floatTxt(spk.x, spk.y - 30, "+" + Math.round(pts), "kill score");
+    } catch (e) {}
     /* (v69) the streak itself pays: every 8th kill hands over a gun, and
        twelve or twenty in a row lights the fever */
     if (combo > 0 && combo % 8 === 0) { try { comboReward(ctx); } catch (e) { window.__comboRewardErr = String(e); } }
@@ -20032,6 +20166,9 @@
        a headshot throws the helmet/cap off into the air */
     p.stunT = 0.30; p.stunMax = 0.30;
     p.stunSide = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.65);
+    /* (v119) armoured and elite bodies take the hit with weight: a tiny stop
+       and a nudge of the camera so every round into a boss reads */
+    if (p.role === "boss" || p.role === "tough" || p.role === "shield") { hitStop = Math.max(hitStop, 0.03); shake = Math.max(shake, 0.16); }
     window.__hitStuns = (window.__hitStuns || 0) + 1;
     window.__lastStun = { role: p.role, head: !!head, t: 0.30 };
     if (shieldGap || shieldLeg) {
@@ -20061,13 +20198,32 @@
     /* (v87) incendiary rounds leave him burning for a moment */
     if (PART_INC && p.role !== "boss" && !p.air) p.burnT = 1.8;
     window.__lastDmg = { role: p.role, head: head, dmg: dmg, fever: feverT > 0, up: upDmgAdd, part: PART.slice(), counter: counter ? 1 : 0 };    p.e.hp = (p.e.hp || 1) - dmg;
+    /* (v119) damage popup at the hit point: white body, gold crit, orange counter, pale fever */
+    {
+      const dmgTxt = "−" + (Math.abs(dmg - Math.round(dmg)) < 0.01 ? String(Math.round(dmg)) : dmg.toFixed(1));
+      floatTxt(window.__lastHitPx.x + 24, window.__lastHitPx.y - 18, dmgTxt,
+        counter ? "counter" : head ? "crit" : feverT > 0 ? "fever" : "",
+        counter ? "COUNTER" : head ? "CRIT" : "");
+    }
     if (counter) { try { counterFx(ctx, p, head); } catch (e) { window.__counterErr = String(e && e.stack || e); } }
     if (p.commander && p.e.hp > 0) bossPhaseCheck(ctx, p);
     if (p.e.hp > 0) {
-      // suppressed: he drops back behind cover instead of standing there
-      p.state = "duck";
-      p.stateT = 0.34;
-      p.expose = Math.min(p.expose, 0.85);
+      /* (v119) 한 발 맞고 바로 엄폐하지 않는다: 강화병·수류탄병·낙하병은 같은
+         노출에서 3발까지 버티고, 지휘관·보스는 맞아도 스스로 들어가지 않는다.
+         버티는 동안에도 피격 경직·넉백·데미지 팝업은 그대로다. */
+      p.hitStreak = (p.hitStreak || 0) + 1;
+      const bossLike = p.role === "boss" || p.isBoss || p.commander;
+      const need = p.role === "shield" ? 4 : 3;
+      if (!bossLike && p.hitStreak >= need) {
+        p.state = "duck";
+        p.stateT = 0.30;
+        p.expose = Math.min(p.expose, 0.85);
+        p.hitStreak = 0;
+        window.__coverDucks = (window.__coverDucks || 0) + 1;
+      } else if (!bossLike) {
+        p.expose = Math.max(p.expose, 0.9);
+      }
+      window.__lastStagger = { role: p.role, hp: p.e.hp, streak: p.hitStreak, ducked: !bossLike && p.state === "duck" && p.stateT === 0.30, bossLike: !!bossLike };
       grunt(false);
       gun("hit");
       /* (v95) 카운터는 죽이지 못해도 조준을 깨뜨린다 */
@@ -20415,6 +20571,7 @@
       if (p.stateT <= 0) {
         p.state = "peek";
         p.stateT = 0.34;
+        p.hitStreak = 0;   /* (v119) 새 노출 시작: 맞은 횟수 초기화 */
         if (p.e._tag) p.e._tag.style.display = "";
       }
     } else if (p.state === "peek") {
@@ -20436,6 +20593,10 @@
           enemyFire(ctx, p, first ? (p.role === "boss" ? 22 : 15) : 0);
           p.burstN--;
           p.shotT = 0.15;
+          /* (v119) 한 번의 노출에 한 번의 점사: 점사가 끝나면 스스로 들어간다
+             (예전에는 aim<=0 이 다시 참이 돼 점사를 되풀이하고, fireMax 가 짧으면
+             쏘지도 못하고 들어갔다) */
+          if (p.burstN <= 0) { p.state = "duck"; p.stateT = 0.30; p.aim = p.aimMax; }
         }
       } else if (p.aim <= 0) {
         if (p.role === "rocket") {
@@ -20458,7 +20619,7 @@
       p.expose = Math.max(0, p.expose - dt / 0.3);
       if (p.stateT <= 0) {
         p.state = "hidden";
-        p.stateT = p.hideMin + Math.random() * 1.3;
+        p.stateT = p.hideMin + Math.random() * 0.45;   /* (v119) 짧은 재정비 */
         if (p.e._tag) p.e._tag.style.display = "none";
         p.peekDir = Math.random() < 0.5 ? -1 : 1;
         // the commander bounds between heavy barriers between peeks
@@ -20516,11 +20677,19 @@
       const k = Math.max(0, Math.min(1, 1 - p.warnT / Math.max(0.06, p.warnLen || warnNow())));
       const puls = 0.72 + 0.28 * Math.sin(performance.now() / 48);
       p.glint.visible = true;
-      p.glint.scale.setScalar(0.65 + k * 1.15);
+      p.glint.scale.setScalar(0.65 + k * 1.15 + (k > 0.72 ? (k - 0.72) * 1.8 : 0));
       const pm = p.glint.children[0].material;
       pm.opacity = (0.35 + 0.6 * k) * puls;
       const bm = p.glint.children[1].material;
       bm.opacity = 0.18 + 0.42 * k;
+      /* (v119) final beat: the aiming stub stretches and burns white-hot, so
+         "he is about to fire" reads at a glance even in a busy fight */
+      const beam = p.glint.children[1];
+      const lock = k > 0.72 ? (k - 0.72) / 0.28 : 0;
+      const bz = 0.72 + k * 0.7 + lock * 1.5;
+      beam.scale.z = bz; beam.position.z = 0.9 * bz;
+      if (lock > 0) { bm.opacity = Math.min(0.95, (0.18 + 0.42 * k) * (0.85 + 0.45 * puls)); bm.color.setHex(0xffd27a); }
+      else bm.color.setHex(0xff3a20);
     } else if (p.glint && p.glint.visible) {
       p.glint.visible = false;
     }
@@ -21364,7 +21533,7 @@
       lookSmooth.z += (bp.z - lookSmooth.z) * bk;
     }
     let sx = 0, sy = 0, sz = 0, roll = 0;
-    if (shake > 0) {
+    if (shake > 0 && shakeOn()) {
       /* (v46) a short hand-held jolt: offset on all three axes plus a hair of
          roll, decaying to zero in about a fifth of a second. Capped so a drum
          by your feet never throws the aim off what you were shooting at. */
@@ -21374,7 +21543,7 @@
       sz = (Math.random() - 0.5) * k * 0.09;
       roll = (Math.random() - 0.5) * k * 0.014;
       shake *= 0.86;
-    }
+    } else if (shake > 0) shake = 0;
     /* the kick an explosion leaves behind: away from the blast, dying fast */
     kickV.x *= 0.86; kickV.z *= 0.86;
     if (Math.abs(kickV.x) < 1e-3) kickV.x = 0;
@@ -21822,7 +21991,22 @@
       frame._bgmT = nowMs;
       try { if (active && !ended && window.GunSFX && window.GunSFX.bgm) window.GunSFX.bgm(true, phase === "boss"); } catch (e) {}
     }
-    if (combo > 0 && performance.now() / 1000 - (window.__comboAt || 0) > 2.2) combo = 0;
+    if (combo > 0 && performance.now() / 1000 - (window.__comboAt || 0) > 2.2) {
+      if (combo >= 5) { try { gun("comboBreak"); } catch (e) {} }
+      combo = 0;
+    }
+    if (comboPop > 0) comboPop = Math.max(0, comboPop - dtReal * 4.4);
+    /* (v119) boss gauge ghost: hold the pre-hit slice a beat, then drain */
+    try {
+      if (phase === "boss" && bossPost && bossPost.hpMax) {
+        const bk = Math.max(0, Math.min(1, (bossPost.e.hp || 0) / bossPost.hpMax));
+        if (bk > bossHpLast + 0.001) { bossGhostK = bk; bossHpLast = bk; bossGhostHold = 0; }
+        else if (bk < bossHpLast - 0.001) { bossHpLast = bk; bossGhostHold = 0.38; }
+        else if (bossGhostHold > 0) bossGhostHold = Math.max(0, bossGhostHold - dt);
+        if (bossGhostK > bk && bossGhostHold <= 0) bossGhostK = Math.max(bk, bossGhostK - dt * 0.85);
+        if (bossGhostK < bk) bossGhostK = bk;
+      } else { bossGhostK = 1; bossHpLast = 1; bossGhostHold = 0; }
+    } catch (e) {}
     radioTick(nowMs);
     ensureHud((ctx.G && ctx.G.score) || 0);
     if (!window.__railIdle && t > 0.4) window.__railIdle = 1;
@@ -28023,6 +28207,8 @@
         : p.air === "art" ? ["포진지가 지원 부대를 부른다! 낙하병부터 정리하라!", "포진지가 발악한다! 증원 병력 다수 강하!"]
         : ["적 증원 낙하! 호위병부터 정리하라!", "적 전차가 발악한다! 증원 병력 다수 강하!"];
       radio(lines[p.phaseN === 1 ? 0 : 1], 3600);
+      try { gun("bossAlarm"); } catch (e) {}
+      phaseBanner("WARNING", p.phaseN === 1 ? (isKO() ? "2단계 · 적 증원 강하" : "PHASE 2 · REINFORCEMENTS") : (isKO() ? "최종 단계 · 전력 강하" : "FINAL PHASE · ALL IN"));
       if (p.commander) p.aimMax = Math.max(0.9, p.aimMax * 0.85);
       const n = p.phaseN === 1 ? 2 : 3;
       for (let i = 0; i < n; i++) {
@@ -28170,7 +28356,9 @@
         if (_mz.distanceTo(at) < 2.5) {
           dmg = 2; crit = true;
           const spw = screenOf(at, ctx.camera);
-          hitMark("head", spw.x, spw.y, true, isKO() ? "로터 약점 ×2" : "ROTOR ×2");
+          hitMark("weak", spw.x, spw.y, false, isKO() ? "로터 약점 ×2" : "ROTOR ×2");
+          floatTxt(spw.x + 24, spw.y - 18, "−2", "weak", isKO() ? "약점" : "WEAK");
+          critCross();
           window.__weakHits = (window.__weakHits || 0) + 1;
         }
       }
@@ -28203,8 +28391,16 @@
           }
         }
       }
-      if (weak) hitMark("kill", sp.x, sp.y, true, "WEAK!");
-      else if (!(p.charge > 0)) hitMark("block", sp.x, sp.y, false, "ARMOR");
+      if (weak) {
+        hitMark("weak", sp.x, sp.y, false, isKO() ? "약점 ×5" : "WEAK ×5");
+        floatTxt(sp.x + 24, sp.y - 18, "−5", "weak", isKO() ? "약점" : "WEAK");
+        critCross();
+        hitStop = Math.max(hitStop, 0.04); shake = Math.max(shake, 0.22);
+      }
+      else if (!(p.charge > 0)) {
+        hitMark("block", sp.x, sp.y, false, "ARMOR");
+        floatTxt(sp.x + 22, sp.y - 14, "−1", "armor");
+      }
     }
     if (force != null) dmg = force;
     if (feverT > 0) dmg *= 2;
@@ -28234,6 +28430,11 @@
     }
     window.__lastHitAir = { kind: p.air, dmg: dmg, hp: p.e.hp, crit: crit };
     window.__lastDmg = { role: p.role, head: crit, dmg: dmg };
+    /* (v119) airframe hits other than the rotor weak point (and not the armour
+       branch above, which has its own popup) still show the number they dealt */
+    if (p.air === "heli" && p.e.hp > 0 && dmg > 0 && dmg < 2) {
+      try { const sp2 = screenOf(at, ctx.camera); floatTxt(sp2.x + 22, sp2.y - 14, "−" + (Math.abs(dmg - Math.round(dmg)) < 0.01 ? Math.round(dmg) : dmg.toFixed(1)), "armor"); } catch (e) {}
+    }
     if ((p.air === "apc" || p.isBoss) && p.e.hp > 0 && !p.convoy) bossPhaseCheck(ctx, p);
     if (p.e.hp > 0) { gun(dmg >= 3 ? "crit" : "hit"); return; }
     /* (v119) air/vehicle boss or the last hostile of the wave -> 0.4 s killcam */
@@ -28251,6 +28452,7 @@
       shake = 1.3;
       gun("boom");
       addPts(ctx, p.isBoss ? 3000 : 600);
+      try { const spk = screenOf(new T.Vector3(p.x, (p.y || 0.3) + 2.2, p.z), ctx.camera); floatTxt(spk.x, spk.y - 30, "+" + (p.isBoss ? 3000 : 600), "kill score"); } catch (e) {}
       tagOff(p);
       window.__heliDown = (window.__heliDown || 0) + 1;
       if (p.isBoss) { window.__bossDown = (window.__bossDown || 0) + 1; radio(KO ? "적 공격헬기 격추!" : "Enemy gunship down!", 2400); }
@@ -28275,6 +28477,7 @@
       return;
     }
     addPts(ctx, 2500);
+    try { const spk = screenOf(new T.Vector3(p.x, (p.y || 0.3) + 2.2, p.z), ctx.camera); floatTxt(spk.x, spk.y - 30, "+2500", "kill score"); } catch (e) {}
     tagOff(p);
     for (let i = 0; i < 3; i++) boomAt(ctx, p.x + (Math.random() - 0.5) * 2.6, p.y + 1.1 + Math.random(), p.z + (Math.random() - 0.5) * 2.6);
     window.__bossDown = (window.__bossDown || 0) + 1;
@@ -28326,6 +28529,7 @@
     document.body.classList.add("railFever");
     say("피버 타임! 탄창 무한 · 화력 2배", "FEVER TIME! infinite ammo · double damage", 2600);
     try { gun("crit"); } catch (e) {}
+    try { gun("fever"); } catch (e) {}
     try { flashScreen(0.2, "radial-gradient(120% 90% at 50% 100%,rgba(255,196,90,.55),rgba(255,150,40,0) 70%)"); } catch (e) {}
     try {
       const c = ctx && ctx.camera ? ctx.camera.position : null;
@@ -29048,6 +29252,39 @@
       #railBossTag small{display:block;font:800 9px/1 ui-monospace,monospace;letter-spacing:.34em;color:#ff6a52}
       #railBossTag b{display:inline-block;margin-top:4px;padding:4px 12px;font:900 17px/1.1 inherit;color:#fff;letter-spacing:.02em;background:linear-gradient(90deg,rgba(120,10,10,0),rgba(130,12,12,.82) 18%,rgba(130,12,12,.82) 82%,rgba(120,10,10,0));text-shadow:0 2px 0 rgba(0,0,0,.6)}
       .railHit span{white-space:nowrap}
+      /* ---- (v119) 전투 타격 텍스트 · 약점 마크 · 콤보/페이즈 배너 · 피격 비네트 ---- */
+      .railHit.weak{width:46px;height:46px;margin:-23px 0 0 -23px}
+      .railHit.weak b{background:#7fe8ff;width:6px;height:17px;box-shadow:0 0 10px rgba(90,220,255,.95),0 0 2px #00303a}
+      .railHit.weak:before{content:"";position:absolute;inset:5px;border:2px solid rgba(110,230,255,.9);border-radius:50%;box-shadow:0 0 12px rgba(90,220,255,.75);animation:railCritRing .26s ease-out forwards}
+      .railHit.weak span{color:#9fefff;text-shadow:0 2px 0 #00242e,0 0 8px rgba(90,220,255,.75)}
+      .railDmg{position:fixed;z-index:44;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;font:900 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;color:#f6fbff;text-shadow:0 2px 0 rgba(0,0,0,.85),0 0 8px rgba(140,200,255,.35);animation:railDmgFloat .62s cubic-bezier(.16,.9,.3,1) forwards}
+      .railDmg.crit{font-size:20px;color:#ffd85a;text-shadow:0 2px 0 #2a1c00,0 0 12px rgba(255,200,60,.85)}
+      .railDmg.weak{color:#7fe8ff;text-shadow:0 2px 0 #00242e,0 0 12px rgba(90,220,255,.8)}
+      .railDmg.counter{font-size:19px;color:#ff9a4a;text-shadow:0 2px 0 #2a0d00,0 0 12px rgba(255,120,40,.85)}
+      .railDmg.kill{font-size:17px;color:#ffe08a;text-shadow:0 2px 0 #2a1a00,0 0 10px rgba(255,180,60,.7)}
+      .railDmg.score{color:#ffd85a}
+      .railDmg.fever{color:#ffe9a8;text-shadow:0 2px 0 #2a1600,0 0 14px rgba(255,170,50,.9)}
+      .railDmg.hurt{font-size:18px;color:#ff6a58;text-shadow:0 2px 0 #2a0000,0 0 12px rgba(255,50,30,.8)}
+      .railDmg.armor{font-size:12px;color:#cfd6d0;text-shadow:0 2px 0 rgba(0,0,0,.85)}
+      .railDmg small{display:block;margin-top:3px;font-size:9px;letter-spacing:.16em;opacity:.9}
+      @keyframes railDmgFloat{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}16%{opacity:1;transform:translate(-50%,-84%) scale(1.16)}36%{transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-190%) scale(.92)}}
+      .railComboCall{position:fixed;left:50%;top:30%;z-index:45;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;animation:railComboCall 1.05s cubic-bezier(.16,1,.3,1) forwards}
+      .railComboCall b{display:block;font:900 clamp(22px,4.2vw,34px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:#ffe08a;text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 18px rgba(255,180,50,.85)}
+      .railComboCall small{display:block;margin-top:5px;font:900 11px/1 ui-monospace,monospace;letter-spacing:.28em;color:#ffd24a}
+      .railComboCall.hot b{color:#ffb04a;text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 22px rgba(255,110,30,.9)}
+      .railComboCall.max b{color:#ff7a5c;text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 26px rgba(255,60,30,.95)}
+      @keyframes railComboCall{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}14%{opacity:1;transform:translate(-50%,-56%) scale(1.18)}30%{transform:translate(-50%,-60%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-78%) scale(.96)}}
+      .railPhase{position:fixed;left:50%;top:24%;z-index:46;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;animation:railPhaseIn 1.7s ease-out forwards}
+      .railPhase small{display:block;font:800 10px/1 ui-monospace,monospace;letter-spacing:.34em;color:#ff6a52}
+      .railPhase b{display:inline-block;margin-top:6px;padding:5px 16px;border-radius:6px;font:900 20px/1.1 Pretendard,system-ui,sans-serif;color:#fff;letter-spacing:.02em;background:linear-gradient(90deg,rgba(120,10,10,0),rgba(150,16,16,.86) 16%,rgba(150,16,16,.86) 84%,rgba(120,10,10,0));text-shadow:0 2px 0 rgba(0,0,0,.6)}
+      @keyframes railPhaseIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.8)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.98)}}
+      #railFever b{animation:railFeverPulse .42s ease-in-out infinite alternate}
+      @keyframes railFeverPulse{from{opacity:.72}to{opacity:1}}
+      #railHurtVig{position:fixed;inset:0;z-index:38;pointer-events:none;opacity:0;background:radial-gradient(116% 86% at 50% 50%,rgba(0,0,0,0) 52%,rgba(255,40,24,.34) 86%,rgba(180,10,6,.6) 100%)}
+      #railHurtVig.on{animation:railHurtVig .55s ease-out}
+      @keyframes railHurtVig{0%{opacity:1}100%{opacity:0}}
+      body.mgStoryOn #railHurtVig{display:none}
+      @media (prefers-reduced-motion:reduce){#railFever b{animation:none}.railComboCall,.railPhase{animation-duration:.01s}}
     `;
     document.head.appendChild(st);
   }
@@ -29064,6 +29301,11 @@
       t.id = "railBossTag";
       t.innerHTML = '<small>WARNING</small><b></b>';
       document.body.appendChild(t);
+    }
+    if (!document.getElementById("railHurtVig")) {
+      const hv = document.createElement("div");
+      hv.id = "railHurtVig";
+      document.body.appendChild(hv);
     }
   }
   function setScope(on) {
@@ -29086,7 +29328,9 @@
   }
   function upgradeReset() {
     feverT = 0; headStreak = 0; headStreakAt = 0; bossCamT = 0; bossCamPost = null; bossCamK = 0; comboRewards = 0;
+    comboPop = 0; bossGhostK = 1; bossGhostHold = 0; bossHpLast = 1;
     document.body.classList.remove("railFever");
+    const hv = document.getElementById("railHurtVig"); if (hv) hv.classList.remove("on");
     setScope(false);
     const el = document.getElementById("railBossTag");
     if (el) el.classList.remove("on");
@@ -29118,6 +29362,27 @@
     wallHit: (n) => { const ctx = window.__railCtx; return ctx ? survWallHurt(ctx, n || 15, null) : -1; },
     breachers: () => posts.filter((p) => p.breach && p.e && p.e.alive !== false).map((p) => ({ i: p.i, x: +p.x.toFixed(1), z: +p.z.toFixed(1), runT: +(p.runT || 0).toFixed(2), dur: p.run ? p.run.dur : 0 })),
     get combo() { return combo; }, get bestCombo() { return bestCombo; }, get lives() { return lives; }, get clock() { return clock; }, get score() { return window.__railCtx && window.__railCtx.G ? window.__railCtx.G.score : 0; },
+    /* (v119) 타격감·시인성 검증 훅: 설정(화면 흔들림)과 전투 텍스트/콤보 상태 */
+    settingsInfo: () => ({ shake: shakeOn(), haptics: hapticsOn(), sound: (() => { try { return localStorage.getItem("srn_sound") !== "0"; } catch (e) { return true; } })() }),
+    combatFx: () => ({
+      popups: window.__popups || 0, lastPopup: window.__lastPopup || null,
+      comboCalls: window.__comboCalls || 0, lastComboCall: window.__lastComboCall || null,
+      comboPop: +comboPop.toFixed(2), comboLeft: +comboLeftK().toFixed(2),
+      bossGhost: +bossGhostK.toFixed(3), phaseBanners: window.__phaseBanners || 0,
+      dmgNodes: document.querySelectorAll ? document.querySelectorAll(".railDmg").length : 0
+    }),
+    /* (v119) 엄폐 템포 검증 훅: 적별 상태·노출·타이머와 보스 HP/저격수 카운트 */
+    pacingInfo: () => posts.filter((p) => p.live !== false && p.e && p.e.alive !== false && p.role !== "hostage").map((p) => ({
+      i: p.i, role: p.role, ai: p.ai || "", isBoss: !!p.isBoss, state: p.state,
+      stateT: +(p.stateT || 0).toFixed(2), aim: +(p.aim || 0).toFixed(2), aimMax: +(p.aimMax || 0).toFixed(2),
+      expose: +(p.expose || 0).toFixed(2), hp: p.e.hp, hpMax: p.hpMax || null,
+      fireMax: p.fireMax ? +p.fireMax.toFixed(2) : null, hideMin: p.hideMin ? +p.hideMin.toFixed(2) : null,
+      hitStreak: p.hitStreak || 0, sniperHits: p.sniperHits || 0
+    })),
+    bossHpInfo: () => ({ stage: stageId, kind: STAGE.bossKind, bossHp: STAGE.bossHp || null,
+      boss: bossPost ? { hp: bossPost.e.hp, hpMax: bossPost.hpMax, state: bossPost.state, stateT: +(bossPost.stateT || 0).toFixed(2), sniperHits: bossPost.sniperHits || 0 } : null }),
+    hitStreakState: () => window.__lastStagger || null,
+    coverDucks: () => window.__coverDucks || 0,
     /* (v97) 검증용 현재 체력 */
     get hp() { return hp; },
     /* (v70) the layout of the stage now loaded: the bent path, every zone's
