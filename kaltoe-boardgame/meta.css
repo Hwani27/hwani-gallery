@@ -909,7 +909,7 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
   html:not(.platform-toss) .tg-top.tg-lift .tg-head{margin-top:-56px}
   html:not(.platform-toss) .tg-top.tg-lift .tg-gap{height:calc(clamp(110px,24vh,240px) + 56px)}
   /* 긴 제목(영어·일본어 장기)은 작게, 두 줄까지: 뒤로·설정 단추 사이에 들어가게 */
-  html:not(.platform-toss) .tg-top.tg-long .tg-head h2{font-size:clamp(19px,5.2vw,26px)!important;line-height:1.15!important;max-width:calc(100% - 170px);margin-inline:auto;text-wrap:balance}
+  html:not(.platform-toss) :is(#omok,#othello,#janggi,#baduk,#uno,#chess) .tg-top.tg-long .tg-head h2{font-size:clamp(18px,4.9vw,24px)!important;line-height:1.15!important;max-width:calc(100% - 170px)!important;margin:4px auto 0!important;text-wrap:balance}
 }
 /* 사내 주간 리그 */
 .lg-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
