@@ -126,7 +126,7 @@ const Review = (function () {
   async function run() {
     if (window.MonetizeGate && !(await window.MonetizeGate('review'))) return;
     if (window.Monetize) Monetize.log('review_run', {});
-    if (window.Progress && Meta.data) { Meta.data.reviews = (Meta.data.reviews || 0) + 1; Meta.save(); if (Meta.data.reviews >= 5) Progress.award('review5'); }
+    if (window.Progress && Meta.data) { Meta.data.reviews = (Meta.data.reviews || 0) + 1; Meta.save(); if (Progress.checkAch) Progress.checkAch(); }
     const D = G.reviewData(); if (!D || !D.moves.length) { Meta.toast('복기할 수가 없어요'); return; }
     const total = Math.min(MAX, D.moves.filter(m => m.mine).length);
     cancelled = false; let done = 0;
