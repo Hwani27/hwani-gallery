@@ -373,7 +373,8 @@ function makeBoard3D(opts){
     const baseW=COLS+1.0, baseH=ROWS+1.0;
     const TH=window.BOARD_THEME||null;   // unlockable themes (progress.js)
     const pal=(TH&&TH.wood)||opts.wood||{base:'#c99a52',dark:'rgba(120,70,20,1)',light:'rgba(246,214,150,1)'};
-    const wm=_woodMaps(1024,pal.base,pal.dark,pal.light,{lines:300,wavy:2.2,repeat:[1/baseW,1/baseH],offset:[.5,.5]});
+    const fw=opts.frameWood||pal;   // 오델로: 천은 테마 색, 테두리는 호두나무(다른 판과 같은 나무 결·빛 반사)
+    const wm=_woodMaps(1024,fw.base,fw.dark,fw.light,{lines:300,wavy:2.2,repeat:[1/baseW,1/baseH],offset:[.5,.5]});
     // one solid, bevelled slab (like a real goban / janggi-pan): top face UVs map straight onto the wood
     const depth=0.62, bev=0.05;
     const geo=new THREE.ExtrudeGeometry(roundedRect(baseW-bev*2,baseH-bev*2,0.12),{depth:depth-bev*2,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:6});
@@ -445,6 +446,11 @@ function makeBoard3D(opts){
   function toggle2D(){view2D=!view2D;return view2D;}
   const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
   let smRad;
+  // 가로 화면(태블릿·휴대폰 눕히기·PC)에서 판의 네 모서리가 모두 들어오는 가장 가까운 거리.
+  // 예전에는 비율만 보고 거리를 정해 아랫줄 한두 줄이 화면 밖으로 나갔다.
+  function _cornerRad(asp,phi){const T=Math.tan(FOV*Math.PI/360),c=Math.cos(phi),s=Math.sin(phi),hx=COLS/2+.5,hz=ROWS/2+.5,tz=-ROWS*0.06;let R=0;
+    for(const z of [-hz,hz]){const dz=z-tz,k=dz*s,yv=-dz*c;R=Math.max(R,hx/(T*asp*.98)+k,Math.abs(yv)/(T*(yv>0?.88:.95))+k);}
+    return R;}
   function updateCam(now){
     const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = (view2D?0:cam.theta)+(flip180?Math.PI:0);
     smPhi = smPhi===undefined?cam.phi:smPhi+(tgtPhi-smPhi)*0.15;
@@ -453,6 +459,7 @@ function makeBoard3D(opts){
     let _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2.28/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
     // opts.fitWhole: 세로 화면에서도 판 전체(모서리까지)가 화면 안에 들어오게 기본 거리를 넓힌다 (오셀로처럼 모서리가 중요한 판)
     if(opts.fitWhole&&_asp<1.25){const _need=(Math.max(COLS,ROWS)*0.5+0.95)/(CAMRAD*Math.tan(FOV*Math.PI/360)*_asp);_fit=Math.max(_fit,Math.min(4.6,_need));}
+    if(_asp>=1.25)_fit=Math.max(_fit,_cornerRad(_asp,cam.phi-(_fit-1)*(opts.fitWhole?0.22:0.16))/CAMRAD);
     let phi=Math.max(0.0001,smPhi-(_fit-1)*(opts.fitWhole?0.22:0.16)), theta=smTheta, rad=cam.rad*_fit;
     if(scene.fog&&scene.fog.__fit!==_fit){scene.fog.__fit=_fit;const _sp=Math.max(COLS,ROWS);scene.fog.near=_sp*1.9*_fit;scene.fog.far=_sp*4.2*_fit;}
     // cinematic intro sweep: swing in from a low, wide angle (모션 줄이기면 바로 제자리)

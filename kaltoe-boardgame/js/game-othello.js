@@ -104,6 +104,7 @@ const Othello=(function(){
     g3d=makeBoard3D({
       mountId:'othelloMount', cols:N, rows:N, camClose:true, fitWhole:true, squareStyle:'cells',
       wood:{base:'#1f6b4c', dark:'rgba(8,40,26,1)', light:'rgba(56,140,98,1)'}, inkColor:'#082a1c',
+      frameWood:{base:'#8a5a34', dark:'rgba(58,30,12,1)', light:'rgba(186,130,82,1)'},
       boardColor:0x0e2e20, frameColor:0x0a1f16, frameRimColor:0x123024,
       onRestore:()=>{renderStones();drawMarks();},
       decorate:(grp,toXZ,T)=>{ // 옅은 체크무늬 + 선이 만나는 곳의 기준점 4개
