@@ -158,14 +158,14 @@
     CHX = null;
     BOSSRUN = !!window.__bossRun && String(window.__bossRun) === String(stageId);
     bossRunT = 0; bossRunMs = 0;
-    try { CHX = !BOSSRUN && P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
+    try { CHX = !BOSSRUN && !SIDE && P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
     window.__chx = CHX ? CHX.id : "";
     /* a rematch takes nothing out of the depot */
-    try { LOAD = BOSSRUN || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
+    try { LOAD = BOSSRUN || SIDE || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
     try {
       DIFF = (P && P.diffDef) || DIFF;
       diffKey = (P && P.diff) || "normal";
-      practice = BOSSRUN || !!(P && P.practice);
+      practice = BOSSRUN || !!SIDE || !!(P && P.practice);
       PERK = (P && P.perks()) || PERK;
     } catch (e) {}
     if (window.__railDiff && window.MGProfile && window.MGProfile.DIFFS[window.__railDiff]) { diffKey = window.__railDiff; DIFF = window.MGProfile.DIFFS[diffKey]; }
@@ -692,6 +692,11 @@
       @keyframes railShield{50%{opacity:.35}}
       #railResult .ftip{margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(255,120,100,.1);border:1px solid rgba(255,140,120,.28);color:#f1e4dc;font-size:13px;line-height:1.45;text-align:left}
       #railResult .ftip b{color:#ffd54a;margin-right:4px}
+      body.railSide #railSwap,body.railSide #railNade{display:none!important}
+      #railCount{position:fixed;left:50%;top:34%;z-index:60;transform:translate(-50%,-50%);pointer-events:none;opacity:0;color:#fff6d8;font:900 clamp(56px,14vw,108px)/1 Pretendard,system-ui,sans-serif;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 26px rgba(255,190,70,.55);white-space:nowrap}
+      #railCount.go{font-size:clamp(30px,8vw,58px);color:#ffd54a}
+      #railCount.on{animation:railCount .95s ease-out both}
+      @keyframes railCount{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0}}
       #railResult .hg{background:rgba(232,208,138,.07);border-color:rgba(232,208,138,.24)}
       #railResult .hg.ok{background:rgba(127,208,105,.14);border-color:rgba(127,208,105,.5)}
       #railCont{position:fixed;inset:0;z-index:52;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(60,0,0,.55),rgba(0,0,0,.82));
@@ -1188,7 +1193,7 @@
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
             SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
-            SURV ? survUpN : 0, turretG ? 1 : 0, swapSig(), hudInsets().l, hudInsets().r].join("|");
+            SIDE ? RG.hit * 1000 + RG.shown + RG.streak / 1000 : 0, SURV ? survUpN : 0, turretG ? 1 : 0, swapSig(), hudInsets().l, hudInsets().r].join("|");
   }
 
   function drawHud() {
@@ -1252,19 +1257,19 @@
     const scoreH = Math.round((rowTop - y0) + (1 + rowsExtra) * gk + pad + 1 * k);
     hPanel(g, mL, y0, LW, scoreH, Math.round(11 * k));
     hText(g, "SCORE", mL + pad, labelBase, 9.5 * k, 800, "#e2cd8c");
-    hText(g, (ko ? "목숨 " : "LIVES ") + "×" + lives, mL + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
+    hText(g, SIDE ? (ko ? "연속 " : "STREAK ") + RG.streak : (ko ? "목숨 " : "LIVES ") + "×" + lives, mL + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
     {
       const scv0 = Math.round(hud._score || 0);
       hText(g, (scv0 < 0 ? "-" : "") + String(Math.abs(scv0)).padStart(7, "0"), mL + pad, scoreBase, 19 * k, 800, "#f6fbff", "left", true, "rgba(110,190,255,.38)");
       let ry = rowTop;
       /* HP */
-      const hk = Math.max(0, Math.min(1, hp / Math.max(1, HPMAX)));
+      const hk = SIDE ? (RG.shown ? RG.hit / RG.shown : 1) : Math.max(0, Math.min(1, hp / Math.max(1, HPMAX)));
       const hbx = mL + pad + 19 * k, hvx = mL + LW - pad;
-      hText(g, "HP", mL + pad, ry + 9 * k, 9 * k, 800, "#ffb3a3");
+      hText(g, SIDE ? (ko ? "표적" : "HIT") : "HP", mL + pad, ry + 9 * k, (SIDE ? 8 : 9) * k, 800, "#ffb3a3");
       hBar(g, hbx, ry + 1.5 * k, Math.max(24 * k, hvx - 26 * k - hbx), 8 * k, hk,
         hk > 0.5 ? "#ff9a7c" : hk > 0.25 ? "#ffb85c" : "#ff7a6a",
         hk > 0.5 ? "#e8452c" : hk > 0.25 ? "#f08a1e" : "#d92a1e");
-      hText(g, String(Math.max(0, Math.round(hp))), hvx, ry + 9 * k, 9.5 * k, 800, hk <= 0.25 ? "#ff9a8a" : "#f6fbff", "right", true);
+      hText(g, SIDE ? RG.hit + "/" + RG.shown : String(Math.max(0, Math.round(hp))), hvx, ry + 9 * k, 9.5 * k, 800, hk <= 0.25 ? "#ff9a8a" : "#f6fbff", "right", true);
       ry += gk;
       if (hasShield) {
         const ak = Math.max(0, Math.min(1, armor / 60));
@@ -1400,7 +1405,7 @@
       const credTxt = practice ? (ko ? "연습" : "PRACTICE") : continues ? (ko ? "이어하기 " : "CONT ") + continues : (DIFF.en || "NORMAL");
       if (reloading) hText(g, ko ? "재장전…" : "RELOAD…", lx + lw - inPad, lyTop + inPad + 7 * k, 8 * k, 800, "#ffd36a", "right");
       else hText(g, credTxt, lx + lw - inPad, lyTop + inPad + 7 * k, 8 * k, 800, GOLD ? "#ffd54a" : "#b9c9b0", "right");
-      hText(g, String(Math.max(0, ammoN)).padStart(2, "0"), lx + inPad, lyTop + inPad + 28 * k, 22 * k, 800, lowAmmo ? "#ff9a7a" : "#f6fbff", "left", true, lowAmmo ? "rgba(255,90,60,.45)" : "rgba(110,190,255,.3)");
+      hText(g, SIDE && weapon !== "pistol" ? "∞" : String(Math.max(0, ammoN)).padStart(2, "0"), lx + inPad, lyTop + inPad + 28 * k, 22 * k, 800, lowAmmo ? "#ff9a7a" : "#f6fbff", "left", true, lowAmmo ? "rgba(255,90,60,.45)" : "rgba(110,190,255,.3)");
       if (weapon === "pistol") {
         const px0 = lx + lw - inPad - 27 * k, py0 = lyTop + inPad + 16 * k;
         for (let i = 0; i < 3; i++) {
@@ -1411,7 +1416,7 @@
           if (on) { g.fillStyle = "#fff3c8"; hRound(g, bxp + 1 * k, py0 + 1 * k, 1.6 * k, 6 * k, 1 * k); g.fill(); }
         }
       }
-      hText(g, (ko ? "수류탄" : "GRENADE") + " ×" + grenades, lx + inPad, lyTop + loadH - inPad + 1 * k, 8.5 * k, 800, grenades ? "#ffd36a" : "#7a7060");
+      if (!SIDE) hText(g, (ko ? "수류탄" : "GRENADE") + " ×" + grenades, lx + inPad, lyTop + loadH - inPad + 1 * k, 8.5 * k, 800, grenades ? "#ffd36a" : "#7a7060");
       if (GOLD) hText(g, "GOLD", lx + lw - inPad, lyTop + loadH - inPad + 1 * k, 8 * k, 900, "#ffd54a", "right");
     }
 
@@ -5749,6 +5754,7 @@
   }
   function breakIt(ctx, b, at) {
     if (!b || b.broken) return;
+    if (b.onHit) { b.onHit(ctx, at); return; }
     const kd = b.kind;
     /* (v69) the wooden stack takes three rounds: the first two only splinter
        it, the third brings it down and the men behind lose their cover */
@@ -10206,7 +10212,310 @@
   let WAVE_DEFS = STAGE.waves;
   let BOSS_DEF = STAGE.boss;
 
+  /* ============================================================
+     (v157) SIDE MODES — places that are not on the campaign map.
+     "rg" 사격장: sixty seconds of pop-up targets, one gun, a grade.
+     Practice rules throughout: nobody is hurt, no ads, nothing is recorded
+     and no item is spent. The best score only lives as long as the page.
+     ============================================================ */
+  const SIDE_IDS = { rg: "range" };
+  let SIDE = null;          /* "range" while such a stage is up */
+  const RG = { on: false, t: 0, cd: 0, list: [], up: 0, shown: 0, hit: 0, head: 0, civ: 0, react: 0, streak: 0, best: 0, next: 0, over: false, last: null };
+  const RG_TIME = 60, RG_SCALE = 1.25;
+  const rgBest = {};        /* gun -> best score since the page opened */
+  function rangeStage() {
+    return {
+      id: "rg", label: "RANGE", music: "seoul", clock: RG_TIME, path: [[0, -9], [0, -6], [0, -3], [0, 0]],
+      waves: [{ id: 1, zone: KO ? "사격장" : "FIRING RANGE", hold: [0, 0], yaw: 0, look: [0, 1.75, 22], time: 9999, picks: [], members: [] }],
+      boss: { hold: [0, 0.05], look: [0, 1.75, 22], spots: [], yaw: 0 },
+      dress: "range", refugees: false, introDur: 1.9,
+      introCam: [[7.5, 4.6, -10.5, -1.5, 1.6, 16], [0, CAM_Y, -5, 0, 1.6, 18]], introLines: []
+    };
+  }
+  /* the board a target wears: rings on the chest, a plain face, a red band for
+     the ones to shoot; sky blue with open hands for the one to leave alone */
+  function rangeTex(civ, head) {
+    return ctex("rg" + (civ ? "C" : "F") + (head ? "h" : "b"), head ? 64 : 128, head ? 64 : 160, (g, w, h) => {
+      g.fillStyle = civ ? "#3f97c8" : "#5d6640"; g.fillRect(0, 0, w, h);
+      const R = rng(civ ? 5 : 9);
+      for (let i = 0; i < 60; i++) { g.fillStyle = "rgba(" + (R() < 0.5 ? "0,0,0" : "255,255,255") + ",.06)"; g.fillRect(((R() * w) / 8 | 0) * 8, ((R() * h) / 8 | 0) * 8, 8, 8); }
+      g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+      if (head) {
+        if (!civ) { g.fillStyle = "#c03024"; g.fillRect(4, 10, w - 8, 12); }
+        g.fillStyle = civ ? "#f2f7fa" : "#efe6c8"; g.fillRect(14, 30, 10, 8); g.fillRect(40, 30, 10, 8);
+        if (civ) { g.fillRect(20, 46, 24, 5); }
+        return;
+      }
+      if (civ) {
+        g.fillStyle = "#f2f7fa";
+        [[22, 1], [78, -1]].forEach(([x]) => { g.fillRect(x, 58, 28, 34); for (let i = 0; i < 4; i++) g.fillRect(x + i * 7.4, 36, 5.4, 24); });
+        g.font = "900 26px Pretendard,'Noto Sans KR',sans-serif"; g.textAlign = "center"; g.fillText(KO ? "민간인" : "CIVIL", w / 2, 134);
+      } else {
+        [[52, "#efe6c8"], [40, "#5d6640"], [28, "#efe6c8"], [15, "#c03024"]].forEach(([r, c]) => { g.fillStyle = c; g.beginPath(); g.arc(w / 2, h * 0.46, r, 0, 7); g.fill(); });
+      }
+    });
+  }
+  let RGM = null;
+  function rangeMats() {
+    if (RGM) return RGM;
+    const M = (t) => new T.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.05, envMapIntensity: 0.15 });
+    return (RGM = { fb: M(rangeTex(false, false)), fh: M(rangeTex(false, true)), cb: M(rangeTex(true, false)), ch: M(rangeTex(true, true)) });
+  }
+  /* lane x, metres out, and how far it slides from side to side */
+  const RG_SPOTS = [[-2.9, 8], [0.5, 8.6], [3.3, 8.2], [-4.6, 12.4], [-1.4, 13], [1.9, 12.6], [5, 13.2], [-6.4, 18.6], [0, 18, 4.2], [6.4, 19], [-3.2, 20], [-7.8, 26], [3, 27, 4.8], [8, 26.4], [-1.4, 28]];
+  function buildTargets(S) {
+    const M = rangeMats();
+    /* a phone held upright sees a narrow slice: draw the lanes in to fit */
+    const kx = Math.min(1, Math.max(0.55, halfTan() / 0.62));
+    RG.list = RG_SPOTS.map(([x1, z, s1], i) => {
+      const x = x1 * kx, slide = s1 ? s1 * kx : 0;
+      const base = new T.Group();
+      base.position.set(x, 0.3, z);
+      const stand = new T.Mesh(new T.BoxGeometry(1.1, 0.16, 0.5), SOL.metalDark); stand.position.y = 0.08; base.add(stand);
+      if (slide) { const rail = new T.Mesh(new T.BoxGeometry(slide * 2 + 1.6, 0.08, 0.22), SOL.metalDark); rail.position.set(x, 0.33, z + 0.34); rail.userData.noBlock = 1; S.add(rail); }
+      const pv = new T.Group();
+      pv.position.y = 0.14;
+      const post = new T.Mesh(new T.BoxGeometry(0.1, 0.4, 0.06), SOL.metalDark); post.position.y = 0.2; pv.add(post);
+      const mk = (civ) => {
+        const q = new T.Group();
+        const b = new T.Mesh(new T.BoxGeometry(0.86, 1.06, 0.05), civ ? M.cb : M.fb); b.position.y = 0.86; b.userData.rg = "body";
+        const h = new T.Mesh(new T.BoxGeometry(0.42, 0.42, 0.05), civ ? M.ch : M.fh); h.position.y = 1.62; h.userData.rg = "head";
+        [b, h].forEach((o) => { o.castShadow = true; q.add(o); });
+        pv.add(q); return q;
+      };
+      const foe = mk(false), civ = mk(true);
+      civ.visible = false;
+      base.add(pv);
+      base.scale.setScalar(RG_SCALE);
+      base.rotation.y = Math.PI;                  /* the boards face the line */
+      S.add(base);
+      base.traverse((o) => { o.userData.noBlock = 1; });
+      const tg = { i, x0: x, z, slide: slide || 0, base, pv, foe, civ, isCiv: false, k: 0, state: "down", t: 0, upT: 0, ph: i * 1.7 };
+      pv.rotation.x = Math.PI / 2; pv.visible = false;
+      tg.b = addBreakable(base, "target", { pts: 0, onHit: (ctx, at) => targetHit(ctx, tg, at) });
+      tg.b.broken = true;
+      return tg;
+    });
+  }
+  function targetHit(ctx, tg, at) {
+    if (!RG.on || tg.state === "down" || tg.b.broken) return;
+    tg.b.broken = true;
+    tg.state = "fall"; tg.t = 0;
+    const sp = screenOf(at, ctx.camera);
+    window.__lastHitPx = { x: sp.x, y: sp.y };
+    try { impactBurst(ctx.scene, at, "metal"); } catch (e) {}
+    if (tg.isCiv) {
+      RG.civ++; RG.streak = 0; combo = 0;
+      addPts(ctx, -300);
+      hitMark("civ", sp.x, sp.y, false, KO ? "민간인!" : "CIVILIAN!");
+      try { flashScreen(0.4, "radial-gradient(circle at 50% 50%,rgba(255,90,70,.4),rgba(120,0,0,0) 80%)"); } catch (e) {}
+      gun("dry"); haptic("hurt");
+      return;
+    }
+    shotsHit = Math.min(shotsFired, shotsHit + 1);
+    const y = (at.y - tg.base.position.y) / RG_SCALE - 0.14, head = y > 1.4;
+    const off = Math.hypot((at.x - tg.base.position.x) / RG_SCALE, y - 0.9);
+    const ring = head ? 250 : off < 0.13 ? 220 : off < 0.27 ? 160 : 100;
+    RG.hit++; RG.streak++; RG.best = Math.max(RG.best, RG.streak);
+    if (head) RG.head++;
+    RG.react += tg.upT;
+    combo++; comboPop = 1; bestCombo = Math.max(bestCombo, combo); window.__comboAt = performance.now() / 1000;
+    /* far, fast and unbroken all pay */
+    const pts = Math.round((ring * (1 + tg.z / 40) + Math.max(0, 1.2 - tg.upT) * 90 + Math.min(10, RG.streak) * 12) / 10) * 10;
+    addPts(ctx, pts);
+    hitMark(head ? "head" : "kill", sp.x, sp.y, head, head ? (KO ? "머리!" : "HEAD!") : off < 0.13 ? (KO ? "한가운데!" : "BULLSEYE!") : null);
+    floatTxt(sp.x + 24, sp.y - 18, "+" + pts, head || off < 0.13 ? "crit" : "");
+    gun("clank"); if (head || off < 0.13) gun("crit"); haptic(head ? "head" : "kill");
+  }
+  function raiseTarget(tg, civ, dur) {
+    tg.isCiv = civ; tg.foe.visible = !civ; tg.civ.visible = civ;
+    tg.state = "rise"; tg.t = 0; tg.upT = 0; tg.dur = dur; tg.pv.visible = true;
+    tg.b.broken = false;
+    if (!civ) RG.shown++;
+    gun("ting");
+  }
+  function rangeCall(txt, cls) {
+    let d = document.getElementById("railCount");
+    if (!d) { d = document.createElement("div"); d.id = "railCount"; document.body.appendChild(d); }
+    d.className = ""; void d.offsetWidth;
+    d.textContent = txt; d.className = "on " + (cls || "");
+  }
+  function stepRange(ctx, dt) {
+    if (RG.over) return;
+    if (!RG.on) {
+      /* three, two, one: the clock stands at sixty until the whistle */
+      t0 = performance.now();
+      const n0 = Math.ceil(RG.cd);
+      RG.cd -= dt;
+      const n1 = Math.ceil(RG.cd);
+      if (RG.cd <= 0) { RG.on = true; RG.next = 0.15; rangeCall(KO ? "사격 개시!" : "FIRE!", "go"); gun("reload"); shotsFired = 0; shotsHit = 0; combo = 0; if (ctx.G) ctx.G.score = 0; bullets = clipMax; if (weapon !== "pistol") wAmmo = 999; }
+      else if (n1 !== n0 || !RG.called) { RG.called = 1; rangeCall(String(n1)); gun("ting"); }
+    } else {
+      const el = RG_TIME - clock, lv = el < 20 ? 0 : el < 40 ? 1 : 2;
+      if (lv !== RG.lv) { RG.lv = lv; if (lv) rangeCall(lv === 1 ? (KO ? "멀어진다!" : "FURTHER OUT!") : (KO ? "마지막 20초!" : "LAST 20 SECONDS!"), "go"); }
+      if (weapon !== "pistol") wAmmo = specAmmo = 999;
+      grenades = 0;
+      RG.next -= dt;
+      const up = RG.list.filter((q) => q.state === "rise" || q.state === "up").length;
+      if (RG.next <= 0 && clock > 1.2 && up < 2 + lv) {
+        const far = [13.5, 21, 40][lv], near = lv === 2 ? 10 : 0;
+        const free = RG.list.filter((q) => q.state === "down" && q.z <= far && q.z >= near && q !== RG.last && q.t > 0.5);
+        if (free.length) {
+          const q = free[(Math.random() * free.length) | 0];
+          RG.last = q;
+          raiseTarget(q, el > 9 && Math.random() < 0.2, [2.9, 2.5, 2.1][lv] + q.z * 0.012);
+        }
+        RG.next = [0.72, 0.6, 0.46][lv] * (0.8 + Math.random() * 0.4);
+      }
+      if (clock <= 0) { rangeEnd(ctx); return; }
+    }
+    RG.list.forEach((q) => {
+      q.t += dt;
+      if (q.state === "rise") { q.upT += dt; q.k = Math.min(1, q.t / 0.16); if (q.k >= 1) { q.state = "up"; q.t = 0; } }
+      else if (q.state === "up") { q.upT += dt; if (q.t > q.dur) { q.b.broken = true; q.state = "fall"; q.t = 0; if (!q.isCiv) { RG.streak = 0; combo = 0; } } }
+      else if (q.state === "fall") { q.k = Math.max(0, 1 - q.t / 0.2); if (q.k <= 0) { q.state = "down"; q.t = 0; q.pv.visible = false; } }
+      const e = q.k * q.k * (3 - 2 * q.k);
+      q.pv.rotation.x = (1 - e) * Math.PI / 2 + (q.state === "up" && q.t < 0.18 ? Math.sin(q.t * 34) * 0.06 * (1 - q.t / 0.18) : 0);
+      if (q.slide && q.state !== "down") { q.ph += dt * 0.9; q.base.position.x = q.x0 + Math.sin(q.ph) * q.slide; }
+    });
+  }
+  function rangeEnd(ctx) {
+    if (RG.over) return;
+    RG.over = true; RG.on = false;
+    ended = true; endedAt = performance.now(); active = false; phase = "result"; window.__railPhase = "result";
+    try { window.GunSFX.stopLoops && window.GunSFX.stopLoops(); window.GunSFX.bgm(false); } catch (e) {}
+    if (pistol) pistol.visible = false;
+    showHud(false);
+    if (radioEl) radioEl.classList.remove("show");
+    const cd = document.getElementById("railCount"); if (cd) cd.remove();
+    const old = document.getElementById("railResult"); if (old) old.remove();
+    const score = Math.max(0, Math.round((ctx.G && ctx.G.score) || 0)), acc = shotsFired ? Math.min(1, shotsHit / shotsFired) : 0;
+    const hk = RG.shown ? RG.hit / RG.shown : 0, rt = RG.hit ? RG.react / RG.hit : 0;
+    const w = window.__rangeGun || "pistol", k = hk * 0.62 + Math.min(1, acc / (w === "smg" ? 0.55 : 0.85)) * 0.38 - RG.civ * 0.06;
+    const rank = k >= 0.86 && !RG.civ ? "S" : k >= 0.72 ? "A" : k >= 0.52 ? "B" : "C";
+    const was = rgBest[w] || 0, nb = score > was;
+    if (nb) rgBest[w] = score;
+    window.__range = { score, acc, shown: RG.shown, hit: RG.hit, head: RG.head, civ: RG.civ, react: rt, rank, streak: RG.best };
+    const ko = KO, box = document.createElement("div");
+    box.id = "railResult"; box.className = "show";
+    const cell = (a, b) => "<p><span>" + a + "</span><b>" + b + "</b></p>";
+    const tip = RG.civ ? (ko ? "파란 표적은 민간인이에요. 색을 보고 쏘세요." : "Blue boards are civilians. Check the color first.")
+      : acc < 0.5 ? (ko ? "한 박자 늦게 쏴 보세요. 조준선이 멈춘 다음 한 발." : "Wait half a beat: let the sight settle, then one round.")
+      : hk < 0.7 ? (ko ? "가까운 표적보다 먼저 사라질 것부터 쏘세요." : "Take the one about to drop first, not the nearest.")
+      : RG.head < RG.hit * 0.3 ? (ko ? "머리는 점수가 2.5배예요. 익숙해지면 위를 노려 보세요." : "Heads pay 2.5 times. Aim higher once it feels easy.")
+      : (ko ? "훌륭해요. 이제 다른 총으로도 해 보세요." : "Sharp. Now try another gun.");
+    const gunB = (id, a, b) => "<button style=\"flex:1 1 80px\" data-act=gun data-gun=" + id + (id === w ? " class=primary" : "") + ">" + (ko ? a : b) + "</button>";
+    box.innerHTML = "<div class=card><h2>" + (ko ? "사격 훈련 끝" : "RANGE COMPLETE") + "</h2><div class=\"rkMiss " + rank + "\"><b>" + rank + "</b> " + (ko ? "등급" : "GRADE") + "</div>" +
+      "<p class=rkNext>" + (was ? (nb ? (ko ? "지난번보다 +" + (score - was).toLocaleString() + "점" : "+" + (score - was).toLocaleString() + " over your last best") : (ko ? "최고 " + was.toLocaleString() + "점까지 " + (was - score).toLocaleString() + "점" : (was - score).toLocaleString() + " short of " + was.toLocaleString())) : (ko ? "이 총의 첫 기록" : "First run with this gun")) + "<br><small>" + (ko ? "사격장 점수는 저장되지 않고, 게임을 끄면 사라져요" : "Range scores are not saved and clear when you close the game") + "</small></p>" +
+      "<div class=grid>" + cell(ko ? "점수" : "SCORE", score.toLocaleString()) + cell(ko ? "표적" : "TARGETS", RG.hit + "/" + RG.shown) + cell(ko ? "명중률" : "ACCURACY", Math.round(acc * 100) + "%") + cell(ko ? "반응" : "REACTION", rt ? rt.toFixed(2) + (ko ? "초" : "s") : "-") + cell(ko ? "머리" : "HEADS", RG.head) + "</div>" +
+      "<p class=ftip><b>" + (ko ? "한마디" : "Tip") + "</b> " + tip + "</p>" +
+      "<div class=btns><button class=primary data-act=again>" + (ko ? "다시 하기" : "AGAIN") + "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
+      "<div class=btns>" + gunB("pistol", "권총", "PISTOL") + gunB("smg", "소총", "RIFLE") + gunB("shotgun", "샷건", "SHOTGUN") + "</div></div>";
+    box.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest("button[data-act]") : null;
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const act = b.getAttribute("data-act");
+      if (act === "title") window.MG.toTitle();
+      else window.MG.playRange(act === "gun" ? b.getAttribute("data-gun") : w);
+    });
+    document.body.appendChild(box);
+  }
+  function sideReset(ctx) {
+    const cd = document.getElementById("railCount"); if (cd) cd.remove();
+    if (!SIDE) return;
+    RG.on = false; RG.over = false; RG.cd = 3; RG.called = 0; RG.lv = 0; RG.shown = RG.hit = RG.head = RG.civ = RG.react = RG.streak = RG.best = 0; RG.last = null;
+    grenades = 0;
+    const w = window.__rangeGun || "pistol";
+    if (w !== "pistol" && WEAPONS[w]) setWeapon(w, 999);
+  }
+
+  /* the ground both side modes stand on: sky, light, grass, hills, trees */
+  function sideLand(ctx, name, mood, o) {
+    makeSol(); stage2Mats();
+    const S = new T.Group();
+    S.name = name;
+    ctx.scene.add(S);
+    const sky = makeSkyDome();
+    sky.geometry.dispose(); sky.geometry = new T.SphereGeometry(300, 24, 16);
+    S.add(sky);
+    ctx.scene.background = new T.Color(0x9dbfd6).convertSRGBToLinear();
+    ctx.scene.fog = new T.Fog(0xbfd7ea, 95, 320);
+    ctx.scene.fog.color.convertSRGBToLinear();
+    const gTex = voxMats().grass.map.clone();
+    gTex.wrapS = gTex.wrapT = T.RepeatWrapping; gTex.repeat.set(120, 120); gTex.needsUpdate = true;
+    const ground = new T.Mesh(new T.PlaneGeometry(320, 320), new T.MeshStandardMaterial({ map: gTex, color: 0xb9cc9a, roughness: 0.96 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0.24, 40);
+    ground.receiveShadow = true; ground.userData.ground = 1; ground.userData.gdust = "dirt"; ground.userData.noBlock = 1;
+    S.add(ground);
+    const clouds = [];
+    for (let i = 0; i < 8; i++) { const c = makeCloud(-64 + i * 18, 15 + (i % 3) * 3, 44 + (i % 4) * 14, 2.6 + (i % 3) * 0.7); S.add(c); clouds.push(c); }
+    return { S, sky, clouds, done: (V) => {
+      if (V) V.flush(S, name + "Land");
+      const flags = [];
+      S.traverse((q) => { if (q.userData && q.userData.cloth) flags.push(q); });
+      walkBlockers = [];
+      applyMood(ctx, S, sky, clouds, moodOverride() || mood);
+      dress = { root: S, sky, flags, clouds, barrels: [], blasts: [], ally: null, truck1: null, trunks: (o && o.trunks) || [] };
+      return dress;
+    } };
+  }
+  function dressRange(ctx) {
+    const L = sideLand(ctx, "range", "morning"), S = L.S;
+    const flat = (x, z, w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y || 0.285, z); m.receiveShadow = true; m.userData.noBlock = 1; m.userData.ground = 1; m.userData.gdust = "dirt"; S.add(m); return m; };
+    flat(0, 20, 24, 42, surf(soilTex(), 4, 7, { shine: 2, spec: 0x1a160f, color: 0xcfcab4 }));
+    flat(0, -2.2, 26, 7.4, repMat(SOL.concrete, 8, 2.4), 0.3);
+    /* lane ropes and the distance boards */
+    [-10, -5, 5, 10].forEach((x) => { const r = part(S, 0.09, 0.05, 38, x, 0.32, 21, SOL.paintWhite); r.castShadow = false; r.userData.noBlock = 1; });
+    [[8, 6.9], [13, 8.7], [19, 10.5], [27, 11.9]].forEach(([m, x], i) => {
+      const t = boardTex("rgDist" + m, { bg: "#2f4a34", seed: 3 + i, lines: [{ t: m + "m", s: 96, y: 0.55 }] });
+      [-1, 1].forEach((q) => S.add(makeSign(q * x, m, Math.PI + q * 0.18, t, 1.5, 0.95, 0.3, 1.5)));
+    });
+    /* the butts: earth faced with bags, so every round has somewhere to stop */
+    for (let r = 0; r < 4; r++) { const b = part(S, 30 - r * 1.2, 0.95, 3.4 - r * 0.7, 0, 0.7 + r * 0.92, 41.4 + r * 0.7, repMat(SOL.sand, 12, 1)); b.userData.wall = 1; }
+    [-1, 1].forEach((q) => { for (let r = 0; r < 3; r++) { const b = part(S, 2.6 - r * 0.7, 0.9, 34, q * (13.8 + r * 0.35), 0.68 + r * 0.88, 23.5, voxMats().leaf); b.userData.wall = 1; } });
+    const title = ctex("rgTitle", 768, 256, (g, w, h) => {
+      g.fillStyle = "#4a2a1a"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#e0c070"; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28);
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillStyle = "#fff4d8"; g.font = "900 122px Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif"; g.fillText("사격 훈련장", w / 2, 106);
+      g.fillStyle = "#e8d08a"; g.font = "800 44px Arial,sans-serif"; g.fillText("FIRING RANGE", w / 2, 202);
+    }, { smooth: true });
+    S.add(makeSign(0, 41.6, Math.PI, title, 11.4, 3.8, 3.0, 2.4));
+    /* the covered line: posts, a tin roof edge, lane numbers, a bench */
+    const eave = Math.max(3.72, 1.68 + 4.5 * (halfTan() / Math.max(0.3, innerWidth / Math.max(1, innerHeight))) * 0.8);
+    [-10, -5.2, 5.2, 10].forEach((x) => { part(S, 0.22, eave - 0.12, 0.22, x, 0.3 + (eave - 0.12) / 2, 4.5, SOL.woodDark).userData.noBlock = 1; });
+    const roof = new T.Mesh(new T.BoxGeometry(22, 0.14, 10), sheetMat()); roof.position.set(0, eave + 0.28, 0); roof.rotation.x = 0.03; roof.castShadow = true; roof.userData.noBlock = 1; S.add(roof);
+    part(S, 22, 0.26, 0.14, 0, eave, 4.6, SOL.woodDark).userData.noBlock = 1;
+    [-6, 6].forEach((x) => {
+      const b = part(S, 4.4, 0.1, 0.7, x, 1.12, 1.5, SOL.wood); b.userData.noBlock = 1;
+      [-1.9, 1.9].forEach((q) => { part(S, 0.12, 0.8, 0.5, x + q, 0.68, 1.5, SOL.woodDark).userData.noBlock = 1; });
+      for (let i = 0; i < 3; i++) { const c = part(S, 0.42, 0.24, 0.28, x - 1.2 + i * 1.1, 1.29, 1.5, i % 2 ? SOL.olive : SOL.oliveDark); c.rotation.y = (i - 1) * 0.3; c.userData.noBlock = 1; }
+    });
+    S.add(makeFlag("kr", -12.6, 0.3, 4.5, 2.1, 1.4));
+    S.add(makeGP(16.5, 7, 5.4));
+    buildTargets(S);
+    const V = voxBatch(), R = rng(157);
+    voxHill(V, 0, 118, 260, 80, 30, 311, { cell: 5, base: -4 });
+    voxHill(V, -96, 60, 90, 120, 24, 57, { cell: 6, base: -4 });
+    voxHill(V, 96, 60, 90, 120, 26, 83, { cell: 6, base: -4 });
+    for (let i = 0; i < 46; i++) {
+      const q = i % 2 ? 1 : -1, back = i % 5 === 0, x = back ? (R() - 0.5) * 60 : q * (19 + R() * 22), z = back ? 50 + R() * 10 : 2 + R() * 52, h = 6 + R() * 5;
+      if (i % 3) voxPine(V, x, 0.25, z, h, i + 1); else voxTree(V, x, 0.25, z, h * 0.6, i + 9, { rx: 2.1, ry: 1.7, cube: 0.6 });
+    }
+    return L.done(V);
+  }
+
   function setStage(n) {
+    SIDE = SIDE_IDS[n] || null;
+    if (SIDE) {
+      SURV = false;
+      stageId = n;
+      STAGE = rangeStage();
+      PATH_PTS = STAGE.path; WAVE_DEFS = STAGE.waves; BOSS_DEF = STAGE.boss; CLOCK0 = STAGE.clock;
+      curve = null; waves.length = 0; bossPost = null; bossStage = null; pathU = 0; bossU = 0;
+      return;
+    }
     /* (v85) "sv" is the base defence: a stage built beside the campaign, on
        the same opening street, with its own endless wave list */
     if (n === SURV_ID) {
@@ -12503,7 +12812,7 @@
     /* (v141) Quaternius GLB flora per stage: snow on Paektu and Pyongyang, pine and
        oak in the DMZ and at Panmunjom, broadleaf/autumn in Seoul and the cities */
     floraBegin(dk === "dmz" ? "dmz" : dk === "pyongyang" || dk === "paektu" ? "snow" : dk === "summit" ? "summer" : dk === "citygen" ? "city" : "autumn");
-    const out = STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
+    const out = SIDE ? dressRange(ctx) : STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
       : STAGE && STAGE.dress === "citygen" ? dressCity(ctx)
       : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : dressStage1(ctx);
     try { if (out && out.root) floraFlush(out.root); } catch (e) { window.__floraErr = String(e && e.stack || e); }
@@ -13182,6 +13491,7 @@
   function buildBoss(ctx) { /* the commander is spawned by startBoss() */ bossPost = null; }
 
   function buildPickups(ctx) {
+    if (SIDE) return;
     const lane = [];
     /* (v117) the crates used to hover at y=1.3 (the green ammo box floating
        beside the drum in the owner's screenshot). Each kind now rests on the
@@ -13383,7 +13693,8 @@
     const rb = document.getElementById("railReload");
     if (rb) rb.style.display = on ? "" : "none";
     const nb = document.getElementById("railNade");
-    if (nb) nb.style.display = on ? "" : "none";
+    if (nb) nb.style.display = on && !SIDE ? "" : "none";
+    document.body.classList.toggle("railSide", !!SIDE);
     const pb = document.getElementById("railPause");
     if (pb) pb.style.display = on ? "" : "none";
     const ks = document.getElementById("railKeys");
@@ -13573,6 +13884,7 @@
     } catch (e) {}
   }
   function swapNow() {
+    if (SIDE) return false;
     if (!booted || !active || ended || pauseOpen || contOpen || STORY.on || finishing) return false;
     if (phase === "intro") return false;
     /* 전환 중에 또 누르면 무시 — 단, 프레임이 멈춰 모션이 끝나지 못한 채 1초가 넘으면 풀어 준다 */
@@ -13680,6 +13992,7 @@
     try { upgradeReset(); } catch (e) { window.__upResetErr = String(e); }
     if (LOAD && LOAD.start) setWeapon(LOAD.start, LOAD.start === "smg" ? 90 : LOAD.start === "rpg" ? 4 : 16);
     combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0; civPenalty = 0;
+    try { sideReset(ctx); } catch (e) { window.__sideErr = String(e && e.stack || e); }
     hitTaken = 0;
     hgCtr0 = window.__counters || 0; hgSpec = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
@@ -14742,7 +15055,7 @@
     w.staged = w.def.members.map((m, i) => makePost(w, m, i));
     /* (v69) a stack of wooden crates in front of two of this zone's men:
        three rounds and it bursts, and whoever was behind it is exposed */
-    try { if (window.__railCtx && !SURV) addWaveCrates(window.__railCtx, w); } catch (err) { window.__crateErr = String(err && err.stack || err); }
+    try { if (window.__railCtx && !SURV && !SIDE) addWaveCrates(window.__railCtx, w); } catch (err) { window.__crateErr = String(err && err.stack || err); }
     /* (v52) the armour is part of the wave, so it is standing there before
        the fight starts and the wave cannot end until it is wrecked */
     if (STAGE.armorWave && STAGE.armorWave === w.def.id && !w.armorPost) {
@@ -21630,6 +21943,7 @@
         near.push({ mesh: p.mesh, extra: p, sort: "foe", lift: lift });
       });
       pickups.forEach((p) => { if (!p.taken && p.mesh && p.mesh.visible) near.push({ mesh: p.mesh, extra: p, sort: p.kind, lift: 0.3 }); });
+      if (SIDE) RG.list.forEach((q) => { if (!q.b.broken && !q.isCiv) near.push({ mesh: q.base, extra: q.b, sort: "break", lift: 1.0 }); });
       if (dress) dress.barrels.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "barrel", lift: 0.55 }); });
       if (dress && dress.blasts) dress.blasts.forEach((b) => { if (!b.dead && b.mesh) near.push({ mesh: b.mesh, extra: b, sort: "blast", lift: 0.9 }); });
       const camP = ctx.camera.position;
@@ -21660,6 +21974,11 @@
       }
       window.__miss = bestPx;
       if (bestPx > assistPx) hit = null;
+      /* the range forgives a thumb's width, not a miss, and never the middle ring */
+      if (SIDE) {
+        if (hit && bestPx <= (aimDev === "mouse" ? 9 : 26)) { hit.at.y = hit.extra.mesh.position.y + 0.55; breakIt(ctx, hit.extra, hit.at); return; }
+        hit = null;
+      }
       /* (v123) test hook: a headless check of wall/cover bullet marks can skip
          the aim assist for one shot so the round really stops on the wall */
       if (window.__noAssistOnce) { hit = null; window.__noAssistOnce = 0; }
@@ -23116,7 +23435,7 @@
        CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
        story time already shift t0, so they never eat into the limit. */
     if (BOSSRUN && phase === "boss" && !ended && !finishing) bossRunMs += dt;
-    if (clock <= 0 && !practice && !ended && !contOpen && !finishing &&
+    if (clock <= 0 && !practice && !SIDE && !ended && !contOpen && !finishing &&
         (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) {
       clockOut = true;
       radio(isKO() ? "시간 초과! 작전 불능!" : "Time up — mission failed!", 3000);
@@ -23349,7 +23668,8 @@
          clean clear: surviving it used to pay the 500-pt clean bonus and
          delete the enemies left standing. The timeout still ends the wave
          (safety valve for unreachable enemies) but pays nothing. */
-      if (!falling && left === 0) endWave(ctx);
+      if (SIDE) { try { stepRange(ctx, dt); } catch (e) { window.__sideErr = String(e && e.stack || e); } }
+      else if (!falling && left === 0) endWave(ctx);
       else if (!falling && waveT <= 0 && phase !== "boss") {
         waveClean = false;
         /* (v85) a wave that is never cleared overruns the base line: the wall
@@ -29506,7 +29826,7 @@
     });
     /* parachutes far ahead, in the fighting stages only */
     AMB.chuteT -= dt;
-    if (AMB.chuteT <= 0 && AMB.chutes.length < 10 && STAGE.dress !== "dmz") {
+    if (AMB.chuteT <= 0 && AMB.chutes.length < 10 && STAGE.dress !== "dmz" && !SIDE) {
       AMB.chuteT = 2 + Math.random() * 4;
       const g = new T.Group();
       const can = new T.Mesh(new T.SphereGeometry(2.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: new T.Color(Math.random() < 0.5 ? 0xe8e4d8 : 0x6a7a4a).convertSRGBToLinear(), roughness: 0.9, side: T.DoubleSide }));
@@ -30559,7 +30879,7 @@
     return false;
   }
   function addBattleProps(ctx) {
-    if (!dress || !dress.root || !waves || !waves.length) return;
+    if (SIDE || !dress || !dress.root || !waves || !waves.length) return;
     /* (v110) 폭발 차량 GLB 템플릿을 이 무대의 로딩 동안 준비한다 */
     boomCarCtx = ctx;
     window.__boomCar = { built: 0, failed: 0, box: 0, kinds: [] };
@@ -31372,6 +31692,8 @@
     get staged() { return staged; },
     get posts() { return posts; },
     get stage() { return stageId; },
+    /* (v157) the range, for the checks */
+    rangeTargets: () => RG.list.map((q) => ({ up: q.b.broken ? 0 : q.k, civ: q.isCiv, x: q.base.position.x, y: q.base.position.y, s: RG_SCALE, z: q.z })),
     /* (v85) the base defence's own numbers, for the menu and the checks */
     get survival() { return SURV ? { wave: survWave, cycle: survCycle, wall: survWall, wallMax: survWallMax, hurt: !!survHurtWall, boss: STAGE.bossKind } : null; },
     survivalInfo: () => ({ on: SURV, wave: survWave, cycle: survCycle, wall: survWall, wallMax: survWallMax, slot: waveI, slots: waves.length, phase: phase, wallHp: survWall, upg: survUpN }),
