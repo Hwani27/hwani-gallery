@@ -4547,6 +4547,7 @@
     u.rifle.rotation.set(pitch || 0, Math.PI, roll || 0);
   }
   window.__mkSoldier = (r, o) => kenneyPerson(r, o);   /* (v164) test hook: one of each in a row */
+  window.__mkVehicle = (k) => { const S = { add() {} }; return k === "apc" ? makeAPCModel() : k === "army" ? makeArmyTruck(S, 0, 0, 0) : k === "jeep" ? makeJeep(0, 0, 0) : k === "ally" ? makeAllyJeep() : k === "truck" ? makeTruck(0, 0) : makeArtModel(k); };   /* (v166) test hook */
   window.__kPose = { pose: (...a) => posePost(...a), hands: (...a) => kHandsUp(...a), kApply: (...a) => kApply(...a), kRifle: (...a) => kRifle(...a), K_BODY, K_ARMS, K_UPPER, K_LEGS, K_TOP };
   const kKit = (hex, r) => KCH.kit[hex] || (KCH.kit[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear(), roughness: r == null ? 0.82 : r, metalness: 0.05 }));
   (function loadKCH() {
@@ -6923,21 +6924,16 @@
     B(2.2, 0.12, 1.6, 0.85, 0.96, 0, M.wood);
     [-1, 1].forEach((sd) => { for (let k = 0; k < 3; k++) B(2.2, 0.1, 0.05, 0.85, 1.1 + k * 0.16, sd * 0.78, M.wood); });
     for (let k = 0; k < 3; k++) B(0.05, 0.1, 1.6, 1.94, 1.1 + k * 0.16, 0, M.wood);
-    const tilt = new T.Mesh(new T.CylinderGeometry(0.8, 0.8, 2.1, 12, 1, false, 0, Math.PI), M.canvas);
-    tilt.rotation.z = Math.PI / 2; tilt.rotation.y = Math.PI / 2;
-    tilt.rotation.set(0, 0, Math.PI / 2);
-    tilt.position.set(0.85, 1.5, 0);
-    tilt.scale.set(1, 1, 0.55);
-    g.add(tilt);
-    B(2.1, 0.5, 0.04, 0.85, 1.55, 0.79, M.canvas); B(2.1, 0.5, 0.04, 0.85, 1.55, -0.79, M.canvas);
-    [0, 0.7, 1.4].forEach((dx) => B(0.05, 0.06, 1.62, 0.15 + dx, 1.95, 0, M.paintD));
+    /* (v166) one canvas over the hoops, instead of a drum between two boards */
+    const K = vkit(g), arch = (d) => { const o = [[-0.8 - d, 1.5]]; for (let k = 0; k <= 8; k++) { const a = Math.PI * (1 - k / 8); o.push([Math.cos(a) * (0.8 + d), 1.82 + Math.sin(a) * (0.36 + d)]); } o.push([0.8 + d, 1.5]); return o; };
+    K.slab(arch(0), 2.1, 0.85, M.canvas, 0.03); [-0.16, 0.5, 1.2, 1.86].forEach((px) => K.slab(arch(0.025), 0.07, px, M.canvas, 0));
+    K.box(0.02, 0.6, 1.16, 1.905, 1.78, 0, M.black); [-0.5, 0, 0.5, 1.0, 1.5].forEach((px) => [-1, 1].forEach((sd) => K.box(0.02, 0.2, 0.02, px + 0.1, 1.45, sd * 0.825, M.paintD)));
+    K.done();
     /* fuel tank, spare, star */
     const tank = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.6, 10), M.paintD); tank.rotation.z = Math.PI / 2; tank.position.set(0.1, 0.78, 0.66); g.add(tank);
     /* wheels: singles at the front, duals at the back */
     const wheel = (wx, wz) => {
-      const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.26, 16), SOL.tire); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.38 + 0.0, wz); w.castShadow = true; g.add(w);
-      const r = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.28, 10), M.rim); r.rotation.x = Math.PI / 2; r.position.set(wx, 0.38, wz); g.add(r);
-      const hb = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.3, 8), M.black); hb.rotation.x = Math.PI / 2; hb.position.set(wx, 0.38, wz); g.add(hb);
+      const w = new T.Mesh(wheelGeo(1), WHEELM); w.rotation.y = Math.PI / 2; w.scale.set(0.27, 0.39, 0.39); w.position.set(wx, 0.38, wz); w.castShadow = true; g.add(w);
     };
     [-0.76, 0.76].forEach((wz) => { wheel(-1.25, wz); wheel(0.55, wz); wheel(1.3, wz); wheel(0.55, wz * 1.28); wheel(1.3, wz * 1.28); });
     const star = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), SOL.star || M.lamp);
@@ -8707,61 +8703,35 @@
     makeSol();
     const g = new T.Group();
     const olive = SOL.armyOlive, dark = SOL.armyDark;
-    const cab = new T.Mesh(new T.BoxGeometry(2.3, 1.5, 2.0), olive);
-    cab.position.set(0, 1.35, 1.9);
-    cab.castShadow = true;
-    cab.userData.wall = 1;
-    g.add(cab);
-    const roof = new T.Mesh(new T.BoxGeometry(2.36, 0.14, 2.1), dark);
-    roof.position.set(0, 2.14, 1.88);
-    g.add(roof);
-    const glass = new T.Mesh(new T.BoxGeometry(2.1, 0.6, 0.08), SOL.carGlass);
-    glass.position.set(0, 1.62, 2.92);
-    glass.rotation.x = 0.14;
-    g.add(glass);
+    /* (v166) a bonneted three-axle truck. The five solid pieces keep their own
+       meshes, because rounds and walkers are stopped by exactly those. */
+    const K = vkit(g), blk = SOL.metalDark, gl = SOL.carGlass;
+    const solid = (m) => { m.userData.wall = 1; return m; };
+    const own = (pts, w, sx, mat, bev) => { const m = K.slab(pts, w, sx, mat, bev, 1); return solid(m); };
+    own([[0.92, 0.98], [0.92, 2.1], [1.04, 2.2], [1.78, 2.2], [1.9, 2.1], [2.12, 1.5], [2.12, 0.98]], 2.2, 0, olive, 0.1);      /* cab */
+    own([[2.0, 0.92], [2.0, 1.56], [3.0, 1.46], [3.14, 1.36], [3.14, 0.92]], 1.44, 0, olive, 0.08);                          /* bonnet */
+    solid(K.add(new T.Mesh(worldUV(new T.BoxGeometry(2.3, 0.18, 3.6)), dark), 1)).position.set(0, 1.19, -1.0);                  /* bed floor at 1.28 */
     [-1, 1].forEach((sx) => {
-      const side = new T.Mesh(new T.BoxGeometry(0.06, 0.55, 1.5), SOL.carGlass);
-      side.position.set(sx * 1.14, 1.6, 1.95);
-      g.add(side);
+      solid(K.add(new T.Mesh(worldUV(new T.BoxGeometry(0.08, 0.42, 3.6)), SOL.wood || olive), 1)).position.set(sx * 1.1, 1.5, -1.0);
+      for (let i = 0; i < 5; i++) K.box(0.06, 0.52, 0.09, sx * 1.16, 1.46, -2.68 + i * 0.84, olive);
+      K.box(0.05, 0.05, 3.6, sx * 1.15, 1.7, -1.0, olive); K.box(0.02, 0.03, 3.6, sx * 1.145, 1.5, -1.0, dark);
+      K.box(0.03, 0.44, 0.6, sx * 1.105, 1.82, 1.36, gl); K.box(0.02, 0.9, 0.02, sx * 1.105, 1.45, 0.98, blk); K.box(0.04, 0.04, 0.16, sx * 1.115, 1.4, 1.1, blk);
+      K.slab([[1.68, 0.9], [1.9, 1.2], [2.8, 1.2], [3.1, 0.86], [3.02, 0.82], [2.74, 1.11], [1.98, 1.11], [1.78, 0.88]], 0.46, sx * 0.96, dark, 0.03);   /* fenders */
+      K.box(0.36, 0.06, 0.6, sx * 1.0, 0.72, 1.35, dark);                                                                     /* running board */
+      K.rod([sx * 0.9, 1.26, 2.84], [sx * 0.9, 1.26, 3.02], 0.12, 0.14, dark, 12); K.rod([sx * 0.9, 1.26, 3.02], [sx * 0.9, 1.26, 3.05], 0.12, 0.12, SOL.lampWarm, 12);
+      K.rod([sx * 1.12, 1.6, 1.95], [sx * 1.3, 1.95, 2.0], 0.018, 0.018, blk, 6); K.box(0.04, 0.26, 0.16, sx * 1.3, 1.92, 2.0, blk);
+      K.box(0.44, 0.34, 0.04, sx * 0.96, 0.6, -2.72, blk);
+      [2.35, -0.85, -2.0].forEach((wz) => K.wheel(sx * (wz > 0 ? 0.98 : 0.9), 0.5, wz, 0.5, wz > 0 ? 0.32 : 0.56));
+      K.box(0.1, 0.12, 0.04, sx * 0.95, 1.05, -2.84, SOL.red);
     });
-    /* cargo bed: floor at 1.28, side boards up to 1.62 */
-    const bed = new T.Mesh(new T.BoxGeometry(2.3, 0.18, 3.6), dark);
-    bed.position.set(0, 1.19, -1.0);
-    bed.userData.wall = 1;
-    g.add(bed);
-    [-1, 1].forEach((sx) => {
-      const board = new T.Mesh(new T.BoxGeometry(0.14, 0.42, 3.6), olive);
-      board.position.set(sx * 1.08, 1.5, -1.0);
-      board.userData.wall = 1;
-      g.add(board);
-      for (let i = -1; i <= 1; i++) {
-        const rib = new T.Mesh(new T.BoxGeometry(0.16, 0.44, 0.1), dark);
-        rib.position.set(sx * 1.09, 1.5, -1.0 + i * 1.2);
-        g.add(rib);
-      }
-    });
-    const tail = new T.Mesh(new T.BoxGeometry(2.3, 0.42, 0.12), olive);
-    tail.position.set(0, 1.5, -2.79);
-    tail.userData.wall = 1;
-    g.add(tail);
-    const chassis = new T.Mesh(new T.BoxGeometry(2.1, 0.32, 5.4), SOL.metalDark);
-    chassis.position.set(0, 1.0, 0);
-    g.add(chassis);
-    [[-1.9, 0.52], [1.7, 0.52], [1.7, -0.52], [-1.9, -0.52]].forEach(([wz, sx]) => {
-      const w = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.32, 10), SOL.tire);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(sx, 0.52, wz);
-      w.castShadow = true;
-      g.add(w);
-    });
-    const cage = new T.Mesh(new T.BoxGeometry(2.2, 0.5, 1.1), dark);
-    cage.position.set(0, 1.72, 0.95);
-    g.add(cage);
-    [-0.7, 0.7].forEach((sx) => {
-      const hl = new T.Mesh(new T.BoxGeometry(0.34, 0.24, 0.06), SOL.lampWarm);
-      hl.position.set(sx, 1.1, 2.96);
-      g.add(hl);
-    });
+    solid(K.add(new T.Mesh(worldUV(new T.BoxGeometry(2.24, 0.42, 0.1)), olive), 1)).position.set(0, 1.5, -2.79);                /* tailgate */
+    [-0.48, 0.48].forEach((x) => K.box(0.86, 0.5, 0.04, x, 1.8, 2.03, gl, -0.38)); K.box(0.06, 0.58, 0.06, 0, 1.8, 2.04, dark, -0.38);
+    K.box(1.1, 0.3, 5.6, 0, 0.92, 0.05, blk); K.box(2.2, 0.2, 0.14, 0, 0.78, 3.24, blk);
+    for (let i = 0; i < 8; i++) K.box(0.045, 0.4, 0.04, -0.49 + i * 0.14, 1.14, 3.16, dark);
+    K.rod([-1.0, 0.82, 0.05], [-1.0, 0.82, 0.8], 0.2, 0.2, dark, 14); K.box(0.4, 0.4, 0.6, 1.0, 0.85, 0.42, dark);            /* tank, locker */
+    [2.35, -0.85, -2.0].forEach((wz) => K.rod([-0.85, 0.5, wz], [0.85, 0.5, wz], 0.08, 0.08, blk, 8));
+    K.rod([0.5, 1.75, 0.82], [-0.5, 1.75, 0.82], 0.24, 0.24, dark, 12);                                                        /* rolled tarpaulin behind the cab */
+    K.done();
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
     g.userData.contactBlob = { rx: 1.3, rz: 2.9 }; /* v118 */
@@ -16638,90 +16608,101 @@
     const tur = new T.Group();
     let muzzle = null;
     if (kind === "coastal") {
-      /* a concrete emplacement: stepped base, gun house, shield and a long
-         coast-defence barrel on a turntable */
-      const conc = cmat(0x8e8b84, 0.16, 0.02);
-      part(b, 5.6, 0.5, 5.6, 0, 0.25, 0, conc);
-      part(b, 4.4, 0.8, 4.4, 0, 0.8, 0, conc);
-      part(b, 3.2, 0.8, 3.2, 0, 1.5, 0, conc);
+      /* (v166) a round concrete emplacement with a gun house on a turntable:
+         stepped drum, hazard edge, sandbags, a sloped armour house with an
+         embrasure, a stepped barrel with its recoil sleeve and slotted brake */
+      const conc = SOL.concrete, K = vkit(b), sbM = SOL.sandP || SOL.tan, brass = cmat(0xc99a3c, 0.3, 0.8);
+      if (hull.map && hull.map.wrapS !== T.RepeatWrapping) { hull.map.wrapS = hull.map.wrapT = T.RepeatWrapping; hull.map.needsUpdate = true; }
+      K.rod([0, 0, 0], [0, 0.5, 0], 3.0, 2.92, conc, 28); K.rod([0, 0.5, 0], [0, 1.08, 0], 2.34, 2.24, conc, 28); K.rod([0, 1.0, 0], [0, 1.2, 0], 1.5, 1.5, conc, 28); K.rod([0, 1.2, 0], [0, 1.86, 0], 1.5, 1.44, conc, 28);
+      K.rod([0, 0.5, 0], [0, 0.54, 0], 2.6, 2.6, dark, 28); K.rod([0, 1.84, 0], [0, 1.92, 0], 1.46, 1.46, steel, 28);
+      const yel = cmat(0xd8b23a, 0.7), n = 22; for (let i = 0; i < n; i++) { const a = i / n * 6.283; K.box(0.36, 0.13, 0.03, Math.sin(a) * 2.945, 0.42, Math.cos(a) * 2.945, i % 2 ? yel : dark, 0, a, 0); }
+      for (let i = 0; i < 42; i++) { const a = 0.62 + (i % 21 + (i > 20 ? 0.5 : 0)) / 21 * 5.04, y = 0.63 + ((i / 21) | 0) * 0.22, r = 2.66; K.box(0.62, 0.22, 0.34, Math.sin(a) * r, y, Math.cos(a) * r, sbM, 0, a, (i % 3 - 1) * 0.05); }   /* sandbags, open to the front */
+      [-1, 1].forEach((s) => {                                                       /* ready rounds beside the pit */
+        K.box(1.3, 0.5, 0.8, s * 2.15, 0.78, 1.75, hull, 0, -s * 0.7, 0); K.box(1.36, 0.06, 0.86, s * 2.15, 1.05, 1.75, dark, 0, -s * 0.7, 0);
+        for (let i = 0; i < 4; i++) { const x = s * (1.75 + i * 0.24), z = 2.05 - i * 0.2; K.rod([x, 1.08, z], [x, 1.42, z], 0.085, 0.085, brass, 10); K.rod([x, 1.42, z], [x, 1.68, z], 0.08, 0.02, dark, 10); }
+      });
+      K.done();
       tur.position.set(0, 1.9, 0.1);
       b.add(tur);
-      part(tur, 2.4, 0.6, 2.4, 0, 0.25, 0, hull);                  /* turntable */
-      part(tur, 1.7, 0.9, 1.9, 0, 0.95, -0.2, hull);               /* gun house */
-      [-1, 1].forEach((sx) => {
-        part(tur, 0.16, 1.1, 1.7, sx * 1.32, 0.85, 0.55, hull);    /* shields */
-      });
-      part(tur, 2.8, 0.14, 1.8, 0, 1.44, 0.55, hull);               /* shield roof */
-      const bar = new T.Mesh(new T.CylinderGeometry(0.15, 0.2, 5.0, 10), steel);
-      bar.rotation.x = Math.PI / 2;
-      bar.position.set(0, 0.85, 3.3);
-      tur.add(bar);
-      part(tur, 0.55, 0.45, 0.7, 0, 0.85, 1.35, dark);              /* cradle */
-      part(tur, 0.5, 0.42, 0.5, 0, 0.85, 5.6, dark);                /* muzzle brake */
-      part(tur, 0.36, 0.8, 0.36, -0.85, 1.15, -0.9, dark);          /* sight */
-      part(b, 2.0, 0.7, 0.9, 2.1, 0.85, 2.0, hull);                 /* ready lockers */
-      part(b, 2.0, 0.7, 0.9, -2.1, 0.85, 2.0, hull);
+      const U = vkit(tur);
+      U.rod([0, 0, 0], [0, 0.2, 0], 1.42, 1.38, steel, 24);
+      U.slab([[-1.5, 0.18], [-1.5, 1.2], [-1.1, 1.62], [0.5, 1.62], [1.42, 1.18], [1.42, 0.18]], 2.5, 0, hull, 0.2);
+      U.box(0.86, 0.72, 0.12, 0, 0.86, 1.4, dark); [-1, 1].forEach((s) => { U.box(0.62, 0.82, 0.08, s * 0.82, 0.72, 1.44, hull, -0.02); for (let i = 0; i < 5; i++) U.rod([s * (0.58 + (i % 2) * 0.44), 0.4 + i * 0.15, 1.47], [s * (0.58 + (i % 2) * 0.44), 0.4 + i * 0.15, 1.51], 0.03, 0.03, steel, 6); });
+      U.box(0.62, 0.56, 0.8, 0, 0.85, 1.55, dark);                                                                                  /* cradle */
+      U.rod([0, 0.85, 1.5], [0, 0.85, 2.9], 0.27, 0.25, hull, 16); [1.95, 2.35, 2.82].forEach((z) => U.rod([0, 0.85, z], [0, 0.85, z + 0.08], 0.29, 0.29, dark, 16));   /* recoil sleeve */
+      U.rod([0, 1.14, 1.5], [0, 1.14, 2.6], 0.08, 0.08, steel, 10);
+      U.rod([0, 0.85, 2.9], [0, 0.85, 4.4], 0.2, 0.17, steel, 16); U.rod([0, 0.85, 4.4], [0, 0.85, 5.4], 0.155, 0.14, steel, 16);
+      U.rod([0, 0.85, 5.3], [0, 0.85, 5.84], 0.23, 0.23, dark, 14); [5.42, 5.6].forEach((z) => U.box(0.5, 0.18, 0.09, 0, 0.85, z, steel)); U.rod([0, 0.85, 5.84], [0, 0.85, 5.86], 0.12, 0.12, dark, 12);
+      U.rod([-0.7, 1.6, -0.5], [-0.7, 1.76, -0.5], 0.36, 0.33, dark, 16); U.box(0.24, 0.05, 0.06, -0.7, 1.79, -0.5, steel);
+      U.box(0.34, 0.34, 0.5, 0.72, 1.78, 0.1, dark); U.box(0.24, 0.16, 0.02, 0.72, 1.8, 0.36, SOL.lightP);                              /* sight head */
+      [-1, 1].forEach((s) => { for (let i = 0; i < 5; i++) U.box(0.03, 0.05, 0.5, s * 1.26, 0.65 + i * 0.11, -0.7, dark); for (let i = 0; i < 4; i++) U.box(0.04, 0.03, 0.36, s * 1.28, 0.4 + i * 0.27, 0.35, steel); });
+      U.rod([0.95, 1.6, -1.1], [0.95, 2.8, -1.25], 0.02, 0.01, dark, 5);
+      U.done();
       muzzle = bossMuzzle(tur, 0, 0.85, 5.85);
     } else if (kind === "spg") {
-      /* a tracked self-propelled gun: armoured box on tracks, big turret,
-         long howitzer, recoil spade at the tail */
-      part(b, 3.4, 1.0, 6.2, 0, 1.0, 0, hull);
-      const glacis = part(b, 3.2, 0.7, 1.4, 0, 1.15, 3.3, hull);
-      glacis.rotation.x = -0.6;
+      /* a tracked self-propelled gun: sloped hull on real running gear, a big
+         faceted turret, long howitzer with its recoil sleeve, spade at the tail */
+      const K = vkit(b);
+      if (hull.map) { hull.map.wrapS = hull.map.wrapT = T.RepeatWrapping; hull.map.needsUpdate = true; }
+      K.slab([[-3.1, 0.55], [-3.1, 1.5], [2.55, 1.5], [3.94, 1.02], [3.94, 0.86], [3.1, 0.5]], 2.7, 0, hull, 0.05);
+      K.slab([[-3.2, 1.16], [-3.2, 1.5], [2.7, 1.5], [3.6, 1.2], [3.6, 1.12]], 4.0, 0, hull, 0.08);                      /* sponsons over the tracks */
       [-1, 1].forEach((sx) => {
-        part(b, 0.66, 0.92, 6.7, sx * 1.62, 0.6, 0, dark);
-        for (let i = 0; i < 6; i++) {
-          const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.3, 12), SOL.tire);
-          w.rotation.z = Math.PI / 2;
-          w.position.set(sx * 1.68, 0.5, -2.5 + i);
-          b.add(w);
-        }
-        part(b, 0.12, 0.5, 6.5, sx * 1.98, 1.1, 0, hull);
+        K.slab([[-3.0, 0.1], [-3.4, 0.62], [-3.1, 1.06], [3.0, 1.06], [3.46, 0.66], [2.7, 0.1]], 0.56, sx * 1.66, dark, 0.03);
+        for (let i = 0; i < 26; i++) { K.box(0.6, 0.07, 0.1, sx * 1.66, 0.07, -2.95 + i * 0.226, steel); }
+        for (let i = 0; i < 5; i++) K.box(0.6, 0.07, 0.1, sx * 1.66, 0.2 + i * 0.12, 2.86 + i * 0.145, steel, -0.9);
+        for (let i = 0; i < 6; i++) { K.wheel(sx * 1.78, 0.5, -2.3 + i * 0.93, 0.4, 0.42); }
+        K.rod([sx * 1.5, 0.72, 3.0], [sx * 1.99, 0.72, 3.0], 0.32, 0.32, SOL.oliveDark, 12); K.rod([sx * 1.5, 0.7, -3.0], [sx * 1.99, 0.7, -3.0], 0.3, 0.3, SOL.oliveDark, 12);
+        for (let i = 0; i < 5; i++) K.box(0.05, 0.3, 1.14, sx * 2.01, 1.08, -2.5 + i * 1.2, SOL.oliveDark);
+        K.rod([sx * 1.4, 1.42, 3.0], [sx * 1.4, 1.42, 3.16], 0.13, 0.14, SOL.oliveDark, 12); K.rod([sx * 1.4, 1.42, 3.16], [sx * 1.4, 1.42, 3.19], 0.12, 0.12, SOL.lightP, 12);
+        K.box(0.5, 0.26, 1.2, sx * 1.66, 1.64, -2.3, SOL.oliveDark);
       });
+      K.rod([-0.85, 1.5, 1.9], [-0.85, 1.6, 1.9], 0.34, 0.32, SOL.oliveDark, 16); for (let i = 0; i < 7; i++) K.box(1.1, 0.04, 0.06, 0.6, 1.52, 1.5 + i * 0.12, dark);
+      K.box(2.4, 0.3, 0.5, 0, 0.62, -3.4, dark); [-0.9, 0.9].forEach((x) => K.box(0.14, 0.14, 1.0, x, 0.8, -3.3, steel, 0.4));
+      K.done();
       tur.position.set(0, 1.85, -0.3);
       b.add(tur);
-      part(tur, 2.8, 0.8, 3.0, 0, 0.3, 0, hull);
-      const bar = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 5.0, 10), steel);
-      bar.rotation.x = Math.PI / 2;
-      bar.position.set(0, 0.45, 3.4);
-      tur.add(bar);
-      const evec = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.7, 10), dark);
-      evec.rotation.x = Math.PI / 2;
-      evec.position.set(0, 0.45, 2.6);
-      tur.add(evec);
-      part(tur, 0.5, 0.44, 0.5, 0, 0.45, 5.75, dark);               /* muzzle brake */
-      part(tur, 0.46, 0.4, 0.6, 0, 0.45, 0.9, dark);
-      part(tur, 0.32, 0.5, 0.32, -0.8, 1.0, -0.8, dark);
-      part(b, 2.4, 0.24, 0.9, 0, 0.5, -3.4, dark);
+      const U = vkit(tur);
+      U.rod([0, -0.4, 0], [0, -0.22, 0], 1.3, 1.3, dark, 24);
+      U.slab([[-1.9, -0.24], [-1.9, 0.7], [-1.5, 0.98], [0.7, 0.98], [1.62, 0.5], [1.62, -0.24]], 2.9, 0, hull, 0.24);
+      U.box(0.7, 0.66, 0.7, 0, 0.45, 1.7, dark);
+      U.rod([0, 0.45, 1.8], [0, 0.45, 2.9], 0.28, 0.25, hull, 16); [2.1, 2.5, 2.86].forEach((z) => U.rod([0, 0.45, z], [0, 0.45, z + 0.08], 0.3, 0.3, dark, 16));
+      U.rod([0, 0.45, 2.9], [0, 0.45, 5.6], 0.19, 0.15, steel, 16); U.rod([0, 0.45, 4.2], [0, 0.45, 4.7], 0.26, 0.26, dark, 14);
+      U.rod([0, 0.45, 5.42], [0, 0.45, 5.94], 0.22, 0.22, dark, 14); [5.54, 5.72].forEach((z) => U.box(0.5, 0.18, 0.09, 0, 0.45, z, steel));
+      U.rod([-0.75, 0.96, -0.3], [-0.75, 1.16, -0.3], 0.38, 0.34, SOL.oliveDark, 16); U.rod([-0.75, 1.3, -0.3], [-0.75, 1.36, 0.9], 0.04, 0.03, dark, 8); U.box(0.12, 0.16, 0.5, -0.75, 1.28, -0.2, dark);
+      U.box(0.36, 0.3, 0.4, 0.8, 1.1, 0.2, dark); U.box(0.24, 0.16, 0.02, 0.8, 1.12, 0.41, SOL.lightP);
+      [-1, 1].forEach((sx) => { U.box(0.06, 0.6, 0.8, sx * 1.46, 0.22, -0.4, SOL.oliveDark); U.box(0.4, 0.4, 1.2, sx * 1.5, 0.3, -1.2, SOL.oliveDark); for (let i = 0; i < 3; i++) U.rod([sx * 1.4, 0.5, 0.5 + i * 0.18], [sx * 1.58, 0.68, 0.66 + i * 0.18], 0.06, 0.06, steel, 8); });
+      U.rod([1.1, 0.96, -1.4], [1.1, 2.4, -1.6], 0.02, 0.01, dark, 5);
+      U.done();
       muzzle = bossMuzzle(tur, 0, 0.45, 5.9);
     } else {
       /* mlrs: a six-wheel launcher truck, a rack of eight tubes that rises
          to fire, and ready ammunition on the bed */
-      part(b, 2.6, 1.0, 3.0, 0, 0.95, 2.1, hull);                 /* cab body */
-      part(b, 2.62, 0.62, 2.0, 0, 1.75, 1.9, hull);               /* cab roof */
-      const wind = part(b, 2.3, 0.62, 0.12, 0, 1.6, 3.05, dark);   /* windscreen */
-      wind.rotation.x = -0.18;
-      part(b, 0.12, 0.62, 1.1, -1.2, 1.55, 2.35, dark);            /* door glass L */
-      part(b, 0.12, 0.62, 1.1, 1.2, 1.55, 2.35, dark);             /* door glass R */
-      part(b, 2.5, 0.34, 0.3, 0, 0.62, 3.72, dark);                /* bumper */
-      part(b, 1.4, 0.5, 0.14, 0, 1.15, 3.66, dark);                /* grille */
-      [-1, 1].forEach((sx) => part(b, 0.28, 0.22, 0.1, sx * 0.92, 0.95, 3.7, SOL.lightP));
-      part(b, 2.9, 0.9, 4.0, 0, 0.95, -1.2, hull);
-      [-2.2, 0.4, 2.6].forEach((wz) => {
-        [-1.35, 1.35].forEach((wx) => {
-          const w = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 0.34, 12), SOL.tire);
-          w.rotation.z = Math.PI / 2;
-          w.position.set(wx, 0.55, wz);
-          b.add(w);
-          const hub = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.36, 8), steel);
-          hub.rotation.z = Math.PI / 2;
-          hub.position.set(wx, 0.55, wz);
-          b.add(hub);
-        });
+      const K = vkit(b), od = SOL.oliveDark, gl = SOL.glassP || dark;
+      if (hull.map) { hull.map.wrapS = hull.map.wrapT = T.RepeatWrapping; hull.map.needsUpdate = true; }
+      K.box(1.5, 0.3, 7.0, 0, 0.72, 0.1, dark);                                                                          /* frame */
+      K.slab([[2.1, 0.86], [2.1, 1.5], [3.4, 1.42], [3.66, 1.3], [3.66, 0.86]], 1.7, 0, hull, 0.08);                    /* bonnet */
+      K.slab([[0.5, 0.86], [0.5, 2.3], [0.66, 2.42], [1.7, 2.42], [1.9, 2.3], [2.25, 1.5], [2.25, 0.86]], 2.5, 0, hull, 0.1);   /* cab */
+      [-0.56, 0.56].forEach((x) => K.box(0.98, 0.66, 0.05, x, 1.92, 2.12, gl, -0.4)); K.box(0.07, 0.74, 0.07, 0, 1.92, 2.13, od, -0.4);
+      [-1, 1].forEach((sx) => {
+        K.box(0.03, 0.5, 0.86, sx * 1.255, 1.95, 1.3, gl); K.box(0.03, 0.03, 1.2, sx * 1.26, 1.62, 1.35, od); K.box(0.04, 0.05, 0.2, sx * 1.27, 1.45, 0.85, steel);
+        K.slab([[1.9, 0.98], [2.1, 1.24], [3.2, 1.24], [3.5, 0.92], [3.42, 0.86], [3.12, 1.14], [2.18, 1.14], [2.0, 0.94]], 0.6, sx * 1.16, od, 0.03);   /* fenders */
+        K.slab([[-3.5, 1.16], [-3.5, 1.26], [0.4, 1.26], [0.4, 1.16]], 0.62, sx * 1.18, od, 0.03);
+        K.rod([sx * 1.1, 1.3, 3.2], [sx * 1.1, 1.3, 3.4], 0.13, 0.15, od, 12); K.rod([sx * 1.1, 1.3, 3.4], [sx * 1.1, 1.3, 3.43], 0.13, 0.13, SOL.lightP, 12);
+        K.rod([sx * 1.36, 1.7, 2.1], [sx * 1.5, 2.3, 2.16], 0.02, 0.02, dark, 6); K.box(0.05, 0.34, 0.2, sx * 1.5, 2.2, 2.16, dark);
+        K.box(0.46, 0.5, 0.9, sx * 1.1, 0.82, 0.1, od); K.box(0.5, 0.4, 0.04, sx * 1.2, 0.5, -3.4, dark);
+        [2.65, -1.35, -2.5].forEach((wz) => K.wheel(sx * 1.2, 0.55, wz, 0.56, wz > 0 ? 0.4 : 0.56));
       });
+      [2.65, -1.35, -2.5].forEach((wz) => K.rod([-1.1, 0.55, wz], [1.1, 0.55, wz], 0.1, 0.1, dark, 8));
+      for (let i = 0; i < 8; i++) K.box(0.05, 0.46, 0.05, -0.56 + i * 0.16, 1.1, 3.7, dark);
+      K.box(2.5, 0.24, 0.2, 0, 0.72, 3.76, dark); K.box(2.6, 0.12, 4.0, 0, 1.3, -1.5, od);
+      K.box(2.3, 0.5, 0.4, 0, 1.6, 0.25, od); K.rod([1.1, 1.4, 0.38], [1.1, 2.7, 0.38], 0.07, 0.07, dark, 10);           /* locker, stack */
+      [-1, 1].forEach((sx) => K.box(0.2, 0.7, 0.2, sx * 1.1, 0.6, -3.2, steel));
+      K.done();
       tur.position.set(0, 1.55, -1.3);
       b.add(tur);
-      part(tur, 1.9, 0.3, 1.9, 0, 0.1, 0, dark);
+      const U = vkit(tur);
+      U.rod([0, -0.2, 0], [0, 0.12, 0], 0.95, 0.9, dark, 20); [-0.8, 0.8].forEach((x) => U.slab([[-0.9, 0.05], [-0.5, 0.5], [0.3, 0.5], [0.9, 0.05]], 0.14, x, od, 0.02));
+      U.box(0.5, 0.5, 0.6, 1.0, 0.3, -0.6, od); U.done();
       const rack = new T.Group();
       rack.position.set(0, 0.25, 0);
       rack.rotation.x = -0.34;
@@ -16740,8 +16721,10 @@
         }
       }
       part(rack, 1.9, 0.12, 3.0, 0, 0.02, 0.4, dark);
-      part(tur, 0.5, 0.5, 0.6, 0.85, 0.3, -0.6, dark);
-      part(b, 1.2, 0.6, 1.4, 1.9, 0.9, -2.4, hull);
+      /* the frame that ties the tubes together */
+      const F = vkit(rack);
+      [-1.0, 0.4, 1.7].forEach((z) => { F.box(1.86, 0.07, 0.12, 0, 0.6, z, od); F.box(1.86, 0.07, 0.12, 0, -0.06, z, od); [-0.9, 0.9].forEach((x) => F.box(0.07, 0.66, 0.12, x, 0.27, z, od)); });
+      F.done(); mergeRig(rack);
       muzzle = bossMuzzle(rack, 0, 0.2, 2.1);
     }
     g.userData.body = b;
@@ -18741,13 +18724,12 @@
     const M = (c, r) => cmat(c, r || 0.85, 0);
     const olive = M(0x56603a), oliveD = M(0x3a4226, 0.9), black = M(0x161616, 0.7), lamp = new T.MeshBasicMaterial({ color: 0xfff2c8 });
     const B = (w, h, d, x, y, z, m) => { const o = new T.Mesh(worldUV(new T.BoxGeometry(w, h, d)), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-    B(1.8, 0.55, 3.6, 0, 0.75, 0, olive);
-    B(1.7, 0.25, 1.3, 0, 1.1, 1.15, olive);
-    B(1.8, 0.06, 0.06, 0, 1.55, 0.45, black); [-0.86, 0.86].forEach((x) => B(0.06, 0.5, 0.06, x, 1.3, 0.45, black));
-    [[-0.92, 1.2], [0.92, 1.2], [-0.92, -1.2], [0.92, -1.2]].forEach((q) => { const w = B(0.3, 0.72, 0.72, q[0], 0.36, q[1], black); g.userData.wheels = (g.userData.wheels || []).concat(w); });
-    [-0.55, 0.55].forEach((x) => B(0.24, 0.18, 0.06, x, 0.95, 1.82, lamp));
-    B(1.82, 0.12, 0.6, 0, 1.0, -1.5, oliveD);
-    B(0.1, 0.9, 0.1, 0.0, 1.5, -0.9, black); B(0.12, 0.12, 0.9, 0, 1.95, -0.6, black);   /* pintle MG */
+    if (!SOL.glassP) stage2Mats();
+    const j = new T.Group(); j.scale.set(1.2, 1.1, 1.24); g.add(j);
+    jeepBody(vkit(j), olive, oliveD, black, lamp, SOL.star, -1);
+    j.children.forEach((o) => { if (o.userData.roll) (g.userData.wheels = g.userData.wheels || []).push(o); });
+    const K = vkit(g); K.rod([0.12, 0.7, -0.3], [0.12, 1.56, -0.3], 0.045, 0.04, black, 8); K.box(0.12, 0.14, 0.6, 0.12, 1.66, -0.2, black); K.rod([0.12, 1.68, 0.1], [0.12, 1.68, 0.95], 0.045, 0.035, black, 8); K.box(0.2, 0.18, 0.22, 0.29, 1.64, -0.2, oliveD);   /* pintle MG */
+    K.done();
     g.userData.ally = 1;
     return g;
   }
@@ -18802,7 +18784,7 @@
       put(makeAllyCraft(), 12, 1.0, [["kang", -0.5, -0.1, 1.6], ["rifle", 0.5, -0.1, 1.4], ["rifle", -0.4, -0.1, 0.4], ["rifle", 0.5, -0.1, 0.2]]);
       put(makeAllyCraft(), 21, -1.4, [["park", 0.4, -0.1, 1.6], ["rifle", -0.5, -0.1, 1.4], ["rifle", 0.3, -0.1, 0.3]]);
     } else {
-      put(makeAllyJeep(), 11, 1.0, [["kang", -0.45, 0.55, 0.0, "drive"], ["park", 0.0, 0.75, -0.9]]);
+      put(makeAllyJeep(), 11, 1.0, [["kang", -0.45, 0.55, -0.22, "drive"], ["park", 0.12, 0.7, -1.05]]);
     }
     window.__allyRides = allyRides.length;
   }
@@ -25620,49 +25602,40 @@
     return g;
   }
 
+  /* the quarter-ton: slotted grille, flat fenders, cut-away tub, fold-down
+     screen, spare and jerrycan on the tail. 2.95 long, +z forward. */
+  function jeepBody(K, ol, od, bk, lamp, star, ws) {
+    const host = K.box(1.0, 0.16, 2.7, 0, 0.5, 0, bk).parent;
+    K.slab([[0.32, 0.56], [0.32, 1.06], [1.3, 0.98], [1.4, 0.92], [1.4, 0.56]], 0.98, 0, ol, 0.05);                       /* bonnet */
+    K.slab([[-1.42, 0.5], [-1.42, 1.02], [-0.52, 1.02], [-0.42, 0.74], [0.18, 0.74], [0.3, 1.04], [0.42, 1.04], [0.42, 0.5]], 0.07, -0.72, ol, 0.02);
+    K.slab([[-1.42, 0.5], [-1.42, 1.02], [-0.52, 1.02], [-0.42, 0.74], [0.18, 0.74], [0.3, 1.04], [0.42, 1.04], [0.42, 0.5]], 0.07, 0.72, ol, 0.02);
+    K.box(1.44, 0.06, 1.8, 0, 0.54, -0.5, od); K.box(1.44, 0.48, 0.06, 0, 0.77, -1.42, ol); K.box(1.42, 0.46, 0.06, 0, 0.8, 0.34, ol);
+    for (let i = 0; i < 7; i++) K.box(0.05, 0.3, 0.02, -0.27 + i * 0.09, 0.76, 1.412, bk);
+    K.box(1.5, 0.12, 0.1, 0, 0.5, 1.5, od);
+    [-1, 1].forEach((s) => {
+      K.slab([[0.42, 0.72], [0.56, 0.86], [1.36, 0.86], [1.46, 0.78], [1.42, 0.74], [1.32, 0.8], [0.6, 0.8], [0.48, 0.7]], 0.3, s * 0.63, od, 0.02);
+      K.rod([s * 0.38, 0.84, 1.36], [s * 0.38, 0.84, 1.43], 0.085, 0.085, lamp, 12); K.rod([s * 0.38, 0.84, 1.3], [s * 0.38, 0.84, 1.41], 0.1, 0.1, od, 12);
+      if (ws > 0) K.box(0.05, 0.52, 0.05, s * 0.68, 1.28, 0.32, od, -0.12); else K.box(0.05, 0.05, 0.54, s * 0.68, 1.09, 0.66, od, 0.13); K.box(0.4, 0.1, 0.42, s * 0.34, 0.72, -0.28, bk); K.box(0.4, 0.44, 0.09, s * 0.34, 0.94, -0.52, bk, -0.15);
+      K.box(0.1, 0.1, 0.03, s * 0.6, 0.72, -1.46, SOL.red); K.box(0.02, 0.05, 0.9, s * 0.77, 0.95, -0.98, od);
+      [0.97, -0.95].forEach((z) => { const w = K.wheel(s * 0.66, 0.38, z, 0.38, 0.24); w.userData.roll = 1; });
+      const st = new T.Mesh(new T.PlaneGeometry(0.26, 0.26), star); st.position.set(s * 0.775, 0.74, -1.12); st.rotation.y = s * Math.PI / 2; host.add(st);
+    });
+    if (ws < 0) { [0.4, 0.92].forEach((z) => K.box(1.4, 0.05, 0.05, 0, 1.125 - (z - 0.4) * 0.13, z, od)); if (SOL.glassP) K.box(1.32, 0.02, 0.48, 0, 1.09, 0.66, SOL.glassP, 0.13); }   /* folded on the bonnet: the crew fires over it */
+    else [1.54, 1.04].forEach((y) => K.box(1.4, 0.05, 0.05, 0, y, y > 1.2 ? 0.29 : 0.35, od, -0.12)); if (SOL.glassP && ws > 0) K.box(1.32, 0.44, 0.02, 0, 1.29, 0.32, SOL.glassP, -0.12);
+    const wh = K.add(new T.Mesh(new T.TorusGeometry(0.17, 0.018, 5, 16), bk)); wh.position.set(ws * 0.34, 1.0, 0.06); wh.rotation.x = -0.6; K.rod([ws * 0.34, 0.8, 0.3], [ws * 0.34, 1.0, 0.06], 0.02, 0.02, bk, 6);
+    { const sp = K.wheel(0.3, 0.86, -1.56, 0.34, 0.2); sp.rotation.y = Math.PI / 2; }
+    K.box(0.28, 0.4, 0.15, -0.36, 0.86, -1.55, od); K.box(0.2, 0.05, 0.05, -0.36, 1.08, -1.55, bk);
+    K.rod([-0.62, 1.0, -1.36], [-0.62, 2.1, -1.5], 0.014, 0.006, bk, 5);
+    K.done(); return host;
+  }
   function makeJeep(x, z, rot) {
     makeSol();
     stage2Mats();
     const g = new T.Group();
-    part(g, 2.95, 0.52, 1.55, 0, 0.72, 0, SOL.oliveDark);
-    part(g, 1.15, 0.4, 1.42, 0, 1.12, 0.62, SOL.olive);
-    part(g, 1.9, 0.14, 1.42, 0, 1.02, -0.32, SOL.oliveDark);
-    part(g, 0.1, 0.34, 1.4, 0, 1.32, 0.16, SOL.glassP);
-    part(g, 0.08, 0.5, 1.44, 0, 1.28, -0.02, SOL.oliveDark);
-    /* seats, dash, roll bar, spare wheel, lights */
-    part(g, 0.55, 0.14, 0.6, -0.28, 0.98, 0.24, SOL.black);
-    part(g, 0.55, 0.14, 0.6, 0.42, 0.98, 0.24, SOL.black);
-    part(g, 1.1, 0.28, 0.3, 0, 1.02, 0.5, SOL.black);
-    [-0.14, 0.14].forEach((sx) => part(g, 0.07, 0.62, 0.07, sx, 1.3, -0.55, SOL.steel));
-    part(g, 0.3, 0.05, 0.05, 0, 1.58, -0.55, SOL.steel);
-    const spare = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.2, 10), SOL.tire);
-    spare.rotation.x = Math.PI / 2;
-    spare.position.set(0, 0.95, -0.86);
-    g.add(spare);
-    [-0.62, 0.62].forEach((sx) => {
-      part(g, 0.16, 0.16, 0.06, sx, 1.02, 0.79, SOL.lightP);
-      part(g, 0.14, 0.12, 0.06, sx * 0.9, 0.86, -0.79, SOL.red);
-    });
-    part(g, 0.36, 0.6, 1.58, 0, 0.5, 0, SOL.oliveDark);
-    [-1.0, 0.95].forEach((wx) => {
-      [-0.78, 0.78].forEach((wz) => {
-        const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.26, 12), SOL.tire);
-        w.rotation.x = Math.PI / 2;
-        /* (v117) wheel centre at its 0.38 radius: the jeep used to hover
-           28 cm over the road because the axles sat at 0.66 */
-        w.position.set(wx, 0.38, wz);
-        w.castShadow = true;
-        g.add(w);
-        const hub = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.28, 8), SOL.steelP);
-        hub.rotation.x = Math.PI / 2;
-        hub.position.set(wx, 0.38, wz);
-        g.add(hub);
-      });
-    });
-    /* the door star, like the truck in stage 1 */
-    const star = new T.Mesh(new T.PlaneGeometry(0.4, 0.4), SOL.star);
-    star.position.set(0.62, 0.9, 0.79);
-    g.add(star);
+    /* (v166) nose, screen, seats and lamps now face the same way (+x) */
+    const j = new T.Group(); j.rotation.y = Math.PI / 2; g.add(j);
+    const K = vkit(j); K.lo = 1;
+    jeepBody(K, SOL.olive, SOL.oliveDark, SOL.black, SOL.lightP, SOL.star, 1);
     g.position.set(x, 0.3, z);
     g.rotation.y = rot || 0;
     /* (v47) a parked jeep is an obstacle for everyone on foot and on wheels:
@@ -30899,62 +30872,118 @@
 
   /* ---------------- the armoured boss ---------------- */
 
+  /* ---------------- (v166) a workshop for vehicles ----------------
+     slab(): a side profile given as [forward, up] points, pushed out to a width
+     with a rolled edge; rod(): a round part between two points; wheel(): a
+     treaded tyre on a dished, bolted rim, one draw each; done(): welds the
+     fixed pieces of a group, one mesh per material. +z is forward. */
+  let WHEELG = null, WHEELLO = null, WHEELM = null, FOESTAR = null;
+  function foeStar() { if (!FOESTAR) { FOESTAR = SOL.star.clone(); FOESTAR.color = new T.Color(0xc22a1c).convertSRGBToLinear(); } return FOESTAR; }
+  function wheelGeo(lo) {   /* lo: for what is parked along the road by the dozen */
+    if (lo ? WHEELLO : WHEELG) return lo ? WHEELLO : WHEELG;
+    const list = [], cols = [];
+    const put = (ge, hex) => { const o = ge.index ? ge.toNonIndexed() : ge; if (o.attributes.uv) o.deleteAttribute("uv"); list.push(o); cols.push(new T.Color(hex).convertSRGBToLinear()); };
+    const lathe = (pts, hex) => { const g = new T.LatheGeometry(pts.map((p) => new T.Vector2(p[0], p[1])), lo ? 14 : 20); g.rotateZ(Math.PI / 2); put(g, hex); };
+    lathe(lo ? [[0.6, -0.46], [0.88, -0.48], [0.965, -0.3], [0.965, 0.3], [0.88, 0.48], [0.6, 0.46]] : [[0.6, -0.46], [0.84, -0.5], [0.95, -0.42], [0.965, -0.3], [0.965, 0.3], [0.95, 0.42], [0.84, 0.5], [0.6, 0.46]], 0x24262a);
+    [-1, 1].forEach((s) => {
+      const f = lo ? [[0.001, 0.36 * s], [0.22, 0.34 * s], [0.5, 0.22 * s], [0.63, 0.47 * s]] : [[0.001, 0.4 * s], [0.2, 0.4 * s], [0.23, 0.26 * s], [0.5, 0.22 * s], [0.56, 0.44 * s], [0.63, 0.47 * s]]; if (s > 0) f.reverse();
+      lathe(f, 0x5a6240);
+      if (lo) return;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, b = new T.CylinderGeometry(0.035, 0.035, 0.08, 6); b.rotateZ(Math.PI / 2); b.translate(0.27 * s, Math.cos(a) * 0.36, Math.sin(a) * 0.36); put(b, 0x2c3024); }
+      const h = new T.CylinderGeometry(0.11, 0.13, 0.08, 10); h.rotateZ(Math.PI / 2); h.translate(0.43 * s, 0, 0); put(h, 0x33382a);
+    });
+    const nt = lo ? 9 : 16; for (let i = 0; i < nt; i++) [-1, 1].forEach((s) => { const b = lo ? new T.PlaneGeometry(0.42, 0.2).rotateX(-Math.PI / 2).translate(0, 0.012, 0) : new T.BoxGeometry(0.42, 0.06, 0.13); b.rotateY(0.35 * s); b.translate(0.25 * s, 0.97, 0); b.rotateX((i + (s > 0 ? 0.5 : 0)) / nt * 6.283); put(b, 0x1b1c1f); });
+    const g = mergeGeos(list), col = new Float32Array(g.attributes.position.count * 3); let w = 0;
+    list.forEach((o, i) => { for (let k = 0; k < o.attributes.position.count; k++) { col[w++] = cols[i].r; col[w++] = cols[i].g; col[w++] = cols[i].b; } });
+    g.setAttribute("color", new T.BufferAttribute(col, 3));
+    WHEELM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.08, envMapIntensity: 0.3 });
+    return lo ? (WHEELLO = g) : (WHEELG = g);
+  }
+  function vkit(host) {
+    const fix = [];
+    const K = {
+      lo: 0,
+      add(m, own) { m.castShadow = true; m.receiveShadow = true; host.add(m); if (!own) fix.push(m); return m; },
+      slab(pts, w, x, mat, bev, own) {
+        const b = bev == null ? 0.05 : bev, sh = new T.Shape();
+        pts.forEach((p, i) => (i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]))); sh.closePath();
+        /* the bevel grows the outline, so it is taken off the width and stays small on the profile */
+        const ge = new T.ExtrudeGeometry(sh, { depth: Math.max(0.002, w - b * 2), bevelEnabled: b > 0, bevelThickness: b, bevelSize: Math.min(b, 0.05), bevelOffset: -Math.min(b, 0.05), bevelSegments: 1, curveSegments: 4 });
+        ge.translate(0, 0, -(w - b * 2) / 2); ge.rotateY(-Math.PI / 2); ge.scale(-1, 1, 1);
+        /* the mirror turned the faces inside out: swap two corners of each triangle */
+        const flip = (a, n) => { const v = a.array; for (let i = 0; i < a.count; i += 3) for (let q = 0; q < n; q++) { const t = v[(i + 1) * n + q]; v[(i + 1) * n + q] = v[(i + 2) * n + q]; v[(i + 2) * n + q] = t; } };
+        flip(ge.attributes.position, 3); flip(ge.attributes.uv, 2); ge.computeVertexNormals();
+        const uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.4, uv.getY(i) * 0.4);
+        const m = new T.Mesh(ge, mat); m.position.x = x || 0; return K.add(m, own);
+      },
+      rod(a, b, r0, r1, mat, n) {
+        const A = new T.Vector3(a[0], a[1], a[2]), B = new T.Vector3(b[0], b[1], b[2]), L = A.distanceTo(B);
+        const ge = new T.CylinderGeometry(r1 == null ? r0 : r1, r0, L, n || 12), m = new T.Mesh(r0 > 0.8 ? worldUV(ge, 2.4) : ge, mat);
+        m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return K.add(m);
+      },
+      box(w, h, d, x, y, z, mat, rx, ry, rz) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); return K.add(m); },
+      wheel(x, y, z, r, w) { const m = new T.Mesh(wheelGeo(K.lo), WHEELM); m.position.set(x, y, z); m.scale.set(w || 0.34, r, r); return K.add(m, 1); },
+      done() {
+        const by = new Map();
+        fix.forEach((m) => { if (m.parent !== host) return; m.updateMatrix(); const ge = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); ge.applyMatrix4(m.matrix); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(ge); host.remove(m); });
+        by.forEach((l, mat) => { const ge = mergeGeos(l); if (!ge) return; const m = new T.Mesh(ge, mat); m.castShadow = true; m.receiveShadow = true; host.add(m); });
+        return host;
+      }
+    };
+    return K;
+  }
+
+  /* (v166) the armoured car: an eight-wheeler with a boat bow, sloped glacis,
+     round hatches, rails, exhausts and a faceted turret with smoke tubes. The
+     nose, the turret pivot and the muzzle stay where the fight expects them. */
   function makeAPCModel() {
     makeSol();
     stage2Mats();
-    const g = new T.Group();
-    const b = new T.Group();
+    const g = new T.Group(), b = new T.Group();
     g.add(b);
-    const hull = SOL.camoP;
-    /* sloped hull: a low box with two chamfer boxes front and rear */
-    part(b, 3.1, 1.15, 5.4, 0, 0.95, 0, hull);
-    const nose = part(b, 3.0, 0.8, 1.1, 0, 0.82, 2.95, hull);
-    nose.rotation.x = -0.36;
-    part(b, 3.05, 0.72, 0.9, 0, 0.95, -2.9, hull);
-    part(b, 2.6, 0.3, 4.6, 0, 1.55, 0, SOL.oliveDark);
-    part(b, 0.16, 0.5, 4.2, -1.56, 1.15, 0, SOL.oliveDark);
-    part(b, 0.16, 0.5, 4.2, 1.56, 1.15, 0, SOL.oliveDark);
-    /* turret with twin barrels */
-    const tur = new T.Group();
-    tur.position.set(0, 1.75, -0.4);
-    b.add(tur);
-    part(tur, 1.7, 0.72, 1.7, 0, 0, 0, hull);
-    part(tur, 1.2, 0.4, 1.2, 0, 0.5, 0, hull);
-    part(tur, 0.5, 0.34, 0.5, 0.34, 0.3, 0.7, SOL.steelP);
-    [-0.22, 0.22].forEach((sx) => {
-      part(tur, 0.16, 0.16, 1.9, sx, 0.02, 1.5, SOL.gunmetal);
-      part(tur, 0.24, 0.24, 0.3, sx, 0.02, 2.5, SOL.black);
+    const hull = SOL.camoP, dk = SOL.oliveDark, gm = SOL.gunmetal, bk = SOL.black, st = SOL.steelP;
+    if (hull.map && hull.map.wrapS !== T.RepeatWrapping) { hull.map.wrapS = hull.map.wrapT = T.RepeatWrapping; hull.map.needsUpdate = true; }
+    const K = vkit(b);
+    K.slab([[-3.3, 0.62], [-3.3, 1.0], [3.3, 1.0], [3.42, 0.86], [2.7, 0.42], [-2.9, 0.42]], 2.3, 0, hull, 0.06);                      /* lower tub */
+    K.slab([[-3.32, 0.95], [-3.32, 1.36], [-2.85, 1.72], [1.75, 1.72], [2.5, 1.42], [3.44, 1.12], [3.44, 0.95]], 3.16, 0, hull, 0.3);     /* upper hull, shoulders rolled in */
+    K.box(1.9, 0.05, 0.62, 0, 1.33, 3.0, dk, 0.3);                                                                                        /* trim vane on the glacis */
+    [-0.5, 0.5].forEach((x) => K.box(0.1, 0.04, 0.5, x, 1.38, 3.0, bk, 0.3));
+    [-1.36, 1.36].forEach((x) => { for (let i = 0; i < 4; i++) K.box(0.5, 0.05, 1.18, x, 1.06, -2.45 + i * 1.56, dk); K.box(0.06, 0.16, 6.1, x * 1.17, 1.0, 0, dk); });   /* mudguards, rub rail */
+    [-2.45, -0.89, 0.67, 2.23].forEach((z) => { [-1.38, 1.38].forEach((x) => K.wheel(x, 0.52, z, 0.53, 0.42)); K.rod([-1.2, 0.52, z], [1.2, 0.52, z], 0.09, 0.09, bk, 8); });
+    /* side hatch, vision blocks, grab rails, tools */
+    [-1, 1].forEach((s) => {
+      K.box(0.05, 0.5, 0.62, s * 1.575, 1.18, -0.1, dk); K.box(0.05, 0.06, 0.14, s * 1.61, 1.2, 0.08, st);
+      [-2.2, -1.5, 0.9, 1.5].forEach((z) => { K.box(0.06, 0.1, 0.22, s * 1.44, 1.52, z, bk); K.box(0.08, 0.04, 0.28, s * 1.43, 1.59, z, dk); });
+      K.rod([s * 1.32, 1.84, -2.6], [s * 1.32, 1.84, 0.9], 0.022, 0.022, dk, 6); for (let i = 0; i < 4; i++) K.rod([s * 1.32, 1.7, -2.5 + i * 1.1], [s * 1.32, 1.84, -2.5 + i * 1.1], 0.02, 0.02, dk, 6);
+      K.rod([s * 1.5, 1.42, -3.2], [s * 1.5, 1.42, -1.95], 0.1, 0.1, gm, 10); K.rod([s * 1.5, 1.42, -3.2], [s * 1.5, 1.42, -3.5], 0.07, 0.06, bk, 10);   /* exhausts */
+      K.rod([s * 1.05, 1.36, 2.9], [s * 1.05, 1.36, 3.06], 0.11, 0.13, dk, 12); K.rod([s * 1.05, 1.36, 3.06], [s * 1.05, 1.36, 3.08], 0.11, 0.11, SOL.lightP, 12);
+      K.box(0.3, 0.03, 0.03, s * 1.05, 1.52, 3.1, bk); K.box(0.03, 0.3, 0.03, s * 1.22, 1.37, 3.1, bk); K.box(0.03, 0.3, 0.03, s * 0.88, 1.37, 3.1, bk);   /* lamp guard */
+      K.box(0.16, 0.12, 0.12, s * 0.7, 0.66, 3.2, st);                                                                                     /* tow eye */
+      K.rod([s * 0.62, 1.72, 1.3], [s * 0.62, 1.79, 1.3], 0.3, 0.28, dk, 16); K.box(0.16, 0.04, 0.05, s * 0.62, 1.81, 1.3, st);            /* driver's hatches */
+      K.box(0.3, 0.13, 0.06, s * 0.62, 1.66, 1.86, bk, -0.4);
     });
-    part(tur, 0.34, 0.26, 0.3, -0.44, 0.16, 1.2, SOL.black);
-    const mz = new T.Object3D();
-    mz.position.set(0, 0.02, 2.7);
-    tur.add(mz);
+    K.box(0.95, 0.05, 0.8, 0, 1.74, -1.95, dk); K.box(0.06, 0.05, 0.8, 0, 1.77, -1.95, bk); for (let i = 0; i < 6; i++) K.box(0.8, 0.03, 0.05, 0, 1.745, -2.95 + i * 0.1, bk);   /* roof hatch, engine grille */
+    K.box(0.05, 0.05, 1.1, -1.0, 1.77, -1.2, SOL.wood); K.box(0.2, 0.04, 0.26, -1.0, 1.77, -0.55, st);                                      /* shovel */
+    K.box(0.34, 0.42, 0.18, 1.05, 1.92, -2.6, dk); K.box(0.34, 0.42, 0.18, 1.05, 1.92, -2.38, hull);                                        /* jerrycans */
+    K.rod([1.4, 1.7, -1.9], [1.4, 3.0, -2.1], 0.018, 0.008, bk, 5);
+    [-1, 1].forEach((s) => { const star = new T.Mesh(new T.PlaneGeometry(0.56, 0.56), foeStar()); star.position.set(s * 1.602, 1.2, 0.98); star.rotation.y = s * Math.PI / 2; b.add(star); });
+    K.done();
+    const tur = new T.Group(); tur.position.set(0, 1.75, -0.4); b.add(tur);
+    const U = vkit(tur);
+    U.rod([0, -0.06, 0], [0, 0.04, 0], 0.98, 0.96, bk, 20);
+    U.slab([[-0.86, 0.02], [-0.86, 0.36], [-0.5, 0.68], [0.36, 0.68], [0.92, 0.3], [0.92, 0.02]], 1.72, 0, hull, 0.22);
+    U.rod([0.34, 0.68, -0.2], [0.34, 0.8, -0.2], 0.3, 0.27, dk, 16); U.box(0.2, 0.05, 0.05, 0.34, 0.82, -0.2, st);
+    U.box(0.3, 0.22, 0.26, -0.44, 0.76, 0.2, dk); U.box(0.2, 0.12, 0.02, -0.44, 0.78, 0.34, SOL.lightP);                                       /* sight */
+    U.box(0.62, 0.42, 0.34, 0, 0.16, 0.98, dk);
+    U.rod([0, 0.12, 1.0], [0, 0.12, 1.7], 0.115, 0.1, gm, 14); U.rod([0, 0.12, 1.7], [0, 0.12, 2.5], 0.07, 0.062, gm, 12); U.rod([0, 0.12, 2.42], [0, 0.12, 2.68], 0.1, 0.1, bk, 12);
+    for (let i = 0; i < 4; i++) U.rod([0, 0.12, 1.08 + i * 0.14], [0, 0.12, 1.12 + i * 0.14], 0.13, 0.13, bk, 14);
+    U.rod([0.24, 0.12, 1.0], [0.24, 0.12, 1.85], 0.035, 0.03, bk, 8);                                                                         /* coaxial gun */
+    [-1, 1].forEach((s) => { for (let i = 0; i < 3; i++) U.rod([s * 0.86, 0.3, 0.05 + i * 0.17], [s * 1.02, 0.46, 0.2 + i * 0.17], 0.055, 0.055, gm, 8); });
+    U.box(1.2, 0.3, 0.3, 0, 0.3, -1.0, dk); for (let i = 0; i < 4; i++) U.box(0.03, 0.34, 0.32, -0.55 + i * 0.367, 0.3, -1.0, bk);               /* bustle rack */
+    U.done();
+    const mz = new T.Object3D(); mz.position.set(0, 0.12, 2.7); tur.add(mz);
     g.userData.muzzle = mz;
     g.userData.turret = tur;
-    /* wheels, hatches, lights, mirrors */
-    [-1.9, 0.1, 1.9].forEach((wz) => {
-      [-1.62, 1.62].forEach((wx) => {
-        const w = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.34, 12), SOL.tire);
-        w.rotation.z = Math.PI / 2;
-        w.position.set(wx, 0.52, wz);
-        w.castShadow = true;
-        b.add(w);
-        const hub = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.36, 8), SOL.steelP);
-        hub.rotation.z = Math.PI / 2;
-        hub.position.set(wx, 0.52, wz);
-        b.add(hub);
-      });
-    });
-    part(b, 0.7, 0.16, 0.7, -0.8, 1.7, 1.4, SOL.oliveDark);
-    [-1, 1].forEach((sx) => {
-      part(b, 0.22, 0.22, 0.1, sx * 1.0, 1.15, 2.9, SOL.lightP);
-      part(b, 0.16, 0.4, 0.08, sx * 1.2, 1.6, 1.9, SOL.black);
-    });
-    part(b, 0.06, 0.9, 0.06, 1.4, 2.1, -1.9, SOL.black);
-    const star = new T.Mesh(new T.PlaneGeometry(0.62, 0.62), SOL.star);
-    star.position.set(1.57, 1.05, 0.2);
-    star.rotation.y = Math.PI / 2;
-    b.add(star);
     g.userData.body = b;
     g.userData.contactBlob = { rx: 1.8, rz: 3.2 }; /* v118 */
     enemyRim(g); /* the same warm edge the riflemen carry */
