@@ -214,6 +214,29 @@
   let waveT = 0;
   let camX = 8;
   let shake = 0;
+  /* (v126) 폭발 거리 곡선 셰이크 — 가까우면 강하고 짧게, 멀면 약하고 길게.
+     bShake 는 실시간(초) 기준 이지아웃 곡선이라 프레임률이나 히트스톱에
+     흔들리지 않고, 기존 `shake`(0.86/프레임 감쇠)와는 독립된 채널이다. */
+  let bShake = 0, bShakeAmp = 0, bShakeT = 0, bShakeDur = 0, bShakeLast = null;
+  const BLAST_SHAKE = { near: 4, far: 32, minK: 0.14, durNear: 0.85, durFar: 1.9 };
+  function blastShake(ctx, x, y, z, base, dur) {
+    const cam = ctx && ctx.camera ? ctx.camera.position : null;
+    const ey = y == null ? 0.8 : y;
+    const d = cam ? Math.hypot(cam.x - x, (cam.y - ey) * 0.6, cam.z - z) : 8;
+    let f = d <= BLAST_SHAKE.near ? 1 : d >= BLAST_SHAKE.far ? 0 : 1 - (d - BLAST_SHAKE.near) / (BLAST_SHAKE.far - BLAST_SHAKE.near);
+    f = f * f * (3 - 2 * f);
+    const b0 = base == null ? 1.5 : base, d0 = dur == null ? 0.24 : dur;
+    const amp = Math.max(0.04, b0 * (BLAST_SHAKE.minK + (1 - BLAST_SHAKE.minK) * f));
+    const sdur = Math.max(0.08, d0 * (BLAST_SHAKE.durFar + (BLAST_SHAKE.durNear - BLAST_SHAKE.durFar) * f));
+    const cur = bShake > 0 ? bShake : 0;
+    const stronger = amp >= cur;
+    if (stronger) { bShakeAmp = amp; bShake = amp; bShakeT = 0; bShakeDur = sdur; }
+    bShakeLast = { d: +d.toFixed(2), f: +f.toFixed(3), base: +b0.toFixed(2), amp: +amp.toFixed(3), dur: +sdur.toFixed(3), stronger: stronger,
+      x: +x.toFixed(1), y: +ey.toFixed(1), z: +z.toFixed(1) };
+    window.__blastShake = bShakeLast;
+    window.__blastShakes = (window.__blastShakes || 0) + 1;
+    return bShakeLast;
+  }
   let bossPost = null;
   /* (v119) "screen shake" player switch (pause menu) — default on, off under reduced motion */
   function shakeOn() {
@@ -4679,8 +4702,9 @@
     g.userData.kS = K.scale.x;
     g.userData.kN = { "arm-left": armR, "arm-right": armL, "leg-left": legR, "leg-right": legL, torso: torso, head: head };
     mergeRig(g);
-    if (ally) { g.userData.phase = 0; g.userData.aimK = 0; }
-    else if (!civ) enemyRim(g);
+    if (ally) { g.userData.phase = 0; g.userData.aimK = 0; allyRim(g); }
+    else if (civ) allyRim(g);
+    else enemyRim(g);
     skinSoldier(g);
     return g;
   }
@@ -4864,33 +4888,40 @@
     g.userData.shinR = legR.shin;
     g.userData.role = role;
     mergeRig(g);
-    if (!civ) enemyRim(g);
+    /* (v126) 적은 붉은 림, 민간인·아군은 청록 림 */
+    if (civ || role === "ally") allyRim(g); else enemyRim(g);
     return g;
   }
 
-  /* enemy read: every hostile body part gets a warm fresnel edge so a man in
-     camo still separates from sandbags, stone and the far city. One shared set
-     of uniforms (no extra draw calls); hostages and the ally keep the plain
-     materials, so the colour itself says who not to shoot. */
-  const RIM = { col: { value: new T.Color(0xff6a2e) }, k: { value: 0.5 }, pw: { value: 2.8 } };
-  const rimCache = new Map();
-  function rimMat(m) {
+  /* (v126) 적·아군 실루엣 림라이트 — warm/cool 두 팔레트.
+     · 적(붉은/따뜻한 기운, RIM): enemyRim() — 모든 적 몸·차량·드론·헬기·탱크
+     · 아군·민간인(시원한 청록 기운, RIM_ALLY): allyRim() — 아군 분대·민간인·피난민
+     프레넬 가장자리(rimF)에 거리 보강(rimFar: 9m→35m에서 1→1.75배)과
+     옅은 바닥 발광(+0.04)을 더해 어두운 배경과 원경에서도 실루엣이 읽힌다.
+     한 팔레트에 재질 하나만 공유하므로 추가 드로우콜은 없다. */
+  const RIM = { col: { value: new T.Color(0xff5a26) }, k: { value: 0.58 }, pw: { value: 2.6 }, key: "enemyRim", cache: new Map() };
+  const RIM_ALLY = { col: { value: new T.Color(0x2ee8d8) }, k: { value: 0.58 }, pw: { value: 2.6 }, key: "allyRim", cache: new Map() };
+  const rimCache = RIM.cache;
+  function rimMat(m, pal) {
     if (!m || !m.isMeshStandardMaterial) return m;
-    let r = rimCache.get(m);
+    const R = pal || RIM;
+    if (m.customProgramCacheKey && m.customProgramCacheKey() === R.key) return m;   /* 이미 같은 팔레트 */
+    let r = R.cache.get(m);
     if (r) return r;
     r = m.clone();
     r.onBeforeCompile = (sh) => {
-      sh.uniforms.uRimCol = RIM.col;
-      sh.uniforms.uRimK = RIM.k;
-      sh.uniforms.uRimPw = RIM.pw;
+      sh.uniforms.uRimCol = R.col;
+      sh.uniforms.uRimK = R.k;
+      sh.uniforms.uRimPw = R.pw;
       sh.fragmentShader = "uniform vec3 uRimCol;uniform float uRimK;uniform float uRimPw;\n" + sh.fragmentShader.replace(
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
         "float rimF = pow( 1.0 - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 ), uRimPw );\n" +
-        "outgoingLight += uRimCol * rimF * uRimK;\n" +
+        "float rimFar = mix( 1.0, 1.75, clamp( ( length( vViewPosition ) - 9.0 ) / 26.0, 0.0, 1.0 ) );\n" +
+        "outgoingLight += uRimCol * ( rimF * rimFar + 0.04 ) * uRimK;\n" +
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
     };
-    r.customProgramCacheKey = () => "enemyRim";
-    rimCache.set(m, r);
+    r.customProgramCacheKey = () => R.key;
+    R.cache.set(m, r);
     return r;
   }
   /* (v109) one draw per material per joint: the code-built boxes (caps,
@@ -5097,13 +5128,18 @@
       return true;
     } catch (e) { window.__skinErr = String(e && e.stack || e); return false; }
   }
-  function enemyRim(g) {
+  function paintRim(g, pal) {
+    if (!g || !g.traverse) return;
     g.traverse((o) => {
       if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
-      o.material = rimMat(o.material);
+      if (o.material === SKIN_HIDE || o.material.name === "skinHidden") return;
+      o.material = rimMat(o.material, pal);
     });
   }
+  function enemyRim(g) { paintRim(g, RIM); }
+  function allyRim(g) { paintRim(g, RIM_ALLY); }
   window.__rim = RIM;
+  window.__rimAlly = RIM_ALLY;
   function makePickup(kind) {
     makeSol();
     const g = new T.Group();
@@ -5283,6 +5319,7 @@
     g.userData.phase = 0;
     g.userData.aimK = 0;
     g.scale.setScalar(1.06);
+    allyRim(g);   /* (v126) 아군은 시원한 청록 림 */
     return g;
   }
 
@@ -9473,7 +9510,7 @@
     }
     try { burst(ctx.scene, px, 1.0, pz, true); } catch (e) {}
     try { smokeAt(ctx, px, 1.0, pz, 0x9a8a6a); smokeAt(ctx, px - 0.6, 0.7, pz, 0x8a7a5c); } catch (e) {}
-    shake = Math.max(shake, 0.85);
+    blastShake(ctx, px, 1.0, pz, 1.1, 0.24);
     try { hurtPlayer(ctx, 5, { x: px, z: pz }); } catch (e) {}
     const lost = survWallHurt(ctx, 8, { x: px });
     window.__survBreaches = (window.__survBreaches || 0) + 1;
@@ -12846,6 +12883,7 @@
     hitTaken = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
     lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0; camKick = 0; camKickSide = 0;
+    bShake = 0; bShakeAmp = 0; bShakeT = 0; bShakeDur = 0;
     pathU = 0; camX = 0; waveI = 0; wave = null; waveT = 0; waveClean = true; ended = false;
     bossSpawned = false;
     window.__allyShots = 0;
@@ -13301,7 +13339,9 @@
   function begin(ctx, stageIdIn) {
     TUT.checked = false; TUT.on = false; tutHide();
     /* (v95) 엄폐 상태는 판마다 초기화 */
-    COVER.on = false; COVER.k = 0; COVER.k2 = 0; COVER.v = 0; COVER.shown = false; COVER.blocks = 0;
+    COVER.on = false; COVER.k = 0; COVER.k2 = 0; COVER.v = 0; COVER.shown = false; COVER.blocks = 0; COVER.cam = 0; COVER.camV = 0; COVER.fovK = 0;
+    SWAY.t = 0; SWAY.lx = 0; SWAY.ly = 0; SWAY.bx = 0; SWAY.by = 0; SWAY.lagX = 0; SWAY.lagY = 0; SWAY.yaw = 0; SWAY.pitch = 0; SWAY.roll = 0; SWAY.covV = 0;
+    bShake = 0; bShakeAmp = 0; bShakeT = 0; bShakeDur = 0;
     document.body.classList.remove("railCoverOn");
     try { if (coverEls && coverEls.chip) coverEls.chip.classList.remove("on"); } catch (e) {}
     _warnKey = "";
@@ -14182,7 +14222,7 @@
     try { smokeAt(ctx, at.x, at.y, at.z, 0x3a3630); } catch (e) {}
     if (hitPlayer) {
       flashScreen(0.45);
-      shake = 1.2;
+      blastShake(ctx, at.x, at.y, at.z, 1.4, 0.22);
       try { hurtPlayer(ctx, 12, at); } catch (e) {}
       window.__droneHits = (window.__droneHits || 0) + 1;
       /* (v85) a drone that gets through also takes a bite out of the base wall */
@@ -14908,7 +14948,7 @@
             } catch (err) { window.__salvoErr = String(err && err.stack || err); }
           }, 120 + i * 170);
         }
-        try { flashScreen(0.3); shake = 1.5; gun("boom"); } catch (e) {}
+        try { flashScreen(0.3); blastShake(ctx, p.mesh ? p.mesh.position.x : p.x, p.mesh ? p.mesh.position.y + 0.8 : 1.5, p.mesh ? p.mesh.position.z : p.z, 1.6, 0.24); gun("boom"); } catch (e) {}
         p.salvoT = 13 + Math.random() * 3;
         window.__salvoes = (window.__salvoes || 0) + 1;
         radio(isKO() ? "다연장 일제 사격! 날아오는 로켓을 요격하라!" : "Rocket salvo — intercept them!", 3200);
@@ -15164,7 +15204,7 @@
             try { spawnBossMissile(ctx, p, i % 2 ? 1 : -1); } catch (e) { window.__bossShotErr = String(e); }
           }, i * 150);
         }
-        shake = 1.5;
+        blastShake(ctx, p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, 1.6, 0.24);
         p.rocketT = 8 + Math.random() * 2;
       }
       return;
@@ -15871,7 +15911,7 @@
         window.__strikeBlasts = (window.__strikeBlasts | 0) + 1;
       }, k * 240);
     }
-    shake = 1.5;
+    blastShake(ctx, at[0], 0.5, at[1], 1.7, 0.3);
     try { flashScreen(0.4); } catch (e) {}
   }
 
@@ -16209,7 +16249,12 @@
      꿜리는가"라는 한 값(warnT)에서 나오므로 캠퍈 23종과 기지 방어가 같은
      코드로 돌아간다.
      ============================================================ */
-  const COVER = { on: false, k: 0, k2: 0, v: 0, t0: 0, tapMs: 175, shown: false, blocks: 0, blockT: 0, down: false };
+  const COVER = { on: false, k: 0, k2: 0, v: 0, t0: 0, tapMs: 175, shown: false, blocks: 0, blockT: 0, down: false,
+    /* (v126) 카메라용 부드러운 엄폐 스프링(cam)과 지연 FOV(camV·fovK) */
+    cam: 0, camV: 0, fovK: 0 };
+  /* (v126) 1인칭 총기 스웨이 상태 — 호흡 8자 · 조준 관성 · 엄폐 전환 관성 */
+  const SWAY = { t: 0, lx: 0, ly: 0, bx: 0, by: 0, lagX: 0, lagY: 0, yaw: 0, pitch: 0, roll: 0, covV: 0, covY: 0, covPitch: 0 };
+  const COVER_CAM = { dip: 0.62, fov: 0.06, inW: 9.5, outW: 7.8, fovW: 5.4 };
   const COVER_DBG = { on: false, k: 0, blocks: 0 };
   let coverEls = null;
   function coverDom() {
@@ -16274,7 +16319,18 @@
     COVER.k += (want - COVER.k) * (1 - Math.exp(-(want ? 16 : 12) * dt));
     if (COVER.k < 0) COVER.k = 0; else if (COVER.k > 1) COVER.k = 1;
     COVER.v = dt > 0 ? (COVER.k - prev) / dt : 0;
-    COVER.k2 += (COVER.k - COVER.k2) * (1 - Math.exp(-8 * dt));
+    /* (v126) 카메라 낮아짐은 감쇠 스프링으로 — 들어가고 나올 때 모두 S자로
+       부드럽게 시작하고 제자리에서 멎는다(뚝 끊기지 않음). 판정용 COVER.k 는
+       그대로 빠르게 반응한다. */
+    const w = want ? COVER_CAM.inW : COVER_CAM.outW;
+    COVER.camV += (w * w * (want - COVER.cam) - 2 * w * COVER.camV) * dt;
+    COVER.cam += COVER.camV * dt;
+    if (COVER.cam < 0) { COVER.cam = 0; COVER.camV = 0; }
+    else if (COVER.cam > 1.02) { COVER.cam = 1.02; COVER.camV = 0; }
+    COVER.k2 += (COVER.cam - COVER.k2) * (1 - Math.exp(-8 * dt));
+    /* FOV는 한 박자 늦게 조여든다: 살짝 좁아지는 긴장감 */
+    COVER.fovK += (COVER.k - COVER.fovK) * (1 - Math.exp(-COVER_CAM.fovW * dt));
+    if (COVER.fovK < 0.0005) COVER.fovK = 0; else if (COVER.fovK > 1) COVER.fovK = 1;
     const on = COVER.k > 0.05;
     if (on !== COVER.shown) {
       COVER.shown = on;
@@ -16284,6 +16340,7 @@
     /* 손을 떼기 전까지 자동 재장전 */
     if (COVER.on && weapon === "pistol" && !reloading && bullets < clipMax) { try { window.RAIL.reload(); } catch (e) {} }
     COVER_DBG.on = !!COVER.on; COVER_DBG.k = +COVER.k.toFixed(3); COVER_DBG.blocks = COVER.blocks;
+    window.__coverCam = { k: +COVER.k.toFixed(3), cam: +COVER.cam.toFixed(3), camV: +COVER.camV.toFixed(3), fovK: +COVER.fovK.toFixed(3), k2: +COVER.k2.toFixed(3) };
   }
   /* 탄이 엄폐물에 박혔을 때의 피드백 */
   function coverBlocked(ctx) {
@@ -16947,7 +17004,7 @@
       const a = (i / 8) * Math.PI * 2;
       smokeAt(ctx, cam.x + Math.cos(a) * 2.2, 0.4, cam.z + Math.sin(a) * 2.2, 0xcfc3a0);
     }
-    shake = Math.max(shake, 1.4);
+    blastShake(ctx, cam.x, 0.5, cam.z, 1.5, 0.3);
     gun("boom");
     radio(KO ? "착지! 해송 숲 엄폐 후 시가지로 진입하라!" : "Landed! Take cover in the pine grove, then move into town!", 3400);
     window.__paraDrop = (window.__paraDrop || 0) + 1;
@@ -19227,7 +19284,7 @@
     try { burst(ctx.scene, at.x, at.y, at.z, true); } catch (e) {}
     try { smokeAt(ctx, at.x, at.y, at.z, 0x3a3630); } catch (e) {}
     try { voxBreak(ctx.scene, at.x, Math.max(0.4, at.y - 0.3), at.z, [0x3a3a3a, 0x6a6a60, 0xff9b1e], 12, 1.1); } catch (e) {}
-    shake = Math.max(shake, hitPlayer ? 1.5 : 1.0);
+    blastShake(ctx, at.x, at.y, at.z, hitPlayer ? 1.9 : 1.4, 0.24);
     hitStop = Math.max(hitStop, 0.06);
     gun("boom");
     haptic("boom");
@@ -19344,7 +19401,7 @@
       gun("boom");
       window.__boomSfx = (window.__boomSfx || 0) + 1;
     }
-    shake = Math.max(shake, chained ? 1.4 : 1.9);
+    blastShake(ctx, px, py, pz, (chained ? 1.5 : 2.1) * ((o.kind === "tank" || o.kind === "gas") ? 1.1 : 1), 0.26);
     hitStop = Math.max(hitStop, 0.09);
     flashScreen(o.kind === "transformer" ? 0.55 : 0.8);
     addPts(ctx, o.kind === "transformer" ? 320 : (o.kind === "gas" ? 350 : 280));
@@ -19666,7 +19723,7 @@
     }
     /* a drum going off throws its lid and gives the street a column */
     try { smokeColumn(ctx, px, py - 0.2, pz, 0.9); } catch (e) {}
-    shake = 1.4;
+    blastShake(ctx, px, py, pz, 1.6, 0.24);
     hitStop = Math.max(hitStop, 0.12);
     flashScreen(0.72);
     gun("boom");
@@ -19887,7 +19944,7 @@
     try { boomAt(ctx, p.x, Math.max(0.4, p.y), p.z); } catch (e) {}
     try { smokeColumn(ctx, p.x, Math.max(0.2, p.y - 0.5), p.z, 1.7); } catch (e) {}
     try { voxBreak(ctx.scene, p.x, Math.max(0.4, p.y - 0.4), p.z, [0x6a6a60, 0x8a8a80, 0x4a4a42, 0xff9b1e], 20, 1.3); } catch (e) {}
-    shake = Math.max(shake, 2.4);
+    blastShake(ctx, p.x, Math.max(0.6, p.y), p.z, 2.5, 0.28);
     hitStop = Math.max(hitStop, 0.16);
     flashScreen(0.5);
     gun("boom");
@@ -21225,7 +21282,7 @@
     });
     for (let i = 0; i < 6; i++) boomAt(ctx, cx + (Math.random() - 0.5) * 9, MONU.base + Math.random() * 6, cz + (Math.random() - 0.5) * 3);
     for (let i = 0; i < 16; i++) smokeAt(ctx, cx + (Math.random() - 0.5) * 12, MONU.base + Math.random() * 5, cz + (Math.random() - 0.5) * 4, 0x8a8070);
-    shake = 2.2;
+    blastShake(ctx, cx, MONU.base + 3, cz, 2.3, 0.34);
     hitStop = Math.max(hitStop, 0.25);
     flashScreen(0.8);
     gun("boom");
@@ -21910,18 +21967,28 @@
       lookSmooth.y += (bp.y - lookSmooth.y) * bk;
       lookSmooth.z += (bp.z - lookSmooth.z) * bk;
     }
+    /* (v126) 폭발 셰이크 감쇠: 실시간 이지아웃 (1−u)² — 근접일수록 짧고 묵직하게 끝난다 */
+    if (bShake > 0) {
+      bShakeT += dtReal;
+      const bu = bShakeDur > 0 ? Math.min(1, bShakeT / bShakeDur) : 1;
+      bShake = bu >= 1 ? 0 : bShakeAmp * (1 - bu) * (1 - bu);
+    }
+    window.__shakeEnv = +bShake.toFixed(3);
     let sx = 0, sy = 0, sz = 0, roll = 0;
-    if (shake > 0 && shakeOn()) {
+    const shk = Math.max(shake, bShake);
+    if (shk > 0 && shakeOn()) {
       /* (v46) a short hand-held jolt: offset on all three axes plus a hair of
          roll, decaying to zero in about a fifth of a second. Capped so a drum
          by your feet never throws the aim off what you were shooting at. */
-      const k = Math.min(1.5, shake);
+      const k = Math.min(1.5, shk);
       sx = (Math.random() - 0.5) * k * 0.11;
       sy = (Math.random() - 0.5) * k * 0.075;
       sz = (Math.random() - 0.5) * k * 0.09;
       roll = (Math.random() - 0.5) * k * 0.014;
       shake *= 0.86;
     } else if (shake > 0) shake = 0;
+    window.__shakeFrame = { amp: +Math.max(shake, bShake).toFixed(3), blast: +bShake.toFixed(3), k: +Math.min(1.5, Math.max(shake, bShake)).toFixed(3),
+      dx: +sx.toFixed(4), dy: +sy.toFixed(4), dz: +sz.toFixed(4), roll: +roll.toFixed(4), on: shakeOn() };
     /* the kick an explosion leaves behind: away from the blast, dying fast */
     kickV.x *= 0.86; kickV.z *= 0.86;
     if (Math.abs(kickV.x) < 1e-3) kickV.x = 0;
@@ -21929,7 +21996,8 @@
     const sway = Math.sin(nowMs / 2400) * 0.0016;
     cam.position.x += sx + kickV.x;
     cam.position.z += sz + kickV.z;
-    if (phase !== "intro") cam.position.y = CAM_Y + sy + Math.sin(nowMs / 1700) * 0.006 + (chase ? Math.sin(nowMs / 90) * 0.012 : 0) + (chase && chase.para ? paraAlt(pathU) : 0) + (chase && chase.heli ? heliAlt(pathU) + Math.sin(nowMs / 700) * 0.12 : chase && chase.train ? 1.2 + Math.sin(nowMs / 140) * 0.015 : 0) - 0.62 * COVER.k;
+    if (phase !== "intro") cam.position.y = CAM_Y + sy + Math.sin(nowMs / 1700) * 0.006 + (chase ? Math.sin(nowMs / 90) * 0.012 : 0) + (chase && chase.para ? paraAlt(pathU) : 0) + (chase && chase.heli ? heliAlt(pathU) + Math.sin(nowMs / 700) * 0.12 : chase && chase.train ? 1.2 + Math.sin(nowMs / 140) * 0.015 : 0) - COVER_CAM.dip * COVER.cam;
+    window.__coverY = +(-COVER_CAM.dip * COVER.cam).toFixed(3);
     /* (fix) the rail never lets the eye sit inside a wall: shake, kick, side
        step and the combat lean can all push it a hand's width into a shed,
        and one frame of that is a screen full of wall */
@@ -22151,8 +22219,27 @@
       const swapDip = SWAP.k > 0 ? Math.sin(Math.PI * (1 - SWAP.k)) : 0;
       SWAP.dip = +swapDip.toFixed(3);
       window.__swapDip = SWAP.dip;
-      const swayX = aimN.x * 0.006 + Math.sin(nowMs / 740) * 0.0025;
-      const swayY = aimN.y * 0.004 + Math.cos(nowMs / 960) * 0.0025;
+      /* (v126) 1인칭 총기 스웨이 — 사격·반동과 따로 계산해 위에 합성한다
+         · 대기/호흡: 느린 8자(∞) 흔들림 + 미세한 떨림
+         · 조준 이동: 손이 조준점을 살짝 늦게 따라오는 관성(위치 + 각도)
+         · 엄폐 전환: 카메라 하강 속도(COVER.camV)에 비례한 미세한 처짐/젖힘 */
+      const sdt = Math.max(0.001, dtReal);
+      SWAY.t += sdt;
+      const kAim = 1 - Math.exp(-10 * sdt);
+      SWAY.lx += (aimN.x - SWAY.lx) * kAim;
+      SWAY.ly += (aimN.y - SWAY.ly) * kAim;
+      const lagX = SWAY.lx - aimN.x, lagY = SWAY.ly - aimN.y;
+      const bt = SWAY.t * 1.85;
+      const breathX = Math.sin(bt) * 0.0042 + Math.sin(bt * 2.31 + 0.7) * 0.0012;
+      const breathY = Math.sin(bt * 2 + 0.4) * 0.0028 + Math.sin(bt * 0.9 + 1.3) * 0.001;
+      const covV = COVER.camV || 0;
+      const covY = covV * 0.008, covPitch = covV * 0.012;
+      const swayX = aimN.x * 0.006 + breathX + lagX * 0.022;
+      const swayY = aimN.y * 0.004 + breathY + lagY * 0.018 + covY;
+      SWAY.bx = breathX; SWAY.by = breathY; SWAY.lagX = lagX; SWAY.lagY = lagY; SWAY.covV = covV; SWAY.covY = covY;
+      SWAY.yaw = lagX * 0.055; SWAY.pitch = lagY * 0.04 + covPitch; SWAY.roll = breathX * 1.6 + lagX * 0.035 - covV * 0.004;
+      window.__sway = { t: +SWAY.t.toFixed(2), bx: +breathX.toFixed(4), by: +breathY.toFixed(4), lagX: +lagX.toFixed(4), lagY: +lagY.toFixed(4),
+        covV: +covV.toFixed(3), yaw: +SWAY.yaw.toFixed(4), pitch: +SWAY.pitch.toFixed(4), roll: +SWAY.roll.toFixed(4) };
       pistol.position.x = baseX + swayX + swapDip * 0.03 + vmk * vmKickSide * 0.018;
       pistol.position.z = pistolBase.z + kick * 0.045 + vmk * 0.085 + dip * 0.03 + swapDip * 0.05;
       pistol.position.y = baseY - kick * 0.018 - vmk * 0.022 - dip * 0.1 - swapDip * 0.46 + swayY - COVER.k2 * 0.14;
@@ -22209,8 +22296,9 @@
       else gunQ.slerp(gunQd, 1 - Math.exp(-12 * dt));
       pistolAim.quaternion.copy(gunQ);
       // kick rides up the barrel, the reload dip drops the muzzle and rolls it
-      pistolAim.rotation.x += kick * 0.15 + vmk * 0.11 + dip * 0.55;
-      pistolAim.rotation.z += dip * 0.3 + vmk * vmKickSide * 0.055;
+      pistolAim.rotation.x += kick * 0.15 + vmk * 0.11 + dip * 0.55 + SWAY.pitch;
+      pistolAim.rotation.y += SWAY.yaw;
+      pistolAim.rotation.z += dip * 0.3 + vmk * vmKickSide * 0.055 + SWAY.roll;
       // pivot the turn on the right elbow, so the hand stays in the sleeve
       tmpV.copy(pistolPivot).applyQuaternion(pistolAim.quaternion);
       pistolAim.position.copy(pistolPivot).sub(tmpV);
@@ -27725,7 +27813,7 @@
         p.y = 0.9;
         p.dying = 0;
         for (let i = 0; i < 3; i++) boomAt(ctx, p.x + (Math.random() - 0.5) * 2, 0.9, p.z + (Math.random() - 0.5) * 2);
-        shake = 1.6;
+        blastShake(ctx, p.x, 0.9, p.z, 1.8, 0.3);
         gun("boom");
         if (p.isBoss && !ended) finish(ctx, true);
       }
@@ -28588,7 +28676,7 @@
         shockRing(ctx, p.x || p.mesh.position.x, 0.35, p.z || p.mesh.position.z, 0xffe0a8, true);
         flashScreen(0.42);
         hitStop = Math.max(hitStop, 0.1);
-        shake = Math.max(shake, 0.85);
+        blastShake(ctx, p.x || p.mesh.position.x, 1.4, p.z || p.mesh.position.z, 1.1, 0.26);
         burst(ctx.scene, p.x || p.mesh.position.x, 1.4, p.z || p.mesh.position.z, true);
       } catch (e) { window.__phaseFxErr = String(e && e.stack || e); }
       const lines = p.commander ? ["총사령관이 친위대를 부른다! 낙하병부터 정리하라!", "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!"]
@@ -28838,7 +28926,7 @@
       p.smokeT = 0;
       hitStop = Math.max(hitStop, 0.12);
       flashScreen(0.5);
-      shake = 1.3;
+      blastShake(ctx, p.x, (p.y || 1) + 1, p.z, 1.4, 0.26);
       gun("boom");
       addPts(ctx, p.isBoss ? 3000 : 600);
       try { const spk = screenOf(new T.Vector3(p.x, (p.y || 0.3) + 2.2, p.z), ctx.camera); floatTxt(spk.x, spk.y - 30, "+" + (p.isBoss ? 3000 : 600), "kill score"); } catch (e) {}
@@ -28852,7 +28940,7 @@
     p.dying = 1.6;
     hitStop = Math.max(hitStop, 0.2);
     flashScreen(0.75);
-    shake = 1.7;
+    blastShake(ctx, p.x, (p.y || 0.3) + 1, p.z, 1.9, 0.3);
     gun("boom");
     if (p.convoy) {
       /* (v52) mid-operation armour: a wreck and a column of smoke, not the
@@ -29293,7 +29381,7 @@
     if (muzzle && muzzle.getWorldPosition) muzzle.getWorldPosition(from);
     else from.set(p.x, p.y + 1.3, p.z);
     const s = spawnBossShot(ctx, "shell", from, 30);
-    if (s) { flashScreen(0.35); shake = 1.6; gun("boom"); try { burst(ctx.scene, from.x, from.y, from.z, true); } catch (e) {} }
+    if (s) { flashScreen(0.35); blastShake(ctx, from.x, from.y, from.z, 1.6, 0.22); gun("boom"); try { burst(ctx.scene, from.x, from.y, from.z, true); } catch (e) {} }
     return s;
   }
   function spawnBossMissile(ctx, p, side) {
@@ -29315,6 +29403,7 @@
     if (i >= 0) bossShots.splice(i, 1);
     try { boomAt(ctx, pos.x, pos.y, pos.z); } catch (e) {}
     try { burst(ctx.scene, pos.x, pos.y, pos.z, true); } catch (e) {}
+    blastShake(ctx, pos.x, pos.y, pos.z, 1.3, 0.2);
     addPts(ctx, 300);
     window.__intercepts = (window.__intercepts || 0) + 1;
     const sp = screenOf(pos, ctx.camera);
@@ -29344,7 +29433,7 @@
         bossShots.splice(i, 1);
         try { boomAt(ctx, s.to.x, 0.8, s.to.z); } catch (e) {}
         try { flashScreen(0.7); } catch (e) {}
-        shake = 1.7;
+        blastShake(ctx, s.to.x, 0.8, s.to.z, 2.0, 0.28);
         try { gun("boom"); } catch (e) {}
         hurtPlayer(ctx, s.dmg, s.mesh ? s.mesh.position : (s.from || s.to));
         window.__bossShotHits = (window.__bossShotHits || 0) + 1;
@@ -29434,7 +29523,7 @@
     const i = enemyShots.indexOf(s); if (i >= 0) enemyShots.splice(i, 1);
     try { boomAt(ctx, pos.x, Math.max(0.5, pos.y), pos.z); } catch (e) {}
     try { flashScreen(0.5); } catch (e) {}
-    shake = Math.max(shake, 1.7);
+    blastShake(ctx, pos.x, Math.max(0.5, pos.y), pos.z, 2.0, 0.26);
     try { gun("boom"); } catch (e) {}
     window.__boomSfx = (window.__boomSfx || 0) + 1;
     if (coverDown()) {
@@ -29458,7 +29547,7 @@
     try { boomFx(ctx, pos.x, pos.y, pos.z); } catch (e) {}
     try { burst(ctx.scene, pos.x, pos.y, pos.z, true); } catch (e) {}
     try { voxBreak(ctx.scene, pos.x, pos.y, pos.z, [0x3a3a3a, 0x5a5148, 0xff9b1e], 10, 1.0); } catch (e) {}
-    shake = Math.max(shake, 1.1);
+    blastShake(ctx, pos.x, pos.y, pos.z, 1.3, 0.2);
     hitStop = Math.max(hitStop, 0.07);
     try { flashScreen(0.28); } catch (e) {}
     try { gun("boom"); gun("crit"); } catch (e) {}
@@ -29713,6 +29802,8 @@
        shotgun/RPG more), decaying with the recoil — firing feel without
        moving the aim point */
     if (recoil > 0.01) f *= 1 + Math.min(recoil, 1.8) * 0.012;
+    /* (v126) 엄폐 중에는 시야가 살짝 좁아든다 — 조인 채 숨는 긴장감 (최대 −6%) */
+    if (COVER.fovK > 0.001) f *= 1 - COVER_CAM.fov * COVER.fovK;
     return f;
   }
   function upgradeReset() {
@@ -30453,6 +30544,55 @@
       aimX: pistolAim ? +pistolAim.rotation.x.toFixed(3) : null, aimZ: pistolAim ? +pistolAim.rotation.z.toFixed(3) : null,
       base: pistolBase ? { x: +pistolBase.x.toFixed(3), y: +pistolBase.y.toFixed(3), z: +pistolBase.z.toFixed(3) } : null
     }),
+    /* (v126) 5단계 검증 훅: 림라이트 팔레트·엄폐 카메라·총기 스웨이·폭발 셰이크 */
+    rimInfo: () => {
+      const keyOf = (m) => {
+        if (!m || m === SKIN_HIDE || m.name === "skinHidden") return null;
+        return m.customProgramCacheKey ? m.customProgramCacheKey() : "";
+      };
+      const info = (pal) => ({ key: pal.key, col: "#" + pal.col.value.getHexString(), hex: pal.col.value.getHex(), k: pal.k.value, pw: pal.pw.value, mats: pal.cache.size });
+      const scan = (root) => {
+        let e = 0, a = 0;
+        try { root.traverse((o) => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; const k = keyOf(m); if (k === RIM.key) e++; else if (k === RIM_ALLY.key) a++; }); } catch (err) {}
+        return { e: e, a: a };
+      };
+      const out = { enemy: info(RIM), ally: info(RIM_ALLY), scene: { enemy: 0, ally: 0 }, posts: [], allyObj: null, refs: [], shader: null };
+      const ctx = window.__railCtx;
+      if (ctx && ctx.scene) {
+        ctx.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          const k = keyOf(m);
+          if (k === RIM.key) out.scene.enemy++; else if (k === RIM_ALLY.key) out.scene.ally++;
+        });
+      }
+      posts.forEach((p) => {
+        if (!p || !p.mesh || !p.e || p.e.alive === false) return;
+        const s = scan(p.mesh);
+        out.posts.push({ role: p.role, e: s.e, a: s.a });
+      });
+      if (dress && dress.ally) out.allyObj = scan(dress.ally);
+      out.refs = (AMB.refs || []).map((r) => (r.m ? scan(r.m) : { e: 0, a: 0 }));
+      try {
+        const sm = RIM_ALLY.cache.values().next();
+        if (sm && sm.value && sm.value.onBeforeCompile) {
+          const fake = { uniforms: {}, fragmentShader: "gl_FragColor = vec4( outgoingLight, diffuseColor.a );" };
+          sm.value.onBeforeCompile(fake);
+          out.shader = { hasRimFar: /rimFar/.test(fake.fragmentShader), hasRimF: /float rimF/.test(fake.fragmentShader), uniforms: Object.keys(fake.uniforms) };
+        }
+      } catch (err) { out.shaderErr = String(err); }
+      return out;
+    },
+    swayInfo: () => ({
+      t: +SWAY.t.toFixed(2), bx: +SWAY.bx.toFixed(4), by: +SWAY.by.toFixed(4), lagX: +SWAY.lagX.toFixed(4), lagY: +SWAY.lagY.toFixed(4),
+      yaw: +SWAY.yaw.toFixed(4), pitch: +SWAY.pitch.toFixed(4), roll: +SWAY.roll.toFixed(4), covV: +SWAY.covV.toFixed(3), covY: +SWAY.covY.toFixed(4),
+      gun: pistol ? { x: +pistol.position.x.toFixed(4), y: +pistol.position.y.toFixed(4), z: +pistol.position.z.toFixed(4) } : null,
+      base: pistolBase ? { x: +pistolBase.x.toFixed(4), y: +pistolBase.y.toFixed(4), z: +pistolBase.z.toFixed(4) } : null,
+      aim: { x: +aimN.x.toFixed(3), y: +aimN.y.toFixed(3) },
+      aimRot: pistolAim ? { x: +pistolAim.rotation.x.toFixed(4), y: +pistolAim.rotation.y.toFixed(4), z: +pistolAim.rotation.z.toFixed(4) } : null
+    }),
+    shakeInfo: () => ({ legacy: +shake.toFixed(3), blast: +bShake.toFixed(3), amp: +bShakeAmp.toFixed(3), t: +bShakeT.toFixed(3), dur: +bShakeDur.toFixed(3),
+      on: shakeOn(), last: bShakeLast, n: window.__blastShakes || 0, frame: window.__shakeFrame || null, curve: BLAST_SHAKE }),
     /* (v123) 4단계 검증 훅: 탄피·총구 연기·보급품 사격·탄흔 데칼·바닥 먼지 */
     shellInfo: () => ({
       ejected: shellN, live: shells.length, pool: shellPool.length, max: Math.max(4, FX_CAP.shells || 12),
@@ -30611,6 +30751,8 @@
     /* (v95) 검증 훅: 엄폐·조준 경고·카운터 */
     coverHold: (on) => { if (on === false) coverEnd(); else coverBegin(); return { on: COVER.on, k: +COVER.k.toFixed(3) }; },
     coverState: () => ({ on: !!COVER.on, k: +COVER.k.toFixed(3), k2: +COVER.k2.toFixed(3), down: coverDown(), blocks: COVER.blocks, camY: +window.__railCtx.camera.position.y.toFixed(3), camBase: CAM_Y,
+      cam: +COVER.cam.toFixed(3), camV: +COVER.camV.toFixed(3), fovK: +COVER.fovK.toFixed(3), dip: +(-COVER_CAM.dip * COVER.cam).toFixed(3),
+      fov: +window.__railCtx.camera.fov.toFixed(2), baseFov: +viewFov().toFixed(2), fovMax: COVER_CAM.fov, curve: COVER_CAM,
       dom: { nCover: document.querySelectorAll('#railCover').length, nChip: document.querySelectorAll('#railCoverTag').length,
              chipCls: coverEls && coverEls.chip ? coverEls.chip.className : null,
              same: !!(coverEls && coverEls.chip === document.getElementById('railCoverTag')),
