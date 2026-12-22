@@ -61,6 +61,9 @@ const Uno=(function(){
   let hands=[];               // hands[seat] = [cards]
   let drawPile=[], discardPile=[];
   let turn=0, dir=1, activeColor=null, over=false, mode=null;
+  // (2026-12-22) 더미·버린 카드가 모두 바닥나 아무도 못 내고 넘기기만 하면 판이 끝나지 않았어요.
+  //   카드를 못 뽑아 넘긴 횟수가 한 바퀴(인원 수)를 채우면 손에 든 카드가 가장 적은 사람이 이겨요.
+  let dryPass=0;
   let mustCallUno=false, unoCalledBy=new Set();
   let g3d=null, ready=false, view2D=false;
 
@@ -554,7 +557,7 @@ const Uno=(function(){
   function hideBanner(){document.getElementById('unoWin').style.display='none';}
   function flash(t,ms){if(quiet)return;banner(t);const g=gen;setTimeout(()=>{if(!over&&g===gen)hideBanner();},ms||1700);}
 
-  function deal(){
+  function deal(){ dryPass=0;
     SX.shuffle&&SX.shuffle();
     const deck=shuffle(buildDeck());
     hands=Array.from({length:numPlayers},()=>[]);
@@ -648,7 +651,7 @@ const Uno=(function(){
     if(pend>0){ const n=pend; actedSinceSnap=true; giveCards(0,n); voids[0].clear(); pend=0; pendType=null; SX.check(); flash('😵 +'+n+'장을 받았어요'); ev('took',{seat:0,n}); advanceTurn(); return; }
     if(drewThisTurn){ advanceTurn(); return; }          // second press = pass
     reshuffleIfNeeded();
-    if(!drawPile.length){ flash('더미에 남은 카드가 없어요 — 턴을 넘깁니다'); advanceTurn(); return; }
+    if(!drawPile.length){ flash('더미에 남은 카드가 없어요 — 턴을 넘깁니다'); dryAdvance(); return; }
     actedSinceSnap=true; hintIdx=-1; clearUncalledExcept(0);
     if(!hands[0].some(c=>canPlay(c,discardPile[discardPile.length-1],activeColor)))voids[0].add(activeColor);
     const c=drawPile.pop(); hands[0].push(c); SX.place();
@@ -711,6 +714,7 @@ const Uno=(function(){
         }
       }catch(e){}
     }
+    dryPass=0;
     if(hands[seat].length===0){ endRound(seat); return; }
     if(card.type==='num'&&card.value===7&&R().seven){
       let tg=-1;for(let k=0;k<numPlayers;k++){if(k!==seat&&(tg<0||hands[k].length<hands[tg].length))tg=k;}
@@ -764,6 +768,16 @@ const Uno=(function(){
     afterTurnChange();
   }
   function advanceTurn(){ drewThisTurn=false; drawnCard=null; turn=nextPlayer(turn); afterTurnChange(); }
+  /** 뽑을 카드가 없어 넘긴 턴. 한 바퀴를 채우면 카드가 가장 적은 사람(같으면 지금 차례에 가까운 사람) 승리 */
+  function dryAdvance(){
+    dryPass++;
+    if(dryPass>=numPlayers&&!over){
+      let best=-1;for(let i=0;i<numPlayers;i++){ const s2=(turn+i)%numPlayers; if(best<0||hands[s2].length<hands[best].length)best=s2; }
+      flash('🃏 카드가 모두 떨어졌어요 — 손패가 가장 적은 '+seatName(best)+' 승리!',2600);
+      endRound(best); return;
+    }
+    advanceTurn();
+  }
 
   // ---------- CPU strategy ----------
   // lv1: any legal card · lv2: color planning, save wilds, stop near-winners · lv3: + reads which colors opponents lack
@@ -823,7 +837,7 @@ const Uno=(function(){
         hands[seat].push(drawPile.pop()); SX.place(); unoCalledBy.delete(seat);
         const k=hands[seat].length-1;
         if(isLegal(hands[seat][k],hands[seat]))ch={idx:k,color:pickColor(seat,k,lv)};
-      }
+      } else { dryAdvance(); return; }
     }
     if(!ch){ advanceTurn(); return; }
     playCard(seat,ch.idx,ch.color);
@@ -1119,6 +1133,8 @@ const Uno=(function(){
     toggle2DBtn(){ const on=toggle2D(); const b=document.getElementById('uno2dBtn'); if(b)b.textContent=on?'3D 보기':'2D 보기'; },
     is2D(){return view2D;}, canRotate(){return !view2D;},
     setActive(v){ v?activate():deactivate(); },
+    /* 점검용: 더미를 비우고 버린 카드도 맨 위 한 장만 남겨 '카드 소진' 끝내기를 시험해요 */
+    _dryDeck:()=>{ drawPile=[]; discardPile=discardPile.slice(-1); },
     _tick, _frameState, _dragRotate, _pickAt, _zoom, _onRestore:()=>{_invalidate(2);draw();},
     get scene(){return scene;}, get camera(){return camera;}
   };

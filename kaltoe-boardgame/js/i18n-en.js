@@ -56,6 +56,7 @@ re: [
   ["(\\d+)일 연속", "$1-day streak"],
   ["^😵 \\+(\\d+)장을 받았어요$", "😵 Took +$1 cards"],
   ["^(.+?)[이가] 먼저 칼퇴… 오늘은 야근이에요$", "$1 clocked out first… overtime for you tonight"],
+  ["^🃏 카드가 모두 떨어졌어요 — 손패가 가장 적은 (.+) 승리!$", "🃏 Out of cards — $1 wins with the fewest cards!"],
   ["^야근! (.+?)[이가] 칼퇴를 안 외쳤어요 — 2장 더$", "Overtime! $1 forgot to call Clock out — 2 more cards"],
   ["^(\\d+)개 게임 모두에서 잼사장 격파 \\((\\d+)/(\\d+)\\)$", "Beat the Jam CEO in all $1 games ($2/$3)"],
   ["(\\d+)×(\\d+) 입문", "$1×$2 Beginner"]
