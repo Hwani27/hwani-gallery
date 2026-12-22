@@ -837,6 +837,8 @@
     /* (v85) 기지 방어 작전 — the endless base defence is not a mission id, it is
        a stage built beside the campaign (rail.js setStage("sv")) */
     playSurvival: function () { window.__bossRun = 0; play("sv"); },
+    /* (v157) 사격장: a stage built beside the campaign, like the base defence */
+    playRange: function (gun) { window.__bossRun = 0; window.__rangeGun = gun || "pistol"; play("rg"); },
     playAgain: function () { play(window.RAIL && window.RAIL.stage ? window.RAIL.stage : 1); },
     toTitle: toTitle,
     snap: snap

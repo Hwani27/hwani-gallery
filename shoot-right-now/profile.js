@@ -933,6 +933,8 @@
   .mTri button{min-height:60px;padding:8px 4px;border:1px solid rgba(232,208,138,.22);border-radius:16px;background:rgba(255,255,255,.05);color:#f2ecd0;font-family:inherit;font-weight:800;font-size:12.5px;line-height:1.25;cursor:pointer;word-break:keep-all;touch-action:manipulation}
   .mTri button span{display:block;margin-bottom:4px;font-size:19px;line-height:1}
   .mTri button:active{transform:scale(.97)}
+  .mTri.mSide{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+  .mTri small{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#a9b098}
   #mgModal .mpV{display:block;width:100%;max-width:330px;max-height:56vh;margin:4px auto 0;touch-action:manipulation}
   #mgModal .mpS{cursor:pointer;outline:none}
   #mgModal .mpS.on circle:last-child,#mgModal .mpS:focus-visible circle:last-child{stroke:#fff;stroke-width:2.4}
@@ -1109,6 +1111,24 @@
         if (b.disabled || !(window.MG && window.MG.playBoss)) return;
         m.remove(); chArm(false);
         window.MG.playBoss(+b.getAttribute("data-boss"));
+      }));
+    });
+  }
+  /* (v157) the range: pick a gun, sixty seconds, a grade. Nothing is recorded. */
+  function openRange() {
+    const G = [["pistol", "🔫", "권총", "Pistol", "한 발씩 정확하게. 반동이 작아 처음 하기 좋아요.", "One careful round at a time. Mild recoil, a good place to start."],
+      ["smg", "🎖", "소총", "Rifle", "꾹 누르면 이어서 나가요. 끊어 쏘는 연습에 좋아요.", "Hold to keep firing. Good for learning short bursts."],
+      ["shotgun", "💥", "샷건", "Shotgun", "가까운 표적은 쉽지만 먼 표적은 어려워요.", "Easy up close, hard at a distance."]];
+    modal('<h3>🎯 ' + (ko ? "사격장" : "Firing range") + '</h3><p class="mSelNote">' +
+      (ko ? "60초 동안 올라오는 표적을 맞혀요. 붉은 원은 쏘고, 파란 민간인 표적은 쏘지 마세요. 멀수록, 빠를수록, 머리를 맞힐수록 점수가 높아요. 보상과 기록은 남지 않아요." :
+        "Sixty seconds of pop-up targets. Shoot the red rings, leave the blue civilians. Far, fast and head shots pay more. No rewards or records are kept.") + "</p>" +
+      G.map((g) => '<div class="stRow"><span class="n">' + g[1] + " " + (ko ? g[2] : g[3]) + ' <small style="color:#a9b098">' + (ko ? g[4] : g[5]) + '</small></span><button type="button" data-rg="' + g[0] + '">' + (ko ? "시작" : "Start") + "</button></div>").join("") +
+      '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => {
+      m.querySelector("[data-x]").addEventListener("click", close);
+      m.querySelectorAll("[data-rg]").forEach((b) => b.addEventListener("click", () => {
+        if (!(window.MG && window.MG.playRange)) return;
+        m.remove(); chArm(false);
+        window.MG.playRange(b.getAttribute("data-rg"));
       }));
     });
   }
@@ -1458,7 +1478,9 @@
           (ko ? "훈장실 · 전적" : "Medals & records") + "</b><small>" + (ko ? "S랭크 " + sNN + "/" + rr.length + " · 클리어 " + clN + "/" + rr.length : "S ranks " + sNN + "/" + rr.length + " · cleared " + clN + "/" + rr.length) + "</small></span></button>";
         if (D.end) h += '<button class="mStoryBtn mGoldBtn' + (D.goldOn ? " on" : "") + '" id="mgGold" type="button"><span>🔫</span><span><b>' + (ko ? "황금 총기" : "Golden gun") + "</b><small>" +
           (D.goldOn ? (ko ? "켜짐 · 재장전 −28%" : "ON · reload −28%") : (ko ? "꺼짐 · 눌러서 켜기" : "OFF · tap to enable")) + "</small></span></button>";
-        return h + '</div><div class="mTri">' +
+        return h + '</div><div class="mTri mSide">' +
+          '<button id="mgRange" type="button"><span>🎯</span>' + (ko ? "사격장" : "Firing range") + "<small>" + (ko ? "60초 표적 사격" : "60 seconds of targets") + "</small></button>" +
+          '</div><div class="mTri">' +
           '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
           '<button id="mgMap" type="button"><span>🗺</span>' + (ko ? "전황 지도" : "War map") + "</button>" +
           '<button id="mgOst" type="button"><span>🎵</span>' + (ko ? "사운드트랙" : "Soundtrack") + "</button></div>";
@@ -1525,7 +1547,7 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
-    [["mgBoss", openBosses], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
+    [["mgRange", openRange], ["mgBoss", openBosses], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
     const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
     const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -1582,6 +1604,7 @@
   /* (v151) what the loading screen writes over the picture */
   window.MGMenu = { refresh: refresh, info: (id) => {
     if (id === "sv") return { kicker: "SURVIVAL", title: ko ? "기지 방어 작전" : "BASE DEFENSE", sub: ko ? "방어벽을 지켜라" : "Hold the wall" };
+    if (id === "rg") return { kicker: "TRAINING", title: ko ? "사격장" : "FIRING RANGE", sub: ko ? "60초 표적 사격" : "Sixty seconds of targets" };
     const s = STAGES.find((x) => x.id === +id);
     return s ? { kicker: "STAGE " + s.lab, title: ko ? s.ko : s.en, sub: ko ? s.sub : s.subEn } : null;
   } };
