@@ -1857,6 +1857,15 @@ dict: {
 "{o} 상대 {w}승 {l}패 {d}무": "vs {o} {w}W-{l}L-{d}D",
 "사람 상대 {w}승 {l}패": "vs players {w}W-{l}L",
 "사람 상대 {w}승 {l}패 {d}무": "vs players {w}W-{l}L-{d}D",
-"S{s} · 🔥 +{n} — 받아치거나 [+{m}장 받기]": "S{s} · 🔥 +{n} — counter it or [Take +{m}]"
+"S{s} · 🔥 +{n} — 받아치거나 [+{m}장 받기]": "S{s} · 🔥 +{n} — counter it or [Take +{m}]",
+"상차림": "Setup",
+"초 상차림": "Cho setup",
+"한 상차림": "Han setup",
+"상마마상": "E · H · H · E",
+"마상상마": "H · E · E · H",
+"상마상마": "E · H · E · H",
+"마상마상": "H · E · H · E",
+"상차림을 골라 주세요": "Choose your setup",
+"왼쪽부터 상과 마를 놓는 순서예요. 첫 수를 둔 뒤에는 바꿀 수 없어요.": "Order of Elephants (E) and Horses (H) from the left. You can’t change it after the first move."
 }
 };
