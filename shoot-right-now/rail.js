@@ -84,6 +84,7 @@
   /* (v20) difficulty, practice, rank perks and continues, read from
      MGProfile (profile.js) at the start of every mission */
   let HPMAX = 100, LIVES0 = 3, continues = 0, practice = false, contOpen = false;
+  let taT = 0;   /* (v161) seconds actually spent fighting and moving, for the time attack board */
   let BOSSRUN = false, bossRunT = 0, bossRunMs = 0;   /* (v154) 보스 재도전 */
   /* (v51) rewarded ads: one revive per stage and one supply doubler per stage.
      adReviveUsed is what stops an endless string of revives; pending flags keep
@@ -788,6 +789,7 @@
       #railResult p.chm{margin:6px 0 0;font-size:12px;font-weight:800;color:#ffb36a;word-break:keep-all}
       #railResult .sgx{margin-top:8px;font-size:13px;font-weight:900;line-height:1.35;color:#ffd54a;word-break:keep-all}
       #railResult .sgx.ch{color:#ffb36a}
+      #railResult .taL{margin:8px 0 0;font:700 13px/1.4 ui-monospace,monospace;color:#cfe3b8}#railResult .taL b{color:#fff;font-size:16px}#railResult .taL small{display:block;font-size:11px;color:#a9b098}#railResult .taL.top b{color:#ffd54a}
       #railResult .vsb{margin-top:6px;font:800 12px/1.3 ui-monospace,monospace;color:#cfe3b8}
       #railResult .nb{margin-top:8px;font:900 13px/1 ui-monospace,monospace;letter-spacing:.2em;color:#ffe14a}
       #railResult .btns.share{margin-top:8px}
@@ -14486,7 +14488,7 @@
     crossSpread = 0; vmKick = 0; vmKickSide = 0;
     { const sh = document.getElementById("railShield"); if (sh) sh.remove(); const pm = document.getElementById("railPauseMenu"); if (pm) pm.remove(); }
     if (CHX && CHX.fx.clock) CLOCK0 = Math.round(CLOCK0 * CHX.fx.clock);
-    clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false;
+    clock = CLOCK0; bullets = 20; hp = HPMAX; lives = LIVES0; continues = 0; contOpen = false; taT = 0;
     /* (v85) the base defence starts with a whole wall and wave 1 */
     if (SURV) { survWave = 1; survCycle = 0; survWallMax = SURV_WALLMAX; survWall = survWallMax; survHurtWall = 0; survWallSmokeT = 0; survWallHitT = 0; }
     /* (v87) a run starts with no upgrades, no support left on the clock and no
@@ -19827,7 +19829,7 @@
     try {
       rec = !window.MGProfile || BOSSRUN ? null
         : SURV ? window.MGProfile.recordSurvival({ wave: survWave, score: score, wall: survWall, wallMax: survWallMax, noBreach: !survHurtWall, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 })
-        : window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0, broken: brokenN, got: got });
+        : window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, time: CHX || adReviveUsed ? 0 : taT, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0, broken: brokenN, got: got });
     } catch (e) { window.__recErr = String(e); }
     let shot = null;
     try { shot = window.MG && window.MG.snap ? window.MG.snap(1280) : null; } catch (e) {}
@@ -19907,6 +19909,15 @@
     const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
     /* (v101) 이번 판에 민간인을 쏘았으면 결과 카드에 사살 수를 분명히 적는다 */
     const civHtml = hostageHits > 0 ? "<p class=civKill>" + (ko ? "민간인 사살 " : "CIVILIANS SHOT ") + hostageHits + "<small>" + (ko ? "−" + civPenalty.toLocaleString() + "점 · 쏘지 마세요" : "−" + civPenalty.toLocaleString() + " pts · hold fire") + "</small></p>" : "";
+    /* (v161) the clear time and where it lands on this device's own board */
+    let taHtml = "";
+    if (cleared && !SURV && !BOSSRUN && !practice && P && P.timeText) {
+      const ta = rec && rec.ta;
+      taHtml = '<p class="taL' + (ta && ta.pos === 1 ? " top" : "") + '">⏱ ' + (ko ? "클리어 타임 " : "CLEAR TIME ") + "<b>" + P.timeText(taT) + "</b>" + (ta
+        ? (ta.pos ? " · " + dName + " " + (ko ? ta.pos + "위" : "#" + ta.pos) + (ta.pos === 1 && ta.prev ? (ko ? " (" + (ta.prev - ta.t).toFixed(1) + "초 단축)" : " (" + (ta.prev - ta.t).toFixed(1) + "s faster)") : "")
+          : (ko ? " · 1위까지 " : " · ") + (ta.t - ta.prev).toFixed(1) + (ko ? "초" : "s off #1"))
+        : (CHX || continues || adReviveUsed) ? "<small>" + (ko ? (CHX ? "오늘의 작전은 순위에 넣지 않아요" : "이어하기를 쓴 판은 순위에 넣지 않아요") : (CHX ? "Today's op is not ranked" : "Runs with a continue are not ranked")) + "</small>" : "") + "</p>";
+    }
     if (SURV) {
       /* (v85) the base defence card: the wave it stood to, the wall it held
          with, and the best wave ever — no stars, no next mission */
@@ -19925,7 +19936,7 @@
       "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
-      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + hgHtml + rankHtml +
+      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + taHtml + civHtml + failTip + hgHtml + rankHtml +
       "<div class=btns>" + adB + chB + nextB + "<button" + (nextB ? "" : " class=primary") + " data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
       "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
       "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
@@ -23976,6 +23987,7 @@
        happened. Time up now ends the run like losing all lives (the
        CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
        story time already shift t0, so they never eat into the limit. */
+    if (!ended && !finishing && !contOpen && (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) taT += dtReal;
     if (BOSSRUN && phase === "boss" && !ended && !finishing) bossRunMs += dt;
     if (clock <= 0 && !practice && !SIDE && !ended && !contOpen && !finishing &&
         (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) {

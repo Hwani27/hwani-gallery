@@ -359,6 +359,25 @@
     return (ko ? "S 랭크: 별 3개 + 명중 40%(또는 피격 0)" : "S RANK: 3★ + 40% acc (or no hit)") + now;
   }
 
+  /* ---------------- (v161) time attack: this device's own board ----------------
+     D.ta[stage][difficulty] = the five fastest clears, [seconds, score, yymmdd].
+     Only whole runs count: no practice, no continue, no daily rules. */
+  const TA_N = 5;
+  function timeText(t) { t = Math.max(0, Math.round((+t || 0) * 10) / 10); const m = Math.floor(t / 60), q = (t - m * 60).toFixed(1); return m + ":" + (q.length < 4 ? "0" : "") + q; }
+  function taList(id, diff) { const a = D.ta && D.ta[id] && D.ta[id][diff]; return Array.isArray(a) ? a.filter((x) => Array.isArray(x) && x[0] > 0) : []; }
+  function taAdd(r) {
+    const t = Math.round((r.time || 0) * 10) / 10;
+    if (!r.cleared || r.practice || r.continues || r.chal || !(t > 1) || !DIFFS[r.diff]) return null;
+    const a = taList(r.stage, r.diff), prev = a.length ? a[0][0] : 0;
+    const row = [t, r.score || 0, +kst().slice(2).replace(/-/g, "")];
+    a.push(row); a.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+    const pos = a.indexOf(row) + 1;
+    if (!D.ta || typeof D.ta !== "object" || Array.isArray(D.ta)) D.ta = {};
+    if (!D.ta[r.stage] || typeof D.ta[r.stage] !== "object") D.ta[r.stage] = {};
+    D.ta[r.stage][r.diff] = a.slice(0, TA_N);
+    return { t: t, pos: pos <= TA_N ? pos : 0, prev: prev };
+  }
+
   /* a finished mission: XP, records, rank-up */
   function record(r) {
     const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
@@ -429,10 +448,12 @@
       if (r.chal && c.armed && c.stage === r.stage && r.cleared && !c.done) { c.done = 1; chSave(); D.pts += CH_PTS; D.chest.pending = (D.chest.pending || 0) + 1; chal = { p: CH_PTS, box: 1 }; }
     } catch (e) {}
     tally(r);
+    let ta = null;
+    try { ta = taAdd(r); } catch (e) { window.__taErr = String(e); }
     save();
     medalNew();
     const r1 = rankIdx(D.xp);
-    return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, prevBest: prevBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
+    return { ta: ta, starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, prevBest: prevBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
       rank: rk, rankNext: rankNext(r, rk, ko), end: !!D.end, endNew: endNew };
   }
 
@@ -745,6 +766,7 @@
   }
 
   window.MGProfile = {
+    timeText: timeText, taList: taList, openTimes: (k) => openTimes(k),
     backupCode: backupCode, readCode: readCode, openBackup: () => openBackup(), prevSave: prevSave,
     RANKS: RANKS, DIFFS: DIFFS, STAGES: STAGES,
     stageLab: (id) => { const st = STAGES.find((x) => x.id === id); return st ? st.lab : ""; },
@@ -881,6 +903,12 @@
   #mgModal .stRow .n{flex:1;min-width:0;font-size:13px;font-weight:700}#mgModal .stRow .n i{font-style:normal;color:#a9b098;font:700 11px ui-monospace,monospace;margin-right:6px}
   #mgModal .stRow button{flex:none;min-height:40px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:800;font-size:12px;line-height:1;cursor:pointer}
   #mgModal .stRow button:disabled{opacity:.3;cursor:default}
+  #mgModal .taD{border-bottom:1px solid rgba(255,255,255,.07)}
+  #mgModal .taD summary,#mgModal .taD.no{display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;font-weight:700}
+  #mgModal .taD summary{cursor:pointer;list-style:none}#mgModal .taD summary::-webkit-details-marker{display:none}
+  #mgModal .taD .n{flex:1;min-width:0}#mgModal .taD .n i{font-style:normal;color:#a9b098;font:700 11px ui-monospace,monospace;margin-right:6px}
+  #mgModal .taD b{font:800 14px/1 ui-monospace,monospace;color:#ffd54a}#mgModal .taD.no{color:#7f8772}#mgModal .taD.no b{color:#7f8772}
+  #mgModal .taD ol{margin:0 0 8px;padding:0 0 0 26px;color:#a9b098;font-size:12px}#mgModal .taD li{padding:4px 0}#mgModal .taD li b{margin-right:10px;color:#f2ecd0}#mgModal .taD li small{float:right}
   #mgModal .stRow.big{border:1px solid rgba(232,200,112,.4);border-radius:12px;padding:9px 10px;margin-top:8px;background:rgba(232,200,112,.06)}
   #mgModal .stRow.big .n{color:#f4e6b8}
   .mChest{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:10px 12px;border-radius:14px;border:2px solid #ffd54a;background:linear-gradient(90deg,#6a3a10,#2a1606);color:#fff;font:inherit;cursor:pointer;animation:mPulse 1.4s infinite}
@@ -1252,6 +1280,30 @@
         m.remove(); chArm(false);
         window.MG.playBoss(+b.getAttribute("data-boss"));
       }));
+    });
+  }
+  function openTimes0() { openTimes(); }
+  /* (v161) the time attack board: one difficulty at a time, best time per mission, tap for the top five */
+  function openTimes(dk) {
+    const K = ["easy", "normal", "hard"].filter((k) => DIFFS[k]), d = K.indexOf(dk) >= 0 ? dk : D.diff;
+    const day = (n) => { const q = String(n || "").padStart(6, "0"); return "20" + q.slice(0, 2) + "." + q.slice(2, 4) + "." + q.slice(4); };
+    const n = STAGES.filter((s) => taList(s.id, d).length).length;
+    let html = '<h3>⏱ ' + (ko ? "타임어택" : "Time attack") + '</h3><p class="mSelNote">' +
+      (ko ? "작전을 빨리 끝낼수록 위로 올라가요. 난이도마다 다섯 번째까지 이 기기에 남아요. 연습, 이어하기, 오늘의 작전은 순위에 넣지 않아요." :
+        "The faster the clear, the higher it goes. The top five for each difficulty stay on this device. Practice, continues and today's op are not ranked.") + "</p>" +
+      '<div class="tabs">' + K.map((k) => '<button type="button" data-tad="' + k + '"' + (k === d ? ' class="on"' : "") + ">" + (ko ? DIFFS[k].ko : DIFFS[k].en) + "</button>").join("") + "</div>";
+    if (!n) html += '<p class="mSelNote">' + (ko ? "이 난이도에는 아직 기록이 없어요. 작전을 하나 끝내면 여기에 올라와요." : "No times on this difficulty yet. Finish a mission to put one up.") + "</p>";
+    [1, 2, 3].forEach((c) => {
+      html += '<div class="stCh">' + (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) + "</div>";
+      STAGES.filter((s) => s.ch === c).forEach((s) => {
+        const a = taList(s.id, d);
+        html += (a.length ? '<details class="taD"><summary>' : '<div class="taD no">') + '<span class="n"><i>' + s.lab + "</i>" + (ko ? s.ko : s.en) + "</span><b>" + (a.length ? timeText(a[0][0]) : "–") + "</b>" +
+          (a.length ? "</summary><ol>" + a.map((x) => "<li><b>" + timeText(x[0]) + "</b><span>" + (x[1] | 0).toLocaleString() + (ko ? "점" : " pts") + "</span><small>" + day(x[2]) + "</small></li>").join("") + "</ol></details>" : "</div>");
+      });
+    });
+    modal(html + '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => {
+      m.querySelector("[data-x]").addEventListener("click", close);
+      m.querySelectorAll("[data-tad]").forEach((b) => b.addEventListener("click", () => { m.remove(); openTimes(b.getAttribute("data-tad")); }));
     });
   }
   /* (v157) the range: pick a gun, sixty seconds, a grade. Nothing is recorded. */
@@ -1645,6 +1697,8 @@
           '<button id="mgSnipe" type="button"><span>🔭</span>' + (ko ? "저격 작전" : "Sniper mission") + "<small>" + (ko ? "언덕 위의 한 발" : "One rifle, one hill") + "</small></button>" +
           '</div><div class="mTri">' +
           '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
+          '<button id="mgTimes" type="button"><span>⏱</span>' + (ko ? "타임어택" : "Time attack") + "</button>" +
+          '<button id="mgBack" type="button"><span>💾</span>' + (ko ? "기록 백업" : "Back up") + "</button>" +
           '<button id="mgMap" type="button"><span>🗺</span>' + (ko ? "전황 지도" : "War map") + "</button>" +
           '<button id="mgOst" type="button"><span>🎵</span>' + (ko ? "사운드트랙" : "Soundtrack") + "</button></div>";
       })() +
@@ -1710,7 +1764,7 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
-    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgBoss", openBosses], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
+    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgBoss", openBosses], ["mgTimes", openTimes0], ["mgBack", openBackup], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
     const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
     const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
