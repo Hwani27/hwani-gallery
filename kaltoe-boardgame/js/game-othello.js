@@ -574,11 +574,12 @@ const Othello=(function(){
     }
     return {game:'othello',me,mode,moves:out};
   }
-  function showReview(i,best,played){
+  function showReview(i,best,played,withLast){
     if(!review)review={board:board.map(r=>r.slice()),lastMove,hintCell,badCell};
     const d=reviewData().moves[i];if(!d)return;
     board=empty();d.board.forEach((v,k)=>{if(v)board[(k/N)|0][k%N]=v;});
-    lastMove=null;hintCell=best>=0?[(best/N)|0,best%N]:null;badCell=played>=0?[(played/N)|0,played%N]:null;
+    const pv=withLast&&i>0?reviewData().moves[i-1].played:-1;
+    lastMove=pv>=0?[(pv/N)|0,pv%N]:null;hintCell=best>=0?[(best/N)|0,best%N]:null;badCell=played>=0?[(played/N)|0,played%N]:null;
     renderStones();drawMarks();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove||null;hintCell=null;badCell=null;review=null;renderStones();drawMarks();}

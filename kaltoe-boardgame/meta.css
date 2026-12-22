@@ -73,6 +73,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .tg-rbar .k{font-size:11.5px;font-weight:800;color:var(--ux-gold,#f0cf7a)}.tg-rbar .tx{font-size:14px;font-weight:800;margin:3px 0 10px;line-height:1.45}
 .tg-rbar .lg{font-size:11.5px;color:var(--ux-mute,#b9ab8d);margin:-6px 0 10px}
 .tg-rbar .bt{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px}
+.tg-replay .bt{grid-template-columns:repeat(4,1fr)}.tg-replay input{display:block;width:100%;height:30px;margin:4px 0 8px;accent-color:#e7bd63;touch-action:pan-y}
+.tg-rbar button:disabled{opacity:.4}
 .tg-rbar button{min-height:42px;border-radius:12px;border:1px solid rgba(255,226,170,.2);background:rgba(255,255,255,.06);color:inherit;font-weight:900;font-family:inherit;font-size:13px}
 .tg-rbar button.pri{border:0;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08}
 body.tg-reviewing .uix-dock,body.tg-reviewing .uix-status,body.tg-reviewing .winbanner{opacity:0!important;pointer-events:none!important}

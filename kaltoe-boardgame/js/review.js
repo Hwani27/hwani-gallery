@@ -165,15 +165,45 @@ const Review = (function () {
     p.onclick = () => show(k - 1); n.onclick = () => show(k + 1); e.onclick = end;
     bar.style.display = '';
   }
-  function end() { G.endReview(); document.body.classList.remove('tg-reviewing'); if (bar) bar.style.display = 'none'; }
+  // ---- 기보 보기: 방금 둔 판을 첫 수부터 한 수씩 (저장하지 않고 끝난 판에서만) ----
+  let rpN = 0, rpAt = 0, rpT = 0, rpBar = null;
+  function rpStop() { clearInterval(rpT); rpT = 0; if (rpBar) rpBar.querySelector('[data-a=play]').textContent = '▶ 자동'; }
+  function rpGo(k) {
+    rpAt = Math.max(0, Math.min(rpN, k));
+    if (rpAt === rpN) { G.endReview(); rpStop(); } else G.showReview(rpAt, -1, -1, true);
+    rpBar.querySelector('.k').textContent = `기보 보기 · ${rpAt} / ${rpN}수`;
+    const rg = rpBar.querySelector('input'); rg.value = rpAt;
+    rpBar.querySelector('[data-a=prev]').disabled = rpAt === 0; rpBar.querySelector('[data-a=next]').disabled = rpAt === rpN;
+  }
+  function replay() {
+    const D = G.reviewData && G.reviewData(); rpN = D ? D.moves.length : 0;
+    if (!rpN) { Meta.toast('볼 수 있는 기보가 없어요'); return; }
+    if (window.Monetize) Monetize.log('replay_open', {});
+    if (document.body.classList.contains('tg-reviewing')) end();
+    if (!rpBar) {
+      rpBar = document.createElement('div'); rpBar.className = 'tg-rbar tg-replay'; document.body.appendChild(rpBar);
+      rpBar.innerHTML = '<div class="k"></div><input type="range" min="0" step="1" aria-label="몇 번째 수"><div class="bt"><button type="button" data-a="prev">이전</button><button type="button" data-a="play">▶ 자동</button><button type="button" data-a="next">다음</button><button type="button" class="pri" data-a="end">닫기</button></div>';
+      rpBar.querySelector('input').oninput = e => { rpStop(); rpGo(+e.target.value); };
+      rpBar.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+        if (a === 'prev') { rpStop(); rpGo(rpAt - 1); } else if (a === 'next') { rpStop(); rpGo(rpAt + 1); } else if (a === 'end') end();
+        else if (rpT) rpStop(); else { if (rpAt === rpN) rpGo(0); b.textContent = '⏸ 멈춤'; rpT = setInterval(() => reviewing() ? rpGo(rpAt + 1) : rpStop(), 900); } };
+    }
+    rpBar.querySelector('input').max = rpN; rpBar.style.display = '';
+    document.body.classList.add('tg-reviewing'); rpGo(0);
+  }
+  function end() { if (rpBar) { rpStop(); rpBar.style.display = 'none'; } G.endReview(); document.body.classList.remove('tg-reviewing'); if (bar) bar.style.display = 'none'; }
   const reviewing = () => document.body.classList.contains('tg-reviewing');
 
   Meta.addResultButton((R, btn, last) => {
     if (!last || !['cpu', 'arcade', 'mail'].includes(last.info.mode)) return;
     btn('', 'eye', 'AI 복기', 'review', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(false); run(); });
   });
+  Meta.addResultButton((R, btn, last) => {
+    if (!last || ID === 'uno' || last.info.mode === 'puzzle' || !G.reviewData) return;
+    btn('', 'next', '기보 보기', 'replay', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(false); replay(); });
+  });
   Meta.onBack(() => { if (reviewing()) { end(); return true; } return false; });
-  return { run, end };
+  return { run, replay, end };
 })();
 
 window.Review = Review;

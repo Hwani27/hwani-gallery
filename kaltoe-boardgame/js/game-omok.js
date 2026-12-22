@@ -421,11 +421,12 @@ const Omok=(function(){
       out.push({board:[].concat(...b),toPlay:h.turn,played:h.r*SIZE+h.c,mine:h.turn===me});b[h.r][h.c]=h.turn;}
     return {game:'omok',me,mode,moves:out};
   }
-  function showReview(i,best,played){ // position before move i of reviewData().moves
+  function showReview(i,best,played,withLast){ // position before move i of reviewData().moves
     if(!review)review={board:board.map(r=>r.slice()),lastMove,hintCell};
     const d=reviewData().moves[i];if(!d)return;
     board=empty();d.board.forEach((v,k)=>{if(v)board[(k/SIZE)|0][k%SIZE]=v;});
-    lastMove=null;hintCell=best>=0?[(best/SIZE)|0,best%SIZE]:null;badCell=played>=0?[(played/SIZE)|0,played%SIZE]:null;draw();
+    const pv=withLast&&i>0?reviewData().moves[i-1].played:-1;
+    lastMove=pv>=0?[(pv/SIZE)|0,pv%SIZE]:null;hintCell=best>=0?[(best/SIZE)|0,best%SIZE]:null;badCell=played>=0?[(played/SIZE)|0,played%SIZE]:null;draw();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintCell=null;badCell=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintCell=[(m/SIZE)|0,m%SIZE];draw();}
