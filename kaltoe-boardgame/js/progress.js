@@ -267,6 +267,14 @@ const Progress = (function () {
     setTimeout(waitFirst, 900);
   }
 
+  // 처음 5분: 아직 승진한 적이 없으면 첫 승리(또는 두 번째 판) 뒤 결과 화면에서 승진 도전 1단계로 바로 잇는다 → 세 판 안에 첫 승진
+  Meta.addResultButton((R, btn, last) => {
+    const i = last && last.info; if (!i || i.mode !== 'cpu' || typeof G.startStage !== 'function') return;
+    const done = Meta.data.finished || 0; if (((Meta.data.growth || {}).career || 0) > 0 || done > 6 || !(i.result === 'win' || done >= 2)) return;
+    const b = btn('pri', 'next', '첫 승진 도전하기', 'firststage', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(true); if (Meta.unlock) Meta.unlock('card:arcade'); if (window.Monetize) Monetize.log('first_stage', {}); G.startStage(1); });
+    if (b && b.parentNode) { const re = b.parentNode.querySelector('[data-act=rematch]'); if (re) re.classList.remove('pri'); b.parentNode.insertBefore(b, b.parentNode.firstChild); }
+  });
+
   // ---- hub card ----
   Meta.addHubPart({
     act: 'rated', top: true,
