@@ -52,21 +52,22 @@ function OmokWorker(self){
     for(let k=1;inB(r+dr*k,c+dc*k)&&B[(r+dr*k)*N+c+dc*k]===me;k++)n++;
     for(let k=1;inB(r-dr*k,c-dc*k)&&B[(r-dr*k)*N+c-dc*k]===me;k++)n++;return n;}
   // ---- renju forbidden points (same simplified rule set the game uses) ----
-  // 가운데(h)를 포함하는 5칸에 내 돌 4 + 빈칸 1
-  function hasFour(h){for(let i=h-4;i<=h;i++){let x=0,d=0;
-    for(let k=0;k<5;k++){const v=LN[i+k];if(v===1)x++;else if(v===2)d++;}
-    if(x===4&&d===1)return true;}return false;}
-  // 가운데를 포함하는 열린 삼: .XXX. · .XX.X. · .X.XX.
-  const THREE_PATS=[[2,1,1,1,2],[2,1,1,2,1,2],[2,1,2,1,1,2]];
-  function hasOpenThree(h){for(let t=0;t<3;t++){const pat=THREE_PATS[t],len=pat.length;
-    for(let pos=h-4;pos<=h&&pos+len<=h*2+1;pos++){let ok=true;
-      for(let k=0;k<len;k++)if(LN[pos+k]!==pat[k]){ok=false;break;}
-      if(ok)return true;}}return false;}
+  function lineKind(){                       // 가운데(6)에 돌을 놓은 13칸 줄: 0 없음 · 1 사 · 2 한 줄 쌍사 · 3 열린 삼
+    let n=0;for(let i=2;i<=10;i++)if(LN[i]===1)n++;
+    if(n<3)return 0;
+    let L=6,R=6;while(LN[L-1]===1)L--;while(LN[R+1]===1)R++;const base=R-L+1;
+    if(n>=4){let f=0;                          // 빈칸 하나를 채워 정확히 다섯이 되는 자리 수
+      for(let i=2;i<=10;i++)if(LN[i]===2){LN[i]=1;let l=6,r=6;while(LN[l-1]===1)l--;while(LN[r+1]===1)r++;LN[i]=2;if(r-l===4)f++;}
+      if(f)return base===4||f===1?1:2;}
+    for(let i=2;i<=10;i++)if(LN[i]===2){       // 하나 더 놓으면 양쪽이 다 열린 사(.XXXX.)가 되는 삼만 셉니다
+      LN[i]=1;let l=6,r=6;while(LN[l-1]===1)l--;while(LN[r+1]===1)r++;
+      const ok=r-l===3&&LN[l-1]===2&&LN[r+1]===2&&LN[l-2]!==1&&LN[r+2]!==1;LN[i]=2;if(ok)return 3;}
+    return 0;}
   function forbidden(p){if(!renju||B[p])return false;let fours=0,threes=0,over=false,five=false;
     for(const[dr,dc]of DIRS){const run=runAt(p,dr,dc,1);
       if(run>=6)over=true;if(run===5)five=true;
-      fillLine(p,dr,dc,1,4);
-      if(hasFour(4))fours++;if(hasOpenThree(4))threes++;}
+      fillLine(p,dr,dc,1,6);const k=lineKind();
+      if(k===3)threes++;else fours+=k;}
     if(five)return false;return over||fours>=2||threes>=2;}
   // ---- shape of one direction once a stone of `me` sits on p: 6 five … 1 two ----
   // (예전에는 11칸짜리 문자열을 만들고 정규식·indexOf 로 찾았는데, 한 수 생각할 때 수만 번 도는 자리라
@@ -207,7 +208,7 @@ function JanggiWorker(self){
     if(t===1||t===2){
       for(const[dr,dc]of ORTH){const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,top))land(rr,cc);}
       for(const[dr,dc]of DIAG){const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,top)&&palDiag(r,c,rr,cc))land(rr,cc);}
-    } else if(t===7){const f=top?1:-1;land(r+f,c);if(top?r>=5:r<=4){land(r,c-1);land(r,c+1);}
+    } else if(t===7){const f=top?1:-1;land(r+f,c);land(r,c-1);land(r,c+1);
       for(const dc of[-1,1]){const rr=r+f,cc=c+dc;if(inB(rr,cc)&&palDiag(r,c,rr,cc))land(rr,cc);}
     } else if(t===5){
       for(const[dr,dc]of ORTH){let rr=r+dr,cc=c+dc;while(inB(rr,cc)){const q=B[rr*9+cc];if(!q)out.push(s|(rr*9+cc)<<7);else{if((q&8)!==me)out.push(s|(rr*9+cc)<<7);break;}rr+=dr;cc+=dc;}}

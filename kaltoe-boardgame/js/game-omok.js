@@ -23,24 +23,26 @@ const Omok=(function(){
   // 금수 칸은 한 수 둘 때마다 225칸을 훑어 찾습니다. 예전에는 칸마다 9글자 문자열을 만들고 정규식·indexOf 로
   // 찾아서 그때마다 쓰레기가 쌓였어요(한 수에 450KB). 규칙은 그대로 두고 숫자로만 봅니다.
   // LN: 0 = 막힘(상대 돌·바깥) · 1 = 내 돌 · 2 = 빈칸
-  const LN=new Int8Array(9);
-  const THREE_PATS=[[2,1,1,1,2],[2,1,1,2,1,2],[2,1,2,1,1,2]]; // .XXX. .XX.X. .X.XX.
-  function fillLine(b,r,c,dr,dc,me){for(let k=-4;k<=4;k++){const rr=r+dr*k,cc=c+dc*k;
-    LN[k+4]=!inB(rr,cc)?0:(b[rr][cc]===me?1:(b[rr][cc]===0?2:0));}}
-  // 가운데(4)를 품은 5칸에 내 돌 4 + 빈칸 1
-  function hasFour(){for(let i=0;i<=4;i++){let x=0,dot=0;
-    for(let k=0;k<5;k++){const v=LN[i+k];if(v===1)x++;else if(v===2)dot++;}
-    if(x===4&&dot===1)return true;}return false;}
-  // 가운데(4)를 품은 열린 삼: .XXX. .XX.X. .X.XX.
-  function hasOpenThree(){for(let t=0;t<3;t++){const pat=THREE_PATS[t],len=pat.length;
-    for(let pos=0;pos<=4&&pos+len<=9;pos++){let ok=true;
-      for(let k=0;k<len;k++)if(LN[pos+k]!==pat[k]){ok=false;break;}
-      if(ok)return true;}}return false;}
+  const LN=new Int8Array(13);
+  function fillLine(b,r,c,dr,dc,me){for(let k=-6;k<=6;k++){const rr=r+dr*k,cc=c+dc*k;
+    LN[k+6]=!inB(rr,cc)?0:(b[rr][cc]===me?1:(b[rr][cc]===0?2:0));}}
+  // 사가 되는 줄은 삼으로 다시 세지 않고(4-3은 둘 수 있는 자리), 양 끝이 막혀 열린 사가 못 되는 삼도 세지 않습니다. ai-host.js 와 같은 규칙
+  function lineKind(){                       // 가운데(6)에 돌을 놓은 13칸 줄: 0 없음 · 1 사 · 2 한 줄 쌍사 · 3 열린 삼
+    let n=0;for(let i=2;i<=10;i++)if(LN[i]===1)n++;
+    if(n<3)return 0;
+    let L=6,R=6;while(LN[L-1]===1)L--;while(LN[R+1]===1)R++;const base=R-L+1;
+    if(n>=4){let f=0;                          // 빈칸 하나를 채워 정확히 다섯이 되는 자리 수
+      for(let i=2;i<=10;i++)if(LN[i]===2){LN[i]=1;let l=6,r=6;while(LN[l-1]===1)l--;while(LN[r+1]===1)r++;LN[i]=2;if(r-l===4)f++;}
+      if(f)return base===4||f===1?1:2;}
+    for(let i=2;i<=10;i++)if(LN[i]===2){       // 하나 더 놓으면 양쪽이 다 열린 사(.XXXX.)가 되는 삼만 셉니다
+      LN[i]=1;let l=6,r=6;while(LN[l-1]===1)l--;while(LN[r+1]===1)r++;
+      const ok=r-l===3&&LN[l-1]===2&&LN[r+1]===2&&LN[l-2]!==1&&LN[r+2]!==1;LN[i]=2;if(ok)return 3;}
+    return 0;}
   function analyzeBlack(b,r,c){b[r][c]=1;let fours=0,openThrees=0,overline=false,five=false;
     for(const[dr,dc]of DIRS){const run=countRun(b,r,c,dr,dc,1);
       if(run>=6)overline=true;if(run===5)five=true;
-      fillLine(b,r,c,dr,dc,1);
-      if(hasFour())fours++;if(hasOpenThree())openThrees++;}
+      fillLine(b,r,c,dr,dc,1);const k=lineKind();
+      if(k===3)openThrees++;else fours+=k;}
     b[r][c]=0;return {fours,openThrees,overline,five};}
   function isForbidden(b,r,c){ // black (1) only
     if(!renjuOn||b[r][c]!==0)return false;
