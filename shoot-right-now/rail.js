@@ -653,6 +653,7 @@
       #railResult p.chm{margin:6px 0 0;font-size:12px;font-weight:800;color:#ffb36a;word-break:keep-all}
       #railResult .sgx{margin-top:8px;font-size:13px;font-weight:900;line-height:1.35;color:#ffd54a;word-break:keep-all}
       #railResult .sgx.ch{color:#ffb36a}
+      #railResult .vsb{margin-top:6px;font:800 12px/1.3 ui-monospace,monospace;color:#cfe3b8}
       #railResult .nb{margin-top:8px;font:900 13px/1 ui-monospace,monospace;letter-spacing:.2em;color:#ffe14a}
       #railResult .btns.share{margin-top:8px}
       #railResult .btns.share button{min-height:44px;background:#1b2430;border-color:#4f6a86;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
@@ -18010,6 +18011,10 @@
         "</small></div></div>" +
         (rec.rankUp ? '<div class="up">' + (ko ? "진급! " : "PROMOTED! ") + P.rankName(rec.rank0) + " → <b>" + P.rankName(r1) + "</b>" + (rec.perk && rec.perk.length ? "<small>" + rec.perk.join(" · ") + "</small>" : "") + "</div>" : "") +
         (rec.newBest ? '<div class="nb">' + (ko ? "최고 기록 갱신!" : "NEW BEST!") + "</div>" : "") +
+        /* (v130) this run against the last best: how far past it, or how close */
+        (!SURV && rec.prevBest > 0 && cleared ? '<div class="vsb">' + (rec.newBest
+          ? (ko ? "지난 최고 " + rec.prevBest.toLocaleString() + "점보다 +" + (score - rec.prevBest).toLocaleString() : "+" + (score - rec.prevBest).toLocaleString() + " over your last best " + rec.prevBest.toLocaleString())
+          : (ko ? "최고 기록까지 " + (rec.prevBest - score).toLocaleString() + "점 남았어요" : (rec.prevBest - score).toLocaleString() + " short of your best " + rec.prevBest.toLocaleString())) + "</div>" : "") +
         (!rec.practice && (rec.pts || rec.box) ? '<div class="nb" style="color:#ffd54a">' + (rec.pts ? "+" + rec.pts.toLocaleString() + "P " + (ko ? "보급 포인트" : "supply points") : "") + (rec.box ? " · 🎁 " + (ko ? "행운 상자 획득!" : "Lucky box!") : "") + "</div>" : "") +
         (rec.chal ? '<div class="sgx ch">🎯 ' + (ko ? "오늘의 작전 성공! +" + rec.chal.p + "P · 🎁 행운 상자" : "Today's operation done! +" + rec.chal.p + "P · 🎁 box") + "</div>" : "") +
         (rec.endNew ? '<div class="endCard">👑 ' + (ko ? "엔딩 클리어! 전 작전 개방 · 황금 총기 해금" : "ENDING! Every mission open · golden gun unlocked") + "<small>" + (ko ? "+2000P · 행운 상자 3개" : "+2000P · 3 lucky boxes") + "</small></div>" : "") +

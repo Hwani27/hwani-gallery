@@ -363,11 +363,12 @@
     D.plays = (D.plays || 0) + 1;
     let misDone = [];
     try { misDone = misAdd(r); } catch (e) {}
-    let newBest = false;
+    let newBest = false, prevBest = 0;
     let rk = "";
     if (r.cleared) {
       D.clears = (D.clears || 0) + 1;
       const b = D.best[r.stage] || { score: 0, stars: 0, diff: "" };
+      prevBest = b.score || 0;
       if ((r.score || 0) > b.score) { b.score = r.score || 0; newBest = true; }
       if ((r.stars || 0) > b.stars) b.stars = r.stars || 0;
       /* (v75) which of the three star goals have ever been met here */
@@ -413,7 +414,7 @@
     save();
     medalNew();
     const r1 = rankIdx(D.xp);
-    return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
+    return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, prevBest: prevBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
       rank: rk, end: !!D.end, endNew: endNew };
   }
 
