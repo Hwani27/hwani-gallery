@@ -13049,34 +13049,90 @@
     P(smgG, 0.1, 0.24, 0.12, 0, -0.18, 0.04, blk);            /* pistol grip */
     P(smgG, 0.04, 0.04, 0.26, 0, 0.06, 0.2, blk2);            /* folded stock */
     P(smgG, 0.05, 0.05, 0.06, 0, 0.17, -0.32, mk(0x111111, { emissive: 0xff3a2a, emissiveIntensity: 0.8 })); /* red dot */
+    /* (v165) the shotgun and the launcher, turned on a lathe instead of stacked
+       from boxes: bevelled receiver, vented rib, ribbed pump, walnut furniture,
+       shells on the side; a flared venturi you can look into, wooden heat
+       shields and a real warhead. Everything of one material is welded. */
+    const weld = (gg, keep) => {
+      const by = new Map();
+      gg.children.slice().forEach((m) => {
+        if (!m.isMesh || (keep && keep.indexOf(m) >= 0)) return;
+        m.updateMatrix();
+        const ge = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        ge.applyMatrix4(m.matrix);
+        if (!by.has(m.material)) by.set(m.material, []);
+        by.get(m.material).push(ge); gg.remove(m);
+      });
+      by.forEach((l, mat) => { const ge = mergeGeos(l); if (ge) gg.add(new T.Mesh(ge, mat)); });
+    };
+    /* a side profile in (forward, up), pushed out to width w with a bevel */
+    const slab = (gg, pts, w, mat, bev, x) => {
+      const sh = new T.Shape(); pts.forEach((p, i) => (i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]))); sh.closePath();
+      const b = bev == null ? 0.01 : bev;
+      const ge = new T.ExtrudeGeometry(sh, { depth: Math.max(0.001, w - b * 2), bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 6 });
+      ge.translate(0, 0, -(w - b * 2) / 2);
+      const m = new T.Mesh(ge, mat); m.rotation.y = Math.PI / 2; m.position.x = x || 0; gg.add(m); return m;
+    };
+    /* a round part lying along the barrel, from z0 (near) to z1 (far) */
+    const rod = (gg, r0, r1, z0, z1, x, y, mat, n, open) => {
+      const m = new T.Mesh(new T.CylinderGeometry(r1, r0, z0 - z1, n || 14, 1, !!open), mat);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, y, (z0 + z1) / 2); gg.add(m); return m;
+    };
+    const walT = woodTex("walnut", "#6b4022", "#3a1f0d", "#8e5a30", 9);
+    const wal = (rx, ry) => { const m = mm(0xf0e2d4, walT, rx, ry, { roughness: 0.42, metalness: 0.0, envMapIntensity: 0.35 }); return m; };
+    const walnut = wal(2.4, 2.4), rubber = mk(0x17181a, { roughness: 0.9 }), brass = mk(0xc99a3c, { roughness: 0.28, metalness: 0.85, envMapIntensity: 0.7 });
+    const hull = mk(0xb3241c, { roughness: 0.45, metalness: 0.05 }), ringM = mm(0x59626d, smetal, 1, 1, { roughness: 0.3, metalness: 0.9 });
     const sgG = wg("wShotgun");
-    P(sgG, 0.12, 0.12, 0.5, 0, 0.04, -0.12, blk);             /* receiver */
-    P(sgG, 0.06, 0.06, 0.9, 0, 0.07, -0.72, blk2);            /* barrel */
-    P(sgG, 0.06, 0.06, 0.72, 0, -0.01, -0.62, blk);           /* magazine tube */
-    const pump = P(sgG, 0.11, 0.09, 0.3, 0, -0.01, -0.62, wood); /* pump */
-    for (let i = 0; i < 5; i++) P(sgG, 0.115, 0.01, 0.02, 0, -0.01, -0.5 - i * 0.05, mk(0x4a2a14, { roughness: 0.8 }));
-    P(sgG, 0.1, 0.24, 0.12, 0, -0.18, 0.06, wood);            /* grip */
-    P(sgG, 0.1, 0.14, 0.34, 0, -0.08, 0.3, wood);             /* stock */
-    P(sgG, 0.03, 0.04, 0.03, 0, 0.12, -1.13, mk(0xd0d0d0, { metalness: 0.9, roughness: 0.3 })); /* bead */
-    /* (v70) the RPG: a fat olive launch tube with a conical warhead poking
-       out of the front, a wooden heat shield, a pistol grip and a flip sight,
-       in the same box-gun language as the other two */
+    slab(sgG, [[-0.13, -0.035], [-0.13, 0.07], [-0.05, 0.106], [0.33, 0.106], [0.36, 0.09], [0.36, -0.03], [0.3, -0.045], [-0.06, -0.045]], 0.108, slideDark, 0.012);   /* receiver */
+    P(sgG, 0.012, 0.048, 0.17, 0.052, 0.062, -0.17, steel); P(sgG, 0.006, 0.012, 0.15, 0.059, 0.074, -0.17, bore);                           /* bolt in its port */
+    P(sgG, 0.02, 0.018, 0.03, 0.064, 0.05, -0.1, ringM); P(sgG, 0.026, 0.014, 0.04, 0, 0.118, 0.045, ringM);                                /* handle, safety */
+    [[-0.02, 0.0], [-0.24, -0.01], [-0.3, 0.05]].forEach((q) => [-0.055, 0.055].forEach((x) => { const s = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.01, 8), ringM); s.rotation.z = Math.PI / 2; s.position.set(x, q[1], q[0]); sgG.add(s); }));
+    rod(sgG, 0.036, 0.032, -0.35, -1.17, 0, 0.066, slide, 16); rod(sgG, 0.038, 0.038, -1.13, -1.17, 0, 0.066, slideDark, 16);                 /* barrel */
+    rod(sgG, 0.022, 0.022, -1.165, -1.173, 0, 0.066, bore, 12);
+    P(sgG, 0.024, 0.008, 0.8, 0, 0.118, -0.76, slideDark); for (let i = 0; i < 9; i++) P(sgG, 0.016, 0.02, 0.018, 0, 0.106, -0.39 - i * 0.093, slideDark);   /* vented rib */
+    { const b = new T.Mesh(new T.SphereGeometry(0.012, 8, 6), brass); b.position.set(0, 0.13, -1.14); sgG.add(b); }
+    rod(sgG, 0.029, 0.029, -0.35, -1.02, 0, -0.006, slideDark, 14); rod(sgG, 0.033, 0.03, -1.0, -1.05, 0, -0.006, ringM, 14);               /* magazine tube and cap */
+    slab(sgG, [[0.94, -0.035], [0.94, 0.095], [0.975, 0.095], [0.975, -0.035]], 0.072, slideDark, 0.008);                                     /* barrel clamp */
+    for (let i = 0; i < 5; i++) { const z = 0.02 - i * 0.052, a = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.085, 10), hull), c = new T.Mesh(new T.CylinderGeometry(0.0215, 0.0215, 0.024, 10), brass); a.position.set(-0.078, 0.055, z); c.position.set(-0.078, 0.005, z); sgG.add(a); sgG.add(c); }
+    P(sgG, 0.012, 0.05, 0.29, -0.062, 0.03, -0.09, rubber);                                                                                    /* the shell carrier */
+    { const tg = new T.Mesh(new T.TorusGeometry(0.052, 0.008, 6, 14, Math.PI), slideDark); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, -0.045, -0.06); sgG.add(tg); }
+    P(sgG, 0.012, 0.045, 0.012, 0, -0.07, -0.055, steel);
+    slab(sgG, [[-0.1, 0.055], [0.0, -0.045], [-0.02, -0.12], [-0.05, -0.27], [-0.13, -0.27], [-0.15, -0.15], [-0.26, -0.115], [-0.45, -0.15], [-0.45, 0.03], [-0.2, 0.035]], 0.082, walnut, 0.018);
+    slab(sgG, [[-0.45, -0.155], [-0.45, 0.034], [-0.475, 0.032], [-0.475, -0.153]], 0.084, rubber, 0.006);                                     /* butt pad */
+    weld(sgG);
+    const pump = new T.Group(); pump.position.set(0, -0.006, -0.62); sgG.add(pump);
+    rod(pump, 0.05, 0.047, 0.16, -0.16, 0, 0, walnut, 12);
+    for (let i = 0; i < 9; i++) rod(pump, 0.055, 0.055, 0.128 - i * 0.03, 0.112 - i * 0.03, 0, 0, walnut, 12);
+    rod(pump, 0.05, 0.05, 0.172, 0.155, 0, 0, slideDark, 12); rod(pump, 0.049, 0.049, -0.155, -0.172, 0, 0, slideDark, 12);
+    [-0.03, 0.03].forEach((x) => P(pump, 0.01, 0.014, 0.26, x, 0.006, 0.27, slideDark));                                                        /* action bars */
+    weld(pump);
+
     const rpG = wg("wRpg");
-    const olive = mk(0x50583a, { roughness: 0.62, metalness: 0.25 });
-    const olive2 = mk(0x3c442c, { roughness: 0.55, metalness: 0.3 });
-    P(rpG, 0.15, 0.15, 1.34, 0, 0.02, -0.5, olive);            /* launch tube */
-    P(rpG, 0.2, 0.2, 0.16, 0, 0.02, 0.14, olive2);             /* rear collar */
-    P(rpG, 0.24, 0.24, 0.06, 0, 0.02, 0.24, blk);              /* venturi bell */
-    P(rpG, 0.17, 0.17, 0.2, 0, 0.02, -1.2, olive2);            /* front collar */
-    P(rpG, 0.18, 0.04, 0.34, 0, 0.115, -0.42, wood);           /* wooden heat shield */
-    P(rpG, 0.1, 0.22, 0.12, 0, -0.16, -0.06, blk);             /* pistol grip */
-    P(rpG, 0.09, 0.16, 0.12, 0, -0.13, -0.44, blk);            /* fore grip */
-    P(rpG, 0.05, 0.14, 0.05, 0, 0.11, -0.7, blk2);             /* flip-up sight */
-    P(rpG, 0.05, 0.05, 0.05, 0, 0.16, -0.7, mk(0x222222, { emissive: 0xff3a2a, emissiveIntensity: 0.7 }));
-    /* the rocket in the tube: a green body and a tapered warhead */
-    P(rpG, 0.14, 0.14, 0.26, 0, 0.02, -1.42, mk(0x6a7250, { roughness: 0.5, metalness: 0.35 }));
-    { const nose = new T.Mesh(new T.ConeGeometry(0.095, 0.3, 10), mk(0x8a8f6a, { roughness: 0.4, metalness: 0.45 })); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.02, -1.7); rpG.add(nose); }
-    [-0.09, 0.09].forEach((fx) => P(rpG, 0.03, 0.12, 0.14, fx, 0.02, 0.16, blk2)); /* venturi fins */
+    const olive = mm(0x5b6540, mpoly, 2, 3, { roughness: 0.5, metalness: 0.25, envMapIntensity: 0.4 });
+    const olive2 = mm(0x454e31, mpoly, 1, 2, { roughness: 0.46, metalness: 0.3, envMapIntensity: 0.4 });
+    const darkIn = mk(0x0c0d0e, { roughness: 0.95, side: T.DoubleSide }), yel = mk(0xd8b23a, { roughness: 0.5 });
+    rod(rpG, 0.058, 0.058, 0.0, -1.16, 0, 0.02, olive, 18);                                                                                    /* launch tube */
+    rod(rpG, 0.098, 0.06, 0.2, -0.02, 0, 0.02, olive2, 18, true); rod(rpG, 0.09, 0.05, 0.198, 0.0, 0, 0.02, darkIn, 18, true);                  /* the flared venturi, open to look into */
+    { const t = new T.Mesh(new T.TorusGeometry(0.095, 0.008, 6, 20), ringM); t.position.set(0, 0.02, 0.2); rpG.add(t); }
+    rod(rpG, 0.05, 0.05, 0.004, -0.004, 0, 0.02, darkIn, 14);
+    [-0.05, -0.64, -1.1].forEach((z) => rod(rpG, 0.066, 0.066, z + 0.018, z - 0.018, 0, 0.02, ringM, 18));                                      /* clamps */
+    rod(rpG, 0.078, 0.078, -0.09, -0.34, 0, 0.02, walnut, 14); rod(rpG, 0.078, 0.078, -0.36, -0.6, 0, 0.02, walnut, 14);                         /* wooden heat shields */
+    [-0.1, -0.33, -0.37, -0.59].forEach((z) => rod(rpG, 0.0805, 0.0805, z + 0.008, z - 0.008, 0, 0.02, slideDark, 14));
+    slab(rpG, [[0.1, -0.055], [0.19, -0.055], [0.16, -0.24], [0.08, -0.24]], 0.066, poly, 0.012); slab(rpG, [[0.44, -0.055], [0.52, -0.055], [0.5, -0.2], [0.43, -0.2]], 0.06, poly, 0.012);
+    { const tg = new T.Mesh(new T.TorusGeometry(0.05, 0.008, 6, 12, Math.PI), slideDark); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, -0.055, -0.24); rpG.add(tg); }
+    P(rpG, 0.012, 0.05, 0.012, 0, -0.08, -0.235, steel);
+    /* the optic on its bracket, left of the tube, and the folding iron sight */
+    slab(rpG, [[0.3, 0.07], [0.3, 0.15], [0.33, 0.17], [0.47, 0.17], [0.5, 0.15], [0.5, 0.07]], 0.06, slideDark, 0.01, -0.088);
+    rod(rpG, 0.034, 0.03, -0.22, -0.32, -0.088, 0.13, rubber, 14); rod(rpG, 0.026, 0.026, -0.217, -0.222, -0.088, 0.13, mk(0x20343c, { roughness: 0.1, metalness: 0.4, emissive: 0x2a6a78, emissiveIntensity: 0.35 }), 14);
+    rod(rpG, 0.03, 0.036, -0.48, -0.55, -0.088, 0.12, slideDark, 14); P(rpG, 0.05, 0.03, 0.1, -0.06, 0.075, -0.4, ringM);
+    P(rpG, 0.008, 0.075, 0.012, -0.024, 0.13, -0.8, slideDark); P(rpG, 0.008, 0.075, 0.012, 0.024, 0.13, -0.8, slideDark); P(rpG, 0.056, 0.008, 0.012, 0, 0.17, -0.8, slideDark);
+    P(rpG, 0.006, 0.04, 0.01, 0, 0.115, -0.8, slideDark); P(rpG, 0.01, 0.01, 0.01, 0, 0.138, -0.8, mk(0x3a1410, { emissive: 0xff3a2a, emissiveIntensity: 0.8 }));
+    /* the round: motor tube, bulged warhead with its yellow band, fuze cap */
+    rod(rpG, 0.036, 0.036, -1.14, -1.3, 0, 0.02, ringM, 14);
+    { const prof = [[0.034, 0], [0.05, 0.04], [0.088, 0.13], [0.094, 0.19], [0.086, 0.26], [0.05, 0.4], [0.03, 0.44]].map((q) => new T.Vector2(q[0], q[1]));
+      const w = new T.Mesh(new T.LatheGeometry(prof, 18), olive); w.rotation.x = -Math.PI / 2; w.position.set(0, 0.02, -1.28); rpG.add(w); }
+    rod(rpG, 0.0955, 0.0955, -1.455, -1.475, 0, 0.02, yel, 18); rod(rpG, 0.03, 0.016, -1.715, -1.78, 0, 0.02, brass, 12);
+    weld(rpG);
     const weaponRig = { base, smg: smgG, shotgun: sgG, rpg: rpG, pump, codeGun, smgBoxes: smgG.children.slice(), flashZ: { f: f.position.z, h: halo.position.z, s: star.position.z, c: cone.position.z, l: flashLight.position.z } };
     /* (v28) the CC0 viewmodels live in their own hosts: empty until the .glb
        arrives, so the box models show in the meantime */
