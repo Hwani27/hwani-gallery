@@ -95,6 +95,50 @@
     return cv;
   }
 
+  /* 책상 꾸미기 화면의 2D 그림(낮은 화질 · 3D를 못 쓰는 기기): 3D와 같은 자리에 방, 사람, 책상, 소품 12가지를 모두 그린다 */
+  function drawDeskRoom2d(cx, w, h, rank, ids) {
+    var U = Math.min(w / 42, h / 28), has = function (id) { return ids.indexOf(id) >= 0; };
+    function X(x) { return w / 2 + (x - 21) * U; }
+    function Y(y) { return h - (28 - y) * U; }
+    function b(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(X(x), Y(y), bw * U + 0.4, bh * U + 0.4); }
+    function o(x, y, r, col) { cx.fillStyle = col; cx.beginPath(); cx.arc(X(x), Y(y), r * U, 0, Math.PI * 2); cx.fill(); }
+    var g = cx.createLinearGradient(0, 0, 0, Y(13)); g.addColorStop(0, '#dfe4ec'); g.addColorStop(1, '#a9bdd6');
+    cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+    cx.fillStyle = '#41578f'; cx.fillRect(0, Y(13), w, h);
+    cx.fillStyle = '#c3d0e4'; cx.fillRect(0, Y(13), w, 0.5 * U);
+    cx.fillStyle = 'rgba(20,28,60,0.28)'; for (var px = -8; px < 52; px += 5) cx.fillRect(X(px), Y(13.6), 0.25 * U, 9 * U);
+    cx.fillStyle = '#6a5843'; cx.fillRect(0, Y(22), w, h);
+    b(8, 24.4, 26, 2.4, '#3d7fb8'); b(9, 24.8, 24, 1.6, '#4f9ad0');                         // 러그
+    b(24, 2.6, 11, 7.6, '#e9eff5'); b(24.8, 3.4, 9.4, 6, '#8fcdea');                          // 창문
+    b(26, 4.2, 2.6, 0.7, '#ffffff'); b(30.5, 5, 2.2, 0.6, '#ffffff');
+    [[25, 2.4], [26.4, 3.2], [28, 2.2], [29.8, 3.6], [31.4, 2.6], [32.8, 1.8]].forEach(function (c) { b(c[0], 9.4 - c[1], 1.2, c[1], '#6f98b8'); });
+    b(29.2, 3.4, 0.5, 6, '#e9eff5'); b(23.4, 10, 12.2, 0.7, '#f6f9fc');
+    if (has('cactus')) { b(32.4, 8.5, 1.8, 1.5, '#b5653a'); b(32.9, 5.8, 0.8, 2.7, '#3e8a4c'); b(32.1, 6.5, 0.6, 1.1, '#4c9a59'); b(33.9, 6.2, 0.6, 1.1, '#4c9a59'); b(32.1, 7.3, 2.1, 0.5, '#4c9a59'); o(33.3, 5.6, 0.35, '#d9473a'); }
+    if (has('frame')) { b(8.6, 2.6, 4.6, 6, '#c99a4a'); b(9.2, 3.2, 3.4, 4.8, '#f7f1e3'); b(9.8, 4, 2.2, 0.35, '#b6c2d1'); b(9.8, 4.8, 2.2, 0.35, '#b6c2d1'); b(10.3, 5.9, 1.3, 1.3, '#d9473a'); }
+    b(1.6, 14.4, 6, 9.8, '#3a3026'); b(1.6, 14.4, 6, 0.6, '#54463a'); b(4.2, 18, 0.9, 0.4, '#8a7a64');   // 캐비닛
+    if (has('coffee')) { b(2, 9.4, 3, 5, '#2c2f36'); b(1.8, 9, 3.4, 0.7, '#c7ccd4'); b(2.8, 12.4, 1.2, 1.4, '#f4f1ea'); b(2.9, 11.2, 1, 0.8, '#5a606c'); o(4.4, 10.4, 0.22, '#ff6a4e'); }
+    if (has('trophy')) { b(5.6, 13.6, 1.8, 0.8, '#4a3726'); b(6.2, 12.6, 0.6, 1, '#d6a440'); b(5.6, 10.6, 1.8, 2, '#f0c94a'); b(5.1, 11, 0.4, 1, '#f0c94a'); b(7.5, 11, 0.4, 1, '#f0c94a'); b(6.2, 11.2, 0.6, 0.6, '#fff2c4'); }
+    if (has('aquarium')) { b(34.6, 16, 6, 8.2, '#4a3a2c'); b(34.2, 15.5, 6.8, 0.7, '#6a5340'); b(34.6, 10.4, 6, 5.1, '#5fc3e6'); b(34.6, 14.7, 6, 0.8, '#e2cb95'); b(34.6, 10, 6, 0.6, '#20242c'); b(36, 12, 1.4, 0.8, '#ff7a2e'); b(35.5, 12.1, 0.5, 0.6, '#ff7a2e'); b(38.2, 13.2, 1.1, 0.6, '#ffd24a'); b(35.3, 13, 0.5, 1.7, '#3e8a4c'); b(39.7, 12.6, 0.5, 2.1, '#4c9a59'); o(37.8, 11.4, 0.22, '#ffffff'); }
+    else { b(35.4, 20.4, 3, 3.6, '#c0784a'); o(36.9, 17.8, 2.6, '#4c9459'); o(35.6, 16.4, 1.6, '#5aa868'); }  // 화분
+    try {                                                                                      // 책상 뒤에 선 사람
+      var off = document.createElement('canvas'), pw = Math.max(8, Math.round(24 * U)), ph = Math.max(8, Math.round(22 * U));
+      off.width = pw; off.height = ph; draw2d(off, rank, {}); cx.drawImage(off, X(22.6) - pw / 2, Y(look(rank).kid ? 21.6 : 24) - ph, pw, ph);
+    } catch (e) {}
+    b(10, 23, 1, 2.6, '#54402f'); b(32, 23, 1, 2.6, '#54402f');
+    b(9.6, 16.4, 23.8, 7.4, '#7a5e47'); b(10.6, 17.6, 21.8, 5.2, '#8d6d52'); b(9, 15.2, 25, 1.4, '#a98563');  // 책상
+    if (has('lamp')) { b(9.6, 14.6, 1.9, 0.6, '#3a3f4a'); b(10.3, 10.6, 0.5, 4, '#525866'); o(10.5, 10, 2.6, 'rgba(255,207,122,0.25)'); b(9.3, 8.6, 2.5, 2, '#ffcf7a'); b(9.1, 8.3, 2.9, 0.5, '#ffe2a3'); }
+    if (has('monitor')) { b(12.4, 9.4, 8, 4.6, '#0f1218'); b(12.8, 9.8, 7.2, 3.8, '#7fd0ee'); b(13.4, 10.4, 2, 2.6, '#b7e6f5'); b(16, 10.4, 3.2, 1, '#3f7f9c'); b(18, 11.9, 1.4, 1.3, '#f0cf7a'); }
+    else { b(12.8, 9.8, 5.2, 4, '#14181f'); b(13.2, 10.2, 4.4, 3.2, '#9fd0e8'); }
+    b(15, 13.9, 0.8, 1, '#14181f'); b(13.8, 14.8, 3.2, 0.4, '#14181f');
+    if (has('calendar')) { b(23.6, 12.9, 2.6, 2.4, '#f7f1e3'); b(23.6, 12.7, 2.6, 0.7, '#d9473a'); [0, 1, 2, 3, 4, 5].forEach(function (i) { b(23.9 + (i % 3) * 0.75, 13.8 + Math.floor(i / 3) * 0.7, 0.45, 0.35, i === 5 ? '#d9473a' : '#b6a98c'); }); }
+    b(21, 13.8, 1.1, 1.4, '#d9473a');                                                          // 머그컵
+    if (has('record')) { b(26.4, 14.1, 3.2, 1.1, '#7a4a2a'); b(26.4, 13.9, 3.2, 0.3, '#a86a3e'); b(26.8, 13.5, 2.2, 0.4, '#16171a'); b(27.7, 13.4, 0.5, 0.2, '#d9473a'); }
+    else b(26.4, 14.8, 3, 0.4, '#f4f1ea');
+    if (has('plush')) { b(30.4, 13, 2.2, 2.2, '#f0b42e'); b(30.2, 11, 2.6, 2.1, '#ffc53a'); b(30, 10.4, 3, 0.9, '#ffd24a'); b(30.8, 11.7, 0.4, 0.6, '#24201c'); b(31.8, 11.7, 0.4, 0.6, '#24201c'); b(31.2, 12.6, 0.6, 0.2, '#8d5b4a'); }
+    if (has('bulbs')) { b(10.6, 17, 21.8, 0.15, '#24272e'); ['#ff6a4e', '#ffd24a', '#6fd38a', '#7fb8ff', '#ff8fc0', '#ffd24a', '#6fd38a', '#ff6a4e'].forEach(function (c, i) { o(12 + i * 2.7, 17.7 + (i % 2) * 0.4, 0.42, c); }); }
+    if (has('heater')) { b(2, 20.6, 4.6, 5, '#3a3f4a'); b(2.6, 21.2, 3.4, 3.2, '#ff7a34'); b(2.6, 22, 3.4, 0.35, '#ffd27a'); b(2.6, 23.2, 3.4, 0.35, '#ffd27a'); }
+  }
+
   /* Flat front view — the still used on the ID card, stage cells, and low-end devices. */
   function draw2d(node, rank, opts) {
     var cv = stillCanvas(node); if (!cv) return false;
@@ -104,6 +148,7 @@
     cv.width = Math.max(2, Math.round(w * dpr)); cv.height = Math.max(2, Math.round(h * dpr));
     var cx = cv.getContext('2d'); if (!cx) return false; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, w, h);
+    if (opts && opts.front) { drawDeskRoom2d(cx, w, h, R, decorList(opts)); if (cv !== node) watch(node, rank, opts); return true; }
     function box(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(x, y, bw, bh); }
     // 위에서 빛이 떨어지는 느낌: 세로 그라데이션 + 오른쪽 그늘 + 바닥 접지 그림자
     function shade(x, y, bw, bh, col) {
@@ -1116,7 +1161,8 @@
     var SPOT = { desk: [0, 0, 0.62], cab: [-0.32, 0, -0.2], monitor: [-0.12, 0, 0.66], lamp: [-0.25, 0, 0.62], coffee: [-0.32, 0, -0.2], plush: [0.24, 0, 0.5],
       trophy: [-0.32, 0, -0.2], aquarium: [0.36, 0, -0.2], calendar: [-0.07, 0, 0.92], record: [0.0, 0, 0.7], heater: [-0.2, 0, 0.12], bulbs: [0, -0.68, 1.27], plant: [0.42, 0, -0.3], cactus: [0.12, 0, 0], frame: [-0.06, 0.1, 0] };
     /* 두 사람 장면에서는 오른쪽 사람이 창문을 가리므로 창문을 왼쪽 위로, 액자를 오른쪽으로 옮긴다 */
-    var DUO = { win: [-1.72, 0, 0], cactus: [-1.72, 0, 0], frame: [1.98, 0, 0] };
+    var winX = duo === 2 ? 0.3 : -1.72;   // 창문은 키 작은 꼬마 쪽 벽에 둔다
+    var DUO = { win: [winX, 0, 0], cactus: [winX, 0, 0], frame: [duo === 2 ? -0.42 : 1.98, 0, 0] };
     function part(id) {
       var p = new T.Group(), o = front ? SPOT[id] : duo ? DUO[id] : null;
       if (o) p.position.set(o[0], o[1], o[2]);
@@ -1144,7 +1190,7 @@
       shop.box(q, 0.30, 0.04, 0.22, 0xf4f1ea, front ? 0.56 : 0.30, 0.78, front ? -0.34 : -0.38); // 서류
       q = part('cab');
       shop.box(q, 0.46, 0.7, 0.46, 0x2a241c, -0.98, 0.40, -0.15);             // 캐비닛
-      q = part('win'); if (duo) view.position.x -= 1.72;
+      q = part('win'); if (duo) view.position.x += winX;
       shop.box(q, 1.1, 0.70, 0.06, 0xc9d4e0, 0.7, 1.35, -0.9);                // 창틀
       shop.box(q, 1.16, 0.05, 0.12, 0xdfe6ee, 0.7, 0.99, -0.86);              // 창턱
       shop.box(q, 0.05, 0.46, 0.045, 0xc9d4e0, 0.7, 1.35, -0.825);
@@ -1399,7 +1445,7 @@
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var loop = opts.motion !== false && !lowEnd();
     var shopO = workshop(T); shopO.own(bgTex); if (envTex) shopO.own(envTex); shopO.own(shadowBin(dir));
-    var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts), false, true) : null;
+    var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts), false, right && LR.kid && !LL.kid ? 2 : 1) : null;
     function frameDuo() {
       var top = 2.36, y0 = -0.12, mid = (y0 + top + 0.1) / 2;
       var fov = 28, t = Math.tan(fov * Math.PI / 360), asp = camera.aspect || 1;
