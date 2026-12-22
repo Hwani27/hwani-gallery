@@ -6,18 +6,22 @@
   var KEY = "srn_perf_asked";
   try { if (localStorage.getItem(KEY)) return; } catch (e) {}
   var KO = !/en/i.test(document.documentElement.lang || "");
-  var frames = 0, t0 = 0, done = false;
+  var frames = 0, t0 = 0, last = 0, done = false;
+  function storyOn() { var m = document.getElementById("mgStory"); if (!m) return false; var cs = getComputedStyle(m); return cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.05; }
   function tick(t) {
     if (done) return;
     requestAnimationFrame(tick);
     var r = window.RAIL, P = window.MGPost;
-    if (!r || !r.active || document.hidden || !P || P.pref !== "mid") { frames = 0; t0 = 0; return; }
+    /* (v134) a stalled tab, the story overlay or a frame gap over half a
+       second restarts the window: those used to read as "0 fps" */
+    var gap = last ? t - last : 0; last = t;
+    if (!r || !r.active || document.hidden || !P || P.pref !== "mid" || storyOn() || gap > 500) { frames = 0; t0 = 0; return; }
     if (!t0) { t0 = t; frames = 0; return; }
     frames++;
     if (t - t0 >= 8000) {
       var fps = frames * 1000 / (t - t0);
       frames = 0; t0 = t;
-      if (fps < 38) ask(Math.round(fps));
+      if (fps < 38 && fps >= 5) ask(Math.round(fps));
     }
   }
   function ask(fps) {
@@ -25,7 +29,7 @@
     try { localStorage.setItem(KEY, "1"); } catch (e) {}
     var box = document.createElement("div");
     box.setAttribute("role", "status");
-    box.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);z-index:2147482000;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:14px;background:rgba(18,20,16,.92);border:1px solid rgba(214,190,120,.5);color:#f3ecd6;font:600 13px/1.35 system-ui,sans-serif";
+    box.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 112px);transform:translateX(-50%);z-index:2147482000;display:flex;gap:10px;align-items:center;width:max-content;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(18,20,16,.92);border:1px solid rgba(214,190,120,.5);color:#f3ecd6;font:600 13px/1.35 system-ui,sans-serif";
     var msg = document.createElement("span");
     msg.textContent = KO ? "화면이 끊겨요(" + fps + "fps). 그래픽을 낮추면 부드러워져요." : "Choppy (" + fps + " fps). Lower graphics for smoother play.";
     var b = document.createElement("button");
