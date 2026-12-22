@@ -12541,6 +12541,29 @@
     });
   }
 
+  let resSweepT = 0, seenResT = 0;
+  /* everything the scene held at some point during this stage (sampled once a
+     second), so short-lived intro props and wreckage are swept too */
+  let seenRes = { geo: new Set(), tex: new Set() };
+  const TEX_KEYS = ["map", "alphaMap", "aoMap", "bumpMap", "emissiveMap", "lightMap", "metalnessMap", "normalMap", "roughnessMap", "specularMap", "displacementMap"];
+  function sceneRes(root, into) {
+    const geo = into ? into.geo : new Set(), tex = into ? into.tex : new Set();
+    root.traverse((o) => {
+      if (o.geometry) geo.add(o.geometry);
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      ms.forEach((m) => { if (m) TEX_KEYS.forEach((k) => { if (m[k] && m[k].isTexture) tex.add(m[k]); }); });
+    });
+    return { geo, tex };
+  }
+  function sweepRes(root, prev) {
+    try {
+      const now = sceneRes(root);
+      let g = 0, t = 0;
+      prev.geo.forEach((x) => { if (!now.geo.has(x) && x.dispose) { x.dispose(); g++; } });
+      prev.tex.forEach((x) => { if (!now.tex.has(x) && x.dispose && !x.isRenderTargetTexture) { x.dispose(); t++; } });
+      window.__srnSweep = { geometries: g, textures: t, at: Math.round(performance.now() / 1000) };
+    } catch (e) { window.__srnSweep = { err: String(e && e.message || e) }; }
+  }
   function disposeGeo(obj) {
     if (!obj) return;
     obj.traverse((o) => {
@@ -13429,6 +13452,17 @@
     if (!booted) boot(ctx);
     SCENE = ctx.scene;
     CTX = ctx;
+    /* (v141) stage-switch leak sweep: geometries and textures of the last
+       stage that were taken out of the scene but never disposed kept piling
+       up on the GPU (+~600 geometries, +~50 textures per stage cycle). We
+       note what the scene uses now and, once the new stage has settled,
+       dispose whatever is no longer in the scene. Something reused later
+       is simply uploaded again. */
+    const prevRes = sceneRes(ctx.scene, seenRes);
+    seenRes = { geo: new Set(), tex: new Set() };
+    if (!seenResT) seenResT = setInterval(() => { try { if (SCENE && !document.hidden) sceneRes(SCENE, seenRes); } catch (e) {} }, 1000);
+    clearTimeout(resSweepT);
+    resSweepT = setTimeout(() => sweepRes(ctx.scene, prevRes), 2500);
     clearStage(ctx);
     setStage(stageIdIn || 1);
     combatTone = 0;
