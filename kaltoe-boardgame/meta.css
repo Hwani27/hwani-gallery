@@ -948,3 +948,10 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
   html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-dock{left:auto;right:calc(24px + var(--ux-sr));bottom:calc(24px + var(--ux-sb));transform:none;flex-direction:column}
   html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-dock .uix-sep{width:auto;height:1px;margin:4px 8px}
 }
+
+/* 장기 상차림: 첫 수 전에만 보이는 단추 */
+#janggiLay{position:absolute;left:50%;bottom:calc(86px + var(--ux-sb,0px));transform:translateX(-50%);z-index:12;display:flex;gap:8px;max-width:calc(100% - 24px)}
+#janggiLay[hidden],body:has(.coach-card.show) #janggiLay{display:none}
+#janggiLay button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:14px;border:1px solid var(--ux-stroke,rgba(255,226,170,.3));background:var(--ux-glass,rgba(28,22,15,.9));box-shadow:var(--ux-shadow,0 6px 18px rgba(0,0,0,.4));color:#ffe7a6;white-space:nowrap}
+#janggiLay small{font-size:12px;font-weight:700;color:#d5c8ad}#janggiLay b{font-size:14.5px;font-weight:800}
+@media (max-height:500px) and (orientation:landscape){#janggiLay{bottom:calc(14px + var(--ux-sb,0px))}}

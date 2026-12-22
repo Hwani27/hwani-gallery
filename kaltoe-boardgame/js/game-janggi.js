@@ -21,10 +21,35 @@ const Janggi=(function(){
   function stageLevel(s){return s<=3?1:s<=7?2:3;}
   let canvas,ctx,cw,ch,pad,cellW,cellH;
 
+  // ---- 상차림: 첫 수를 두기 전에 상·마 자리를 고른다. 판을 보는 쪽에서 왼쪽부터 읽는 이름 ----
+  const LAYS=['상마마상','마상상마','상마상마','마상마상'];
+  let lay=[0,0];                                    // [초, 한] — 친구 대국·문제는 늘 0
+  let layMine=0;try{layMine=Math.max(0,Math.min(3,localStorage.getItem('janggi_lay')|0));}catch(e){}
+  function backRow(k){const w=[...LAYS[k]||LAYS[0]].map(x=>x==='상'?'E':'H');return ['R',w[0],w[1],'A',null,'A',w[2],w[3],'R'];}
+  function layOpen(){return !!board&&!over&&!review&&!mlog.length&&(mode==='cpu'||mode==='arcade'||mode==='pvp');}
+  function setLay(side,k){if(!layOpen())return;lay[side]=k;
+    if(side===0){layMine=k;try{localStorage.setItem('janggi_lay',k);}catch(e){}}
+    board=fresh();sel=null;legal=[];hintMove=null;try{SFX.move();}catch(e){}draw();}
+  function askLay(side){if(!layOpen()||!window.Meta||!Meta.modal)return;
+    const order=[lay[side],...[0,1,2,3].filter(k=>k!==lay[side])];
+    Meta.modal({icon:'🐴',kicker:side?'한':'초',title:'상차림을 골라 주세요',sub:'왼쪽부터 상과 마를 놓는 순서예요. 첫 수를 둔 뒤에는 바꿀 수 없어요.',
+      actions:order.map(k=>({label:LAYS[k],fn:()=>setLay(side,k)}))});}
+  function paintLay(){
+    let el=document.getElementById('janggiLay');const on=layOpen()&&document.getElementById('janggiSetup').classList.contains('hidden');
+    if(!on){if(el)el.hidden=true;return;}
+    if(!el){el=document.createElement('div');el.id='janggiLay';(document.querySelector('#janggi .g2d')||document.getElementById('janggi')).appendChild(el);}
+    el.hidden=false;const sides=mode==='pvp'?[0,1]:[0],key=sides.map(s=>s+':'+lay[s]).join();
+    if(el.dataset.k===key)return;el.dataset.k=key;el.innerHTML='';
+    for(const s of sides){const b=document.createElement('button');b.type='button';
+      b.innerHTML='<small></small><b></b>';b.firstChild.textContent=mode==='pvp'?(s?'한 상차림':'초 상차림'):'상차림';b.lastChild.textContent=LAYS[lay[s]];
+      b.onclick=()=>askLay(s);el.appendChild(b);}
+  }
+
   function fresh(){
     const b=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-    const back=['R','E','H','A',null,'A','H','E','R'];
+    let back=backRow(lay[1]);
     for(let c=0;c<COLS;c++)if(back[c])b[0][c]={t:back[c],c:'b'};
+    back=backRow(lay[0]);
     b[1][4]={t:'K',c:'b'};b[2][1]={t:'C',c:'b'};b[2][7]={t:'C',c:'b'};
     [0,2,4,6,8].forEach(c=>b[3][c]={t:'P',c:'b'});
     for(let c=0;c<COLS;c++)if(back[c])b[9][c]={t:back[c],c:'r'};
@@ -215,6 +240,7 @@ const Janggi=(function(){
   }
   function pieceTexture(ch,col){return jFace(ch,col,192).map;}
   function draw(){
+    paintLay();
     if(!g3d||!g3d.ready()||!board)return;
     const T=g3d.THREE;
     g3d.clearPieces();g3d.clearMarks();
@@ -315,11 +341,12 @@ const Janggi=(function(){
   function resumeState(){
     if(!mode||!board||over||review||mode==='puzzle'||mode==='mail')return null;
     if(!mlog.length)return null;
-    return {g:'janggi',mode,level,stage,moves:mlog.map(m=>m.slice())};
+    return {g:'janggi',mode,level,stage,lay:lay.slice(),moves:mlog.map(m=>m.slice())};
   }
   function resume(s){
     if(!s||s.g!=='janggi'||!Array.isArray(s.moves))return false;
     start(s.mode,s.level);stage=s.stage||0;
+    lay=Array.isArray(s.lay)?[s.lay[0]&3,s.lay[1]&3]:[0,0];board=fresh();   // 예전 저장에는 상차림이 없다
     replaying=true;
     try{for(const m of s.moves){if(over)break;if(!legalMoves(board,m[0],m[1]).some(x=>x[0]===m[2]&&x[1]===m[3]))break;doMove(m[0],m[1],m[2],m[3]);}}
     finally{replaying=false;}
@@ -460,7 +487,7 @@ const Janggi=(function(){
     if(turn==='b'){turn='r';sel=null;legal=[];draw();status();quickPassBanner();return true;}
     quickSkipArm=true;return true;
   }
-  function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';openStages();}
+  function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';openStages();paintLay();}
   function chooseCPU(){document.getElementById('janggiDiff').classList.remove('hidden');}
   function openStages(){
     document.getElementById('janggiDiff').classList.add('hidden');
@@ -485,7 +512,7 @@ const Janggi=(function(){
     const mn=document.createElement('button');mn.className='ghost';mn.textContent='스테이지 선택';mn.onclick=()=>{el.style.display='none';openSetup();openStages();};el.appendChild(mn);
     el.style.display='flex';
   }
-  function start(m,lv){if(!g3d)setupCanvas();mode=m;level=lv||2;board=fresh();turn='r';history=[];mlog=[];badMove=null;review=null;if(m!=='puzzle')puzzle=null;if(m!=='mail')mail=null;over=false;sel=null;legal=[];lastMove=null;hintMove=null;hideBanner();
+  function start(m,lv){if(!g3d)setupCanvas();mode=m;level=lv||2;lay=m==='puzzle'||m==='mail'?[0,0]:[layMine,m==='pvp'?0:(Math.random()*4)|0];board=fresh();turn='r';history=[];mlog=[];badMove=null;review=null;if(m!=='puzzle')puzzle=null;if(m!=='mail')mail=null;over=false;sel=null;legal=[];lastMove=null;hintMove=null;hideBanner();
     document.getElementById('janggiSetup').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';draw();status();
     try{window.Feel&&Feel.start(m, window.Characters?Characters.strength():0);}catch(e){}
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
