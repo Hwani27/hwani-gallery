@@ -481,13 +481,16 @@ function makeBoard3D(opts){
         p.m.material.opacity=Math.min(1,(1-t)*1.6);if(p.ghost){const s=1+t*.5;p.m.scale.set(s,1-t*.9,s);}}
     }
   }
-  let _shardGeo=null,_dustGeo=null;
-  function ringFx(x,z,color,s0,s1,dur,a){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:_ringTex(),color:_lin(color),transparent:true,opacity:a,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+  let _shardGeo=null,_dustGeo=null,_ringGeo=null;
+  // 입자 상한(오델로 여러 줄 뒤집기·연쇄 연출): 떠 있는 입자가 PART_CAP 을 넘으면 새 입자 수를 줄이거나 건너뛴다.
+  const PART_CAP=180;
+  function room(n){const left=PART_CAP-parts.length;if(left<=0){window.__b3dPartsDropped=(window.__b3dPartsDropped||0)+n;return 0;}if(left<n)window.__b3dPartsDropped=(window.__b3dPartsDropped||0)+(n-left);return Math.min(n,left);}
+  function ringFx(x,z,color,s0,s1,dur,a){if(parts.length>=PART_CAP+20)return;if(!_ringGeo){_ringGeo=new THREE.PlaneGeometry(1,1);_keep.add(_ringGeo);}const m=new THREE.Mesh(_ringGeo,new THREE.MeshBasicMaterial({map:_ringTex(),color:_lin(color),transparent:true,opacity:a,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
     m.material.userData._lin=1;m.rotation.x=-Math.PI/2;m.position.set(x,TOPY+0.015,z);fxGroup.add(m);parts.push({m,type:'ring',t0:performance.now(),dur,s0,s1,a});}
   function dust(x,z,color){
     ringFx(x,z,color||0xfff1d6,0.5,1.7,520,0.55);
     if(!_dustGeo){_dustGeo=new THREE.IcosahedronGeometry(0.03,0);_keep.add(_dustGeo);}
-    for(let i=0,_n=window.GQ?GQ.n(7):7;i<_n;i++){const a=Math.random()*Math.PI*2;
+    for(let i=0,_n=room(window.GQ?GQ.n(7):7);i<_n;i++){const a=Math.random()*Math.PI*2;
       const m=new THREE.Mesh(_dustGeo,new THREE.MeshBasicMaterial({color:_lin(0xf6e7cc),transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));
       m.material.userData._lin=1;m.position.set(x+Math.cos(a)*.35,TOPY+0.04,z+Math.sin(a)*.35);fxGroup.add(m);
       parts.push({m,t0:performance.now(),dur:600,vx:Math.cos(a)*.012,vy:.012,vz:Math.sin(a)*.012,rx:.1,rz:.1});}
@@ -496,12 +499,12 @@ function makeBoard3D(opts){
     if(!_shardGeo){_shardGeo=new THREE.TetrahedronGeometry(0.07,0);_keep.add(_shardGeo);}
     const now=performance.now();
     if(!_dustGeo){_dustGeo=new THREE.IcosahedronGeometry(0.03,0);_keep.add(_dustGeo);}
-    if(!soft)for(let i=0,_n=window.GQ?GQ.n(16):16;i<_n;i++){const a=Math.random()*Math.PI*2,sp=_rnd(.02,.05);
+    if(!soft)for(let i=0,_n=room(window.GQ?GQ.n(16):16);i<_n;i++){const a=Math.random()*Math.PI*2,sp=_rnd(.02,.05);
       const m=new THREE.Mesh(_shardGeo,new THREE.MeshStandardMaterial({color:_lin(color),roughness:.4,metalness:.1,transparent:true}));
       m.material.userData._lin=1;m.castShadow=true;m.position.set(x,TOPY+0.2,z);const s=_rnd(.6,1.4);m.scale.set(s,s,s);fxGroup.add(m);
       parts.push({m,t0:now,dur:_rnd(800,1200),vx:Math.cos(a)*sp,vy:_rnd(.03,.07),vz:Math.sin(a)*sp,rx:_rnd(-.3,.3),rz:_rnd(-.3,.3)});}
     ringFx(x,z,soft?0xdfe8ff:0xffc070,0.4,soft?1.6:2.4,600,soft?.5:.9);
-    if(!soft)for(let i=0,_n=window.GQ?GQ.n(10):10;i<_n;i++){const a=Math.random()*Math.PI*2;   // sparks
+    if(!soft)for(let i=0,_n=room(window.GQ?GQ.n(10):10);i<_n;i++){const a=Math.random()*Math.PI*2;   // sparks
       const m=new THREE.Mesh(_dustGeo,new THREE.MeshBasicMaterial({color:_lin(0xffd38a).multiplyScalar(2),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
       m.material.userData._lin=1;m.position.set(x,TOPY+0.25,z);fxGroup.add(m);
       parts.push({m,t0:now,dur:500,vx:Math.cos(a)*.05,vy:_rnd(.03,.08),vz:Math.sin(a)*.05,rx:0,rz:0});}
@@ -521,7 +524,7 @@ function makeBoard3D(opts){
   function sparkBurst(x,z,color,n,power){
     if(!_dustGeo){_dustGeo=new THREE.IcosahedronGeometry(0.03,0);_keep.add(_dustGeo);}
     const now=performance.now();power=power||1;
-    for(let i=0,_n=window.GQ?GQ.n(n||8):(n||8);i<_n;i++){const a=Math.random()*Math.PI*2,sp=_rnd(.015,.042)*power;
+    for(let i=0,_n=room(window.GQ?GQ.n(n||8):(n||8));i<_n;i++){const a=Math.random()*Math.PI*2,sp=_rnd(.015,.042)*power;
       const m=new THREE.Mesh(_dustGeo,new THREE.MeshBasicMaterial({color:_lin(color||0xffe2a0).multiplyScalar(1.9),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
       m.material.userData._lin=1;m.position.set(x,TOPY+0.16,z);fxGroup.add(m);
       parts.push({m,t0:now,dur:_rnd(360,600),vx:Math.cos(a)*sp,vy:_rnd(.02,.06)*power,vz:Math.sin(a)*sp,rx:0,rz:0});}
