@@ -1428,7 +1428,7 @@ dict: {
 "모서리 칸은 한번 잡으면 뒤집히지 않아요. 모서리 옆 칸은 조심해요.": "Corners can never be flipped once taken. Be careful with the squares next to them.",
 "초반에는 많이 뒤집기보다 상대가 둘 곳을 줄이는 게 좋아요.": "Early on, limiting your opponent's moves beats flipping many discs.",
 "가장자리 줄을 먼저 채우면 안정된 돌이 늘어나요.": "Filling the edge rows first gives you more stable discs.",
-"더 어렵게 도전": "Try a harder level", "조금 쉽게 하기": "Try an easier level", "진동 약하게": "Gentle vibration", "진동을 짧고 가볍게": "Shorter, lighter buzz", "다음 판 요령": "Next-game tip",
+"더 어렵게 도전": "Try a harder level", "조금 쉽게 하기": "Try an easier level", "진동 약하게": "Gentle vibration", "진동을 짧고 가볍게": "Shorter, lighter buzz", "기록 옮기기": "Move your records", "백업 코드로 다른 기기에 옮겨요": "Move to another device with a backup code", "다른 기기나 브라우저로 기록을 옮길 수 있어요. 아래 코드를 복사해 두었다가 새 기기에서 「코드 붙여넣기」를 누르세요.": "You can move your records to another device or browser. Copy the code below, then tap “Paste code” on the new device.", "코드를 다른 사람에게 주면 그 사람이 내 기록을 그대로 갖게 돼요.": "Anyone you give this code to gets your records.", "코드 붙여넣기": "Paste code", "코드 복사": "Copy code", "백업 코드를 복사했어요": "Backup code copied", "복사가 막혀 있어요. 코드를 길게 눌러 복사해 주세요.": "Copying is blocked. Press and hold the code to copy it.", "다른 기기에서 복사한 백업 코드를 붙여 넣으세요.": "Paste the backup code you copied on your other device.", "지금 이 기기의 기록은 코드의 기록으로 바뀌어요.": "The records on this device will be replaced by the ones in the code.", "불러오기": "Load", "코드가 맞지 않아요. 처음부터 끝까지 다 붙여 넣었는지 확인해 주세요.": "That code doesn't look right. Make sure you pasted all of it.", "기록을 불러왔어요. 다시 시작해요.": "Records loaded. Restarting.", "KALTOE1. 로 시작하는 코드": "Code starting with KALTOE1.", "다음 판 요령": "Next-game tip",
 /* daily-goals.js 오늘의 목표(2026-12-22) */
 "오늘의 목표": "Today's goals",
 "오늘 3판 두기": "Play 3 games today",

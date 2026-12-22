@@ -241,6 +241,7 @@
     if (window.I18N) box.appendChild(linkRow('🌐', '언어 · Language', langLabel(), function () { langModal(); }));
     box.appendChild(linkRow('🎁', '행운 상자 확률', '어떤 보상이 몇 %로 나오는지', function () { oddsModal(); }));
     var data = el('div', 'su-sec', '데이터 관리'); box.appendChild(data);
+    if (!(window.Toss && window.Toss.inToss)) box.appendChild(linkRow('📦', '기록 옮기기', '백업 코드로 다른 기기에 옮겨요', function () { backupModal(); }));
     box.appendChild(linkRow('🧹', '기록 지우기', '코인·레이팅·출석·이어두기 기록을 모두 지워요', resetModal, 'danger'));
     var sec = el('div', 'su-sec', '안내 · 문의'); box.appendChild(sec);
     box.appendChild(linkRow('✉️', '고객문의', CONTACT, function () { contactModal(); }));
@@ -381,13 +382,14 @@
      - 설정 화면은 홈 화면에서도 열리므로 core.js/Store 없이 동작해야 한다.
      - 토스 앱 저장소(Store)는 지우기 API 대신 'null' 문자열로 덮어 둔다. Store.get 은 JSON.parse('null') → null 로 읽어 없는 키와 같게 다룬다. */
   var STORE_PREFIX = 'minigames_v1_';
-  var PLAIN_KEYS = ['sfx_on', 'uix_vib', 'gq_mode', 'app_lang', 'uno_rules'];
+  var PLAIN_KEYS = ['sfx_on', 'uix_vib', 'gq_mode', 'app_lang', 'uno_rules', 'sfx_vol', 'bgm_vol'];
   function isRecordKey(k) {
     if (!k) return false;
     if (k.indexOf(STORE_PREFIX) === 0) return true;
     if (PLAIN_KEYS.indexOf(k) >= 0) return true;
     if (k.indexOf('uix_') === 0) return true;
-    return /^(omok|othello|janggi|baduk|chess|uno|app)_/.test(k);
+    // kaltoe_(오늘의 목표·난이도 코치·빠른 대국)·office_·coach_tut_ 도 기록이라 지우기·옮기기에 같이 들어가요
+    return /^(omok|othello|janggi|baduk|chess|uno|app|kaltoe|office|coach_tut)_/.test(k);
   }
   function storedKeys() {
     var keys = [];
@@ -407,6 +409,65 @@
     if (t && t.inToss && t.storage && t.storage.set) keys.forEach(function (k) {
       if (k.indexOf(STORE_PREFIX) === 0) { try { t.storage.set(k, 'null'); } catch (e) {} }
     });
+  }
+  /* ---------------- 기록 옮기기(백업 코드) — 웹·구글 플레이판 전용 ----------------
+     토스 앱 안의 기록은 토스 계정을 따라가므로 이 메뉴가 필요 없어요.
+     코드 = "KALTOE1." + base64(JSON{v,k:{키:값}}) + "." + 체크섬. 이 기기 localStorage 의 기록 키만 담아요. */
+  function b64e(str) { return btoa(unescape(encodeURIComponent(str))); }
+  function b64d(str) { return decodeURIComponent(escape(atob(str))); }
+  function sum(str) { var h = 7; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function backupCode() {
+    var o = { v: 1, at: Date.now(), k: {} };
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (isRecordKey(k)) o.k[k] = localStorage.getItem(k); } } catch (e) {}
+    var body = b64e(JSON.stringify(o));
+    return 'KALTOE1.' + body + '.' + sum(body);
+  }
+  function readBackup(code) {
+    var m = /^KALTOE1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/.exec(String(code || '').replace(/\s+/g, ''));
+    if (!m || sum(m[1]) !== m[2]) return null;
+    try { var o = JSON.parse(b64d(m[1])); return o && o.v === 1 && o.k && typeof o.k === 'object' ? o : null; } catch (e) { return null; }
+  }
+  function backupModal() {
+    var code = backupCode();
+    modal({
+      icon: '📦', title: '기록 옮기기',
+      html: '<p>다른 기기나 브라우저로 기록을 옮길 수 있어요. 아래 코드를 복사해 두었다가 새 기기에서 「코드 붙여넣기」를 누르세요.</p>' +
+        '<textarea id="suBkCode" readonly rows="4" style="width:100%;box-sizing:border-box;font:12px/1.35 ui-monospace,monospace;border-radius:10px;padding:8px;resize:none"></textarea>' +
+        '<p style="opacity:.7;font-size:12px">코드를 다른 사람에게 주면 그 사람이 내 기록을 그대로 갖게 돼요.</p>',
+      actions: [
+        { label: '닫기' },
+        { label: '코드 붙여넣기', fn: restoreModal },
+        { label: '코드 복사', pri: true, fn: function () {
+          var done = function () { toast('백업 코드를 복사했어요'); };
+          try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(done, function () { toast('복사가 막혀 있어요. 코드를 길게 눌러 복사해 주세요.'); backupModal(); }); return; } } catch (e) {}
+          toast('복사가 막혀 있어요. 코드를 길게 눌러 복사해 주세요.'); backupModal();
+        } }
+      ]
+    });
+    var ta = document.getElementById('suBkCode'); if (ta) { ta.value = code; ta.onclick = function () { ta.select(); }; }
+  }
+  function restoreModal() {
+    modal({
+      icon: '📥', title: '코드 붙여넣기',
+      html: '<p>다른 기기에서 복사한 백업 코드를 붙여 넣으세요.</p><p style="color:#f0b45a">지금 이 기기의 기록은 코드의 기록으로 바뀌어요.</p>' +
+        '<textarea id="suBkIn" rows="4" placeholder="KALTOE1. 로 시작하는 코드" style="width:100%;box-sizing:border-box;font:12px/1.35 ui-monospace,monospace;border-radius:10px;padding:8px;resize:none"></textarea>',
+      actions: [
+        { label: '취소' },
+        { label: '불러오기', pri: true, fn: function () {} }
+      ]
+    });
+    var ta = document.getElementById('suBkIn');
+    var btn = document.querySelector('#suModal .su-acts button.pri');
+    if (btn && ta) btn.onclick = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var o = readBackup(ta.value);
+      if (!o) { toast('코드가 맞지 않아요. 처음부터 끝까지 다 붙여 넣었는지 확인해 주세요.'); return; }
+      closeModal();
+      clearRecords();
+      Object.keys(o.k).forEach(function (k) { if (isRecordKey(k)) { try { localStorage.setItem(k, o.k[k]); } catch (er) {} } });
+      toast('기록을 불러왔어요. 다시 시작해요.');
+      setTimeout(function () { try { location.reload(); } catch (er) {} }, 700);
+    };
   }
   function doReset() {
     clearRecords();
