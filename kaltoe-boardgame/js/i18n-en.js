@@ -1641,6 +1641,19 @@ dict: {
 "명국": "Famous game",
 "오늘의 명국": "Today’s famous game",
 "트레이닝 — 전술·오프닝·명국": "Training — Tactics, Openings, Famous Games",
-"전술 13가지, 오프닝 8가지, 명국 6판": "13 tactics, 8 openings, 6 famous games"
+"전술 13가지, 오프닝 8가지, 명국 6판": "13 tactics, 8 openings, 6 famous games",
+"사활 문제집": "Life & death",
+"살리기·잡기 40문제": "40 problems: live or capture",
+"살리기": "Live",
+"돌이 두 집을 만들면 살고, 못 만들면 죽어요. 첫수의 급소는 한 곳뿐이에요.": "A group lives with two eyes and dies without them. Only one first move works.",
+"초록 테두리 흑돌을 살리세요": "Save the black stones ringed in green",
+"빨간 테두리 백돌을 잡으세요": "Capture the white stones ringed in red",
+"살렸어요! 🎉": "They live! 🎉",
+"잡았어요! 🎉": "Captured! 🎉",
+"백이 급소를 차지했어요… 다시 도전!": "White took the vital point… try again!",
+"백이 살았어요… 다시 도전!": "White lives… try again!",
+"다음 문제 ▶": "Next problem ▶",
+"문제 목록": "Problem list",
+"이미 놓쳤어요. 무르기를 눌러 보세요": "Too late now. Try Undo"
 }
 };
