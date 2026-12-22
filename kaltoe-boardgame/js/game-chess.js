@@ -400,9 +400,9 @@ let effectGroup;                 // holds transient capture-impact objects (knoc
 let punchT=0;let _chIntroT0=-1e9,_chCelebT0=-1e9,_chShake=0;window._chCelebrate=()=>{_chCelebT0=performance.now();_chShake=0.12;};                     // brief camera zoom-punch timer, decays each frame
 const activeAnims=[];             // list of {update(dt), t, dur} — advanced each frame, removed when done
 function disposeObj3D(o){
-  if(o.geometry&&o.geometry.dispose)o.geometry.dispose();
+  if(o.geometry&&o.geometry.dispose&&!(o.geometry.userData&&o.geometry.userData.keep))o.geometry.dispose();
   const keep=t=>t&&t.userData&&t.userData.keep;
-  if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(mm=>{if(!mm)return;if(mm.map&&mm.map.dispose&&!keep(mm.map))mm.map.dispose();if(mm.bumpMap&&mm.bumpMap.dispose&&!keep(mm.bumpMap))mm.bumpMap.dispose();if(mm.dispose)mm.dispose();});}
+  if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(mm=>{if(!mm||keep(mm)||mm===_pieceOutlineMat)return;if(mm.map&&mm.map.dispose&&!keep(mm.map))mm.map.dispose();if(mm.bumpMap&&mm.bumpMap.dispose&&!keep(mm.bumpMap))mm.bumpMap.dispose();if(mm.dispose)mm.dispose();});}
   if(o.children&&o.children.length)o.children.slice().forEach(disposeObj3D);
 }
 const SQ=1, N=8, OFF=(N-1)/2;
@@ -791,14 +791,12 @@ function addPieceOutline(grp,mat){
     m.add(o);
   });
 }
-function makePieceMesh(type,col){
+function _pieceTemplate(type,mat,acc,feltMat){
   const g=new THREE.Group();
-  const white=col==="w", fin=pieceTheme[col].finish;
-  const mat=pieceMaterial(col);   // color and finish come from the chosen piece theme
   const add=(geo,y)=>{const m=new THREE.Mesh(geo,mat);m.position.y=y||0;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   add(pieceLathe(type));
   // felt pad under every piece
-  const felt=new THREE.Mesh(new THREE.CylinderGeometry(0.39,0.39,0.012,32),new THREE.MeshStandardMaterial({color:0x1f4d2e,roughness:1}));
+  const felt=new THREE.Mesh(new THREE.CylinderGeometry(0.39,0.39,0.012,32),feltMat);
   felt.position.y=0.006;g.add(felt);
   if(type==="p"){
     add(new THREE.SphereGeometry(0.165,32,24),0.75);
@@ -808,13 +806,12 @@ function makePieceMesh(type,col){
   } else if(type==="n"){
     const head=add(knightHeadGeo());head.rotation.y=-1.15;   // profile faces the player's view
     // eyes and mane groove in a contrasting finish
-    const acc=new THREE.MeshStandardMaterial({color:accentColor(col),roughness:.5,metalness:fin==='metal'?.8:.2});
     [-1,1].forEach(sd=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.028,12,10),acc);e.position.set(sd*0.13,0.92,0.12);head.add(e);e.position.y-=0;});
   } else if(type==="b"){
     add(new THREE.SphereGeometry(0.05,16,12),1.35);
-    const slit=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.42,0.4),
-      new THREE.MeshStandardMaterial({color:accentColor(col),roughness:.6,metalness:fin==='metal'?.7:0}));
-    slit.position.y=1.12;slit.rotation.z=0.55;g.add(slit);
+    // 머리에 박힌 비스듬한 홈 (예전엔 판이 머리 밖으로 튀어나왔다)
+    const slit=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.27,0.335),acc);
+    slit.position.set(0.07,1.115,0);slit.rotation.z=0.5;g.add(slit);
   } else if(type==="q"){
     for(let i=0;i<8;i++){const a=i*Math.PI/4;const sp=new THREE.Mesh(new THREE.SphereGeometry(0.05,14,10),mat);
       sp.position.set(Math.cos(a)*0.23,1.23,Math.sin(a)*0.23);sp.castShadow=true;g.add(sp);}
@@ -823,7 +820,53 @@ function makePieceMesh(type,col){
     add(new THREE.BoxGeometry(0.075,0.3,0.075),1.42);
     add(new THREE.BoxGeometry(0.22,0.075,0.075),1.45);
   }
-  if(white)addPieceOutline(g,mat);
+  addPieceOutline(g,mat);
+  return g;
+}
+/* 말 한 개 = 메시 한 개 (2026-12-23)
+   예전에는 수를 둘 때마다 32개 말의 재질과 지오메트리를 모두 버리고 다시 만들어, 셰이더 14개 안팎과 GPU 버퍼 1300개가
+   매 수마다 새로 생겼다(휴대폰에서 수를 둘 때 멈칫하는 원인). 이제 종류마다 한 번만 만들어 합쳐 두고(몸통·장식·바닥 천·외곽선),
+   재질도 말 색마다 한 벌만 쓴다. 말마다 따로 그리던 성가퀴·구슬이 한 메시가 되어 그림자도 한 번에 그려진다. */
+function _mergeParts(list){
+  let nv=0,ni=0;list.forEach(({g})=>{nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;});
+  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);
+  const v=new THREE.Vector3(),nm=new THREE.Matrix3();let o=0,k=0;
+  list.forEach(({g,m})=>{const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,c=p.count;nm.getNormalMatrix(m);
+    for(let i=0;i<c;i++){v.set(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(m);P[(o+i)*3]=v.x;P[(o+i)*3+1]=v.y;P[(o+i)*3+2]=v.z;
+      if(n){v.set(n.getX(i),n.getY(i),n.getZ(i)).applyMatrix3(nm).normalize();N[(o+i)*3]=v.x;N[(o+i)*3+1]=v.y;N[(o+i)*3+2]=v.z;}
+      if(u){U[(o+i)*2]=u.getX(i);U[(o+i)*2+1]=u.getY(i);}}
+    if(g.index)for(let i=0;i<g.index.count;i++)I[k++]=g.index.getX(i)+o;else for(let i=0;i<c;i++)I[k++]=o+i;
+    o+=c;});
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));
+  G.setIndex(new THREE.BufferAttribute(I,1));G.userData.keep=1;return G;
+}
+const _pieceParts={};
+function pieceParts(type){
+  if(_pieceParts[type])return _pieceParts[type];
+  const A=new THREE.MeshBasicMaterial(),B=new THREE.MeshBasicMaterial(),F=new THREE.MeshBasicMaterial(),L={body:[],acc:[],felt:[],line:[]};
+  const g=_pieceTemplate(type,A,B,F);g.updateMatrixWorld(true);
+  g.traverse(o=>{if(!o.isMesh)return;const k=o.material===A?'body':o.material===B?'acc':o.material===F?'felt':'line';L[k].push({g:o.geometry,m:o.matrixWorld});});
+  const R={};for(const k in L)if(L[k].length)R[k]=_mergeParts(L[k]);
+  [A,B,F].forEach(m=>m.dispose());
+  return _pieceParts[type]=R;
+}
+const _pieceMats={};
+function pieceMats(col){
+  const t=pieceTheme[col],key=t.color+'|'+t.finish+'|'+_gqLv()+'|'+(window.MatTex&&MatTex.flat()?1:0),c=_pieceMats[col];
+  if(c&&c.key===key)return c;
+  if(c)[c.body,c.acc].forEach(m=>m.dispose());
+  const metal=t.finish==='metal',r={key,body:pieceMaterial(col),acc:new THREE.MeshStandardMaterial({color:accentColor(col),roughness:.55,metalness:metal?.75:.1})};
+  if(!_pieceMats.felt){_pieceMats.felt=new THREE.MeshStandardMaterial({color:0x1f4d2e,roughness:1});_pieceMats.felt.userData.keep=1;}
+  [r.body,r.acc].forEach(m=>{m.userData.keep=1;});
+  return _pieceMats[col]=r;
+}
+function makePieceMesh(type,col){
+  const P=pieceParts(type),M=pieceMats(col),g=new THREE.Group();
+  const add=(geo,mat,cast)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=cast;m.receiveShadow=cast;g.add(m);return m;};
+  add(P.body,M.body,true);
+  if(P.felt)add(P.felt,_pieceMats.felt,false);
+  if(P.acc)add(P.acc,M.acc,false);
+  if(col==="w"&&P.line)add(P.line,pieceOutlineMat(),false).userData._outline=1;
   g.scale.set(0.92,0.92,0.92);
   return g;
 }
@@ -876,7 +919,7 @@ function triggerCaptureImpact(fr,fc,tr,tc,capType,capCol){
   const ghost=makePieceMesh(capType,capCol);
   if(capCol==="b")ghost.rotation.y=Math.PI;
   ghost.position.set(to.x,0,to.z);
-  ghost.traverse(o=>{ if(o.material){ const q=o.material; o.material=q.clone(); if(q.onBeforeCompile===pieceRim)o.material.onBeforeCompile=pieceRim; o.material.transparent=true; } });
+  ghost.traverse(o=>{ if(o.material){ const q=o.material; o.material=q.clone(); o.material.userData={}; if(q.onBeforeCompile===pieceRim)o.material.onBeforeCompile=pieceRim; o.material.transparent=true; } });
   effectGroup.add(ghost);
   const knockDist=1.6+Math.random()*0.5, knockAng=Math.atan2(dirZ,dirX)+(Math.random()*0.6-0.3);
   const kx=Math.cos(knockAng)*knockDist, kz=Math.sin(knockAng)*knockDist;
@@ -1758,7 +1801,7 @@ function animate(){
   if(!draw&&st.pulse&&(++_chIdle>=8))draw=true;                       // 느린 펄스 표시는 ~8fps로 충분
   if(!draw){S.rests++;return;}
   _chLastSig=st.sig;if(_chNeed>0)_chNeed--;_chIdle=0;S.renders++;
-  renderer.render(scene,camera);
+  renderer.render(scene,camera);_keepProgs(renderer);
 }
 
 // ---------- menu wiring ----------
