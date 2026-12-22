@@ -1,5 +1,5 @@
 /* 지금 바로 점프 오프라인 서비스 워커. BUILD는 index.html 의 <meta name="ba-version"> 과 같은 값이어야 합니다. */
-const BUILD = 'v6.9.30';
+const BUILD = 'v6.9.31';
 const CACHE = 'baro-jump-' + BUILD;
 // index/en 두 페이지를 모두 선받지 않습니다. three.js 는 두 페이지가 함께 쓰므로 한 번만,
 // en.html 은 영어 사용자가 처음 열 때 navigate 핸들러가 캐시합니다(설치 용량 5.4MB → 3.4MB).
@@ -53,6 +53,14 @@ self.addEventListener('fetch', e => {
       if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
       return r;
     }).catch(() => caches.open(CACHE).then(c => c.match(req).then(hit => hit || c.match('./index.html')))));
+    return;
+  }
+  // (v6.9.31) 갱신 엇갈림 막기: 새 화면(HTML)이 옛 서비스 워커 아래에서 열리면 ?v= 가 이 저장본(BUILD)과 달라요.
+  // 그때 옛 js 를 주면 새 화면과 옛 코드가 섞이므로 먼저 새 파일을 받고, 끊겨 있을 때만 저장본을 줘요.
+  const want = url.searchParams.get('v');
+  if (want && 'v' + want !== BUILD) {
+    e.respondWith(fetch(req).then(r => { if (r && r.ok) return r; throw new Error('status'); })
+      .catch(() => caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || new Response('', { status: 504 }))));
     return;
   }
   // 정적 파일은 캐시를 먼저 주되, 뒤에서 새 파일을 받아 둔다(다음 방문에 최신). BUILD 가 바뀌면 통째로 새로 받는다.

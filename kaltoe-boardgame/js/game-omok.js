@@ -262,10 +262,12 @@ const Omok=(function(){
       return {maxDepth:[0,1,1,1,2,2,2,3,4,6,8][t],noise:[0,500,400,300,200,80,0,0,0,0,0][t],K:8,vcf:t>=7,ms:[0,250,250,250,350,400,500,700,900,1100,1400][t]};}
     return [null,{maxDepth:1,noise:500,K:8,vcf:false,ms:250},{maxDepth:2,noise:0,K:10,vcf:false,ms:500},{maxDepth:8,noise:0,K:8,vcf:true,ms:1300}][level];
   }
+  // 생각하는 동안 무르기를 하고 바로 다시 두면 수순 길이가 같아져서, 무르기 전 판을 보고 낸 답이 그대로 놓이던 문제 → 무를 때마다 번호를 올려 예전 답을 버린다
+  let thinkGen=0;
   async function engineMove(col,cfg){
-    const bref=board,n0=history.length;
+    const bref=board,n0=history.length,g0=thinkGen;
     const res=await OmokAI.run('move',Object.assign({board:[].concat(...board),toPlay:col,renju:renjuOn},cfg));
-    if(board!==bref||history.length!==n0||over)return null;              // undone / restarted meanwhile
+    if(g0!==thinkGen||board!==bref||history.length!==n0||over)return null;   // undone / restarted meanwhile
     if(!res||res.error||res.move<0)return null;
     const r=(res.move/SIZE)|0,c=res.move%SIZE;
     if(board[r][c]||(col===1&&isForbidden(board,r,c)))return null;
@@ -273,9 +275,9 @@ const Omok=(function(){
   }
   async function cpuTurn(){
     if(over||!board||turn!==2)return;
-    const n0=history.length,bref=board;
+    const n0=history.length,bref=board,g0=thinkGen;
     let m=await engineMove(2,aiConfig());
-    if(over||board!==bref||history.length!==n0||turn!==2)return;
+    if(g0!==thinkGen||over||board!==bref||history.length!==n0||turn!==2)return;
     if(!m)m=aiMove(board,2,3);                                            // fallback: quick heuristic
     if(m)place(m[0],m[1]);
   }
@@ -283,10 +285,10 @@ const Omok=(function(){
     if(over||!board)return;
     if(isCPU()&&turn===2)return; // not your turn
     if(mode==='puzzle'){banner('문제에서는 힌트를 쓸 수 없어요');setTimeout(()=>{if(!over)hideBanner();},1400);return;}
-    const me=turn,n0=history.length;
+    const me=turn,n0=history.length,g0=thinkGen;
     banner('💡 수를 읽는 중…');
     const m=await engineMove(me,{maxDepth:8,noise:0,K:8,vcf:true,ms:900});
-    if(over||history.length!==n0){hideBanner();return;}
+    if(g0!==thinkGen||over||history.length!==n0){hideBanner();return;}
     if(!m){hideBanner();return;}
     if(m){hintCell=m;draw();startPulse();SFX.select();banner('💡 추천: '+String.fromCharCode(65+m[1])+(SIZE-m[0]));
       setTimeout(()=>{if(!over)hideBanner();},2000);}
@@ -385,7 +387,7 @@ const Omok=(function(){
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}}
   function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle')startPuzzle(puzzle.flat,puzzle.limit,puzzle.onEnd); else if(mode==='arcade')startStage(stage); else start(mode,level);}
-  function undo(){if(review)return;
+  function undo(){if(review)return;thinkGen++;
     if(mode==='mail'){ // only the move you haven't sent yet can be taken back
       const h=history[history.length-1];
       if(!mail.locked||over||!h||h.turn!==mail.color)return;
