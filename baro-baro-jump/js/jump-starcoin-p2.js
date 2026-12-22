@@ -990,6 +990,7 @@
     version: "p2.1",
     onStage: onStage, tick: tick, onFinish: onFinish, onOver: onOver, onSelect: onSelect,
     requestRestart: requestRestart, medalGoals: medalGoals, medalFor: medalFor,
+    list: function () { return S.coins || []; },
     computeStarSpots: computeStarSpots, starMaskOf: starMaskOf,
     debug: function () {
       return {
