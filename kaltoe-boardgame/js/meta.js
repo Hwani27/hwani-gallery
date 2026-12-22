@@ -24,7 +24,7 @@ const Meta = (function () {
   function saveWallet() { if (!APP || !wallet) return; wallet.points = d.points; wallet.growth = d.growth || wallet.growth; wallet.last = ID;
     wallet.rec = d.rec || wallet.rec; wallet.records = d.records || wallet.records;
     const pr = d.prog; wallet.games = wallet.games || {};
-    if (pr) wallet.games[ID] = { r: pr.r, best: pr.best, games: pr.games, rank: window.Progress && Progress.rankOf ? Progress.rankOf(pr.r).name : '' };
+    if (pr) wallet.games[ID] = { r: pr.r, best: pr.best, games: pr.games, rank: window.Progress && Progress.rankOf ? Progress.rankOf(Math.max(pr.r, pr.best || 0)).name : '' };
     Store.set('app_wallet', wallet); }
   // 종합 점수 = 플레이한 게임들의 레이팅 합 (여러 게임을 할수록 올라간다)
   function totalScore() { if (!APP || !wallet) return null; saveWallet(); return Object.values(wallet.games || {}).filter(g => g.games > 0).reduce((a, g) => a + g.r, 0); }

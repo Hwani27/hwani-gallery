@@ -332,6 +332,34 @@
   /* (v137) left-hand mode: reload / grenade / weapon-swap move to the left edge (pause menu) */
   try { window.__srnSaver = localStorage.getItem("srn_saver") === "1"; } catch (e) {}
   try { const v = Number(localStorage.getItem("srn_padsens")); if (v === 0.6 || v === 1 || v === 1.5) window.__srnPadSens = v; } catch (e) {}
+  /* (v145) aim-assist strength, kept apart for touch / mouse / pad, and the crosshair colour (pause menu).
+     strength scales the radius in which a near miss still finds its man: 0 off · 0.5 weak · 1 normal · 1.3 strong */
+  const AS_STEPS = [1, 1.3, 0, 0.5];
+  let aimDev = "touch";
+  try { aimDev = matchMedia("(pointer:coarse)").matches ? "touch" : "mouse"; } catch (e) {}
+  try {
+    addEventListener("pointerdown", (e) => { if (!e.isTrusted) return; aimDev = e.pointerType === "mouse" ? "mouse" : "touch"; }, true);
+  } catch (e) {}
+  function aimDevNow() { try { return document.documentElement.classList.contains("pad-play") ? "pad" : aimDev; } catch (e) { return aimDev; } }
+  function assistK(dev) {
+    try { const v = localStorage.getItem("srn_assist_" + (dev || aimDevNow())); const n = Number(v); return v !== null && AS_STEPS.indexOf(n) >= 0 ? n : 1; } catch (e) { return 1; }
+  }
+  const XH_COL = ["red", "yellow", "cyan", "white"];
+  function xhCol() { try { const v = localStorage.getItem("srn_xhair"); return XH_COL.indexOf(v) >= 0 ? v : "red"; } catch (e) { return "red"; } }
+  function applyXhCol() {
+    try {
+      if (!document.getElementById("srnXhCss")) {
+        const st = document.createElement("style"); st.id = "srnXhCss";
+        /* only the resting colour changes: the red ×/gold ring that say "critical" and "counter" keep theirs */
+        const C = { yellow: "#ffe14a", cyan: "#36e6ff", white: "#ffffff" };
+        st.textContent = Object.keys(C).map((k) => "html.srn-xh-" + k + " #railX:not(.crit):not(.counter) i{background:" + C[k] + ";box-shadow:0 0 0 2px #10131a}html.srn-xh-" + k + " #railX:not(.crit):not(.counter) b{border-color:" + C[k] + ";box-shadow:0 0 0 2px #10131a}").join("");
+        document.head.appendChild(st);
+      }
+      const v = xhCol(), h = document.documentElement;
+      XH_COL.forEach((k) => h.classList.toggle("srn-xh-" + k, k !== "red" && k === v));
+    } catch (e) {}
+  }
+  try { applyXhCol(); } catch (e) {}
   function lefty() { try { return localStorage.getItem("srn_lefty") === "1"; } catch (e) { return false; } }
   function applyLefty() {
     try {
@@ -682,6 +710,7 @@
       /* (v83) the mission rank badge and the ending banner */
       #railResult .rkMiss{width:fit-content;margin:0 auto 6px;padding:3px 14px;border-radius:10px;background:#2a2f24;color:#cfd6c4;font:900 13px/1.5 ui-monospace,monospace;letter-spacing:.12em}
       #railResult .rkMiss b{font-size:26px;vertical-align:-4px;letter-spacing:0}
+      #railResult .rkNext{margin:-2px auto 8px;max-width:340px;font:600 11.5px/1.4 system-ui,sans-serif;color:#a9b4a0;text-align:center;word-break:keep-all}
       #railResult .rkMiss.S{background:linear-gradient(180deg,#ffe98a,#d8a520);color:#2a1e04;box-shadow:0 0 18px rgba(255,214,90,.55)}
       #railResult .rkMiss.A{background:linear-gradient(180deg,#e2eef8,#8aa8c0);color:#141c24}
       #railResult .rkMiss.B{background:linear-gradient(180deg,#d0b894,#8a6a3e);color:#1c1408}
@@ -12924,6 +12953,8 @@
     const PS_STEPS = [0.6, 1, 1.5];
     const padOn = () => { try { return Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((g) => g && g.connected); } catch (e) { return false; } };
     const psLabel = () => { const v = window.__srnPadSens || 1; const i = PS_STEPS.indexOf(v); const n = ko ? ["느리게", "보통", "빠르게"] : ["SLOW", "NORMAL", "FAST"]; return "🎮 " + (ko ? "패드 조준 감도: " : "PAD AIM: ") + n[i < 0 ? 1 : i]; };
+    const asLabel = () => { const d = aimDevNow(); const dn = { touch: ko ? "터치" : "TOUCH", mouse: ko ? "마우스" : "MOUSE", pad: ko ? "패드" : "PAD" }[d]; const n = ko ? ["보통", "강하게", "끔", "약하게"] : ["NORMAL", "STRONG", "OFF", "WEAK"]; return "🧲 " + (ko ? "조준 보조(" + dn + "): " : "AIM ASSIST (" + dn + "): ") + n[AS_STEPS.indexOf(assistK(d))]; };
+    const xhLabel = () => "➕ " + (ko ? "조준선 " : "CROSSHAIR ") + (ko ? { red: "빨강", yellow: "노랑", cyan: "하늘색", white: "흰색" } : { red: "RED", yellow: "YELLOW", cyan: "CYAN", white: "WHITE" })[xhCol()];
     const svLabel = () => "🔋 " + (window.__srnSaver ? (ko ? "절전 30fps 켜짐" : "SAVER 30FPS ON") : (ko ? "절전 30fps 꺼짐" : "SAVER 30FPS OFF"));
     const szLabel = () => "🔘 " + ({ m: ko ? "버튼 크기 보통" : "BUTTONS NORMAL", l: ko ? "버튼 크게" : "BUTTONS LARGE", s: ko ? "버튼 작게" : "BUTTONS SMALL" })[btnSz()];
     const subLabel = () => "💬 " + (bigSub() ? (ko ? "자막 크게" : "SUBTITLES LARGE") : (ko ? "자막 보통" : "SUBTITLES NORMAL"));
@@ -12952,6 +12983,8 @@
       '<button data-a="btnsz" type="button">' + szLabel() + "</button>" +
       '<button data-a="lefty" type="button">' + lfLabel() + "</button>" +
       '<button data-a="saver" type="button">' + svLabel() + "</button>" +
+      '<button data-a="assist" type="button">' + asLabel() + "</button>" +
+      '<button data-a="xhair" type="button">' + xhLabel() + "</button>" +
       (padOn() ? '<button data-a="padsens" type="button">' + psLabel() + "</button>" : "") + "</div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
@@ -12976,6 +13009,8 @@
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
       else if (a === "padsens") { const i = PS_STEPS.indexOf(window.__srnPadSens || 1); window.__srnPadSens = PS_STEPS[(i + 1) % PS_STEPS.length]; try { localStorage.setItem("srn_padsens", String(window.__srnPadSens)); } catch (err) {} b.textContent = psLabel(); }
+      else if (a === "assist") { const d = aimDevNow(); try { localStorage.setItem("srn_assist_" + d, String(AS_STEPS[(AS_STEPS.indexOf(assistK(d)) + 1) % AS_STEPS.length])); } catch (err) {} b.textContent = asLabel(); }
+      else if (a === "xhair") { try { localStorage.setItem("srn_xhair", XH_COL[(XH_COL.indexOf(xhCol()) + 1) % XH_COL.length]); } catch (err) {} applyXhCol(); b.textContent = xhLabel(); }
       else if (a === "saver") { window.__srnSaver = !window.__srnSaver; try { localStorage.setItem("srn_saver", window.__srnSaver ? "1" : "0"); } catch (err) {} b.textContent = svLabel(); }
       else if (a === "lefty") { try { localStorage.setItem("srn_lefty", lefty() ? "0" : "1"); } catch (err) {} applyLefty(); b.textContent = lfLabel(); }
       else if (a === "btnsz") { try { localStorage.setItem("srn_btnsz", BTN_SZ[(BTN_SZ.indexOf(btnSz()) + 1) % 3]); } catch (err) {} applyBtnSz(); b.textContent = szLabel(); }
@@ -18349,7 +18384,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +
@@ -20629,7 +20664,7 @@
     /* (v101) 벽에 맞은 탄(blocked)도 아래 "조준 보정" 경로로 이어진다. 보정 후보는
        전부 blockedFromCamera(시야선 AABB) 검사를 거치므로 벽 너머를 관통해 맞히는
        일은 없다 — 엄폐물 위로 보이는 머리·어깨에만 붙는다. */
-    const assistPx = blocked ? 125 : 105;
+    const assistPx = (blocked ? 125 : 105) * assistK();   /* (v145) 조준 보조 세기 */
     window.__lastBlocked = blocked ? { x: +blocked.point.x.toFixed(2), y: +blocked.point.y.toFixed(2) } : null;
     if (hit && hit.sort === "break") {
       window.__lastShot = { sort: "break", kind: hit.extra.kind };

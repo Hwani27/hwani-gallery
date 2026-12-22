@@ -347,6 +347,18 @@
     return RK[i];
   }
 
+  /* (v143) the rank criteria, shown on the result card: what the next rank
+     needs, with this run's numbers next to it */
+  function rankNext(r, rk, ko) {
+    if (!r || !r.cleared || rk === "S") return "";
+    const acc = Math.round((r.acc || 0) * 100), combo = r.combo || 0, stars = r.stars || 0;
+    const now = ko ? " (이번: 별 " + stars + " · 명중 " + acc + "% · 콤보 " + combo + ")" : " (this run: " + stars + "★ · acc " + acc + "% · combo " + combo + ")";
+    if (rk === "A" && r.continues > 0) return (ko ? "S 랭크: 이어하기 없이 · 별 3개 + 명중 40%(또는 피격 0)" : "S RANK: no continue · 3★ + 40% acc (or no hit)") + now;
+    if (rk === "C") return (ko ? "B 랭크: 별 2개 또는 콤보 8" : "B RANK: 2★ or combo 8") + now;
+    if (rk === "B") return (ko ? "A 랭크: 별 3개, 또는 별 2개 + 명중 35%" : "A RANK: 3★, or 2★ + 35% acc") + now;
+    return (ko ? "S 랭크: 별 3개 + 명중 40%(또는 피격 0)" : "S RANK: 3★ + 40% acc (or no hit)") + now;
+  }
+
   /* a finished mission: XP, records, rank-up */
   function record(r) {
     const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
@@ -421,7 +433,7 @@
     medalNew();
     const r1 = rankIdx(D.xp);
     return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, prevBest: prevBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
-      rank: rk, end: !!D.end, endNew: endNew };
+      rank: rk, rankNext: rankNext(r, rk, ko), end: !!D.end, endNew: endNew };
   }
 
   /* (v85) a base defence run has no stars and no stage record: the wave it
@@ -864,6 +876,11 @@
   .mGo small{display:block;margin-top:5px;font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;color:#e9e0b4}
   /* secondary modes: base defence + mission select */
   .mSecs{display:grid;gap:9px;margin-top:10px}
+  /* (v144) 360px 폭(갤럭시 S 등)에서 기지 방어·작전 카드가 화면 오른쪽 밖으로 9px 밀려 나가고, 'CAMPAIGN'이 옆 버튼을 침범했어요.
+     그리드 칸이 글자 폭만큼 넓어지지 않게(min-width:0) 하고, 긴 영어 줄은 안에서 줄바꿈해요. */
+  .mSecs>*{min-width:0;max-width:100%}
+  .mSecs .tx b,.mSecs .tx small{overflow-wrap:anywhere}
+  .mSeg button{min-width:0!important;padding:0 3px!important;font-size:clamp(9.5px,2.95vw,13px)!important;letter-spacing:0!important}
   .mSurv{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;margin:0;padding:10px 14px;border-radius:18px;
     border:1px solid rgba(128,196,234,.5);color:#fff;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;
     background:linear-gradient(180deg,rgba(40,76,98,.62),rgba(10,24,34,.78));
