@@ -171,7 +171,7 @@ const Meta = (function () {
       if (info.result === 'win') d.rec.w++; else if (info.result === 'lose') d.rec.l++; else d.rec.d++;
     }
     const oppRec = recordGame(info);   // 게임별·상대별 전적 (사람/친구 대국 포함)
-    let gained = 0, extra = [];
+    let gained = 0, extra = [], streakBonus = null;
     if (info.mode === 'cpu') {
       const lv = info.level, s = d.cpu.streak;
       if (info.result === 'win') {
@@ -179,13 +179,20 @@ const Meta = (function () {
         if (s[lv] > (d.cpu.best[lv] || 0)) { d.cpu.best[lv] = s[lv]; if (s[lv] >= 2) extra.push('최고 기록'); }
         gained = (lv > 10 ? Math.max(1, Math.round((lv - 10) * 0.9)) : ({ 1: 1, 2: 3, 3: 8 }[lv] || 1)) + Math.floor(s[lv] / 3);
       } else if (info.result === 'lose') s[lv] = 0;
+      // 연승 보너스(난이도 상관없이 CPU 대국 연속 승리): 3·5·10연승, 그 뒤 5연승마다 한 번씩 코인을 더 준다.
+      // 무승부는 연승을 끊지 않고, 지면 처음부터.
+      if (info.result === 'win') {
+        d.cpu.run = (d.cpu.run || 0) + 1;
+        const n = d.cpu.run, bonus = n === 3 ? 5 : n === 5 ? 10 : n === 10 ? 20 : (n > 10 && n % 5 === 0) ? 20 : 0;
+        if (bonus) { gained += bonus; streakBonus = { n: n, coins: bonus }; }
+      } else if (info.result === 'lose') d.cpu.run = 0;
     } else if (info.mode === 'arcade' && info.result === 'win' && !d.stageFirst[info.stage]) {
       d.stageFirst[info.stage] = 1; gained = 2 * info.stage;
     }
     checkUnlocks(pBefore);
     const nxt = info.mode === 'arcade' ? Math.min(10, (info.stage || 1) + (info.result === 'win' ? 1 : 0)) : 0;
     const who = window.Characters && nxt ? Characters.ofStrength(nxt) : null;
-    lastResult = { info, gained, extra, next: who ? who.name : '', rating: 0, opp: opponentOf(info), oppRec: Object.assign({}, oppRec) };
+    lastResult = { info, gained, extra, streakBonus, next: who ? who.name : '', rating: 0, opp: opponentOf(info), oppRec: Object.assign({}, oppRec) };
     save(); addPoints(gained); renderHub();
     endListeners.forEach(f => { try { f(info); } catch (e) { console.error(e); } });
     const rate = window.Progress && Progress.lastChange ? Progress.lastChange() : 0;
@@ -202,6 +209,7 @@ const Meta = (function () {
     if (r.next) out.unshift('다음 상대 ' + r.next);
     if (r.rating) out.unshift((r.rating > 0 ? '+' : '') + r.rating + ' 레이팅');
     if (r.gained) out.unshift('+' + r.gained + ' 코인');
+    if (r.streakBonus) out.unshift('🔥 ' + r.streakBonus.n + '연승 보너스 +' + r.streakBonus.coins);
     if (r.oppRec) out.push(r.opp + ' 상대 ' + recLine(r.oppRec));
     if (r.info.mode === 'cpu') { const s = d.cpu.streak[r.info.level] || 0; if (s >= 1) out.push(LV[r.info.level] + ' ' + s + '연승' + (r.extra.length ? ' · 최고' : '')); }
     resultStatFns.forEach(f => { try { const x = f(r); if (x) out.push(x); } catch (e) {} });

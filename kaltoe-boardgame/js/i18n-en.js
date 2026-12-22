@@ -10,6 +10,7 @@ re: [
   ["광고 설정을 확인하는 중이에요\\. 잠시 뒤 다시 시도해 주세요\\.", "We're checking the ad settings. Please try again in a moment."],
   ["^AI 대국 (\\d+)승 (\\d+)패 · 승률 (\\d+)%$", "AI record $1W-$2L · win rate $3%"],
   ["^(\\d+)승 (\\d+)패( (\\d+)무)?$", "$1W-$2L$3"],
+  ["^🔥 (\\d+)연승 보너스 \\+(\\d+)$", "🔥 $1-win streak bonus +$2"],
   ["^(\\d+)연승$", "$1-win streak"],
   ["찬스 (\\d+)회 사용", "chances used: $1"],
   ["걸린 시간 (\\d+):(\\d+)", "time $1:$2"],
