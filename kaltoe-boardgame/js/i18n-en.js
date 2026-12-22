@@ -1839,6 +1839,10 @@ dict: {
 "미니 난로": "Mini heater",
 "발밑이 따뜻한 작은 난로": "A small heater for warm feet",
 "레코드플레이어": "Record player",
-"퇴근 음악을 트는 턴테이블": "A turntable for going-home music"
+"퇴근 음악을 트는 턴테이블": "A turntable for going-home music",
+"왼손 모드": "Left-handed mode",
+"원카드 칼퇴 버튼과 가로 화면 도구 줄을 왼쪽으로": "Moves the One Card shout button and the landscape tool bar to the left",
+"· {0}일 이어 풀면 배지": "· {0} days in a row for a badge",
+"Google Play에서 받기": "Get it on Google Play"
 }
 };
