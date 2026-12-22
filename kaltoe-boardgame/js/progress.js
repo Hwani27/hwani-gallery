@@ -163,13 +163,31 @@ const Progress = (function () {
     Meta.modal({ icon: ra.dan ? '🥋' : '⬆️', kicker: '승급!', title: ra.name, sub: '레이팅 ' + p().r + (newly.length ? '\n새 테마가 열렸어요: ' + newly.map(t => t.name).join(', ') : ''),
       actions: [{ label: '친구에게 자랑하기', fn: () => Meta.share(`${Meta.NAME} ${ra.name} 달성! 🎉 (레이팅 ${p().r}) 나랑 한 판 할래?`) }, newly.length ? { label: '테마 바꾸기', fn: themeSheet } : { label: '확인' }] });
   }
-  function confetti() {
+  // 이긴 판에 흩날리는 조각은 게임마다 다르다 — 돌·원반·카드·말 (좋아하는 게임으로 이긴 느낌)
+  const BITS = {
+    omok: ['stone', ['#17181c', '#f4f1ea']], baduk: ['stone', ['#17181c', '#f4f1ea']], othello: ['disc', ['#17181c', '#f4f1ea']],
+    chess: ['glyph', ['#fff3d6', '#f0cf7a', '#c9d4ea'], ['♚', '♛', '♜', '♝', '♞', '♟']],
+    janggi: ['piece', ['#c8322b', '#1f7a4d'], ['車', '包', '馬', '象', '士', '兵']],
+    uno: ['card', ['#e5484d', '#f2b632', '#30a46c', '#3b82f6']]
+  };
+  function drawBit(g, q, B) {
+    const R = q.r * 1.7;
+    if (B[0] === 'card') { g.scale(Math.cos(q.a * .7), 1); g.fillStyle = '#fff'; g.fillRect(-R * .75, -R * 1.1, R * 1.5, R * 2.2); g.fillStyle = q.c; g.fillRect(-R * .6, -R * .95, R * 1.2, R * 1.9); return; }
+    if (B[0] === 'glyph') { g.rotate(Math.sin(q.a * .5) * .5); g.fillStyle = q.c; g.font = Math.round(R * 2.6) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.t + '\uFE0E', 0, 0); return; }
+    if (B[0] === 'piece') { g.rotate(Math.sin(q.a * .5) * .5); g.fillStyle = '#f1dcae'; g.strokeStyle = '#8a6330'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 8; i++) { const t = Math.PI / 8 + i * Math.PI / 4; g.lineTo(Math.cos(t) * R * 1.2, Math.sin(t) * R * 1.2); } g.closePath(); g.fill(); g.stroke(); g.fillStyle = q.c; g.font = '900 ' + Math.round(R * 1.4) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.t, 0, 1); return; }
+    const f = Math.cos(q.a), flat = B[0] === 'disc' ? Math.max(.12, Math.abs(f)) : .78;   // 오셀로 원반은 뒤집히며 색이 바뀐다
+    g.scale(1, flat); g.fillStyle = B[0] === 'disc' ? B[1][f > 0 ? 0 : 1] : q.c; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.stroke();
+    if (B[0] === 'stone') { g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(-R * .32, -R * .35, R * .24, 0, 7); g.fill(); }
+  }
+  function confetti(game) {
+    if (document.documentElement.classList.contains('a11y-motion')) return;   // 모션 줄이기면 흩날리지 않는다
     const c = document.createElement('canvas'); c.className = 'tg-confetti'; document.body.appendChild(c);
-    const W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, g = c.getContext('2d');
-    const P = Array.from({ length: 140 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 26, vy: -Math.random() * 34 - 10, r: 6 + Math.random() * 8, a: Math.random() * 6, c: ['#ffe39a', '#f0cf7a', '#8ff0a4', '#9cc5ff', '#ff9a9a', '#fff'][(Math.random() * 6) | 0] }));
+    const W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, g = c.getContext('2d'), B = BITS[game];
+    const pick = L => L[(Math.random() * L.length) | 0];
+    const P = Array.from({ length: B ? 70 : 140 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 26, vy: -Math.random() * 34 - 10, r: 6 + Math.random() * 8, a: Math.random() * 6, c: pick(B ? B[1] : ['#ffe39a', '#f0cf7a', '#8ff0a4', '#9cc5ff', '#ff9a9a', '#fff']), t: B && B[2] ? pick(B[2]) : '' }));
     const t0 = performance.now();
     (function f(t) { const k = (t - t0) / 1000; g.clearRect(0, 0, W, H);
-      P.forEach(q => { q.vy += 1.1; q.x += q.vx; q.y += q.vy; q.a += .2; g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.globalAlpha = Math.max(0, 1 - k / 2.6); g.fillStyle = q.c; g.fillRect(-q.r / 2, -q.r / 4, q.r, q.r / 2); g.restore(); });
+      P.forEach(q => { q.vy += 1.1; q.x += q.vx; q.y += q.vy; q.a += B ? .12 : .2; g.save(); g.translate(q.x, q.y); g.globalAlpha = Math.max(0, 1 - k / 2.6); if (B) drawBit(g, q, B); else { g.rotate(q.a); g.fillStyle = q.c; g.fillRect(-q.r / 2, -q.r / 4, q.r, q.r / 2); } g.restore(); });
       if (k < 2.6) requestAnimationFrame(f); else c.remove(); })(t0);
   }
   function playRated() {
