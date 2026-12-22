@@ -9,13 +9,13 @@
 (function () {
   'use strict';
   if (window.A11y) return;
-  var K = { cb: 'a11y_cb', hc: 'a11y_hc', motion: 'a11y_motion' };
+  var K = { cb: 'a11y_cb', hc: 'a11y_hc', motion: 'a11y_motion', lh: 'a11y_lh' };
   function read(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
   function readLv(k) { try { var v = parseInt(localStorage.getItem(k), 10); return (v >= 0 && v <= 3) ? v : 2; } catch (e) { return 2; } }
   function save(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} }
   var FS_SEL = ['.su-box', '.tg-sheet-box', '.tg-toast', '.uix-res-card', '.rule-card', '.g2d .status', '#coachHint', '#coachTut'];
   function readFs() { try { var v = parseInt(localStorage.getItem('a11y_fs'), 10); return (v >= 0 && v <= 2) ? v : 0; } catch (e) { return 0; } }
-  var st = { cb: read(K.cb), hc: read(K.hc), motion: read(K.motion), fs: readFs() };
+  var st = { cb: read(K.cb), hc: read(K.hc), motion: read(K.motion), lh: read(K.lh), fs: readFs() };
   // 색약 친화 색: 빨강·초록을 구분하기 어려워도 서로 다른 밝기·색상(하늘 · 노랑 · 자홍)
   var PAL = { hint: 0x00b4ff, last: 0xffd400, bad: 0xe040fb, lastDom: '#ffd400' };
   var CSS = ''
@@ -24,6 +24,14 @@
     + '.a11y-hc .uix-pn,.a11y-hc .uix-ps,.a11y-hc .uix-title{text-shadow:0 1px 2px rgba(0,0,0,.85)}'
     + '.a11y-motion *,.a11y-motion *::before,.a11y-motion *::after{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important;scroll-behavior:auto!important}'
     + '.a11y-motion #uixCurtain{display:none!important}'
+    // 왼손 모드: 원카드의 [칼퇴!]·[뽑기]와 다시 보기 버튼을 왼쪽으로, 가로로 든 폰에서는 도구 줄을 왼쪽·상대 정보를 오른쪽으로
+    + '.a11y-lh .uix-unoact{right:auto!important;left:calc(12px + var(--ux-sl,0px))!important;align-items:flex-start}'
+    + '.a11y-lh #uixReopen{right:auto!important;left:calc(12px + var(--ux-sl,0px))!important}'
+    + '@media (max-width:600px){.a11y-lh .uix-unoact{flex-direction:row-reverse!important}}'
+    + '@media (max-height:500px) and (orientation:landscape){'
+    + '.a11y-lh .uix-dock{right:auto!important;left:calc(10px + var(--ux-sl,0px))!important}'
+    + '.a11y-lh .uix-match,.a11y-lh .uix-status{left:auto!important;right:calc(10px + var(--ux-sr,0px))!important}'
+    + '.a11y-lh .uix-unoact{left:calc(80px + var(--ux-sl,0px))!important;flex-direction:column!important}}'
     // 글자 크기 3단계(보통 · 크게 · 아주 크게): 글씨가 많은 창·안내·상태 줄만 확대(판과 3D 장면은 그대로)
     + FS_SEL.map(function (q) { return '.a11y-fs1 ' + q; }).join(',') + '{zoom:1.12}'
     + FS_SEL.map(function (q) { return '.a11y-fs2 ' + q; }).join(',') + '{zoom:1.25}'
@@ -40,6 +48,7 @@
       d.classList.toggle('a11y-cb', !!st.cb);
       d.classList.toggle('a11y-hc', !!st.hc);
       d.classList.toggle('a11y-motion', !!(st.motion || prefersReduce()));
+      d.classList.toggle('a11y-lh', !!st.lh);
       d.classList.toggle('a11y-fs1', st.fs === 1);
       d.classList.toggle('a11y-fs2', st.fs === 2);
     } catch (e) {}
@@ -70,6 +79,7 @@
     cb: function () { return !!st.cb; },
     hc: function () { return !!st.hc; },
     motion: function () { return !!st.motion; },
+    lh: function () { return !!st.lh; },
     reduceMotion: function () { return !!(st.motion || prefersReduce()); },
     set: set,
     fontSize: function () { return st.fs; },

@@ -461,7 +461,7 @@ const Meta = (function () {
     // 원카드도 다른 네 게임과 같은 목록·순서 (오늘의 문제 = 오늘의 칼퇴, 같이 두기 = 같이 하기)
     const card = ID === 'uno';
     const commute = window.Office && Office.foldDaily && Office.foldDaily();
-    const streakDesc = (st.streak ? ' <span>· 🔥 ' + st.streak + '일 연속</span>' : '') + (st.next ? ' <span>· ' + st.next.name + ' 배지까지 ' + (st.next.n - st.streak) + '일</span>' : '') + (st.title ? ' <span>· 칭호 ' + st.title + '</span>' : '');
+    const streakDesc = (st.streak ? ' <span>· 🔥 ' + st.streak + '일 연속</span>' : '') + (st.next ? ' <span>· ' + (st.streak ? st.next.name + ' 배지까지 ' + (st.next.n - st.streak) + '일' : st.next.n + '일 이어 풀면 배지') + '</span>' : '') + (st.title ? ' <span>· 칭호 ' + st.title + '</span>' : '');
     if (commute) {
       const brief = Office.commuteBrief ? Office.commuteBrief() : '';
       rows += row('min3', '출퇴근 문제', '<span>오늘의 문제 3개 · 풀면 코인</span>' + streakDesc, badge(brief));
