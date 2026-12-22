@@ -243,6 +243,10 @@
     { id: "bikes", n: 3, p: 90, ko: "오토바이 3대 격파", en: "Stop 3 bikes", f: (r) => r.bikes || 0 },
     { id: "star3", n: 1, p: 120, ko: "별 3개로 클리어", en: "Clear with 3 stars", f: (r) => (r.cleared && r.stars >= 3 ? 1 : 0) },
     { id: "combo", n: 12, p: 80, ko: "콤보 12 달성", en: "Reach a 12 combo", best: 1, f: (r) => r.combo || 0 },
+    /* (v127) 파괴·보급·무피격 임무 3종 추가 — 그날의 임무 3개는 이 목록에서 날짜로 골라요 */
+    { id: "break", n: 8, p: 80, ko: "소품 8개 부수기", en: "Smash 8 props", f: (r) => r.broken || 0 },
+    { id: "supply", n: 3, p: 70, ko: "보급품 3개 쏴서 얻기", en: "Shoot 3 supply drops", f: (r) => r.got || 0 },
+    { id: "nohit", n: 1, p: 150, ko: "한 대도 안 맞고 클리어", en: "Clear without taking a hit", f: (r) => (r.cleared && r.noHit ? 1 : 0) },
     { id: "acc", n: 60, p: 100, ko: "명중률 60% 이상으로 클리어", en: "Clear at 60%+ accuracy", best: 1, f: (r) => (r.cleared ? Math.round((r.acc || 0) * 100) : 0) }
   ];
   function dailyMis() {
