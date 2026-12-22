@@ -774,7 +774,7 @@
   .mMis .m i b{display:block;height:100%;background:#c9b871}
   .mMis .m button{flex:none;min-width:64px;min-height:36px;border-radius:8px;border:0;background:rgba(255,255,255,.08);color:#999;font:800 11px/1 ui-monospace,monospace}
   .mMis .m button.ok{background:#3d6a2a;color:#fff;cursor:pointer;animation:mPulse 1.2s infinite}.mMis .m button.got{background:transparent;color:#7a8a6a}
-  #mgModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:calc(var(--sat) + 14px) 14px calc(var(--sab) + 14px);font-family:Pretendard,system-ui,sans-serif;color:#fff}
+  #mgModal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:calc(var(--sat) + 14px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);font-family:Pretendard,system-ui,sans-serif;color:#fff}
   #mgModal .mc{width:min(520px,100%);max-height:calc(100vh - 28px - var(--sat) - var(--sab));overflow:auto;border-radius:18px;border:1px solid rgba(201,184,113,.4);background:linear-gradient(180deg,#1c2414,#0e120a);padding:16px}
   #mgModal .mcWrap{position:relative;width:min(520px,100%);max-height:calc(100vh - 28px - var(--sat) - var(--sab));display:flex}
   #mgModal .mcWrap>.mc{width:100%}

@@ -46,7 +46,7 @@
       if (!toastEl) {
         toastEl = document.createElement("div");
         toastEl.setAttribute("role", "status");
-        toastEl.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:2147483000;padding:8px 14px;border-radius:999px;background:rgba(20,24,32,.88);color:#fff;font:600 13px/1.3 system-ui,sans-serif;pointer-events:none;transition:opacity .3s;opacity:0";
+        toastEl.style.cssText = "position:fixed;left:50%;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 14px);transform:translateX(-50%);z-index:2147483000;padding:8px 14px;border-radius:999px;background:rgba(20,24,32,.88);color:#fff;font:600 13px/1.3 system-ui,sans-serif;pointer-events:none;transition:opacity .3s;opacity:0";
         document.body.appendChild(toastEl);
       }
       toastEl.textContent = msg;

@@ -29,7 +29,7 @@
     try { localStorage.setItem(KEY, "1"); } catch (e) {}
     var box = document.createElement("div");
     box.setAttribute("role", "status");
-    box.style.cssText = "position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 112px);transform:translateX(-50%);z-index:2147482000;display:flex;gap:10px;align-items:center;width:max-content;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(18,20,16,.92);border:1px solid rgba(214,190,120,.5);color:#f3ecd6;font:600 13px/1.35 system-ui,sans-serif";
+    box.style.cssText = "position:fixed;left:50%;top:calc(var(--sat,0px) + 112px);transform:translateX(-50%);z-index:2147482000;display:flex;gap:10px;align-items:center;width:max-content;max-width:min(420px,calc(100vw - 24px - var(--sal,0px) - var(--sar,0px)));box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(18,20,16,.92);border:1px solid rgba(214,190,120,.5);color:#f3ecd6;font:600 13px/1.35 system-ui,sans-serif";
     var msg = document.createElement("span");
     msg.textContent = KO ? "화면이 끊겨요(" + fps + "fps). 그래픽을 낮추면 부드러워져요." : "Choppy (" + fps + " fps). Lower graphics for smoother play.";
     var b = document.createElement("button");
