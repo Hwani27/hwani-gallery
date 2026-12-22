@@ -21402,10 +21402,14 @@
     const cam = ctx.camera;
     let n = 0;
     if (!ended && (phase === "fight" || phase === "boss")) {
-      for (let i = 0; i < posts.length && n < 6; i++) {
+      /* (v133) two passes: the ones shooting (and helicopters) take the six
+         slots first, so a crowd behind the camera cannot push the one that is
+         actually firing off the list */
+      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < posts.length && n < 6; i++) {
         const p = posts[i];
         if (!p.mesh || p.live === false || !p.e || p.e.alive === false || p.role === "hostage") continue;
         if (p.state === "hidden" && !p.air && !p.runner && !p.bikeMesh) continue;
+        if ((pass === 0) !== (p.state === "fire" || p.air === "heli")) continue;
         if (seenK(p)) continue;
         const v = _tv.set(p.mesh.position.x, (p.y || 0.3) + 1.1, p.mesh.position.z).project(cam);
         let x = v.x, y = v.y;
