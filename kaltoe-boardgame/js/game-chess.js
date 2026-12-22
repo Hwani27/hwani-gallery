@@ -111,6 +111,15 @@ function ChessWorker(self){
       const pick=band[(Math.random()*band.length)|0];
       return {move:pick.m,score:pick.v,why:forced?'must':'blunder'};
     }
+    // 낮은 단계의 '한눈팔기': 가끔 폰 두세 개 값까지 손해 보는 수도 둔다(외통수가 보이면 둔다).
+    // 예전에는 1~3단계가 모두 90점 안쪽 수만 골라 실력이 같았고, 3→4→5단계에서 갑자기 어려워졌다.
+    if(d.blind>0&&Math.random()<d.blind){
+      const all=[];for(const m of ms0){make(m);all.push({m,v:-search(1,-MATE*2,MATE*2,1)});unmake();}
+      all.sort((a,b)=>b.v-a.v);
+      const band=all[0].v>8000?[all[0]]:all.filter(s=>all[0].v-s.v<330);
+      const pick=band[(Math.random()*band.length)|0];
+      return {move:pick.m,score:pick.v,why:'blind'};
+    }
     const t0=Date.now();deadline=t0+(d.inThread?Math.min(d.ms,700):d.ms);
     let best=ms0[0],bestScore=0,depthDone=0;
     if(d.noise>0){ // weak levels: blunder only among quiet moves, never past a forced threat or an obvious capture
@@ -297,16 +306,17 @@ function sqName(r,c){return FILES[c]+(8-r);}
 // per-stage CPU strength: search depth + random blunder amount (higher stage = smaller blunder)
 // maxDepth: search depth cap · noise: random centipawns added at low stages · ms: thinking time
 function stageConfig(s){
-  // [depth, noise, ms, random-move chance, look at captures beyond the horizon?]
-  const T=[null,[1,450,250,.35,0],[1,350,250,.25,0],[1,250,250,.15,0],[2,160,300,.08,0],[2,90,300,.04,1],
-               [2,40,400,0,1],[3,20,500,0,1],[4,0,700,0,1],[5,0,1000,0,1],[64,0,1600,0,1]][s];
-  return {maxDepth:T[0],noise:T[1],ms:T[2],randomP:T[3],noQ:!T[4],depth:s<=3?1:s<=6?2:3};
+  // [depth, noise, ms, random-move chance, look at captures beyond the horizon?, careless-move chance]
+  // 자가 대국으로 맞춘 값(윗단계 승률 70~80%). 예전에는 1~3단계가 같은 실력이고 3→4, 4→5단계는 30판 전승으로 갑자기 어려웠다.
+  const T=[null,[1,450,250,.2,0,.6],[1,350,250,.65,0,.28],[1,250,250,.85,0,.16],[2,160,300,.3,0,.22],[2,90,300,.1,1,.38],
+               [2,40,400,0,1,.2],[3,20,500,0,1,.18],[4,0,700,0,1,.1],[5,0,1000,0,1,0],[64,0,1600,0,1,0]][s];
+  return {maxDepth:T[0],noise:T[1],ms:T[2],randomP:T[3],noQ:!T[4],blind:T[5],depth:s<=3?1:s<=6?2:3};
 }
 function cpuConfig(){
   if(mode==="puzzle")return {maxDepth:64,noise:0,ms:1200};
   if(mode==="arcade")return stageConfig(currentStage);
   if(difficulty>10)return stageConfig(Math.min(10,difficulty-10));
-  return [null,{maxDepth:1,noise:400,ms:250,randomP:.3,noQ:true},{maxDepth:2,noise:60,ms:400,randomP:.03,noQ:false},{maxDepth:64,noise:0,ms:1500}][difficulty];
+  return [null,{maxDepth:1,noise:400,ms:250,randomP:.3,noQ:true,blind:.4},{maxDepth:2,noise:60,ms:400,randomP:.03,noQ:false},{maxDepth:64,noise:0,ms:1500}][difficulty];
 }
 // board → engine format (piece codes, castling rights from the moved flags, en-passant square)
 function engineInput(b,col){

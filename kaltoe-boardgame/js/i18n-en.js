@@ -1468,6 +1468,20 @@ dict: {
 "큼": "Large",
 "아주 큼": "Extra large",
 "🤝 무승부 +2": "🤝 Draw +2",
-"💪 끝까지 둔 판 +1": "💪 Played to the end +1"
+"💪 끝까지 둔 판 +1": "💪 Played to the end +1",
+/* 28차: 장기 말 색약 무늬 · 게임별 마스터 칭호 */
+"힌트·마지막 수·장기 말을 색과 모양으로 함께 표시": "Show hints, last moves and Janggi pieces with shape as well as color",
+"오목 마스터": "Gomoku Master",
+"오목에서 잼사장 이기기": "Beat the Jam CEO in Gomoku",
+"장기 마스터": "Janggi Master",
+"장기에서 잼사장 이기기": "Beat the Jam CEO in Janggi",
+"바둑 마스터": "Go Master",
+"바둑에서 잼사장 이기기": "Beat the Jam CEO in Go",
+"체스 마스터": "Chess Master",
+"체스에서 잼사장 이기기": "Beat the Jam CEO in Chess",
+"오셀로 마스터": "Othello Master",
+"오셀로에서 잼사장 이기기": "Beat the Jam CEO in Othello",
+"원카드 마스터": "One Card Master",
+"원카드에서 잼사장 이기기": "Beat the Jam CEO in One Card"
 }
 };

@@ -41,7 +41,14 @@
     { id: 'king7', ic: '🏅', name: '개근왕', cond: '오늘의 문제 7일 연속 풀기', badge: 'daily7' },
     { id: 'master30', ic: '👑', name: '칼퇴 달인', cond: '오늘의 문제 30일 연속 풀기', badge: 'daily30' },
     { id: 'chicken', ic: '🍗', name: '치킨집 사장', cond: '잼사장을 꺾고 사직서 내기', end: 'quit' },
-    { id: 'honorary', ic: '🎖️', name: '명예 회장', cond: '여섯 게임의 잼사장 모두 격파', end: 'hidden' }
+    { id: 'honorary', ic: '🎖️', name: '명예 회장', cond: '여섯 게임의 잼사장 모두 격파', end: 'hidden' },
+    // 게임별 마스터: 그 게임의 승진 도전 10단계(잼사장)를 이기면 열린다. 이미 남아 있는 승리 기록만 읽는다.
+    { id: 'm_omok', ic: '⚫', name: '오목 마스터', cond: '오목에서 잼사장 이기기', game: 'omok' },
+    { id: 'm_janggi', ic: '將', name: '장기 마스터', cond: '장기에서 잼사장 이기기', game: 'janggi' },
+    { id: 'm_baduk', ic: '◍', name: '바둑 마스터', cond: '바둑에서 잼사장 이기기', game: 'baduk' },
+    { id: 'm_chess', ic: '♛', name: '체스 마스터', cond: '체스에서 잼사장 이기기', game: 'chess' },
+    { id: 'm_othello', ic: '⚪', name: '오셀로 마스터', cond: '오셀로에서 잼사장 이기기', game: 'othello' },
+    { id: 'm_uno', ic: '🃏', name: '원카드 마스터', cond: '원카드에서 잼사장 이기기', game: 'uno' }
   ];
   var root = null, curTab = 'opp', api = null, curModel = null;
 
@@ -114,6 +121,7 @@
       if (s.badge) { got = !!badges[s.badge]; day = badges[s.badge] | 0; }
       else if (s.end === 'quit') { got = !!end.quit || curTitle === '치킨집 사장'; day = end.quit | 0; }
       else if (s.end === 'hidden') { got = !!end.hidden || curTitle === '명예 회장' || Object.keys(boss).length >= 6; day = end.hidden | 0; }
+      else if (s.game) { var bw = byOpp[s.game + ':잼사장']; got = !!boss[s.game] || !!(bw && (bw.w | 0) > 0); }
       return { id: s.id, ic: s.ic, name: s.name, cond: s.cond, got: got, day: day };
     });
     var titleCount = careerTitles.filter(function (t) { return t.got; }).length + specials.filter(function (s) { return s.got; }).length;
