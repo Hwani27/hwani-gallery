@@ -1428,7 +1428,7 @@ dict: {
 "모서리 칸은 한번 잡으면 뒤집히지 않아요. 모서리 옆 칸은 조심해요.": "Corners can never be flipped once taken. Be careful with the squares next to them.",
 "초반에는 많이 뒤집기보다 상대가 둘 곳을 줄이는 게 좋아요.": "Early on, limiting your opponent's moves beats flipping many discs.",
 "가장자리 줄을 먼저 채우면 안정된 돌이 늘어나요.": "Filling the edge rows first gives you more stable discs.",
-"더 어렵게 도전": "Try a harder level", "조금 쉽게 하기": "Try an easier level", "다음 판 요령": "Next-game tip",
+"더 어렵게 도전": "Try a harder level", "조금 쉽게 하기": "Try an easier level", "진동 약하게": "Gentle vibration", "진동을 짧고 가볍게": "Shorter, lighter buzz", "다음 판 요령": "Next-game tip",
 /* daily-goals.js 오늘의 목표(2026-12-22) */
 "오늘의 목표": "Today's goals",
 "오늘 3판 두기": "Play 3 games today",

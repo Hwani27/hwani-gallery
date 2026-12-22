@@ -181,6 +181,7 @@
     box.innerHTML = '<div class="su-grab"></div><div class="su-h"><span>⚙️</span><span>설정</span></div>';
     box.appendChild(switchRow('🔊', '효과음', '착수·승리·버튼 소리', soundOn, setSound));
     box.appendChild(switchRow('📳', '진동', vibSupported() ? '착수·체크·승리 시 햅틱' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
+    if (window.Haptics && Haptics.setSoft && vibSupported()) box.appendChild(switchRow('🪶', '진동 약하게', '진동을 짧고 가볍게', function () { return Haptics.isSoft(); }, function (v) { Haptics.setSoft(v); }, !vibOn()));
     if (window.I18N) box.appendChild(linkRow('🌐', '언어 · Language', langLabel(), function () { langModal(); }));
     box.appendChild(linkRow('🎁', '행운 상자 확률', '어떤 보상이 몇 %로 나오는지', function () { oddsModal(); }));
     var data = el('div', 'su-sec', '데이터 관리'); box.appendChild(data);

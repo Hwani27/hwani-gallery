@@ -68,6 +68,12 @@ const Haptics=(()=>{
   const KEY='uix_vib';
   const read=()=>{try{const v=localStorage.getItem(KEY);return v==null?true:JSON.parse(v)!==false;}catch(e){return true;}};
   let on=read();
+  // 약하게: 토스 햅틱은 가장 약한 종류로, 진동 길이는 절반으로 (키 'uix_vib_soft')
+  const SKEY='uix_vib_soft';
+  let soft=(()=>{try{return localStorage.getItem(SKEY)==='1';}catch(e){return false;}})();
+  const halve=p=>Array.isArray(p)?p.map((v,i)=>i%2===0?Math.max(4,Math.round(v*.5)):v):(typeof p==='number'?Math.max(4,Math.round(p*.5)):p);
+  try{ if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'&&!navigator.vibrate.__soft){
+    const ov=navigator.vibrate.bind(navigator); const nv=function(p){return ov(soft?halve(p):p);}; nv.__soft=1; navigator.vibrate=nv; } }catch(e){}
   const nativeVib=()=>typeof navigator!=='undefined'&&typeof navigator.vibrate==='function';
   const tossHaptic=()=>{try{return !!(window.Toss&&window.Toss.inToss&&typeof window.Toss.haptic==='function');}catch(e){return false;}};
   const supported=()=>tossHaptic()||nativeVib();
@@ -76,11 +82,13 @@ const Haptics=(()=>{
   // type: Toss haptic type / pattern: navigator.vibrate pattern
   function fire(type,pattern){
     if(!on)return false;
-    if(tossHaptic()){try{window.Toss.haptic(type||'basicWeak');return true;}catch(e){}}
+    if(tossHaptic()){try{window.Toss.haptic(soft?'tickWeak':(type||'basicWeak'));return true;}catch(e){}}
     if(nativeVib()){try{navigator.vibrate(pattern||(type==='success'?[12,40,12]:type==='basicMedium'?18:10));return true;}catch(e){}}
     return false;
   }
-  return {isOn,set,fire,supported,on:()=>on};
+  const isSoft=()=>soft;
+  function setSoft(v){soft=!!v;try{localStorage.setItem(SKEY,soft?'1':'0');}catch(e){} fire('basicMedium');return soft;}
+  return {isOn,set,fire,supported,on:()=>on,isSoft,setSoft};
 })();
 window.Haptics=Haptics;
 
