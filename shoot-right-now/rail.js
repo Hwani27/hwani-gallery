@@ -83,6 +83,7 @@
   /* (v20) difficulty, practice, rank perks and continues, read from
      MGProfile (profile.js) at the start of every mission */
   let HPMAX = 100, LIVES0 = 3, continues = 0, practice = false, contOpen = false;
+  let BOSSRUN = false, bossRunT = 0, bossRunMs = 0;   /* (v154) 보스 재도전 */
   /* (v51) rewarded ads: one revive per stage and one supply doubler per stage.
      adReviveUsed is what stops an endless string of revives; pending flags keep
      a double tap from opening two ads at once */
@@ -155,13 +156,16 @@
     try { goldFx(); } catch (e) {}
     /* (v75) today's operation: armed from its menu card, for this stage only */
     CHX = null;
-    try { CHX = P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
+    BOSSRUN = !!window.__bossRun && String(window.__bossRun) === String(stageId);
+    bossRunT = 0; bossRunMs = 0;
+    try { CHX = !BOSSRUN && P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
     window.__chx = CHX ? CHX.id : "";
-    try { LOAD = CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
+    /* a rematch takes nothing out of the depot */
+    try { LOAD = BOSSRUN || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
     try {
       DIFF = (P && P.diffDef) || DIFF;
       diffKey = (P && P.diff) || "normal";
-      practice = !!(P && P.practice);
+      practice = BOSSRUN || !!(P && P.practice);
       PERK = (P && P.perks()) || PERK;
     } catch (e) {}
     if (window.__railDiff && window.MGProfile && window.MGProfile.DIFFS[window.__railDiff]) { diffKey = window.__railDiff; DIFF = window.MGProfile.DIFFS[diffKey]; }
@@ -17024,6 +17028,18 @@
     document.head.appendChild(st);
   }
 
+  /* (v154) straight to the boss: the street's men and the ride that would have
+     brought us here are put away, and the walk starts a few metres short */
+  function skipToBoss(ctx) {
+    try { if (chase) endChase(ctx); if (dress && dress.ally) dress.ally.visible = true; } catch (e) { window.__bossRunErr = String(e && e.stack || e); }
+    endWave(ctx);
+    waveI = waves.length;
+    wave = null;
+    phase = "toBoss";
+    pathU = Math.max(0, bossU - 8 / pathLen);
+    window.__railPhase = phase;
+  }
+
   function endWave(ctx) {
     if (ended || finishing) return;
     /* (v85) the base defence never leaves the line: it calls the next wave */
@@ -18806,7 +18822,7 @@
     /* (v20) rank XP and the stage record, then a still for the share card */
     let rec = null;
     try {
-      rec = !window.MGProfile ? null
+      rec = !window.MGProfile || BOSSRUN ? null
         : SURV ? window.MGProfile.recordSurvival({ wave: survWave, score: score, wall: survWall, wallMax: survWallMax, noBreach: !survHurtWall, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 })
         : window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0, broken: brokenN, got: got });
     } catch (e) { window.__recErr = String(e); }
@@ -18820,7 +18836,7 @@
       13: ["개성공단", "KAESONG"], 14: ["한강 도하", "HAN RIVER CROSSING"], 15: ["흥남", "HEUNGNAM"], 16: ["수원 화성", "SUWON HWASEONG"], 17: ["울산·포항", "ULSAN & POHANG"], 19: ["원산", "WONSAN"], 18: ["의정부·동두천", "UIJEONGBU & DONGDUCHEON"], 20: ["남포 서해갑문", "NAMPO SEA LOCK"], 21: ["강릉", "GANGNEUNG"], 22: ["철원 평야", "CHEORWON PLAIN"], 23: ["신의주", "SINUIJU"] };
     const oi = ORD.indexOf(stageId);
     const nId = oi >= 0 && oi < ORD.length - 1 ? ORD[oi + 1] : 0;
-    const nx = cleared && nId ? [nId, "다음 작전 · " + NM[nId][0], "NEXT · " + NM[nId][1]] : null;
+    const nx = cleared && nId && !BOSSRUN ? [nId, "다음 작전 · " + NM[nId][0], "NEXT · " + NM[nId][1]] : null;
     const nextB = nx ? "<button class=primary data-act=next data-stage=" + nx[0] + ">" + (ko ? nx[1] : nx[2]) + "</button>" : "";
     adRewardedOnResult = false;
     /* (v51) a failed run offers one sponsored revive, once per stage */
@@ -18897,7 +18913,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +
@@ -18938,7 +18954,7 @@
       else { afterResult(!!cleared, () => { window.MG && window.MG.toTitle(); }); }
     });
     document.body.appendChild(box);
-    try { starShow(box, nStars); } catch (e) {}
+    if (!BOSSRUN) { try { starShow(box, nStars); } catch (e) {} }
     /* (v27) your soldier on the card: cheering on a clear */
     try {
       const uni = (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army";
@@ -22848,6 +22864,7 @@
        happened. Time up now ends the run like losing all lives (the
        CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
        story time already shift t0, so they never eat into the limit. */
+    if (BOSSRUN && phase === "boss" && !ended && !finishing) bossRunMs += dt;
     if (clock <= 0 && !practice && !ended && !contOpen && !finishing &&
         (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) {
       clockOut = true;
@@ -22880,15 +22897,18 @@
         }
         /* (fix) the drift must not drift the camera into a shed or a tower */
         keepCamClear(cam);
-        if (!STORY.skipRadio && !window.__noIntro) (STAGE.introLines || []).forEach((ln, li) => {
+        if (!STORY.skipRadio && !window.__noIntro && !BOSSRUN) (STAGE.introLines || []).forEach((ln, li) => {
           if (li >= introLineI && introT >= ln.t) { radio(KO ? ln.text : (ln.textEn || ln.text), 4400); introLineI = li + 1; }
         });
-        if (introT >= (STAGE.introDur || 3.6)) {
+        if (introT >= (BOSSRUN ? 0.7 : STAGE.introDur || 3.6)) {
           phase = "move";
           pathU = 0;
           window.__railPhase = "move";
-          if (STAGE.chase) startChase(ctx);
+          if (STAGE.chase && !BOSSRUN) startChase(ctx);
         }
+      } else if (BOSSRUN && bossRunT === 0 && (phase === "move" || phase === "fight")) {
+        bossRunT = 1;
+        skipToBoss(ctx);
       } else if (phase === "move" || phase === "toBoss") {
         const goalU = phase === "toBoss" ? bossU : (waves[waveI] ? waves[waveI].u : bossU);
         pathU = Math.min(goalU, pathU + ((chase ? 6.2 : 7.4) * dt) / pathLen);
