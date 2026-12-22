@@ -44,8 +44,7 @@ const Janggi=(function(){
       [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc])=>{const rr=r+dr,cc=c+dc;if(inPalace(rr,cc,side)&&palDiag(r,c,rr,cc)&&land(rr,cc))out.push([rr,cc]);});
     } else if(p.t==='P'){
       const fwd=me==='b'?1:-1;add(r+fwd,c);
-      const crossed=me==='b'?r>=5:r<=4;
-      if(crossed){add(r,c-1);add(r,c+1);}
+      add(r,c-1);add(r,c+1);   // 장기의 졸·병은 처음부터 옆으로 갈 수 있다(샹치처럼 강을 건널 필요가 없다)
       [[fwd,-1],[fwd,1]].forEach(([dr,dc])=>{const rr=r+dr,cc=c+dc;if(palDiag(r,c,rr,cc)&&land(rr,cc))out.push([rr,cc]);});
     } else if(p.t==='R'){
       for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){let rr=r+dr,cc=c+dc;while(inB(rr,cc)){if(!b[rr][cc])out.push([rr,cc]);else{if(b[rr][cc].c===opp)out.push([rr,cc]);break;}rr+=dr;cc+=dc;}}

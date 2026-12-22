@@ -1373,16 +1373,20 @@ function openTrainingSelect(){
   });
 }
 // same position (pieces + side to move) seen how many times? history alternates sides
-function posKey(b){let k="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];k+=p?(p.c+p.t):"..";}return k;}
+function posKey(b){let k="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];k+=p?(p.c+p.t):"..";}
+  const un=(r,c,t)=>{const p=b[r][c];return p&&p.t===t&&!p.moved;};      // 캐슬링·앙파상 권리도 같아야 같은 국면
+  for(const r of[0,7])k+=un(r,4,"k")?(un(r,0,"r")?"q":"")+(un(r,7,"r")?"k":""):"-";
+  if(b.ep){const r=b.ep[0]===2?3:4,o=b.ep[0]===2?"w":"b";if([-1,1].some(d=>{const p=b[r][b.ep[1]+d];return p&&p.t==="p"&&p.c===o;}))k+=b.ep.join("");}
+  return k;}
 function repetitionCount(){const cur=posKey(board);let n=1;
   for(let i=history.length-2;i>=0;i-=2){if(posKey(history[i].board)===cur)n++;}
   return n;}
 function insufficientMaterial(b){
   const pieces=[];
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(p&&p.t!=="k")pieces.push(p.t);}
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(p&&p.t!=="k")pieces.push({t:p.t,c:p.c,sq:(r+c)&1});}
   if(pieces.length===0)return true;                       // K vs K
-  if(pieces.length===1&&(pieces[0]==="b"||pieces[0]==="n"))return true; // K+minor vs K
-  if(pieces.length===2&&pieces.every(t=>t==="b"))return true;          // K+B vs K+B (same/any bishops)
+  if(pieces.length===1&&(pieces[0].t==="b"||pieces[0].t==="n"))return true; // K+minor vs K
+  if(pieces.every(p=>p.t==="b"&&p.sq===pieces[0].sq))return true;      // 비숍이 모두 같은 색 칸이면 메이트가 없다(비숍 두 개로 이기는 판은 계속)
   return false;
 }
 function checkEnd(){
