@@ -54,3 +54,5 @@ html:not([lang=ko]) .uno-shout b{font-size:clamp(36px,12vw,84px)}html:not([lang=
 @keyframes unoShoutMin{from{transform:rotate(-120deg)}to{transform:rotate(0deg)}}
 @media (prefers-reduced-motion:reduce){.uno-shout,.uno-shout .ck .m{animation:none}}
 .a11y-motion .uno-shout,.a11y-motion .uno-shout .ck .m{animation:none!important}
+/* 손에 든 카드 앞면: 가운데 옅은 부서색 타원 (2026-12-23) */
+@supports (background:color-mix(in srgb,red 10%,white)){#unoHand .uc:not(.wild){background:radial-gradient(ellipse 44% 36% at 50% 60%,color-mix(in srgb,var(--cc) 15%,#f7f1e3) 97%,#f7f1e3 100%)!important}}
