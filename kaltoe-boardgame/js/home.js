@@ -188,6 +188,40 @@
   const deskBtn = $('#hDeskBtn'); if (deskBtn) deskBtn.onclick = openDesk;
   const colBtn = $('#hColBtn'); if (colBtn) colBtn.onclick = openCollectionHome;
 
+  // ===== 승진 현황판 (2026-12-23): 여섯 게임에서 이긴 상대를 한 표로. 전적(byOpp)만 읽는다 =====
+  const LADDER = ['잼꼬마', '잼인턴', '잼사원', '잼대리', '잼과장', '잼차장', '잼부장', '잼이사', '잼상무', '잼사장'];
+  function ladderOf(w) {
+    const by = (w && w.records && w.records.byOpp) || {};
+    return GAMES.map(g => {
+      const on = LADDER.map(n => ((by[g.id + ':' + n] || {}).w || 0) > 0);
+      let next = 0; while (next < 10 && on[next]) next++;
+      return { g, on, n: on.filter(Boolean).length, next };
+    });
+  }
+  function openBoard() {
+    get('app_wallet').then(w => {
+      const L = ladderOf(w), sum = L.reduce((a, r) => a + r.n, 0), boss = L.filter(r => r.on[9]).length;
+      const old = document.getElementById('lbOverlay'); if (old) old.remove();
+      const ov = document.createElement('div'); ov.className = 'dk-ov'; ov.id = 'lbOverlay';
+      ov.innerHTML = '<div class="dk-box" role="dialog" aria-modal="true" aria-label="승진 현황판">' +
+        '<div class="dk-head"><b>🏢 승진 현황판</b><span class="dk-coin">' + sum + ' / ' + L.length * 10 + '</span><button type="button" class="dk-x" aria-label="닫기">✕</button></div>' +
+        '<div class="lb-bar"><i style="width:' + Math.max(2, Math.round(sum / (L.length * 10) * 100)) + '%"></i></div>' +
+        '<p class="dk-hint">' + (boss >= L.length ? '<span>여섯 게임의 잼사장을 모두 이겼어요. 명예 회장이에요!</span>' : '<span>여섯 게임의 잼사장을 모두 이기면 명예 회장이 돼요.</span> <span>지금 ' + boss + '/' + L.length + '</span>') + '</p>' +
+        '<div class="lb-list">' + L.map(r => '<button type="button" class="lb-row" data-g="' + r.g.id + '"><span class="gi">' + (GICON[r.g.id] || r.g.ic) + '</span><span class="lb-t"><b>' + r.g.name + '</b><span class="lb-dots" aria-hidden="true">' +
+          r.on.map((o, i) => '<i class="' + (o ? 'on' : i === r.next ? 'nx' : '') + (i === 9 ? ' ceo' : '') + '"></i>').join('') + '</span><small>' +
+          (r.next >= 10 ? '<span>모두 이겼어요</span>' : '<span>다음 상대</span> <span>' + LADDER[r.next] + '</span>') + '</small></span><em>' + r.n + '/10</em></button>').join('') + '</div>' +
+        '<button type="button" class="dk-close">닫기</button></div>';
+      document.body.appendChild(ov);
+      const shut = () => { ov.classList.remove('show'); setTimeout(() => ov.remove(), 220); };
+      ov.addEventListener('click', e => {
+        if (e.target === ov || (e.target.closest && e.target.closest('.dk-x,.dk-close'))) { shut(); return; }
+        const b = e.target.closest && e.target.closest('[data-g]'); if (b) { shut(); go(b.dataset.g, 'board'); }
+      });
+      requestAnimationFrame(() => ov.classList.add('show'));
+    });
+  }
+  const brdBtn = $('#hBoardBtn'); if (brdBtn) brdBtn.onclick = openBoard;
+
   async function render() {
     const w = (await get('app_wallet')) || { points: 0, games: {} };
     const games = w.games || {};
@@ -200,6 +234,7 @@
     $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '<span class="row">승진 도전 ' + (cv + 1) + '단계</span><span class="row">깨면 ' + TITLES[cv + 1] + ' 승진</span>' : (gr.title === '명예 회장' ? '<span class="row">모든 게임의 잼사장을</span><span class="row">이겼어요</span>' : '<span class="row">다른 게임의 잼사장도</span><span class="row">이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess', 'uno', 'othello'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/6)</span>')}${pzRow}</em></span><span class="cd">${cards}/10</span>`;
     if (window.Cast3D) Cast3D.draw2d($('#hId canvas'), Math.max(1, cv || 1), { decor: placedIds(w) });
     paintLinks(w);
+    const be = $('#hBoardCount'); if (be) { const L = ladderOf(w); be.textContent = L.reduce((a, r) => a + r.n, 0) + '/' + L.length * 10; }
     const bar = $('#hBar'); if (bar) bar.style.width = Math.max(4, Math.min(100, cv * 10)) + '%';
     const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
     $('#hKal').hidden = true; void h;  // 칼퇴 타임 안내는 제목 아래 시계(#hClock)가 맡는다 $('#hKal').innerHTML = h === 18 ? '🏃 <b>칼퇴 타임</b> · 19시까지 모든 코인 2배!' : '⏰ 18시부터 <b>칼퇴 타임</b> · 코인 2배';
@@ -283,6 +318,7 @@
     if (typing) return;
     if (e.key === 'Escape' || e.key === 'Esc') {
       if (dk) { closeDesk(); return; }
+      const lb = document.querySelector('#lbOverlay .dk-close'); if (lb) { lb.click(); return; }
       const sc = document.getElementById('hScore'); if (sc) { const b = sc.querySelector('button'); if (b) b.click(); return; }
       if (window.Quick && Quick.closeTop && Quick.closeTop()) return;
       if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return; }
