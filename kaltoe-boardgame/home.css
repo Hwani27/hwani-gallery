@@ -24,7 +24,7 @@ body.leaving{opacity:.4}
 .hc .ct{display:flex;flex-direction:column;min-width:0}
 .hc small{font-size:11.5px;font-weight:800;opacity:.75}.hc b{font-size:19px;font-weight:900}.hc em{font-style:normal;font-size:12px;font-weight:700;opacity:.8}
 .hc .cg{margin-left:auto;font-size:20px}
-.hl{margin:0 4px 10px;font-size:12px;letter-spacing:.12em;color:#7f735d;font-weight:800}
+.hl{margin:0 4px 10px;font-size:12px;letter-spacing:.12em;color:#a89a7e;font-weight:800}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hg{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px;border-radius:20px;cursor:pointer;font-family:inherit;color:var(--ink);text-align:left;border:1px solid rgba(255,226,170,.16);background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--ac) 32%,transparent),transparent 70%),rgba(34,27,19,.85);box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);min-height:112px}
 .hg:active{transform:scale(.97)}
@@ -35,7 +35,7 @@ body.leaving{opacity:.4}
 .hg:last-child:nth-child(odd) .gi{margin:0}
 .hg:last-child:nth-child(odd) small{margin-left:auto}
 .hg .nw{position:absolute;top:-7px;right:12px;font-style:normal;font-size:10px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ff5a4e;color:#fff}
-.hf{margin-top:18px;text-align:center;font-size:11.5px;color:#7f735d;font-weight:700}
+.hf{margin-top:18px;text-align:center;font-size:11.5px;color:#a89a7e;font-weight:700}
 .hkal{margin-bottom:10px;padding:10px 12px;border-radius:14px;text-align:center;font-size:13px;font-weight:700;background:linear-gradient(90deg,#ff7a59,#ffb347);color:#2a1206}
 .hid{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px;border-radius:18px;background:linear-gradient(135deg,rgba(52,81,156,.45),rgba(255,255,255,.04));border:1px solid rgba(255,226,170,.18)}
 .hid .ph{width:44px;height:52px;border-radius:9px;display:grid;place-items:center;font-size:27px;background:#f7f1e3}

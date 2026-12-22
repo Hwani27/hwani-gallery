@@ -1843,6 +1843,11 @@ dict: {
 "왼손 모드": "Left-handed mode",
 "원카드 칼퇴 버튼과 가로 화면 도구 줄을 왼쪽으로": "Moves the One Card shout button and the landscape tool bar to the left",
 "· {0}일 이어 풀면 배지": "· {0} days in a row for a badge",
-"Google Play에서 받기": "Get it on Google Play"
+"Google Play에서 받기": "Get it on Google Play",
+"막히면 힌트로 추천 수를 볼 수 있어요": "Stuck? A hint shows you a good move",
+"도감에서 모은 칭호를 사원증에 달 수 있어요": "Wear titles you've earned from the collection on your ID card",
+"18시부터 한 시간은 코인이 두 배예요": "Coins are doubled for one hour from 6 PM",
+"테마를 바꾸면 판과 돌의 색이 달라져요": "Themes change the colors of the board and stones",
+"같은 상대에게 지면 다음 대사가 달라져요": "Lose to the same opponent and they will have something new to say"
 }
 };
