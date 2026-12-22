@@ -12,6 +12,9 @@
     janggi: { title: '오늘의 박보', icon: '將', kind: '박보장기', start: (pz, cb) => G.startPuzzle(pz.b, pz.moves, cb),
       goal: n => n + '수 안에 외통', fail: '장군을 계속 부르며 한의 궁을 몰아붙여 보세요.',
       tier: m => (m <= 1 ? 0 : m === 2 ? 1 : m === 3 ? 2 : 3) },
+    othello: { title: '오늘의 끝내기', icon: '⚪', kind: '오셀로 끝내기', start: (pz, cb) => G.startPuzzle(pz, cb),
+      goal: n => n + '칸 남은 판 이기기', fail: '많이 뒤집는 수보다 상대가 둘 곳이 없어지는 수를 찾아 보세요.',
+      tier: m => (m <= 6 ? 0 : m <= 8 ? 1 : m <= 10 ? 2 : 3) },
     baduk: { title: '오늘의 따내기', icon: '◍', kind: '따내기 문제', start: (pz, cb) => G.startPuzzle(pz, cb),
       goal: n => n + '수 안에 잡기', fail: '빨간 테두리 돌이 숨 쉴 곳(활로)을 하나씩 막아 보세요.',
       tier: m => (m <= 2 ? 0 : m === 3 ? 1 : 2) },
@@ -29,6 +32,7 @@
     baduk: async () => { const b = Baduk.board(), t = Baduk.state().target; for (let k = 1; k <= 5; k++) { const r = GoTactics.capture(b, 9, t, 1, k); if (r.move >= 0) return r.move; } return -1; },
     chess: async () => (await ChessAI.run('move', Object.assign(ChessApp.engineState(), { maxDepth: 64, noise: 0, ms: 1500 }))).move,
     uno: async () => Uno.puzzleFirst(),
+    othello: async () => (sess ? P[sess.i].first : -1),
   }[ID];
   const FIRSTW = ID === 'uno' ? '첫 장' : '첫 수';
   async function hintFirst(i, kind, paid) {
@@ -59,8 +63,17 @@
     CFG.start(P[i], r => finish(r, i, kind));
     if (challenge && sess.tries === 1) setTimeout(() => Meta.toast(`친구 기록: ${challenge.sec}초 · ${challenge.tries}번째에 성공`, 3200), 2600);
   }
+  // 연습 문제 순서: 만든 순서(난이도가 들쭉날쭉) 대신 쉬운 문제부터 조금씩 어렵게, 가끔 쉬운 문제로 쉬어 간다
+  const ORDER = (() => {
+    const left = buckets.map(b => b.slice()), out = [];
+    const ramp = [[8, [0]], [30, [0, 1, 0, 1, 1]], [70, [1, 0, 1, 2, 1, 2]], [1e9, [1, 2, 0, 2, 3, 1, 3]]];
+    while (out.length < P.length) { const n = out.length, pat = ramp.find(x => n < x[0])[1]; let t = pat[n % pat.length];
+      if (!left[t].length) t = [t - 1, t + 1, t - 2, t + 2, t - 3, t + 3].find(k => left[k] && left[k].length);
+      out.push(left[t].shift()); }
+    return out;
+  })(), POS = []; ORDER.forEach((i, n) => { POS[i] = n; });
   function nextPractice() {
-    let i = Meta.data.practice.idx % P.length; if (i === todayIdx()) i = (i + 1) % P.length;
+    let n = Meta.data.practice.idx % P.length, i = ORDER[n]; if (i === todayIdx()) i = ORDER[(n + 1) % P.length];
     play(i, 'practice');
   }
   function open(solvedToday) { if (!solvedToday) play(todayIdx(), 'daily'); else nextPractice(); }
@@ -127,7 +140,7 @@
         actions: [{ label: '오늘의 문제 풀기', fn: () => open(Meta.dailyState().solvedToday) }, { label: '확인', fn: () => G.openSetup() }],
       });
     } else {
-      const pr = Meta.data.practice, pB = Meta.progressN(); pr.idx = i + 1; pr.solved++; Meta.checkUnlocks(pB); Meta.save(); Meta.addPoints(2); Meta.renderHub();
+      const pr = Meta.data.practice, pB = Meta.progressN(); pr.idx = POS[i] + 1; pr.solved++; Meta.checkUnlocks(pB); Meta.save(); Meta.addPoints(2); Meta.renderHub();
       if (window.Progress) { Progress.bump('puzzle'); if (Meta.dailyState().total + pr.solved >= 50) Progress.award('puzzles50'); }
       Meta.modal({
         icon: '✅', kicker: '연습 문제 · ' + level(pz), title: '정답!', chips: [STARS.slice(0, stars * 2) + '☆'.repeat(3 - stars), '⏱ ' + sec + '초', '연습 ' + pr.solved + '문제', '+2 코인'],

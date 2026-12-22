@@ -3,6 +3,7 @@
    re:   [regex, replacement] applied to text that isn't an exact match (numbers glued to Korean units, etc.). */
 window.I18N_EN = {
 re: [
+  ["(\\d+)칸 남은 판 이기기", "win with $1 squares left"], ["(\\d+)칸 남음", "$1 squares left"],
   ["🎬 (사원 찬스|결재 반려) 1회 충전!", "🎬 $1 refilled ×1!"],
   ["🎬 광고가 없는 환경이라 (.+?) 1회를 채웠어요", "🎬 No ads here, so we filled $1 ×1"],
   ["지금은 광고를 재생할 수 없어요\\. 이번엔 (.+?) 1회를 그냥 채워 드릴게요\\.", "Ads can't play right now. This time we'll fill $1 ×1 for free."],
@@ -1576,6 +1577,14 @@ dict: {
 /* 31차: 화면 낭독기 */
 "빈칸": "empty",
 /* 33차: 처음 5분 */
-"첫 승진 도전하기": "Go for your first promotion"
+"첫 승진 도전하기": "Go for your first promotion",
+/* 34차: 오셀로 오늘의 끝내기 */
+"오늘의 끝내기": "Today's Endgame",
+"오셀로 끝내기": "Othello endgame",
+"많이 뒤집는 수보다 상대가 둘 곳이 없어지는 수를 찾아 보세요.": "Look for moves that leave your opponent nowhere to play, not the ones that flip the most.",
+"🧩 {0}칸 남았어요 · 끝까지 두어 이기세요": "🧩 {0} squares left · play to the end and win",
+"정답! 끝내기 승리 🎉 ({0} : {1})": "Correct! Endgame won 🎉 ({0} : {1})",
+"비겼어요… 다시 도전! ({0} : {1})": "A draw… try again! ({0} : {1})",
+"백이 이겼어요… 다시 도전! ({0} : {1})": "White won… try again! ({0} : {1})"
 }
 };

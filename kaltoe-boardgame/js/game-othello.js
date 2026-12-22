@@ -19,10 +19,10 @@ const Othello=(function(){
   let board,turn,mode,level,history,over,ready=false;
   let animating=false, pendingFinalize=null;
   let stage=0, stageCleared=1, stageBest={}, lastCleared=false;
-  let puzzle=null, replaying=false;            // 오늘의 문제(미사용) · 저장 대국 재생 중 여부
+  let puzzle=null, replaying=false;            // 오늘의 문제 {flat,left,onEnd} · 저장 대국 재생 중 여부
   let endHook=null;
   const emit=(info)=>{try{endHook&&endHook(Object.assign({mode,level,stage,plies:history.length},info));}catch(e){console.error(e);}};
-  const isCPU=()=>mode==='cpu'||mode==='arcade';
+  const isCPU=()=>mode==='cpu'||mode==='arcade'||mode==='puzzle';
   const isCorner=(r,c)=>(r===0||r===N-1)&&(c===0||c===N-1);
   const cellName=(r,c)=>FILES[c]+(N-r);
 
@@ -350,6 +350,7 @@ const Othello=(function(){
   }
   function endGame(w){
     over=true;
+    if(mode==='puzzle'){endPuzzle(w);return;}
     const cnt=counts(board);
     const humanWon=mode==='mail'?(w===mail.color):(w===1);
     try{window.Feel&&Feel.end(mode==='pvp'?false:humanWon);}catch(e){}
@@ -386,6 +387,8 @@ const Othello=(function(){
       t=over?'대국 종료':(mail&&turn!==mail.color?'친구 차례 — 수를 기다리는 중':mail&&mail.locked?'친구에게 수를 보내 주세요':'내 차례 ('+(turn===1?'흑':'백')+')');
     }else if(mode==='arcade'){
       t=over?'대국 종료':(turn===1?'스테이지 '+stage+' · 당신(흑) 차례':'CPU 생각 중…');
+    }else if(mode==='puzzle'){
+      const e=N*N-cnt.black-cnt.white;t=over?'문제 종료':(turn===1?'당신(흑) 차례 · '+e+'칸 남음':'CPU가 막는 중…');
     }else if(mode==='cpu'){
       t=over?'대국 종료':(turn===1?'당신(흑) 차례':'CPU 생각 중…');
     }else{
@@ -408,7 +411,7 @@ const Othello=(function(){
     quickSkipArm=false;turn=1;hintCell=null;status();drawMarks();quickPassBanner();return true;
   }
   function quickPass(){
-    if(over||!board||!isCPU()||mode==='mail'||animating)return false;
+    if(over||!board||!isCPU()||mode==='mail'||mode==='puzzle'||animating)return false;
     if(turn===2){clearTimeout(cpuTimer);cpuTimer=0;turn=1;hintCell=null;status();drawMarks();quickPassBanner();return true;}
     quickSkipArm=true;return true;
   }
@@ -421,6 +424,8 @@ const Othello=(function(){
     return lv===1?2:lv===2?5:9;
   }
   function aiConfig(){
+    // 문제에서는 남은 칸을 끝까지 읽고 막는다
+    if(mode==='puzzle'){const cnt=counts(board);return {strength:10,depth:N*N-cnt.black-cnt.white+2,ms:3000};}
     const s=strengthNow();
     const ms=[0,140,160,200,240,280,340,400,520,700,950][s];
     return {strength:s,ms};
@@ -458,6 +463,7 @@ const Othello=(function(){
   }
   async function hint(){
     if(over||!board||review||animating)return;
+    if(mode==='puzzle'){banner('문제에서는 힌트를 쓸 수 없어요');setTimeout(()=>{if(!over)hideBanner();},1400);return;}
     if(isCPU()&&turn===2)return;
     if(mode==='mail'&&(turn!==mail.color||mail.locked))return;
     if(!hasMove(board,turn))return;
@@ -475,6 +481,7 @@ const Othello=(function(){
   function revertEntry(h){board[h.r][h.c]=0;const opp=3-h.turn;for(const [fr,fc] of h.flips)board[fr][fc]=opp;}
   function undo(){
     if(review||!board)return;
+    if(mode==='puzzle'){if(!over)startPuzzle(puzzle,puzzle.onEnd);return;}   // 문제에서 무르기 = 처음부터
     thinkGen++;
     cancelAnims(false);clearTimeout(cpuTimer);cpuTimer=0;
     if(mode==='mail'){
@@ -498,9 +505,10 @@ const Othello=(function(){
     renderStones();drawMarks();status();
     try{window.Resume&&Resume.touch();}catch(e){}
   }
-  function restart(){if(!mode){openSetup();return;}if(mode==='mail')return;if(mode==='arcade')startStage(stage);else start(mode,level);}
+  function restart(){if(!mode){openSetup();return;}if(mode==='mail')return;if(mode==='puzzle'){startPuzzle(puzzle,puzzle.onEnd);return;}if(mode==='arcade')startStage(stage);else start(mode,level);}
   function resign(){
     if(!board||over)return;
+    if(mode==='puzzle'){banner('문제 풀이 중에는 기권할 수 없어요');setTimeout(()=>{if(!over)hideBanner();},1500);return;}
     if(mode==='mail'){banner('친구 대국에서는 기권할 수 없어요');setTimeout(()=>{if(!over)hideBanner();},1500);return;}
     const who=window.Meta&&Meta.NAME?Meta.NAME:'오셀로';
     if(!window.Meta||!Meta.modal){doResign();return;}
@@ -536,6 +544,21 @@ const Othello=(function(){
     try{window.Feel&&Feel.start(m, window.Characters?Characters.strength():0);}catch(e){}
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}
+  }
+  /* ---------------- 오늘의 문제: 끝내기 몇 칸을 남기고 흑으로 이기기 ---------------- */
+  function startPuzzle(pz,onEnd){
+    thinkGen++;start('puzzle',3);
+    puzzle={b:pz.b,moves:pz.moves,onEnd};
+    for(let p=0;p<N*N;p++)board[(p/N)|0][p%N]=+pz.b[p];
+    renderStones();drawMarks();status();
+    banner('🧩 '+pz.moves+'칸 남았어요 · 끝까지 두어 이기세요');setTimeout(()=>{if(!over&&mode==='puzzle')hideBanner();},2400);
+  }
+  function endPuzzle(w){
+    const cnt=counts(board),solved=w===1,cb=puzzle&&puzzle.onEnd,sc=' ('+cnt.black+' : '+cnt.white+')';
+    banner((solved?'정답! 끝내기 승리 🎉':w===0?'비겼어요… 다시 도전!':'백이 이겼어요… 다시 도전!')+sc);
+    try{solved?SFX.win():SFX.lose();}catch(e){}
+    status();
+    if(cb)setTimeout(()=>cb({solved,moves:0}),solved?1100:900);
   }
   function resumeState(){
     if(!mode||!board||over||review||mode==='mail'||mode==='puzzle')return null;
@@ -590,7 +613,7 @@ const Othello=(function(){
     state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),
     start,restart,startStage,openSetup,chooseCPU,openStages,hint,undo,resign,quickPass,pick,
     board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},
-    exportMoves,startMail,reviewData,showReview,endReview,resumeState,resume,markHint,
+    exportMoves,startMail,startPuzzle,reviewData,showReview,endReview,resumeState,resume,markHint,
     zoom:(d)=>g3d&&g3d.zoom(d*1.2),
     resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById('othello2dBtn');if(b)b.textContent='2D 보기';}},
     toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById('othello2dBtn');if(b)b.textContent=on?'3D 보기':'2D 보기';}

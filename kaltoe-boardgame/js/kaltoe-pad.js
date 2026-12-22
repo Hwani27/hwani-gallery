@@ -81,7 +81,7 @@ if (window.PadKit) PadKit.awake(function () { var b = window.__kbBoard; return !
   function where(id, r, c, g) {
     if (id === 'janggi') return (r + 1) + '-' + (c + 1);
     if (id === 'chess') return String.fromCharCode(65 + c) + (8 - r);
-    if (id === 'othello') return String.fromCharCode(65 + c) + (r + 1);
+    if (id === 'othello') return String.fromCharCode(65 + c) + (8 - r);   // 힌트 안내와 같은 이름
     if (id === 'baduk') return 'ABCDEFGHJKLMNOPQRST'[c] + ((g.size ? g.size() : 19) - r);
     return String.fromCharCode(65 + c) + (15 - r);
   }
