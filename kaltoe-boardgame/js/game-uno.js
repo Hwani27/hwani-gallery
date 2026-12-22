@@ -67,7 +67,11 @@ const Uno=(function(){
   // 친구 대국을 처음부터 다시 둘 때(replaying)는 소리·말풍선·화면 갱신 없이 상태만 맞춘다
   let quiet=false, replaying=false;
   const SX=new Proxy({},{get:(_,k)=>(...a)=>{ if(quiet||typeof SFX==='undefined'||typeof SFX[k]!=='function')return; return SFX[k](...a); }});
-  function ensure(){ if(ready)return; setupScene(); loadProgress(); openSetup(); ready=true; }
+  /* 3D 엔진(three.min.js 589KB)은 첫 화면을 그린 뒤 뒤에서 받아요. 그 전에 판을 열면 받는 대로 이어서 열어요. */
+  function needThree(retry){ if(window.THREE) return false;
+    if(window.loadThree) window.loadThree().then(()=>{ try{ retry(); }catch(e){ console.error(e); } }, ()=>{ try{ banner('3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시작해 주세요.'); }catch(e){} });
+    return true; }
+  function ensure(){ if(ready)return; if(window.THREE) setupScene(); else if(window.loadThree) window.loadThree({quiet:true}).then(()=>{ if(!inited) setupScene(); }, ()=>{}); loadProgress(); openSetup(); ready=true; }
 
   // ---------- 3D scene (implements the shared-renderer instance contract) ----------
   let scene,camera,raycaster,mouse,tableGroup,cardGroup,markGroup;
@@ -413,7 +417,7 @@ const Uno=(function(){
     const top=discardPile[discardPile.length-1],info=document.getElementById('unoTop');
     if(info&&top)info.innerHTML='맨 위 <b>'+cardName(top)+'</b> · 지금 부서 <b style="color:'+(COLOR_CSS[activeColor]||'#fff')+';filter:brightness(1.35)">'+DEPT_IC[activeColor]+' '+COLOR_KO[activeColor]+'</b>';
   }
-  function onResize(){ if(_activeInst!==api)return; const mount=document.getElementById('unoMount'); const w=mount.clientWidth,h=mount.clientHeight; if(!w||!h)return; camera.aspect=w/h; camera.updateProjectionMatrix(); if(_R)_R.setSize(w,h); _invalidate(2); }
+  function onResize(){ if(_activeInst!==api||!inited)return; const mount=document.getElementById('unoMount'); const w=mount.clientWidth,h=mount.clientHeight; if(!w||!h)return; camera.aspect=w/h; camera.updateProjectionMatrix(); if(_R)_R.setSize(w,h); _invalidate(2); }
 
   // ---------- shared-renderer contract ----------
   function _dragRotate(dxp,dyp){ if(view2D)return; userTilted=true; cam.theta-=dxp*0.008; cam.phi=Math.max(0.2,Math.min(1.3,cam.phi-dyp*0.006)); _invalidate(2); }
@@ -470,6 +474,7 @@ const Uno=(function(){
     return {live:false,pulse,sig:h>>>0};
   }
   function activate(){
+    if(needThree(()=>activate()))return;
     if(!inited)setupScene();
     _activeInst=api;
     if(_R.domElement.parentNode!==document.getElementById('unoMount'))document.getElementById('unoMount').appendChild(_R.domElement);
@@ -921,6 +926,7 @@ const Uno=(function(){
     el.appendChild(mk('스테이지 선택',()=>{el.style.display='none';openSetup();openStages();},'ghost'));
   }
   function start(m,lv){
+    if(needThree(()=>start(m,lv)))return;
     mode=m||'quick'; gen++; viewBase=0; rng=Math.random; mail=null; puzzle=null; hideHandoff();
     if(mode==='cpu'&&lv>10){ level=lv; numPlayers=CARD_STAGES[Math.min(10,lv-10)].p; }
     else if(mode==='cpu'&&lv){ level=lv; }
@@ -967,6 +973,7 @@ const Uno=(function(){
     Meta.sheet('🃏 같이 하기', box);
   }
   function startLocal(n){
+    if(needThree(()=>startLocal(n)))return;
     mode='local'; numPlayers=n||2; seatNames=null; viewBase=0; rng=Math.random; mail=null; puzzle=null;
     beginTable(); deal(); if(!inited)setupScene(); draw(); status();
     try{window.Feel&&Feel.start('local',0);}catch(e){}
@@ -1007,6 +1014,7 @@ const Uno=(function(){
     playCard(0,idx,col?COLORS[col-1]:null);
   }
   function startMail(moves,color,hook,id){
+    if(needThree(()=>startMail(moves,color,hook,id)))return;
     mode='mail'; numPlayers=2; seatNames=null; viewBase=0; puzzle=null;
     rng=seedRng('uno:'+(id||'x'));
     mail={color,hook,cur:[],moves:[],locked:false,pending:false,start:null};
@@ -1053,6 +1061,7 @@ const Uno=(function(){
   // 상대는 한 장 남아서, 내 차례가 넘어가면 진다. 반차·반려·추가 업무·야근 폭탄을 내면 차례가 다시 나에게 온다.
   let puzzle=null;
   function startPuzzle(pz,cb){
+    if(needThree(()=>startPuzzle(pz,cb)))return;
     mode='puzzle'; numPlayers=2; seatNames=null; viewBase=0; rng=Math.random; mail=null;
     puzzle={pz,cb,done:false};
     beginTable();
