@@ -290,3 +290,4 @@ body{background:transparent!important}
 @media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:rgba(240,207,122,.32) transparent}}
 /* 세로 화면 홈: 제목·시계가 잼부장 이름표와 얼굴을 가리지 않게 배경을 당겨 내린다 */
 @media (max-aspect-ratio:1/1){html:not(.platform-toss) body>.obg>.obg-st,html:not(.platform-toss) body>.obg>canvas{transform:translateY(17%) scale(1.34)}}
+.hlink i{color:#e9d6a6}

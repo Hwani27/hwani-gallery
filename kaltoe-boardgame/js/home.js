@@ -33,6 +33,7 @@
     janggi: SV('<path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7z"/><path d="M9 10h6M12 8v8M9.5 14h5"/>'),
     baduk: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><circle cx="9.2" cy="9.2" r="2.3" fill="currentColor"/><circle cx="14.8" cy="14.8" r="2.3" fill="#1e1812"/>'),
     chess: SV('<path d="M12 3v3M10.5 4.5h3"/><path d="M8.5 9.5c0-1.8 1.6-3 3.5-3s3.5 1.2 3.5 3c0 2-1.6 2.5-1.6 4.5h-3.8c0-2-1.6-2.5-1.6-4.5z"/><path d="M8 14h8l1 3H7zM6 20.5h12"/>'),
+    othello: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/><circle cx="7.8" cy="7.8" r="2.3" fill="currentColor"/><circle cx="16.2" cy="16.2" r="2.3" fill="currentColor"/><circle cx="16.2" cy="7.8" r="2.3"/><circle cx="7.8" cy="16.2" r="2.3"/>'),
     uno: SV('<rect x="9" y="4" width="10" height="14" rx="2" transform="rotate(12 14 11)"/><rect x="5" y="6" width="10" height="14" rx="2"/><path d="M8 10h4M8 13h2.5"/>')
   };
   const CHEV = '<svg class="gc" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -185,6 +186,13 @@
       requestAnimationFrame(() => ov.classList.add('show'));
     });
   }
+  // 책상·도감·현황판 줄도 게임 줄과 같은 굵기의 선 아이콘으로 (예전에는 이모지라 기기마다 모양이 달랐다)
+  const LICON = {
+    hDeskBtn: SV('<path d="M3 11h18M5 11v8M19 11v8M13 11v4h6"/><rect x="6.5" y="4.5" width="8" height="5" rx="1"/><path d="M10.5 9.5V11"/>'),
+    hColBtn: SV('<path d="M12 6.2C10 4.8 7.2 4.4 4 4.6v13.2c3.2-.2 6 .2 8 1.6 2-1.4 4.8-1.8 8-1.6V4.6c-3.200-.2-6 .2-8 1.600z"/><path d="M12 6.200v13.200"/>'),
+    hBoardBtn: SV('<path d="M4 20h4v-5H4zM10 20h4v-9h-4zM16 20h4V6h-4z"/><path d="m5 9 5-4 3 1.500L18 3"/>')
+  };
+  Object.keys(LICON).forEach(id => { const i = document.querySelector('#' + id + '>i'); if (i) i.innerHTML = LICON[id]; });
   const deskBtn = $('#hDeskBtn'); if (deskBtn) deskBtn.onclick = openDesk;
   const colBtn = $('#hColBtn'); if (colBtn) colBtn.onclick = openCollectionHome;
 

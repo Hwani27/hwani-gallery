@@ -29,6 +29,13 @@ const Story = (function () {
     quit: { place: '1년 뒤 · 동네 치킨집 「잼닭」', bg: 'chicken', ending: '🍗 퇴사 엔딩 · 치킨집 사장님', lines: [
       ['나', '사장 자리는 괜찮습니다. 저는… 그냥 칼퇴가 하고 싶었어요'], ['@', '1년 뒤, 동네에 치킨집 「잼닭」이 문을 열었다'],
       ['잼차장', '허허, 회사 때려치고 치킨집 하자던 말이 진짜가 됐구먼'], ['@', '가게 문 안내: 영업시간 ~ 저녁 6시 (칼퇴)']] },
+    // 게임마다 하나씩: 그 게임에서 잼사원(3단계)을 처음 이긴 뒤 한 번 나온다 (2026-12-23)
+    g_omok: { place: '탕비실 · 달력 뒷면', bg: 'pantry', name: '오목 이야기 · 달력 뒷면의 비밀', lines: [['잼사원', '이 달력 뒷면 보이세요? 격자가 딱 열다섯 줄이에요'], ['잼인턴', '점심마다 여기서 오목 두다 걸린 선배가 셋이래요'], ['나', '(걸린 사람은 어떻게 됐는데요…?)'], ['잼사원', '전부 승진했대요. 이상하죠?']] },
+    g_janggi: { place: '옥상 평상 · 점심시간', bg: 'roof', name: '장기 이야기 · 끝까지 간 졸', lines: [['잼차장', '장기는 말일세, 졸 하나도 함부로 버리면 안 돼'], ['나', '(우리 팀에서 졸은 누구죠…?)'], ['잼차장', '허허, 끝까지 간 졸이 제일 무섭지. 자네처럼 말이야']] },
+    g_baduk: { place: '회의실 · 불 꺼진 뒤', bg: 'meeting', name: '바둑 이야기 · 집을 짓는 게임', lines: [['잼과장', '바둑은 집을 짓는 게임이죠'], ['나', '(저는 집에 가고 싶은데요)'], ['잼과장', '…그 말, 회의록에는 안 적을게요']] },
+    g_chess: { place: '임원 라운지 · 대리석 체스판', bg: 'night', name: '체스 이야기 · 폰의 꿈', lines: [['잼이사', '폰이 끝까지 가면 무엇이 되는지 아나?'], ['나', '(퇴근이요?)'], ['잼이사', '퀸이라네. 하지만 자네 답이 더 마음에 드는군']] },
+    g_uno: { place: '휴게실 · 금요일 오후 5시', bg: 'pantry', name: '원카드 이야기 · 처음 외친 칼퇴', lines: [['잼꼬마', '한 장 남았는데 왜 칼퇴라고 안 외침?'], ['잼대리', '회사에서 그 말을 크게 외친 사람이 없었거든'], ['나', '(그럼 제가 처음으로 외쳐 볼게요)'], ['@', '그날 휴게실에 처음으로 "칼퇴!" 소리가 울렸다']] },
+    g_othello: { place: '사무실 · 인사 이동 날', bg: 'desk', name: '오셀로 이야기 · 인사 이동 날', lines: [['잼대리', '어제는 흰 명패, 오늘은 검은 명패. 인사 이동이 딱 오셀로야'], ['나', '(뒤집힌 사람은 괜찮은 거예요?)'], ['잼대리', '모서리만 잡으면 안 뒤집혀. 그래서 다들 구석 자리를 노리지']] },
     hidden: { place: '꼭대기층 · 아무도 모르던 회장실', bg: 'gold', ending: '👑 히든 엔딩 · 회장님의 호출', lines: [
       ['잼회장', '오목, 장기, 바둑, 체스, 원카드에 오셀로까지… 자네가 다 이겼다며?'], ['잼꼬마', '할아버지!! 이 형이 나 맨날 이겨!'],
       ['잼회장', '자네가 이 회사의 진짜 주인일세. 주 4일제, 해 보겠나?'], ['@', '사원증에 「명예 회장」이 새겨졌다']] },
@@ -143,7 +150,7 @@ const Story = (function () {
       const hint = dock.querySelector('.sc-hint');
       const hintFor = (tp) => {
         const tail = tp ? '화면을 누르면 바로 완성'
-          : (i + 1 >= lines.length ? (ID === 'uno' ? '화면을 누르면 카드 돌리기' : '화면을 누르면 대국 시작') : '화면을 누르면 다음');
+          : (i + 1 >= lines.length && typeof key === 'number' && !(opts && opts.only) ? (ID === 'uno' ? '화면을 누르면 카드 돌리기' : '화면을 누르면 대국 시작') : '화면을 누르면 다음');
         return dots + ' · ' + tail;
       };
       hint.textContent = hintFor(true);
@@ -262,7 +269,11 @@ const Story = (function () {
       else if (picked) next && next(); else choice(thenHidden);
       return;
     }
-    if (sc && sc.win) play(s, { only: sc.win, done: () => next && next() }); else next && next();
+    const own = 'g_' + ID, tail = () => {
+      if (s === 3 && S[own] && !g.seen[own]) { g.seen[own] = 1; Meta.save(); log('story_own', {}); setTimeout(() => play(own, { done: () => next && next() }), 250); }
+      else next && next();
+    };
+    if (sc && sc.win) play(s, { only: sc.win, done: tail }); else tail();
   }
   // ---- 회사 생활 앨범 ----
   function album() {
@@ -276,6 +287,7 @@ const Story = (function () {
     row('hidden', '👑 히든 엔딩', BOSS_GAMES.length + '개 게임 모두에서 잼사장 격파 (' + BOSS_GAMES.filter(x => g.boss[x]).length + '/' + BOSS_GAMES.length + ')', !!g.end.hidden);
     row('pro', '프롤로그 · 첫 출근', '보드게임 주식회사 로비', !!g.seen.pro);
     for (let s = 1; s <= 10; s++) { const c = WHO(S[s].lines.find(l => l[0] !== '나')[0]); row(s, s + '단계 · ' + c.ic + ' ' + c.name, S[s].place, !!g.seen[s]); }
+    BOSS_GAMES.forEach(id => { const k = 'g_' + id; row(k, S[k].name, g.seen[k] ? S[k].place : '이 게임에서 잼사원 이기기', !!g.seen[k]); });
     Meta.sheet('📔 회사 생활 앨범', box);
   }
   // prologue on the first visit (휴게실 빠른 한판으로 들어온 판에는 대사를 끼우지 않는다)
