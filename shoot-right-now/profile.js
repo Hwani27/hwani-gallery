@@ -199,7 +199,7 @@
     save();
     return Object.keys(L).length ? L : null;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+  let save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 
   function rankIdx(xp) { let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][2]) i++; return i; }
   function perks(xp) {
@@ -602,15 +602,150 @@
       html += '<div class="hCh">' + (ko ? "엔딩 특전" : "ENDING PERK") + '</div><div class="stRow big"><span class="n">🔒 ' +
         (ko ? "최종 작전 3-9를 클리어하면 전 작전 개방 + 황금 총기" : "Clear the finale (3-9) to open every mission and the golden gun") + '</span></div>';
     }
-    html += '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + '</button></div>';
+    html += '<div class="foot"><button type="button" data-bkup>💾 ' + (ko ? "기록 백업" : "Back up") + '</button><button type="button" data-x>' + (ko ? "닫기" : "Close") + '</button></div>';
     modal(html, (m, close) => {
       m.querySelector("[data-x]").addEventListener("click", close);
+      m.querySelector("[data-bkup]").addEventListener("click", () => { m.remove(); openBackup(); });
       const gb = m.querySelector("[data-gold]");
       if (gb) gb.addEventListener("click", () => { setGold(!D.goldOn); m.remove(); openHall(); });
     });
   }
 
+  /* ---------------- (v160) carry the record to another device ----------------
+     The save becomes one line of text, "SRN1-" + letters: the JSON packed with
+     LZW, base64url, and a checksum so a line cut short is refused, never half
+     read. Pasting one shows what is inside first. The record it replaces is
+     kept in srn_profile_prev, so the swap can be undone once. */
+  const PREV = "srn_profile_prev", B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  function bkSum(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } let o = ""; for (let i = 0; i < 5; i++) { o += B64[h & 63]; h >>>= 6; } return o; }
+  function bkPack(text) {
+    const s = unescape(encodeURIComponent(text)), dict = new Map();
+    let next = 256, bits = 9, buf = 0, nb = 0, out = "", w = "";
+    const put = (v) => { for (let i = bits - 1; i >= 0; i--) { buf = (buf << 1) | ((v >> i) & 1); if (++nb === 6) { out += B64[buf]; buf = 0; nb = 0; } } };
+    const code = (k) => (k.length === 1 ? k.charCodeAt(0) : dict.get(k));
+    for (let i = 0; i < s.length; i++) {
+      const k = w + s[i];
+      if (k.length === 1 || dict.has(k)) { w = k; continue; }
+      put(code(w));
+      if (next < 65536) { dict.set(k, next++); if (next > (1 << bits)) bits++; }
+      w = s[i];
+    }
+    if (w) put(code(w));
+    if (nb) out += B64[buf << (6 - nb)];
+    return out;
+  }
+  function bkUnpack(t) {
+    const dict = []; let bits = 9, buf = 0, nb = 0, prev = null, out = "";
+    for (let i = 0; i < t.length; i++) {
+      const v = B64.indexOf(t[i]); if (v < 0) return null;
+      for (let q = 5; q >= 0; q--) {
+        buf = (buf << 1) | ((v >> q) & 1);
+        if (++nb < bits) continue;
+        const c = buf, top = 256 + dict.length; buf = 0; nb = 0;
+        let e;
+        if (c < 256) e = String.fromCharCode(c); else if (c < top) e = dict[c - 256]; else if (c === top && prev !== null) e = prev + prev[0]; else return null;
+        out += e; if (out.length > 400000) return null;
+        if (prev !== null && top < 65536) dict.push(prev + e[0]);
+        /* the writer is one entry ahead of the reader */
+        if (256 + dict.length + 1 > (1 << bits) && bits < 17) bits++;
+        prev = e;
+      }
+    }
+    try { return decodeURIComponent(escape(out)); } catch (e) { return null; }
+  }
+  function backupCode() {
+    let st = []; try { st = JSON.parse(localStorage.getItem("srn_story") || "[]"); } catch (e) {}
+    let tut = ""; try { tut = localStorage.getItem("srn_tut") || ""; } catch (e) {}
+    const js = JSON.stringify({ v: 1, d: D, s: st, t: tut === "1" ? 1 : 0 });
+    return "SRN1-" + bkPack(js) + bkSum(js);
+  }
+  /* only plain numbers and short plain words get in: a pasted line can come
+     from anyone, and parts of the save are printed into the menu */
+  function bkClean(o, deep) {
+    if (typeof o === "number") return isFinite(o) ? o : 0;
+    if (typeof o === "boolean" || o === null) return o;
+    if (typeof o === "string") return /^[\w\-:. ]{0,40}$/.test(o) ? o : "";
+    if (!o || typeof o !== "object" || deep > 6) return null;
+    if (Array.isArray(o)) return o.slice(0, 400).map((v) => bkClean(v, deep + 1));
+    const r = {};
+    Object.keys(o).slice(0, 400).forEach((k) => { if (/^[\w\-]{1,24}$/.test(k) && k !== "__proto__" && k !== "constructor") r[k] = bkClean(o[k], deep + 1); });
+    return r;
+  }
+  function readCode(text) {
+    const m = /SRN1-([\w\-]+)/.exec(String(text || "").replace(/\s+/g, ""));
+    if (!m || m[1].length < 12) return null;
+    const js = bkUnpack(m[1].slice(0, -5));
+    if (!js || bkSum(js) !== m[1].slice(-5)) return null;
+    let o = null; try { o = JSON.parse(js); } catch (e) { return null; }
+    if (!o || o.v !== 1 || !o.d || typeof o.d !== "object" || Array.isArray(o.d)) return null;
+    const d = bkClean(o.d, 0);
+    if (typeof d.xp !== "number" || d.xp < 0 || !d.best || typeof d.best !== "object") return null;
+    return { d: d, s: Array.isArray(o.s) ? o.s.filter((x) => typeof x === "number" && isFinite(x)).slice(0, 200) : [], t: o.t ? 1 : 0 };
+  }
+  function bkSee(d) {
+    const st = STAGES.reduce((n, s) => n + Math.max(0, Math.min(3, ((d.best || {})[s.id] || {}).stars | 0)), 0), cl = STAGES.filter((s) => (((d.best || {})[s.id] || {}).stars | 0) > 0).length;
+    return { rank: rankName(rankIdx(d.xp || 0)), st: st, cl: cl, pts: Math.max(0, d.pts | 0), wave: ((d.bestSurvival || {}).wave) | 0 };
+  }
+  function restore(r) {
+    try {
+      /* two swaps in a row must not push the real record out: the one kept is never the smaller */
+      const now = localStorage.getItem(KEY), kept = prevSave();
+      if (now && !(kept && kept.d.xp > (D.xp || 0) && kept.d.xp !== r.d.xp)) localStorage.setItem(PREV, JSON.stringify({ d: now, s: localStorage.getItem("srn_story") || "" }));
+      localStorage.setItem(KEY, JSON.stringify(r.d));
+      if (localStorage.getItem(KEY) !== JSON.stringify(r.d)) throw new Error("write");
+      if (r.s) localStorage.setItem("srn_story", typeof r.s === "string" ? r.s : JSON.stringify(r.s));
+      if (r.t) localStorage.setItem("srn_tut", "1");
+    } catch (e) { window.__restoreErr = String(e); return false; }
+    save = () => {};     /* the page is about to reload: nothing may write the old record back */
+    return true;
+  }
+  function prevSave() {
+    try { const p = JSON.parse(localStorage.getItem(PREV) || "null"), d = p && JSON.parse(p.d); return d && typeof d.xp === "number" ? { d: d, s: p.s || "[]", t: 0 } : null; } catch (e) { return null; }
+  }
+  function openBackup() {
+    const code = backupCode(), prev = prevSave(), me = bkSee(D);
+    const line = (x) => (ko ? x.rank + " · 별 " + x.st + "개 · 클리어 " + x.cl + "/" + STAGES.length + " · " + x.pts.toLocaleString() + "P" : x.rank + " · " + x.st + "★ · cleared " + x.cl + "/" + STAGES.length + " · " + x.pts.toLocaleString() + "P");
+    modal('<h3>💾 ' + (ko ? "기록 백업" : "Back up record") + '</h3><p class="mSelNote">' +
+      (ko ? "이 기기의 기록을 글자 한 줄로 바꿔 드려요. 복사해서 메모나 나에게 보내기에 넣어 두고, 새 휴대폰에서 붙여 넣으면 그대로 이어져요." :
+        "Turns this device's record into one line of text. Keep it in a note, paste it on a new phone and carry on.") + "</p>" +
+      '<div class="hCh">' + (ko ? "이 기기의 기록" : "THIS DEVICE") + '</div><p class="bkMe">' + line(me) + "</p>" +
+      '<textarea class="bkT" readonly rows="3" aria-label="' + (ko ? "백업 코드" : "backup code") + '"></textarea>' +
+      '<div class="foot"><button type="button" class="bkGo" data-bk="copy">' + (ko ? "코드 복사" : "Copy code") + "</button>" + (navigator.share ? '<button type="button" data-bk="send">' + (ko ? "보내기" : "Send") + "</button>" : "") + "</div>" +
+      '<div class="hCh">' + (ko ? "다른 기기에서 가져오기" : "BRING ONE IN") + "</div>" +
+      '<textarea class="bkT" data-bkin rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="' + (ko ? "SRN1- 로 시작하는 코드를 붙여 넣으세요" : "Paste a code that starts with SRN1-") + '"></textarea>' +
+      '<p class="bkMsg" role="status"></p><div class="foot"><button type="button" data-bk="check">' + (ko ? "코드 확인" : "Check code") + "</button></div>" +
+      (prev ? '<div class="stRow"><span class="n">↩ ' + (ko ? "가져오기 전 기록" : "Record before the swap") + ' <small style="color:#a9b098">' + line(bkSee(prev.d)) + '</small></span><button type="button" data-bk="undo">' + (ko ? "되돌리기" : "Undo") + "</button></div>" : "") +
+      '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => {
+      const out = m.querySelector(".bkT"), inp = m.querySelector("[data-bkin]"), msg = m.querySelector(".bkMsg"), chk = m.querySelector('[data-bk="check"]');
+      out.value = code;
+      out.addEventListener("focus", () => out.select());
+      m.querySelector("[data-x]").addEventListener("click", close);
+      let ready = null;
+      const say = (t, bad) => { msg.textContent = t; msg.classList.toggle("bad", !!bad); };
+      const swap = (r) => { if (restore(r)) { say(ko ? "바꿨어요. 다시 불러오는 중이에요." : "Done. Reloading."); setTimeout(() => { try { location.reload(); } catch (e) {} }, 500); } else say(ko ? "저장 공간에 쓸 수 없어서 바꾸지 못했어요. 지금 기록은 그대로예요." : "Could not write to storage. Your record is unchanged.", 1); };
+      inp.addEventListener("input", () => { ready = null; chk.textContent = ko ? "코드 확인" : "Check code"; chk.classList.remove("bkGo"); say(""); });
+      m.querySelectorAll("[data-bk]").forEach((b) => b.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const a = b.getAttribute("data-bk");
+        if (a === "copy") {
+          const ok = () => toast(ko ? "백업 코드를 복사했어요" : "Backup code copied"), no = () => { out.focus(); out.select(); let y = false; try { y = document.execCommand("copy"); } catch (er) {} if (y) ok(); else toast(ko ? "길게 눌러 직접 복사해 주세요" : "Press and hold to copy it yourself"); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, no); else no();
+        } else if (a === "send") navigator.share({ title: ko ? "지금 바로 쏴! 백업 코드" : "Shoot Right Now backup code", text: code }).catch(() => {});
+        else if (a === "undo") { const p = prevSave(); if (p) { b.disabled = true; swap(p); } }
+        else if (ready) { chk.disabled = true; swap(ready); }
+        else {
+          const r = readCode(inp.value);
+          if (!r) { say(!inp.value.trim() ? (ko ? "먼저 코드를 붙여 넣어 주세요." : "Paste a code first.") : (ko ? "읽을 수 없는 코드예요. 처음부터 끝까지 복사됐는지 확인해 주세요." : "That code can't be read. Check that all of it was copied."), 1); return; }
+          ready = r;
+          say((ko ? "이 코드의 기록: " : "In this code: ") + line(bkSee(r.d)) + (ko ? ". 지금 기록과 바뀌고, 한 번은 되돌릴 수 있어요." : ". It replaces the current record, and you can undo it once."));
+          chk.textContent = ko ? "이 기록으로 바꾸기" : "Use this record"; chk.classList.add("bkGo");
+        }
+      }));
+    });
+  }
+
   window.MGProfile = {
+    backupCode: backupCode, readCode: readCode, openBackup: () => openBackup(), prevSave: prevSave,
     RANKS: RANKS, DIFFS: DIFFS, STAGES: STAGES,
     stageLab: (id) => { const st = STAGES.find((x) => x.id === id); return st ? st.lab : ""; },
     openStory: () => openStory(),
@@ -821,6 +956,11 @@
   .mHallRow .mStoryBtn span:last-child{min-width:0}
   .mHallRow .mStoryBtn b,.mHallRow .mStoryBtn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mGoldBtn.on{border-color:#ffd54a;background:linear-gradient(90deg,#4a3608,#1a1204);box-shadow:0 0 0 1px rgba(255,213,74,.5) inset}
+  #mgModal .bkT{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:9px 10px;border-radius:10px;border:1px solid rgba(201,184,113,.35);background:rgba(0,0,0,.35);color:#cfe0b4;font:600 16px/1.35 ui-monospace,monospace;word-break:break-all;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+  #mgModal .bkT[readonly]{font-size:11px;color:#9fb086}
+  #mgModal .bkMe{margin:6px 0 0;font-size:13px;font-weight:700;color:#f2ecd0}
+  #mgModal .bkMsg{min-height:18px;margin:8px 0 0;font-size:13px;line-height:1.45;color:#d6e4b8}#mgModal .bkMsg.bad{color:#ff9d86}
+  #mgModal .foot button.bkGo{background:#3d6a2a;border-color:#9cc45a}
   .hSum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 0}
   .hSum p{margin:0;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:11px;letter-spacing:.04em;color:#a9b098}
   .hSum p b{display:block;margin-top:2px;font:900 15px/1.1 ui-monospace,monospace;color:#f2ecd0}
