@@ -1466,6 +1466,8 @@ dict: {
 "글자 크기": "Text size",
 "안내 창·결과·설정 글씨를 키워요": "Enlarges text in tips, results and settings",
 "큼": "Large",
-"아주 큼": "Extra large"
+"아주 큼": "Extra large",
+"🤝 무승부 +2": "🤝 Draw +2",
+"💪 끝까지 둔 판 +1": "💪 Played to the end +1"
 }
 };
