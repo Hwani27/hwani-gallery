@@ -7310,6 +7310,14 @@
     }
     V.cube(M.leaf, x, y0 + h + 0.2, z, 0.45, 0.6, 0.45, 0x9fc28a);
   }
+  /* (v149) woodland colours of a hill per flora zone (sRGB hex) */
+  const HILL_WOODS = {
+    green: [0x3f5e31, 0x4b6b3a, 0x37522a, 0x587545],
+    autumn: [0x3f5a2e, 0x4c6433, 0x66682f, 0x96662a, 0x97481f, 0x7a3320],
+    cherry: [0x3f5e31, 0x4b6b3a, 0x5f7c48, 0xb0808c],
+    dmz: [0x3a5630, 0x466239, 0x536338, 0x6b6636],
+    snow: [0x4f6e47, 0x5d7a52, 0x476341, 0x68825b]
+  };
   /* (v141) a forested hill as one smooth, faceted low-poly heightfield: a main
      summit and two shoulders with a gentle wobble, muted grass / rock / snow
      faces that fade into the haze, and a few Quaternius pines, bushes and
@@ -7317,6 +7325,7 @@
      as a striped checkerboard from the rail.) */
   function voxHill(V, cx, cz, w, d, peak, seed, opt) {
     const R = rng(seed || 9);
+    const snowy = FLORA.zone === "snow";
     const o = opt || {};
     const cell = Math.max(4, o.cell || 4);
     const base = o.base == null ? -4 : o.base;
@@ -7331,13 +7340,18 @@
     const nx = Math.max(10, Math.min(64, Math.round(w / cell)));
     const nz = Math.max(6, Math.min(32, Math.round(d / cell)));
     const zone = FLORA.zone || "temperate";
-    const GRASS = [new T.Color(0x69895f), new T.Color(0x7a986c), new T.Color(0x5f7f5a), new T.Color(0x86a077)];
-    const ROCK = [new T.Color(0x878c88), new T.Color(0x7a807f), new T.Color(0x959a93)];
-    const SNOW = new T.Color(0xe3eaf1), HAZE = new T.Color(0xa4c0d6);
+    /* (v149) the hill wears the stage's season. The hex values are converted
+       to linear (three r128 does not do it), or every face washes out to near
+       white; snow lies only where the stage is a snow stage. */
+    const lin = (a) => a.map((h) => new T.Color(h).convertSRGBToLinear());
+    const WOODS = lin(HILL_WOODS[zone] || HILL_WOODS.green);
+    const ROCK = lin([0x878c88, 0x7a807f, 0x959a93]);
+    const [SNOW, HAZE] = lin([0xe9eff5, 0xa4c0d6]);
     const ys = [];
     for (let i = 0; i <= nx; i++) {
       ys.push([]);
-      for (let k = 0; k <= nz; k++) ys[i].push(hAt(i / nx, k / nz) * peak);
+      /* (v149) a little crown-height jitter so a wooded slope is not a smooth dome */
+      for (let k = 0; k <= nz; k++) { const h0 = hAt(i / nx, k / nz); ys[i].push(h0 * peak + (snowy || h0 < 0.08 ? 0 : (R() - 0.5) * 2.6)); }
     }
     const pos = [], nor = [], col = [];
     const A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3(), AB = new T.Vector3(), AC = new T.Vector3(), N = new T.Vector3();
@@ -7345,16 +7359,25 @@
     const tri = (p0, p1, p2) => {
       A.set(p0[0], p0[1], p0[2]); B.set(p1[0], p1[1], p1[2]); Cc.set(p2[0], p2[1], p2[2]);
       AB.subVectors(B, A); AC.subVectors(Cc, A); N.crossVectors(AB, AC).normalize();
-      if (N.y < 0) N.negate();
+      /* (v149) turn the winding with the normal: a double-sided face wound the
+         other way counts as a back face, so three lit the hill inside out
+         (the sun behind Namsan shone on the slope we look at) */
+      if (N.y < 0) { N.negate(); const q = p1; p1 = p2; p2 = q; }
       const cy = (p0[1] + p1[1] + p2[1]) / 3;
       const elev = Math.max(0, Math.min(1, cy / Math.max(1, peak)));
       const steep = 1 - N.y;
       let c;
-      const snowline = zone === "snow" ? 0.46 + (R() - 0.5) * 0.1 : 0.86;
+      const snowline = snowy ? 0.46 + (R() - 0.5) * 0.1 : 2;
+      const rocky = snowy ? steep > 0.26 + (R() - 0.5) * 0.1 : steep > 0.5 && R() < 0.1;
       if (elev > snowline) c = SNOW.clone().multiplyScalar(0.94 + R() * 0.08);
-      else if (steep > 0.26 + (R() - 0.5) * 0.1 || elev > 0.82) c = ROCK[(R() * ROCK.length) | 0].clone().multiplyScalar(0.9 + R() * 0.14);
-      else c = GRASS[(R() * GRASS.length) | 0].clone().multiplyScalar(0.9 + R() * 0.2);
-      c.lerp(HAZE, 0.1 + 0.16 * elev);
+      else if (rocky) c = ROCK[(R() * ROCK.length) | 0].clone().multiplyScalar(0.9 + R() * 0.14);
+      else {
+        /* stands of one kind of tree in soft patches, not a colour per face */
+        const s = 0.5 + 0.3 * Math.sin(p0[0] * 0.075 + seed) * Math.cos(p0[2] * 0.11 + seed * 1.3) + 0.2 * Math.sin(p0[0] * 0.19 - p0[1] * 0.16 + seed);
+        const n = WOODS.length, i = Math.max(0, Math.min(n - 1, Math.floor((s + (R() - 0.5) * 0.34) * n)));
+        c = WOODS[i].clone().multiplyScalar(0.84 + R() * 0.32);
+      }
+      c.lerp(HAZE, snowy ? 0.1 + 0.16 * elev : 0.05 + 0.07 * elev);
       for (let j = 0; j < 3; j++) { const p = j === 0 ? p0 : j === 1 ? p1 : p2; pos.push(p[0], p[1], p[2]); nor.push(N.x, N.y, N.z); col.push(c.r, c.g, c.b); }
     };
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
@@ -7372,7 +7395,7 @@
     g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
     g.setAttribute("color", new T.Float32BufferAttribute(col, 3));
     g.computeBoundingSphere();
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0.0, side: T.DoubleSide }));
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0.0, envMapIntensity: snowy ? 0.5 : 0.22, side: T.DoubleSide }));
     m.name = "hill-" + seed; m.userData.noBlock = 1; m.userData.hill = 1; m.receiveShadow = false; m.castShadow = false;
     V.add(m);
     /* dress the lower slopes with Quaternius pines, bushes and rocks */
@@ -7383,14 +7406,14 @@
         const hn = hAt(u, v); if (hn < 0.13 || hn > 0.72) continue;
         const x = cx - w / 2 + u * w, z = cz - d / 2 + v * d;
         const kind = zone === "snow" ? "pine" : (R() < 0.68 ? "pine" : "tree");
-        floraAdd(kind, x, hn * peak - 0.5, z, 4.6 + R() * 3.4, seed * 7 + i * 3, { ry: 1.3, far: 1 });
+        floraAdd(kind, x, hn * peak - (snowy ? 0.5 : 1.1), z, 4.6 + R() * 3.4, seed * 7 + i * 3, { ry: 1.3, far: 1 });
       }
       const nRock = Math.max(3, Math.min(36, Math.round((w * d) / 1600)));
       for (let i = 0; i < nRock; i++) {
         const u = 0.04 + R() * 0.92, v = 0.06 + R() * 0.88;
         const hn = hAt(u, v); if (hn < 0.05 || hn > 0.8) continue;
         const x = cx - w / 2 + u * w, z = cz - d / 2 + v * d;
-        floraAdd(R() < 0.62 ? "rock" : "bush", x, hn * peak - 0.35, z, 1.4 + R() * 2.4, seed * 11 + i * 5, { far: 1 });
+        floraAdd(R() < 0.62 ? "rock" : "bush", x, hn * peak - (snowy ? 0.35 : 0.8), z, 1.4 + R() * 2.4, seed * 11 + i * 5, { far: 1 });
       }
     }
     return { hAt: (u, v) => hAt(u, v) * peak, tops: [] };
