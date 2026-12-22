@@ -64,7 +64,7 @@
   const SCEN = {
     6: { ic: "🔥", ko: ["새벽 시가전", "전차"], en: ["DAWN CITY", "TANK"] },
     7: { ic: "🌫", ko: ["안개 지연전", "헬기"], en: ["FOG DELAY", "GUNSHIP"] },
-    8: { ic: "🌉", ko: ["황혼 고가도로", "장갑차"], en: ["DUSK FLYOVER", "ARMOUR"] },
+    8: { ic: "🌉", ko: ["황혼 고가도로", "장갑차"], en: ["DUSK FLYOVER", "ARMOR"] },
     9: { ic: "🌧", ko: ["비 오는 시가전", "헬기"], en: ["RAIN STREETS", "GUNSHIP"] },
     10: { ic: "🏯", ko: ["유산 시가지", "지휘관"], en: ["HERITAGE", "COMMANDER"] },
     11: { ic: "🌊", ko: ["야간 해안 방어", "주력 전차"], en: ["NIGHT COAST", "MAIN TANK"] },
@@ -73,12 +73,12 @@
     14: { ic: "🛶", ko: ["고무보트 도하", "다리 위 적"], en: ["RIVER CROSSING", "BRIDGE GUNNERS"] },
     1: { ic: "🏙", ko: ["서울 도심", "지휘관"], en: ["CITY", "COMMANDER"] },
     16: { ic: "🚙", ko: ["성곽 지프 돌파", "성벽 위 적"], en: ["FORTRESS JEEP RUN", "WALL GUNNERS"] },
-    2: { ic: "🚧", ko: ["DMZ 철책", "장갑차"], en: ["DMZ WIRE", "ARMOUR"] },
+    2: { ic: "🚧", ko: ["DMZ 철책", "장갑차"], en: ["DMZ WIRE", "ARMOR"] },
     3: { ic: "🕊", ko: ["JSA 평화의 집", "헬기"], en: ["JSA", "GUNSHIP"] },
     13: { ic: "🚁", ko: ["헬기 강습", "공업지구"], en: ["AIR ASSAULT", "INDUSTRIAL"] },
     4: { ic: "❄", ko: ["설원 시가지", "전차"], en: ["SNOW CITY", "TANK"] },
     15: { ic: "🚂", ko: ["열차 추격", "옆 선로 적 열차"], en: ["TRAIN CHASE", "ENEMY TRAINS"] },
-    19: { ic: "🪂", ko: ["낙하 강하 · 해변", "장갑차"], en: ["PARA DROP · BEACH", "ARMOUR"] },
+    19: { ic: "🪂", ko: ["낙하 강하 · 해변", "장갑차"], en: ["PARA DROP · BEACH", "ARMOR"] },
     5: { ic: "🏔", ko: ["압록강 · 천지", "추격"], en: ["YALU · CHEONJI", "CHASE"] },
     18: { ic: "⛰", ko: ["산악 도로 시가전", "장갑차"], en: ["MOUNTAIN ROAD", "APC"] },
     20: { ic: "⚓", ko: ["서해갑문 둑길", "공격헬기"], en: ["SEA-LOCK DIKE", "GUNSHIP"] },
@@ -125,7 +125,7 @@
   const SHOP = [
     { id: "nades", ko: "수류탄 꾸러미", en: "Grenade pack", d: "다음 작전 수류탄 +2", dEn: "+2 grenades next mission", p: 60, ic: "💣" },
     { id: "mag", ko: "확장 탄창", en: "Extended mag", d: "권총 장탄 20 → 28발", dEn: "Pistol clip 20 → 28", p: 90, ic: "📦" },
-    { id: "vest", ko: "방탄조끼", en: "Body armour", d: "받는 피해 70%를 60까지 흡수", dEn: "Soaks 70% of damage, 60 pts", p: 120, ic: "🦺" },
+    { id: "vest", ko: "방탄조끼", en: "Body armor", d: "받는 피해 70%를 60까지 흡수", dEn: "Soaks 70% of damage, 60 pts", p: 120, ic: "🦺" },
     { id: "life", ko: "구급 상자", en: "Medkit", d: "다음 작전 목숨 +1", dEn: "+1 life next mission", p: 150, ic: "🩹" },
     { id: "smg", ko: "기관단총 출격", en: "Start with SMG", d: "기관단총 90발로 시작", dEn: "Start with a 90-round SMG", p: 160, ic: "🔫" },
     { id: "shotgun", ko: "산탄총 출격", en: "Start with shotgun", d: "산탄총 16발로 시작", dEn: "Start with a 16-shell shotgun", p: 180, ic: "💥" },
@@ -172,7 +172,7 @@
     { id: "fuse", ic: "💥", ko: "확산 신관", en: "Wide fuse", p: 420, rk: 5,
       d: "수류탄 폭발 반경 +40%", dEn: "Grenade blast radius +40%" },
     { id: "ap", ic: "🔩", ko: "철갑 탄심", en: "AP core", p: 500, rk: 7,
-      d: "보스·장갑 피해 +40%", dEn: "+40% damage to bosses and armour" }
+      d: "보스·장갑 피해 +40%", dEn: "+40% damage to bosses and armor" }
   ];
   const PART_SLOTS = 2;
   const partById = (id) => PARTS.find((k) => k.id === id) || null;
@@ -563,7 +563,7 @@
       { id: "s15", ic: "🏆", got: sN >= 15, ko: "S랭크 15개", en: "15 S ranks", d: "S랭크 15개 달성", dEn: "Earn 15 S ranks", p: [sN, 15] },
       { id: "combo50", ic: "☄", got: (D.maxCombo || 0) >= 50, ko: "콤보 전설", en: "Combo legend", d: "콤보 50 달성", dEn: "Reach a 50 combo" },
       { id: "acc85", ic: "🏹", got: (D.maxAcc || 0) >= 85, ko: "신궁", en: "Deadeye", d: "명중률 85%로 클리어", dEn: "Clear at 85% accuracy" },
-      { id: "wave20", ic: "🧱", got: ((D.bestSurvival && D.bestSurvival.wave) || 0) >= 20, ko: "난공불락", en: "Impregnable", d: "기지 방어 WAVE 20", dEn: "Reach wave 20 in base defence" },
+      { id: "wave20", ic: "🧱", got: ((D.bestSurvival && D.bestSurvival.wave) || 0) >= 20, ko: "난공불락", en: "Impregnable", d: "기지 방어 WAVE 20", dEn: "Reach wave 20 in base defense" },
       { id: "general", ic: "⭐", got: rankIdx(D.xp || 0) >= RANKS.length - 1, ko: "대장 진급", en: "General", d: "최고 계급 대장 달성", dEn: "Reach the top rank, General" }
     ];
   }
@@ -584,7 +584,7 @@
       '<p>' + (ko ? "훈장" : "MEDALS") + '<b>' + got + '/' + mds.length + '</b></p>' +
       '<p>' + (ko ? "최고 콤보" : "BEST COMBO") + '<b>' + (D.maxCombo || 0) + '</b></p>' +
       '<p>' + (ko ? "최고 명중률" : "BEST ACC") + '<b>' + (D.maxAcc || 0) + '%</b></p></div>' +
-      '<p class="mSelNote">🛡 ' + (ko ? "기지 방어 최고 WAVE " : "BASE DEFENCE BEST WAVE ") + ((D.bestSurvival && D.bestSurvival.wave) || 0) + '</p>' +
+      '<p class="mSelNote">🛡 ' + (ko ? "기지 방어 최고 WAVE " : "BASE DEFENSE BEST WAVE ") + ((D.bestSurvival && D.bestSurvival.wave) || 0) + '</p>' +
       '<p class="mSelNote">' + (ko ? "랭크: 클리어 + 별 3개 + 명중률 40%(또는 노피격)면 S · 별 3개면 A · CONTINUE를 쓰면 A까지"
         : "Rank: clear + 3 stars + 40% accuracy (or untouched) = S · 3 stars = A · a CONTINUE caps at A") + '</p>';
     [1, 2, 3].forEach((c) => {
@@ -595,7 +595,7 @@
     if (D.end) {
       html += '<div class="hCh">' + (ko ? "엔딩 특전" : "ENDING PERK") + '</div>' +
         '<div class="stRow big"><span class="n">🔫 ' + (ko ? "황금 총기" : "Golden gun") + ' <small style="color:#a9b098">' +
-        (ko ? "재장전 −28% · 장갑 화력 +15% · 금빛 예광탄" : "reload −28% · +15% armour damage · gold tracers") + '</small></span>' +
+        (ko ? "재장전 −28% · 장갑 화력 +15% · 금빛 예광탄" : "reload −28% · +15% armor damage · gold tracers") + '</small></span>' +
         '<button type="button" data-gold="1">' + (D.goldOn ? (ko ? "켜짐" : "ON") : (ko ? "꺼짐" : "OFF")) + '</button></div>' +
         '<p class="mSelNote">' + (ko ? "엔딩 특전으로 모든 작전이 열려 있어요." : "Every mission is open with the ending perk.") + '</p>';
     } else {
@@ -1298,7 +1298,7 @@
       (() => {
         const bw = (D.bestSurvival && D.bestSurvival.wave) || 0;
         return '<button class="mSurv" id="mgSurv" type="button"><span class="ic">🛡️</span><span class="tx"><b>' +
-          (ko ? "기지 방어 작전 · 무한 디펜스" : "BASE DEFENCE · ENDLESS") + "</b><small>" +
+          (ko ? "기지 방어 작전 · 무한 디펜스" : "BASE DEFENSE · ENDLESS") + "</b><small>" +
           (ko ? "방어벽을 지켜라 · 웨이브는 끝이 없다" : "HOLD THE WALL · THE WAVES NEVER END") + "</small></span><em>" +
           (bw > 0 ? "WAVE " + bw : (ko ? "출격" : "GO")) + "</em></button>";
       })() +
@@ -1442,7 +1442,7 @@
       e.preventDefault(); e.stopPropagation();
       chArm(false);
       if (window.MG && window.MG.playSurvival) window.MG.playSurvival();
-      else toast(ko ? "지금은 기지 방어를 열 수 없어요" : "Can't open the base defence right now", 2200);
+      else toast(ko ? "지금은 기지 방어를 열 수 없어요" : "Can't open the base defense right now", 2200);
     });
   }
   function refresh() {
@@ -1454,7 +1454,7 @@
   build();
   /* (v151) what the loading screen writes over the picture */
   window.MGMenu = { refresh: refresh, info: (id) => {
-    if (id === "sv") return { kicker: "SURVIVAL", title: ko ? "기지 방어 작전" : "BASE DEFENCE", sub: ko ? "방어벽을 지켜라" : "Hold the wall" };
+    if (id === "sv") return { kicker: "SURVIVAL", title: ko ? "기지 방어 작전" : "BASE DEFENSE", sub: ko ? "방어벽을 지켜라" : "Hold the wall" };
     const s = STAGES.find((x) => x.id === +id);
     return s ? { kicker: "STAGE " + s.lab, title: ko ? s.ko : s.en, sub: ko ? s.sub : s.subEn } : null;
   } };

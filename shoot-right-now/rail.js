@@ -8766,7 +8766,7 @@
   const WAVES2 = [
     {
       id: 11, zone: "GOP", hold: [0, -38], yaw: 0, look: [0, 1.6, -26], time: 24,
-      radio: "GOP 철책 통문 개방! 전방 경계초소 주변에 적 정찰대!", radioEn: "GOP wire gate open! Enemy scouts around the forward guard post!",
+      radio: "GOP 철책 통문 개방! 전방 경계초소 주변에 적 정찰대!", radioEn: "Front-line wire gate open! Enemy scouts around the forward guard post!",
       picks: [[-3.6, 6.0, "ammo"], [3.8, 6.6, "smg"]],
       members: [
         { role: "weak", lat: -4.0, dep: 9.2, cover: "sandbag" },
@@ -8825,7 +8825,7 @@
     },
     {
       id: 4, tag: "jsa2", zone: "JSA", hold: [-18, 52], yaw: 0, look: [-18, 2.2, 66], time: 30,
-      radio: "JSA 중앙이다! 중장갑 차량이 접근한다, 엄폐물 뒤로!", radioEn: "Center of the JSA! Heavy armour closing in — get behind cover!",
+      radio: "JSA 중앙이다! 중장갑 차량이 접근한다, 엄폐물 뒤로!", radioEn: "Center of the JSA! Heavy armor closing in — get behind cover!",
       picks: [[-4.4, 5.8, "supply"], [4.6, 6.2, "life"]],
       members: [
         { role: "tough", lat: -6.4, dep: 7.4, cover: "heavy" },
@@ -9211,7 +9211,7 @@
         "0400 hours — the full invasion has begun! They've pushed into downtown Seoul!",
         "Civilian evacuation comes first! Stop the enemy on the boulevard!",
         "Enemies pouring through the alleys! Take cover and guard the retreat route!",
-        "Enemy paras dropping! The Han River retreat route is in danger!",
+        "Enemy paratroopers dropping! The Han River retreat route is in danger!",
         "Enemy reinforcements between the burning buildings! Hold on!",
         "The plaza is about to fall! The last civilians are getting out!",
         "Enemy main force entering! Prepare to withdraw south of the Han!"
@@ -9231,7 +9231,7 @@
         "대전 사수! 지연전으로 시간을 벌어라!", "엑스포로에 적 정찰 오토바이!", "상공에 적 헬기! 다리 쪽 엄폐!",
         "민간인 대피 중, 오사 주의!", "적 증원 접근! 교차로를 지켜라!", "갑천 방면 적 헬기 재접근!", "공수부대 강하! 지휘소를 지켜라!"], [
         "Hold Daejeon! Buy time with a delaying action!", "Enemy scout bikes on Expo-ro!", "Enemy chopper above! Take cover by the bridge!",
-        "Civilians evacuating — watch for friendlies!", "Enemy reinforcements closing! Hold the junction!", "Enemy chopper coming back over Gapcheon!", "Paratroopers dropping! Defend the command post!"], { bikes: true, hostage: true }),
+        "Civilians evacuating — check your fire!", "Enemy reinforcements closing! Hold the junction!", "Enemy chopper coming back over Gapcheon!", "Paratroopers dropping! Defend the command post!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "sniper", bossHp: 19,
       city: {
         seed: 7, mood: "morning", tall: 14, fogNear: 24, fogFar: 152, tints: [0xdfe8f0, 0xe6e2d8, 0xa8b4c0], sign: [-12.4, -44, "대전광역시", "DAEJEON", Math.PI / 2, "#2f8a4a"],
@@ -9250,7 +9250,7 @@
         "대구 방어선이다! 한 발짝도 물러서지 마라!", "적 오토바이 돌격조!", "적 헬기가 고가도로 위로 넘어온다!",
         "피난민 사이에 숨은 적! 적 헬기도 재접근!", "적 박격포 진지 발견!", "고가도로 아래 적 매복!", "적 공수 강하! 마지막 블록을 지켜라!"], [
         "This is the Daegu line! Not one step back!", "Enemy motorcycle assault squad!", "Enemy chopper crossing over the overpass!",
-        "Enemies hiding among the refugees! The chopper is back too!", "Enemy mortar position spotted!", "Ambush under the overpass!", "Enemy paras dropping! Hold the last block!"], { bikes: true, hostage: true, heliWaves: [2, 3] }),
+        "Enemies hiding among the refugees! The chopper is back too!", "Enemy mortar position spotted!", "Ambush under the overpass!", "Enemy paratroopers dropping! Hold the last block!"], { bikes: true, hostage: true, heliWaves: [2, 3] }),
       dress: "citygen", bossKind: "apc", bossHp: 66, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 8, mood: "dusk", cherry: true, tints: [0xeadcc8, 0xf0e0c0, 0xc8b8a8], sign: [12.4, -44, "대구광역시", "DAEGU", -Math.PI / 2, "#2f8a4a"],
@@ -9269,7 +9269,7 @@
         "호남 방면 적 우회 부대! 광주를 지켜라!", "금남로에 적 오토바이!", "적 헬기 출현! 광장 엄폐!",
         "시민 대피 중, 오사 주의!", "적 증원, 기념탑 방향!", "적 헬기 재접근!", "적 공수 강하! 무등산 방면 퇴로 확보!"], [
         "Enemy flanking force toward Honam! Hold Gwangju!", "Enemy bikes on Geumnam-ro!", "Enemy chopper! Take cover in the plaza!",
-        "Civilians evacuating — watch for friendlies!", "Enemy reinforcements, toward the monument!", "Enemy chopper coming back!", "Enemy paras dropping! Secure the retreat route toward Mudeungsan!"], { bikes: true, hostage: true }),
+        "Civilians evacuating — check your fire!", "Enemy reinforcements, toward the monument!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Secure the retreat route toward Mudeungsan!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "heli", bossHp: 40,
       city: {
         seed: 9, mood: "rain", tall: 8, tints: [0xd8d4cc, 0xe8e0d0, 0xb8b0a4], sign: [-12.4, -44, "광주광역시", "GWANGJU CITY", Math.PI / 2, "#d8302a"],
@@ -9288,7 +9288,7 @@
         "천년 고도 경주! 문화재를 지키며 적을 막아라!", "적 오토바이가 돌담길로!", "적 헬기 출현! 석탑 뒤로 엄폐!",
         "관광객 대피 중, 오사 주의!", "적 증원, 첨성대 방향!", "적 헬기 재접근!", "적 공수 강하! 탑 앞 광장을 지켜라!"], [
         "Gyeongju, the thousand-year capital! Hold the line and protect the heritage sites!", "Enemy bikes on the stone-wall road!", "Enemy chopper! Take cover behind the stone pagoda!",
-        "Tourists evacuating — watch for friendlies!", "Enemy reinforcements, toward Cheomseongdae!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the plaza before the pagoda!"], { bikes: true, hostage: true }),
+        "Tourists evacuating — check your fire!", "Enemy reinforcements, toward Cheomseongdae!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the plaza before the pagoda!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "drone", bossHp: 30,
       city: {
         seed: 10, mood: "day", paved: true, hanok: true, low: true, cherry: true,
@@ -9308,7 +9308,7 @@
         "부산 교두보, 최후 방어선이다! 여기서 물러설 곳은 없다!", "해변 도로로 적 오토바이!", "바다 위로 적 헬기!",
         "피난민 다수, 오사 주의!", "적 증원, 등대 방향!", "적 헬기 재접근!", "적 공수 강하! 이 선을 지켜라, 반격이 온다!"], [
         "Busan bridgehead, the last line! There is nowhere left to fall back!", "Enemy bikes on the beach road!", "Enemy chopper over the sea!",
-        "Many refugees — watch for friendlies!", "Enemy reinforcements, toward the lighthouse!", "Enemy chopper coming back!", "Enemy paras dropping! Hold this line — the counterattack is coming!"], { bikes: true, hostage: true, paras: true }),
+        "Refugees in the street — check your fire!", "Enemy reinforcements, toward the lighthouse!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold this line — the counterattack is coming!"], { bikes: true, hostage: true, paras: true }),
       dress: "citygen", bossKind: "art", artKind: "mlrs", bossHp: 118, armorWave: 5, armorTank: true, armorHp: 18,
       city: {
         seed: 11, mood: "night", seaSide: true, tall: 16, tints: [0xf0f0ec, 0xe0e8f0, 0xc0ccd8], sign: [-12.4, -44, "부산", "BUSAN", Math.PI / 2, "#2a5aa8"],
@@ -9331,7 +9331,7 @@
         "해변 도로 확보! 방파제 뒤로 엄폐하라!", "솔숲 길로 적 오토바이!", "적 헬기 출현! 소나무 아래로 엄폐!",
         "피난민 대피 중, 오사 주의!", "적 증원, 항구 방면!", "적 헬기 재접근!", "적 공수 강하! 강릉 항을 지켜라!"], [
         "Beach road secured! Take cover behind the breakwater!", "Enemy bikes on the pine-forest road!", "Enemy chopper! Take cover under the pines!",
-        "Refugees evacuating — watch for friendlies!", "Enemy reinforcements, toward the harbor!", "Enemy chopper coming back!", "Enemy paras dropping! Hold Gangneung Harbor!"], { bikes: true, hostage: true, tight: true }),
+        "Refugees evacuating — check your fire!", "Enemy reinforcements, toward the harbor!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold Gangneung Harbor!"], { bikes: true, hostage: true, tight: true }),
       dress: "citygen", bossKind: "art", artKind: "coastal", bossHp: 92, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 21, mood: "day", seaSide: true, pine: true, tints: [0xf0ecdc, 0xe4e0cc, 0xd0ccb4],
@@ -9353,7 +9353,7 @@
         "제철소 정문 확보! 용광로 불빛 아래 엄폐하라!", "야드 골목에 적 오토바이!", "적 헬기 출현! 크레인 그늘로 엄폐!",
         "야간 작업자 대피 중, 오사 주의!", "적 증원, 컨테이너 야드 방면!", "적 헬기 재접근!", "적 공수 강하! 조선소 방벽을 지켜라!"], [
         "Steel mill gate secured! Take cover under the blast-furnace glow!", "Enemy bikes in the yard alleys!", "Enemy chopper! Take cover in the crane's shadow!",
-        "Night-shift workers evacuating — watch for friendlies!", "Enemy reinforcements, toward the container yard!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the shipyard wall!"], { bikes: true, hostage: true, tight: true }),
+        "Night-shift workers evacuating — check your fire!", "Enemy reinforcements, toward the container yard!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the shipyard wall!"], { bikes: true, hostage: true, tight: true }),
       dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 100, armorWave: 4, armorTank: true, armorHp: 16,
       city: {
         seed: 17, mood: "night", industrial: true, tints: [0xc4c8cc, 0xb4b8be, 0xa4a8b0],
@@ -9365,7 +9365,7 @@
       },
       introDur: 4.4, introCam: [[22, 16, -84, 0, 8, 24], [0.0, 1.68, -56, 0, 1.55, -42]],
       introLines: [{ t: 0.4, text: "밤의 울산 제철소. 적의 중공업 거점을 확보하라.", textEn: "The Ulsan steelworks at night. Seize the enemy's heavy-industry stronghold." }, { t: 2.2, text: "용광로 불빛이 보인다. 정문부터 밀어라!", textEn: "The blast furnaces are in sight. Push in through the main gate!" }],
-      bossRadio: "조선소 야드에 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main tank in the shipyard! Aim for the intake and throw grenades!"
+      bossRadio: "조선소 야드에 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main battle tank in the shipyard! Aim for the intake and throw grenades!"
     },
     /* ---- CHAPTER 2: 반격 — Incheon, then Seoul again ---- */
     12: {
@@ -9376,7 +9376,7 @@
         "상륙 성공! 해안 교두보를 확보하라!", "적 오토바이 반격조!", "적 헬기 출현! 교두보 엄폐!",
         "시민 구출 우선, 오사 주의!", "적 증원, 센트럴파크 방향!", "적 헬기 재접근!", "적 공수 강하! 인천을 되찾아라!"], [
         "Landing successful! Secure the beachhead!", "Enemy motorcycle counterattack squad!", "Enemy chopper! Take cover at the bridgehead!",
-        "Rescuing civilians comes first — watch for friendlies!", "Enemy reinforcements, toward Central Park!", "Enemy chopper coming back!", "Enemy paras dropping! Take back Incheon!"], { bikes: true, hostage: true }),
+        "Rescuing civilians comes first — check your fire!", "Enemy reinforcements, toward Central Park!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Take back Incheon!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "heli", bossHp: 48, armorWave: 3, armorTank: false, armorHp: 14,
       city: {
         seed: 12, mood: "day", sea: true, cherry: true, tall: 18, tints: [0xe8f0f8, 0xd8e4ee, 0xb0c4d4], sign: [-12.4, -40, "인천 송도", "Incheon Songdo", Math.PI / 2, "#2a6ab8"],
@@ -9407,7 +9407,7 @@
         "흥남역 도착! 하차, 역 광장을 확보하라!", "공장 지대에 적 오토바이!", "적 헬기 출현! 공장 아래 엄폐!",
         "부두로 피난민이 몰린다, 오사 주의!", "적 증원, 비료공장 방면!", "적 헬기 재접근!", "적 공수 강하! 부두를 지켜라!"], [
         "Heungnam Station! Dismount and secure the station plaza!", "Enemy bikes in the factory district!", "Enemy chopper! Take cover under the factory!",
-        "Refugees crowding the pier — watch for friendlies!", "Enemy reinforcements, toward the fertilizer plant!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the pier!"], { bikes: true, hostage: true, pace: -1 }),
+        "Refugees crowding the pier — check your fire!", "Enemy reinforcements, toward the fertilizer plant!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the pier!"], { bikes: true, hostage: true, pace: -1 }),
       dress: "citygen", bossKind: "heli", bossHp: 74, armorWave: 4, armorTank: true, armorHp: 14,
       city: {
         seed: 15, mood: "dusk", industrial: true, rails: true, tints: [0xe2ddd2, 0xd6d8d4, 0xc8c4bc], sign: [12.4, -44, "흥남", "HEUNGNAM", -Math.PI / 2, "#8a2a2a"],
@@ -9431,7 +9431,7 @@
         "도하 성공! 북단 호안 교두보를 확보하라!", "강변북로에 적 오토바이!", "적 헬기 출현! 고가 아래로 엄폐!",
         "피난민 대피 중, 오사 주의!", "적 증원, 용산 방면!", "적 헬기 재접근!", "적 공수 강하! 서울역 앞을 지켜라!"], [
         "River crossing done! Secure the north-bank bridgehead!", "Enemy bikes on Gangbyeonbuk-ro!", "Enemy chopper! Take cover under the overpass!",
-        "Refugees evacuating — watch for friendlies!", "Enemy reinforcements, toward Yongsan!", "Enemy chopper coming back!", "Enemy paras dropping! Hold Seoul Station!"], { bikes: true, hostage: true }),
+        "Refugees evacuating — check your fire!", "Enemy reinforcements, toward Yongsan!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold Seoul Station!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "apc", bossHp: 60, armorWave: 4, armorTank: true, armorHp: 14,
       city: {
         seed: 14, mood: "morning", sea: true, river: true, tall: 16, tints: [0xeae6de, 0xdfe6ee, 0xc4ccd4], sign: [-12.4, -44, "용산", "YONGSAN", Math.PI / 2, "#2f8a4a"],
@@ -9456,7 +9456,7 @@
         "착륙 완료! 정문 검문소를 장악하라!", "공장 지대에서 적 오토바이!", "적 헬기 출현! 지붕 아래로 엄폐!",
         "공장 노동자 대피 중, 오사 주의!", "적 증원, 감시탑 방면!", "적 헬기 재접근!", "적 공수 강하! 관리위원회 건물을 지켜라!"], [
         "Landed! Take the main-gate checkpoint!", "Enemy bikes from the factory district!", "Enemy chopper! Take cover under the roofs!",
-        "Factory workers evacuating — watch for friendlies!", "Enemy reinforcements, toward the watchtower!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the Management Committee building!"], { bikes: true, hostage: true }),
+        "Factory workers evacuating — check your fire!", "Enemy reinforcements, toward the watchtower!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the Management Committee building!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "drone", bossHp: 46,
       city: {
         seed: 13, mood: "day", industrial: true, approach: true, tints: [0xf2f2ee, 0xe6eaee, 0xdadfe4],
@@ -9481,7 +9481,7 @@
         "의정부 고개 선점! 능선 아래 엄폐하라!", "산길 모퉁이로 적 오토바이!", "적 헬기 출현! 소나무 아래로 엄폐!",
         "주민 대피 중, 오사 주의!", "적 증원, 동두천 방향!", "적 헬기 재접근!", "적 공수 강하! 고개 정상을 지켜라!"], [
         "Take the Uijeongbu ridge first! Take cover below the crest!", "Enemy bikes around the mountain-road bend!", "Enemy chopper! Take cover under the pines!",
-        "Residents evacuating — watch for friendlies!", "Enemy reinforcements, toward Dongducheon!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the top of the ridge!"], { bikes: true, hostage: true, heliWaves: [2, 5], tight: true }),
+        "Residents evacuating — check your fire!", "Enemy reinforcements, toward Dongducheon!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the top of the ridge!"], { bikes: true, hostage: true, heliWaves: [2, 5], tight: true }),
       dress: "citygen", bossKind: "sniper", bossHp: 26, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 18, mood: "morning", pine: true, tints: [0xcfd8c8, 0xc0ccb6, 0xb4c0a8], sign: [12.4, -44, "의정부", "UIJEONGBU", -Math.PI / 2, "#2f6a3a"],
@@ -9512,7 +9512,7 @@
         "장안문 돌파! 하차, 행궁 방면으로 진격하라!", "골목으로 적 오토바이!", "적 헬기 출현! 처마 아래로 엄폐!",
         "주민 대피 중, 오사 주의!", "적 증원, 봉돈 방면!", "적 헬기 재접근!", "적 공수 강하! 팔달문 앞 광장을 지켜라!"], [
         "Through Janganmun! Dismount and advance toward Haenggung!", "Enemy bikes in the alleys!", "Enemy chopper! Take cover under the eaves!",
-        "Residents evacuating — watch for friendlies!", "Enemy reinforcements, toward Bongdon!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the plaza before Paldalmun!"], { bikes: true, hostage: true }),
+        "Residents evacuating — check your fire!", "Enemy reinforcements, toward Bongdon!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the plaza before Paldalmun!"], { bikes: true, hostage: true }),
       dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 84, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 16, mood: "morning", suwon: true, paved: true, hanok: true, low: true, tints: [0xeee6d6, 0xe8e2d4, 0xd4ccbc],
@@ -9524,7 +9524,7 @@
           ["fire", -17, 0.4, 24, 1.2], ["fire", 16, 0.4, 48, 1.1]]
       },
       introDur: 5.0, introCam: [[-30, 24, -268, 8, 4, -150], [0, 1.68, -236, 0, 1.55, -222]],
-      introLines: [{ t: 0.4, text: "서울 수복. 남쪽에서 올라오는 아군과 수원에서 만난다!", textEn: "Seoul is retaken. Link up with the allies coming up from the south at Suwon!" }, { t: 2.4, text: "화성 성곽을 따라 달려 장안문을 돌파하라!", textEn: "Race along the Hwaseong walls and break through Janganmun!" }],
+      introLines: [{ t: 0.4, text: "서울 수복. 남쪽에서 올라오는 아군과 수원에서 만난다!", textEn: "Seoul is retaken. Link up with friendly forces coming up from the south at Suwon!" }, { t: 2.4, text: "화성 성곽을 따라 달려 장안문을 돌파하라!", textEn: "Race along the Hwaseong walls and break through Janganmun!" }],
       bossRadio: "팔달문 앞에 적 전차! 흡기구를 노리거나 수류탄!", bossRadioEn: "Enemy tank before Paldalmun! Hit the intake or throw grenades!"
     },
     1: {
@@ -9534,7 +9534,7 @@
       introCam: [[9.0, 11.5, -26.0, 0, 7.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
         { t: 0.4, text: "인천 상륙 성공! 전군, 서울로 진격한다.", textEn: "The Incheon landing succeeded! All units, advance on Seoul!" },
-        { t: 2.2, text: "서울역 방면으로 진격해 숭례문을 되찾아라. 민간인 오사에 주의!", textEn: "Advance toward Seoul Station and retake Sungnyemun. Watch for civilian friendlies!" }
+        { t: 2.2, text: "서울역 방면으로 진격해 숭례문을 되찾아라. 민간인 오사에 주의!", textEn: "Advance toward Seoul Station and retake Sungnyemun. Civilians ahead — check your fire!" }
       ],
       bossRadio: "적 지휘관 확인! 엄폐물 사이를 옮겨 다닌다, 머리를 노려라!", bossRadioEn: "Enemy commander confirmed! He moves between cover — aim for the head!"
     },
@@ -9560,7 +9560,7 @@
         "강변 제방 확보! 콘크리트 뒤에 엄폐하라!", "강변 도로에 적 오토바이!", "적 헬기 출현! 철교 아래로 엄폐!",
         "주민 대피 중, 오사 주의!", "적 증원, 철교 남단 방면!", "적 헬기 재접근!", "적 공수 강하! 철교 입구를 지켜라!"], [
         "Riverside levee secured! Take cover behind the concrete!", "Enemy bikes on the riverside road!", "Enemy chopper! Take cover under the rail bridge!",
-        "Residents evacuating — watch for friendlies!", "Enemy reinforcements, toward the south end of the bridge!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the bridge entrance!"], { bikes: true, hostage: true, paras: true }),
+        "Residents evacuating — check your fire!", "Enemy reinforcements, toward the south end of the bridge!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the bridge entrance!"], { bikes: true, hostage: true, paras: true }),
       dress: "citygen", bossKind: "apc", bossTank: true, bossHp: 128, armorWave: 5, armorTank: true, armorHp: 18,
       city: {
         seed: 23, mood: "dusk", river: true, sinuiju: true, tall: 14, tints: [0xd8d0c0, 0xc8c0b0, 0xb8b0a0],
@@ -9572,7 +9572,7 @@
       },
       introDur: 5.0, introCam: [[-26, 16, -96, 0, 4, -40], [0, 1.68, -56, 0, 1.55, -42]],
       introLines: [{ t: 0.4, text: "신의주. 압록강 철교 앞이다. 다리를 넘으면 백두산이 가깝다.", textEn: "Sinuiju. Before the Yalu rail bridge — cross it and Paektu is near." }, { t: 2.4, text: "강변 시가지를 뚫고 철교 끝까지 진격하라!", textEn: "Fight through the riverside town to the far end of the bridge!" }],
-      bossRadio: "철교 아래 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main tank under the rail bridge! Aim for the intake and throw grenades!"
+      bossRadio: "철교 아래 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main battle tank under the rail bridge! Aim for the intake and throw grenades!"
     },
     5: {
       id: 5, music: "paektu", label: "STAGE 3-9", clock: 440, path: PATH5, waves: WAVES5, boss: BOSS5,
@@ -9605,7 +9605,7 @@
         "갑문 앞 둑길 확보! 난간 뒤에 붙어라!", "둑길 위로 적 오토바이!", "적 헬기 출현! 조작실 그늘로 엄폐!",
         "작업자 대피 중, 오사 주의!", "적 증원, 교각 방면!", "적 헬기 재접근!", "적 공수 강하! 갑문을 지켜라!"], [
         "Dike road before the lock secured! Hug the railing!", "Enemy bikes on the dike road!", "Enemy chopper! Take cover in the control-room shadow!",
-        "Workers evacuating — watch for friendlies!", "Enemy reinforcements, toward the pier!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the lock!"], { bikes: true, hostage: true, heliWaves: [1, 4], tight: true }),
+        "Workers evacuating — check your fire!", "Enemy reinforcements, toward the pier!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the lock!"], { bikes: true, hostage: true, heliWaves: [1, 4], tight: true }),
       dress: "citygen", bossKind: "art", artKind: "spg", bossHp: 100, armorWave: 3, armorTank: false, armorHp: 14,
       city: {
         seed: 20, mood: "dusk", tints: [0xd8d4c8, 0xc8c4b8, 0xb8b4a8], sign: [12.4, -44, "남포", "NAMPO", -Math.PI / 2, "#2a5a7a"],
@@ -9627,7 +9627,7 @@
         { t: 0.4, text: "여기는 본부. 판문각 확보 완료. 전군 북진한다.", textEn: "This is HQ. Panmungak is secured. All units, advance north." },
         { t: 2.2, text: "눈보라를 뚫고 평양 시가로 진입하라. 목표는 중앙 광장!", textEn: "Push through the blizzard into downtown Pyongyang. Objective: the central plaza!" }
       ],
-      bossRadio: "광장에 적 주력 전차! 포구를 막고 앞쪽 흡기구를 노려라!", bossRadioEn: "Enemy main tank in the plaza! Block the muzzle and aim for the front intake!"
+      bossRadio: "광장에 적 주력 전차! 포구를 막고 앞쪽 흡기구를 노려라!", bossRadioEn: "Enemy main battle tank in the plaza! Block the muzzle and aim for the front intake!"
     },
     /* (wonsan) 3-6 WONSAN: dropped from the sky over the pine beach and the
        resort, the anti-air gunners in the dunes, then the landing and the
@@ -9640,7 +9640,7 @@
         "착지 지점 확보! 해송 숲 엄폐!", "리조트 골목에 적 오토바이!", "적 헬기 출현! 방파제 뒤로!",
         "피난민이 항구로 몰린다, 오사 주의!", "적 증원, 명사십리 방면!", "적 헬기 재접근!", "적 공수 강하! 항만을 지켜라!"], [
         "Landing zone secured! Take cover in the pine grove!", "Enemy bikes in the resort alleys!", "Enemy chopper! Behind the breakwater!",
-        "Refugees crowding the harbor — watch for friendlies!", "Enemy reinforcements, toward Myeongsa Beach!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the harbor!"], { bikes: true, hostage: true, tight: true, pace: -1 }),
+        "Refugees crowding the harbor — check your fire!", "Enemy reinforcements, toward Myeongsa Beach!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the harbor!"], { bikes: true, hostage: true, tight: true, pace: -1 }),
       dress: "citygen", bossKind: "man", bossHp: 78, armorWave: 4, armorTank: true, armorHp: 16,
       city: {
         seed: 19, mood: "day", sea: true, pine: true, tints: [0xf4eee0, 0xe8e2d2, 0xd8d0be],
@@ -9673,10 +9673,10 @@
         { z: -104, msg: "철책 옆 참호에 적 기관총!", men: [[-15.8, -108, 5.45, 1], [15.8, -100, 5.45]] }
       ],
       waves: genWaves(2222, ["PADDY ROAD", "WIRE LINE", "WATCHTOWER"], [
-        "논두렁 길 확보! 물웅덩이 뒤에 엄폐하라!", "철책 옆으로 적 오토바이!", "적 헬기 출현! 초소 그늘로 엄폐!",
+        "논두렁 길 확보! 논둑 뒤에 몸을 낮춰라!", "철책 옆으로 적 오토바이!", "적 헬기 출현! 초소 그늘로 엄폐!",
         "농민 대피 중, 오사 주의!", "적 증원, 감시초소 방면!", "적 헬기 재접근!", "적 공수 강하! 철책선을 지켜라!"], [
-        "Paddy path secured! Take cover behind the puddles!", "Enemy bikes along the wire!", "Enemy chopper! Take cover in the guard post's shadow!",
-        "Farmers evacuating — watch for friendlies!", "Enemy reinforcements, toward the watch post!", "Enemy chopper coming back!", "Enemy paras dropping! Hold the wire line!"], { bikes: true, hostage: true, tight: true }),
+        "Paddy path secured! Get low behind the paddy dikes!", "Enemy bikes along the wire!", "Enemy chopper! Take cover in the guard post's shadow!",
+        "Farmers evacuating — check your fire!", "Enemy reinforcements, toward the watch post!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the wire line!"], { bikes: true, hostage: true, tight: true }),
       dress: "citygen", bossKind: "commander", bossHp: 50, armorWave: 4, armorTank: false, armorHp: 14,
       city: {
         seed: 22, mood: "morning", low: true, cheorwon: true, rural: true, tints: [0xd8e0c0, 0xcad4b0, 0xbcc8a0],
@@ -9697,7 +9697,7 @@
     2: {
       id: 2, music: "dmz", label: "STAGE 3-1", clock: 384, path: PATH2, waves: WAVES2, boss: BOSS2,
       dress: "dmz", bossKind: "apc", bossHp: 72,
-      bossRadio: "중장갑 차량 확인! 일반 탄은 튕긴다, 앞쪽 흡기구와 수류탄!", bossRadioEn: "Heavy armour confirmed! Normal rounds bounce off — front intake and grenades!",
+      bossRadio: "중장갑 차량 확인! 일반 탄은 튕긴다, 앞쪽 흡기구와 수류탄!", bossRadioEn: "Heavy armor confirmed! Normal rounds bounce off — front intake and grenades!",
       introDur: 3.8,
       introCam: [[6.8, 6.4, -50.0, 0.5, 8.6, -6.0], [0, 1.68, -44.0, 0, 1.55, -30.0]],
       introLines: [
@@ -9877,7 +9877,7 @@
       slot(1, "2선 방어", "BASE LINE 2", {
         members: gnd(["tough", "weak", "throw", "weak"]).concat(rush(2)),
         radio: "돌격조다! 벽까지 들이닥치기 전에 쏴라!",
-        radioEn: "Storm troops! Drop them before they reach the wall!"
+        radioEn: "Assault troops! Drop them before they reach the wall!"
       }),
       slot(2, "3선 방어", "BASE LINE 3", {
         members: gnd(["weak", "weak", "tough", "weak"]).concat([SURV_SHIELD(4)], rush(1)), drones: 2,
@@ -9887,7 +9887,7 @@
       slot(3, "기지 정문", "BASE GATE", {
         members: gnd(["weak", "tough", "weak"]).concat([apc(18)], rush(1)),
         radio: "장갑차 접근! 측면 흡기구를 노려라!",
-        radioEn: "Armour rolling in — hit the side intake!"
+        radioEn: "Armor rolling in — hit the side intake!"
       }),
       slot(4, "보스", "BOSS", { members: [], boss: { kind: "apc", tank: true, hp: 62 } }),
       slot(5, "기지 후방", "BASE REAR", {
@@ -9903,7 +9903,7 @@
       slot(7, "기지 포위", "ENCIRCLED", {
         members: gnd(["weak", "tough", "weak"]).concat([SURV_SHIELD(4)], [apc(22)], rush(1)), drones: 2,
         radio: "드론에 장갑차까지! 벽과 하늘을 같이 봐라!",
-        radioEn: "Drones and armour together — watch the sky and the road!"
+        radioEn: "Drones and armor together — watch the sky and the road!"
       }),
       slot(8, "보스", "BOSS", { members: [], boss: { kind: "heli", hp: 56 } })
     ];
@@ -9926,7 +9926,7 @@
     st.introDur = 3.4;
     st.introCam = [[10.5, 13.2, -26.0, 0, 6.0, 16.0], [0, 1.68, -10.0, 0, 1.55, 4.0]];
     st.introLines = [
-      { t: 0.3, text: "기지 방어 작전. 여기가 마지막 선이다.", textEn: "Base defence. This is the last line." },
+      { t: 0.3, text: "기지 방어 작전. 여기가 마지막 선이다.", textEn: "Base defense. This is the last line." },
       { t: 1.9, text: "웨이브는 끝이 없다. 방어벽이 버티는 한 계속 간다!", textEn: "The waves never stop. Hold the wall as long as it stands!" }
     ];
     delete st.armorWave; delete st.armorTank; delete st.armorHp;
@@ -12106,6 +12106,17 @@
       p._civRing = r;
     } catch (e) {}
   }
+  /* (v153) a marker over a head moves every frame. Writing left/top made the
+     browser lay the page out again each time; `translate` only moves the
+     finished layer, and a marker that did not move half a pixel is left alone. */
+  const TAG_TR = (() => { try { return !!(window.CSS && CSS.supports && CSS.supports("translate", "1px 1px")); } catch (e) { return false; } })();
+  function tagXY(d, x, y) {
+    x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2;
+    if (d.__tx === x && d.__ty === y) return;
+    d.__tx = x; d.__ty = y;
+    if (TAG_TR) { if (!d.__t0) { d.__t0 = 1; d.style.left = "0"; d.style.top = "0"; } d.style.translate = x + "px " + y + "px"; }
+    else { d.style.left = x + "px"; d.style.top = y + "px"; }
+  }
   function placeCivTag(p, ctx, on) {
     const d = p.e && p.e._civTag;
     if (!d) return;
@@ -12116,9 +12127,8 @@
     tmpV.set(x, y, z);
     tmpV.project(ctx.camera);
     if (tmpV.z > 1 || tmpV.z < -1) { d.style.display = "none"; return; }
-    d.style.display = "inline-block";
-    d.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + "px";
-    d.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + "px";
+    if (d.style.display !== "inline-block") d.style.display = "inline-block";
+    tagXY(d, (tmpV.x * 0.5 + 0.5) * innerWidth, (-tmpV.y * 0.5 + 0.5) * innerHeight);
   }
 
   /* (v102) 민간인 머리가 카메라에서 가려졌는가: 벽(시야선 AABB)과 동행 아군 메시 */
@@ -13099,6 +13109,9 @@
     if (!obj) return;
     obj.traverse((o) => {
       if (o.geometry && o.geometry.dispose && !o.userData.sharedGeo) { try { o.geometry.dispose(); } catch (e) {} }
+      /* (v153) a rigged man also owns a small bone texture that no material names */
+      const b = o.skeleton && o.skeleton.boneTexture;
+      if (b) { try { b.dispose(); o.skeleton.boneTexture = null; } catch (e) {} }
     });
   }
 
@@ -14716,7 +14729,7 @@
       } else radio(KO ? w.def.radio : (w.def.radioEn || w.def.radio), 4600);
     }
     if (w.armorPost && w.armorPost.e.alive !== false) {
-      try { radio(KO ? (w.armorPost.tank ? "적 전차가 도로를 막고 다가온다! 엔진 흡기구를 노려라!" : "적 장갑차 증원! 측면 흡기구를 노려라!") : "Enemy armour rolling up the road — hit the vent!", 3600); } catch (e) {}
+      try { radio(KO ? (w.armorPost.tank ? "적 전차가 도로를 막고 다가온다! 엔진 흡기구를 노려라!" : "적 장갑차 증원! 측면 흡기구를 노려라!") : "Enemy armor rolling up the road — hit the vent!", 3600); } catch (e) {}
     }
     /* (v85) the base defence adds what the campaign's wave lists never had to:
        a drone flight that spawns with the wave, and ground troops that get
@@ -15754,7 +15767,7 @@
       if (p.salvoT <= 0 || p.salvoT < 0.001) {
         p.salvo = 1.7;
         p.salvoT = 999;
-        if (!p.salvoCalled) { p.salvoCalled = 1; radio(isKO() ? "적 포진지 준비! 포구가 빛나면 약점을 노려라!" : "Enemy battery laying — hit the vent!", 3000); }
+        if (!p.salvoCalled) { p.salvoCalled = 1; radio(isKO() ? "적 포진지 준비! 포구가 빛나면 약점을 노려라!" : "Enemy battery taking aim — hit the vent!", 3000); }
       }
     }
     /* between salvos, a burst from the gun that is aimed at the player */
@@ -15928,7 +15941,7 @@
       try { bossFocusStart(leader); } catch (e) {}
     }
     try { addPts(ctx, 800); } catch (e) {}
-    radio(isKO() ? "전차 승무원이 하차한다! 지휘관을 사살하라!" : "The crew is bailing out — kill the officer!", 4200);
+    radio(isKO() ? "전차 승무원이 하차한다! 지휘관을 사살하라!" : "The crew is bailing out — take out the officer!", 4200);
     try { gun("bossAlarm"); } catch (e) {}
     try { phaseBanner("BOSS", isKO() ? "2페이즈 · 승무원 하차" : "PHASE 2 · CREW BAILOUT"); } catch (e) {}
     window.__phase2 = (window.__phase2 || 0) + 1;
@@ -15971,7 +15984,7 @@
     }
     radio(kind === "shield"
       ? (isKO() ? "적 방패병! 방패 뒤로 숨는다, 측면을 노려라!" : "Shield bearers — hit them from the side!")
-      : (isKO() ? "적 돌격조 접근! 측면에서 달려온다!" : "Assault section closing from the flanks!"), 3600);
+      : (isKO() ? "적 돌격조 접근! 측면에서 달려온다!" : "Assault squad closing from the flanks!"), 3600);
   }
 
   function heliRockets(ctx, p, dt) {
@@ -16061,7 +16074,7 @@
        are translated from the v80 (PR #51) wording, which replaces the
        stale Korean on these lines once #51 merges. */
     if (STAGE.bossRadio) radio(KO ? STAGE.bossRadio : (STAGE.bossRadioEn || STAGE.bossRadio), 4800);
-    else if (STAGE.bossKind === "apc") radio(KO ? "중장갑 차량 확인! 호위 병력 분리, 측면을 노려라!" : "Heavy armour confirmed! The escorts are splitting off — hit the flank!", 4800);
+    else if (STAGE.bossKind === "apc") radio(KO ? "중장갑 차량 확인! 호위 병력 분리, 측면을 노려라!" : "Heavy armor confirmed! The escorts are splitting off — hit the flank!", 4800);
     /* (v69) the entrance: a short push in on the boss with its name under it */
     try { bossFocusStart(post); } catch (e) { window.__bossFocusErr = String(e); }
     window.__railPhase = "boss";
@@ -16377,6 +16390,28 @@
      swept, the squad is patched up, the wall is shored back up, the next slot
      walks on, and the wave counter keeps climbing. A boss is routed through
      the same door (see survBossDown). */
+  /* (v153) THE EMPTY WAVES. A slot remembers the men it staged, and stageWave()
+     returns at once when it already has some: right for a campaign street that
+     is walked once, wrong here, where slot 1 comes round again as wave 10. From
+     wave 10 on nobody was ever built: waves "cleared" themselves in two frames,
+     only the bosses and the drones still came. The slot is handed back empty
+     now, and each lap brings a little more: another runner or two at the wall,
+     another drone, thicker armour. */
+  function survRestage(w) {
+    if (!w || !w.def) return;
+    w.staged = null;
+    w.armorPost = null;
+    const d0 = w.def0 || (w.def0 = w.def), lap = Math.floor((survWave - 1) / 9);
+    if (lap < 1 || d0.bossWave) { w.def = d0; return; }
+    const more = Math.min(3, lap), HX = SURV_HOLD[0], HZ = SURV_HOLD[1];
+    const ms = d0.members.map((m) => (m.air === "apc" ? Object.assign({}, m, { hp: (m.hp || 18) + 5 * Math.min(4, lap) }) : m));
+    for (let k = 0; k < more; k++) {
+      const lat = (k % 2 ? 1 : -1) * (4.4 + (k >> 1) * 1.5);
+      ms.push({ role: "weak", breach: true, lat: lat, dep: 3.4, run: { from: [HX + lat * 1.7, HZ + 21], dur: Math.max(3.1, 4.2 - lap * 0.2), delay: 2.2 + k * 1.3 } });
+    }
+    w.def = Object.assign({}, d0, { members: ms, drones: d0.drones ? d0.drones + Math.min(2, lap) : 0 });
+  }
+
   function survWaveClear(ctx) {
     if (ended || finishing) return;
     const cleared = survWave;
@@ -16397,7 +16432,7 @@
     /* the street is swept for the next wave */
     posts.forEach((p) => {
       if (p.extraFx) p.extraFx.forEach((m) => { if (m && m.parent) m.parent.remove(m); });
-      if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); }
+      if (p.mesh) { p.mesh.parent && p.mesh.parent.remove(p.mesh); disposeGeo(p.mesh); }
       tagOff(p);
     });
     posts.length = 0;
@@ -16424,7 +16459,13 @@
     wave = null;
     /* next slot; the ninth wraps back to the first with a harder field */
     waveI++;
-    if (waveI >= waves.length) waveI = 0;
+    if (waveI >= waves.length) {
+      waveI = 0;
+      /* once a lap the pictures and shapes of the fallen are given back: a
+         campaign does it between missions, an endless run never got there */
+      try { if (SCENE) { sweepRes(SCENE, seenRes); seenRes = { geo: new Set(), tex: new Set() }; } } catch (e) {}
+    }
+    survRestage(waves[waveI]);
     phase = "move";
     try { stageWave(waves[waveI]); } catch (err) { window.__stageErr = String(err && err.stack || err); }
     try {
@@ -16507,7 +16548,7 @@
      say what one more level is worth, not what the run has already got. ---- */
   const SURV_UPG = [
     { id: "rapid", ic: "⚡", max: 6, ko: "연사력·재장전 +15%", en: "FIRE & RELOAD +15%", d: "사격 간격과 재장전이 15% 짧아진다", dEn: "15% shorter shot cycle and reload" },
-    { id: "power", ic: "🎯", max: 6, ko: "관통·피해 증가", en: "POWER & PENETRATION", d: "몸통 피해 +1 · 보스·장갑 +0.5", dEn: "+1 body damage · +0.5 vs armour" },
+    { id: "power", ic: "🎯", max: 6, ko: "관통·피해 증가", en: "POWER & PENETRATION", d: "몸통 피해 +1 · 보스·장갑 +0.5", dEn: "+1 body damage · +0.5 vs armor" },
     { id: "wall", ic: "🧱", max: 6, ko: "방어벽 보강", en: "WALL REINFORCED", d: "방어벽 최대치 +20 · 지금 20 수리", dEn: "Wall max +20 · 20 repaired now" },
     { id: "ammo", ic: "📦", max: 6, ko: "탄약·수류탄", en: "AMMO & GRENADES", d: "탄창 +6 · 수류탄 +1", dEn: "Clip +6 · grenade +1" },
     { id: "tac", ic: "🛰", max: 4, ko: "전술 지원 단축", en: "FASTER SUPPORT", d: "포탑·포격 쿨타임 −25%", dEn: "Turret & strike cooldown −25%" },
@@ -18792,7 +18833,7 @@
     const svAdHint = (SURV && !cleared && !svAdReviveUsed && !svAdOn) ? "<p class=adh>" + (ko ? "이 환경에서는 광고를 볼 수 없어 재정비 부활을 쓸 수 없습니다." : "Ads are not available here, so the refit revive cannot be used.") + "</p>" : "";
     /* (v85) the base defence ends on a wave, not on a stage ending (the wave
        itself is the number right under the title, so the title need not repeat it) */
-    const svHead = ko ? "기지 방어 종료" : "BASE DEFENCE OVER";
+    const svHead = ko ? "기지 방어 종료" : "BASE DEFENSE OVER";
     const head = SURV ? svHead : cleared
       ? ({ 6: ko ? "철수 성공 · 시민 대피 완료" : "WITHDRAWAL COMPLETE", 7: ko ? "지연전 성공 · 대전" : "DAEJEON HELD", 8: ko ? "방어 성공 · 대구" : "DAEGU HELD", 9: ko ? "방어 성공 · 광주" : "GWANGJU HELD",
           10: ko ? "방어 성공 · 경주" : "GYEONGJU HELD", 17: ko ? "제철소 확보 · 울산·포항" : "ULSAN & POHANG SECURED", 19: ko ? "해변 확보 · 원산" : "WONSAN SECURED", 18: ko ? "산악 도로 확보 · 의정부" : "THE MOUNTAIN ROAD HELD", 20: ko ? "서해갑문 확보 · 남포" : "NAMPO LOCK HELD", 21: ko ? "해안 확보 · 강릉" : "GANGNEUNG SECURED", 22: ko ? "평야 확보 · 철원" : "CHEORWON PLAIN SECURED", 23: ko ? "국경 확보 · 신의주" : "SINUIJU SECURED", 11: ko ? "최후 방어선 사수 · 부산" : "THE PERIMETER HOLDS", 12: ko ? "상륙 성공 · 인천 탈환" : "INCHEON RETAKEN", 13: ko ? "개성공단 탈환 · 관리위원회 확보" : "KAESONG RETAKEN", 14: ko ? "한강 도하 성공 · 용산 진입" : "THE HAN IS CROSSED", 15: ko ? "흥남 확보 · 부두 장악" : "HEUNGNAM SECURED", 16: ko ? "수원 화성 탈환 · 남북 연결" : "HWASEONG RETAKEN · LINK-UP" }[stageId]) || (stageId === 2 ? (ko ? "작전 성공 · JSA 확보" : "MISSION CLEAR · JSA SECURED") : stageId === 3 ? (ko ? "작전 성공 · 판문각 확보" : "MISSION CLEAR · PANMUNGAK SECURED") : stageId === 4 ? (ko ? "작전 성공 · 평양 광장 확보" : "MISSION CLEAR · SQUARE SECURED") : stageId === 5 ? (ko ? "최종 작전 성공 · 총사령관 제압" : "FINAL MISSION · LEADER DOWN")  : (ko ? "서울 수복 · 숭례문 탈환" : "SEOUL RETAKEN"))
@@ -23533,14 +23574,14 @@
     const y = (p.visTop !== undefined ? p.visTop : p.y + 1.7) + 0.5;
     tmpV.set(x, y, z);
     tmpV.project(ctx.camera);
-    if (tmpV.z > 1) { d.style.display = "none"; return; }
-    d.style.display = "";
-    d.style.left = (tmpV.x * 0.5 + 0.5) * innerWidth + "px";
-    d.style.top = (-tmpV.y * 0.5 + 0.5) * innerHeight + "px";
+    if (tmpV.z > 1) { if (d.style.display !== "none") d.style.display = "none"; return; }
+    if (d.style.display !== "") d.style.display = "";
+    tagXY(d, (tmpV.x * 0.5 + 0.5) * innerWidth, (-tmpV.y * 0.5 + 0.5) * innerHeight);
     const pr = Math.max(0, Math.min(1, prog || 0));
-    d.style.setProperty("--rtp", (pr * 100).toFixed(1));
+    const pq = Math.round(pr * 50) * 2;
+    if (d.__pq !== pq) { d.__pq = pq; d.style.setProperty("--rtp", pq); }
     const col = pr < 0.45 ? "#3ee06a" : pr < 0.78 ? "#ffb02e" : "#ff2a1a";
-    d.style.setProperty("--rtc", col);
+    if (d.__col !== col) { d.__col = col; d.style.setProperty("--rtc", col); }
     /* (v101) 체력 2 이상(강화병·수류탄병·방패병)은 남은 체력을 핍으로 보여 준다 —
        맞아도 쓰러지지 않는 적이 "안 맞았다"로 읽히지 않게. 방패병은 판 6칸. */
     const hpEl = p.e._tagHp || (p.e._tagHp = d.querySelector(".rtHp"));
@@ -23773,7 +23814,7 @@
     chaseJeep: [["kim", "꽉 잡으세요! 밟습니다!", "Hold on! Flooring it!"]],
     chaseWall: [["kim", "성벽에서 쏴요! 수학여행 때 걷던 길인데!", "They're shooting off the wall! I walked that on a school trip!"], ["park", "여장 틈으로 머리 내밀 때를 노려!", "Wait for heads between the crenels!"]],
     chaseBoat: [["kim", "우욱… 해안까지 얼마나 남았죠…", "Urgh… how far to the beach…"]],
-    chaseTrain: [["park", "옆 열차 화차 문 열린다! 안에서 쏜다!", "Box-car doors opening! They'll fire from inside!"], ["kim", "기차 위에서 싸우는 건 영화에서만 봤는데요!", "I've only seen fights on a train in movies!"]],
+    chaseTrain: [["park", "옆 열차 화차 문 열린다! 안에서 쏜다!", "Boxcar doors opening! They'll fire from inside!"], ["kim", "기차 위에서 싸우는 건 영화에서만 봤는데요!", "I've only seen fights on a train in movies!"]],
     chaseRaft: [["kim", "저 수영 못 하는 거 아시죠…?! 엔진 최대로 갑니다!", "You know I can't swim…! Full throttle!"], ["park", "고개 숙여! 다리 위에서 쏜다!", "Heads down! They're firing off the bridge!"]],
     chasePara: [["park", "낙하산 펼쳐! 줄을 당기며 조준하라!", "Chutes out! Hold your aim!"], ["kim", "바다가… 가까워집니다!", "The sea is coming up fast!"]],
     chaseHeli: [["park", "도어건 쏜다! 지상 사격 조심해!", "Door gun's hot! Watch the ground fire!"], ["kim", "저, 저 아래 전부 적입니다!", "Th-that's all enemy down there!"]]
@@ -30077,7 +30118,7 @@
       tagOff(p);
       for (let i = 0; i < 3; i++) boomAt(ctx, p.x + (Math.random() - 0.5) * 2.6, p.y + 1.1 + Math.random(), p.z + (Math.random() - 0.5) * 2.6);
       smokeColumn(ctx, p.x, p.y + 1.6, p.z, 1.2);
-      radio(KO ? "적 장갑차 격파! 남은 적을 쓸어라!" : "Armour destroyed — clear the rest!", 2600);
+      radio(KO ? "적 장갑차 격파! 남은 적을 쓸어라!" : "Armor destroyed — clear the rest!", 2600);
       window.__convoyDown = (window.__convoyDown || 0) + 1;
       return;
     }
@@ -30759,7 +30800,7 @@
     if (p && p.bossLabel) return isKO() ? p.bossLabel[0] : p.bossLabel[1];
     const BN = {
       man: ["적 지휘관", "ENEMY COMMANDER"],
-      apc: [STAGE.bossTank ? "적 주력 전차" : "적 장갑차", STAGE.bossTank ? "MAIN BATTLE TANK" : "ARMOURED CAR"],
+      apc: [STAGE.bossTank ? "적 주력 전차" : "적 장갑차", STAGE.bossTank ? "MAIN BATTLE TANK" : "ARMORED VEHICLE"],
       heli: ["적 공격헬기", "ATTACK GUNSHIP"],
       commander: ["총사령관", "SUPREME LEADER"],
       sniper: ["적 저격수", "ENEMY SNIPER"],

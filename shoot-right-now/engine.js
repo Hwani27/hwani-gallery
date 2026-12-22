@@ -649,13 +649,33 @@
   resize();
 
   /* keep a driver hiccup from turning into a dead black screen */
+  /* (v153) a phone short of memory takes the 3D view away first. The mission
+     stops at once (nobody dies behind a black screen), and if the view is not
+     back in a moment the player gets a button instead of advice. */
+  function lostPanel() {
+    if (!errEl) return;
+    errEl.hidden = false;
+    errEl.style.zIndex = "2147483000";   /* over the pause menu it opened */
+    errEl.textContent = ko ? "기기 메모리가 부족해 3D 화면이 꺼진 것 같아요. 다른 앱을 닫고 다시 시작해 주세요. 저장된 기록과 보상은 그대로예요."
+      : "The 3D view closed, most likely because the device ran low on memory. Close other apps, then restart. Your saved records and rewards are safe.";
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "mgErrRestart";
+    b.textContent = ko ? "다시 시작" : "Restart";
+    b.style.cssText = "display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:10px;background:#ffd9cf;color:#3a1b16;font:800 16px/1 inherit;font-family:inherit;cursor:pointer";
+    b.addEventListener("click", () => location.reload());
+    errEl.appendChild(b);
+  }
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
+    window.__glLost = (window.__glLost || 0) + 1;
+    try {
+      const pb = document.getElementById("railPause");
+      if (state.mode === "play" && pb && !document.getElementById("railPauseMenu") && !document.getElementById("railResult")) pb.dispatchEvent(new (window.PointerEvent || window.Event)("pointerdown", { bubbles: true, cancelable: true }));
+    } catch (err) {}
     if (canvas.__lostT) clearTimeout(canvas.__lostT);
     canvas.__lostT = setTimeout(() => {
       if (!renderer.getContext().isContextLost()) return;
-      fail(ko ? "그래픽 드라이버가 화면을 놓아 버렸습니다. 페이지를 새로고침하면 작전을 다시 시작할 수 있습니다."
-              : "The graphics driver dropped the view. Reload the page to start the mission again.");
+      lostPanel();
     }, 1500);
   }, false);
   canvas.addEventListener("webglcontextrestored", () => {

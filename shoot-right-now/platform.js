@@ -182,10 +182,19 @@
   })();
   function restoreAudio() {
     var list = suspendedByUs; suspendedByUs = [];
-    list.forEach(function (c) { try { if (c.state === "suspended") c.resume().catch(function () {}); } catch (e) {} });
+    list.forEach(function (c) { try { if (c.state === "suspended" || c.state === "interrupted") c.resume().catch(function () {}); } catch (e) {} });
     var media = pausedMedia; pausedMedia = [];
     media.forEach(function (m) { try { var p = m.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} });
   }
+
+  /* (v153) iOS stops the sound for a call, Siri or an alarm and leaves the
+     context "interrupted" (or suspended) when the game is back in front. Any
+     finger on the screen brings back whatever is not running. */
+  function reviveAudio() {
+    if (bgAudio) return;
+    ACTXS.forEach(function (c) { try { if (c.state !== "running" && c.state !== "closed") { var q = c.resume(); if (q && q.catch) q.catch(function () {}); } } catch (e) {} });
+  }
+  ["touchend", "pointerup", "keydown"].forEach(function (n) { window.addEventListener(n, reviveAudio, { capture: true, passive: true }); });
 
   /* ---------------- state helpers ---------------- */
   function $(id) { return document.getElementById(id); }
@@ -663,7 +672,14 @@
     ensureFootLinks();
     hookRecord();
     try {
-      new MutationObserver(function () { ensureGear(); ensureFootLinks(); hookRecord(); syncWake(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+      /* (v153) in a fight the markers over the enemies change style every frame,
+         and each change ran this check, computed styles and all, 60 times a
+         second. Five times a second is plenty for what it looks after. */
+      var moT = 0;
+      new MutationObserver(function () {
+        if (moT) return;
+        moT = setTimeout(function () { moT = 0; ensureGear(); ensureFootLinks(); hookRecord(); syncWake(); }, 200);
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
     } catch (e) {}
     setInterval(function () { ensureFootLinks(); hookRecord(); syncWake(); }, 1000);
   }

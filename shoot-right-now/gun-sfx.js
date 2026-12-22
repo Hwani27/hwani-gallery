@@ -92,7 +92,8 @@
       hp.connect(wetGain);
       wetGain.connect(comp);
     }
-    if (ctx.state === "suspended") ctx.resume();
+    /* (v153) iOS answers "interrupted" after a call or Siri, not "suspended" */
+    if (ctx.state === "suspended" || ctx.state === "interrupted") { const q = ctx.resume(); if (q && q.catch) q.catch(() => {}); }
     return ctx;
   }
 
@@ -1383,7 +1384,7 @@
   function seqTick() {
     const c = SEQ.ctx;
     if (!SEQ.on || !c) return;
-    if (c.state === "suspended") { try { c.resume().catch(() => {}); } catch (e) {} return; }
+    if (c.state === "suspended" || c.state === "interrupted") { try { c.resume().catch(() => {}); } catch (e) {} return; }
     const SG = SONGS[SEQ.song] || SONGS.seoul;
     const spb = 60 / seqBpm(SG) / 4;
     const total = SG.roots.length * 16;
@@ -1457,7 +1458,7 @@
 
   if (typeof document !== "undefined") {
     const wake = () => {
-      if (SEQ.ctx && SEQ.on && SEQ.ctx.state === "suspended") SEQ.ctx.resume().catch(() => {});
+      if (SEQ.ctx && SEQ.on && (SEQ.ctx.state === "suspended" || SEQ.ctx.state === "interrupted")) SEQ.ctx.resume().catch(() => {});
     };
     document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
     window.addEventListener("focus", wake);
