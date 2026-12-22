@@ -375,7 +375,7 @@
   /* title footer links next to mgTut (replay training): privacy · licenses · reset.
      .mFoot is hidden on landscape phones (max-height 600), so the same three items
      are also reachable from the small gear in the title icon row. */
-  var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.8-1.3-1.8-3.1-2.1.8a7.4 7.4 0 0 0-2.6-1.5L14.3 3h-4.6l-.4 2.4a7.4 7.4 0 0 0-2.6 1.5l-2.1-.8-1.8 3.1 1.8 1.3a7.6 7.6 0 0 0 0 3l-1.8 1.3 1.8 3.1 2.1-.8a7.4 7.4 0 0 0 2.6 1.5l.4 2.4h4.6l.4-2.4a7.4 7.4 0 0 0 2.6-1.5l2.1.8 1.8-3.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.8-1.3-1.8-3.1-2.1.8a7.4 7.4 0 0 0-2.6-1.5L14.3 3h-4.6l-.4 2.4a7.4 7.4 0 0 0-2.6 1.5l-2.1-.8-1.8 3.1 1.8 1.3a7.6 7.6 0 0 0 0 3l-1.8 1.3 1.8 3.1 2.1-.8a7.4 7.4 0 0 0 2.6 1.5l.4 2.4h4.6l.4-2.4a7.4 7.4 0 0 0 2.6-1.5l2.1.8 1.8-3.1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   function ensureGear() {
     var icons = document.querySelector("#mgTitle .mIcons");
     if (!icons || $("mgSettingsBtn")) return;
