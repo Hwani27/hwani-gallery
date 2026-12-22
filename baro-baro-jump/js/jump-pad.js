@@ -51,3 +51,12 @@
 })();
 
 if (window.PadKit) PadKit.awake(function () { try { return window.__baApp && window.__baApp.state() === "play"; } catch (e) { return false; } });
+
+/* 콘솔 기준: 패드 연결이 끊기거나 PC 창이 다른 데로 가면 플레이를 일시정지해요. */
+(function () {
+  function pauseIfPlay() {
+    try { if (window.__baApp && window.__baApp.state() === "play") window.__baApp.pause(); } catch (e) {}
+  }
+  addEventListener("gamepaddisconnected", pauseIfPlay);
+  addEventListener("blur", function () { setTimeout(function () { if (!document.hasFocus()) pauseIfPlay(); }, 150); });
+})();

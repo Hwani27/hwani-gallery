@@ -6,13 +6,13 @@
   if (!window.PadKit) return;
   var aim = { x: innerWidth / 2, y: innerHeight / 2 }, firing = false, covering = false, last = 0;
   function R() { return window.RAIL; }
+  function story() { var el = document.getElementById("mgStory"); return el && el.isConnected ? el : null; }
+  // position:fixed 창은 offsetParent 가 늘 null 이라, 실제로 그려졌는지로 봐요.
+  function shown(el) { if (!el) return false; var cs = getComputedStyle(el); return cs.display !== "none" && cs.visibility !== "hidden" && el.getClientRects().length > 0; }
   function live() {
     var r = R();
     if (!r || !r.active) return false;
-    var pm = document.getElementById("railPauseMenu");
-    if (pm && pm.offsetParent !== null && getComputedStyle(pm).display !== "none") return false;
-    var res = document.getElementById("railResult");
-    if (res && res.offsetParent !== null && getComputedStyle(res).display !== "none") return false;
+    if (shown(document.getElementById("railPauseMenu")) || shown(document.getElementById("railResult"))) return false;
     return true;
   }
   function pev(type, buttons) {
@@ -30,9 +30,18 @@
   var KO = !/en/i.test(document.documentElement.lang || "") ;
   PadKit.start({
     lang: KO ? "ko" : "en",
-    hint: { ko: "스틱 조준 · RT 사격 · LT 엄폐 · X 재장전", en: "Stick aim · RT fire · LT cover · X reload" },
-    inGame: function () { var on = live(); if (!on) { stopFire(); stopCover(); } return on; },
+    hint: { ko: "스틱 조준 · RT 사격 · LT 엄폐 · X 재장전 · 대사는 A", en: "Stick aim · RT fire · LT cover · X reload · A for dialogue" },
+    inGame: function () { if (story()) { stopFire(); stopCover(); return true; } var on = live(); if (!on) { stopFire(); stopCover(); } return on; },
     onFrame: function (pad, edge, held) {
+      // 이야기 장면: A = 다음 대사, B·Start = 건너뛰기
+      var sty = story();
+      if (sty) {
+        var tgt = null;
+        if (edge(0)) tgt = sty.querySelector(".sDlg") || sty;
+        if (edge(1) || edge(9)) tgt = sty.querySelector(".sSkip");
+        if (tgt) try { tgt.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "mouse", pointerId: 6, button: 0, buttons: 1 })); } catch (e) {}
+        return;
+      }
       var now = performance.now(), dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
       // 조준: 오른쪽 스틱 우선, 없으면 왼쪽 스틱. 가운데로 갈수록 느리게(정밀), 끝까지 밀면 빠르게.
       var rx = pad.axes[2] || 0, ry = pad.axes[3] || 0;
@@ -97,3 +106,15 @@
 })();
 
 if (window.PadKit) PadKit.awake(function () { return !!(window.RAIL && window.RAIL.active); });
+
+/* 콘솔 기준: 패드 연결이 끊기거나 PC 창이 다른 데로 가면 작전을 일시정지해요(이미 멈춰 있으면 그대로). */
+(function () {
+  function pauseIfLive() {
+    var r = window.RAIL; if (!r || !r.active) return;
+    var m = document.getElementById("railPauseMenu");
+    if (m && getComputedStyle(m).display !== "none" && m.getClientRects().length) return;
+    if (window.PadKit) PadKit.key("keydown", "Escape", "Escape");
+  }
+  addEventListener("gamepaddisconnected", pauseIfLive);
+  addEventListener("blur", function () { setTimeout(function () { if (!document.hasFocus()) pauseIfLive(); }, 150); });
+})();
