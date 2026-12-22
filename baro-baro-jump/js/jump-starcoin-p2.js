@@ -538,7 +538,7 @@
       for (var i = 0; i < 3; i++) {
         var bit = 1 << i;
         var c = { x: spots[i].x, y: spots[i].y, bit: bit, taken: !!(S.mask & bit), mesh: null };
-        if (!c.taken && S.assets) {
+        if (!c.taken && S.assets && !(def && def.cut)) {   // 이야기 장면에는 스타 코인을 놓지 않는다 (v6.9.67)
           try { c.mesh = makeStarCoin(S.assets, group, c.x, c.y); } catch (e5) { c.mesh = null; }
         }
         S.coins.push(c);
