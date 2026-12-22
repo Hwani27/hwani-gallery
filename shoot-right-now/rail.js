@@ -77,7 +77,8 @@
   let hud = null;
   let clock = 90;
   let bullets = 20, clipMax = 20;
-  let lastShot = 0;
+  let lastShot = 0;         /* the last pull of the trigger: paces the next one, loaded or not */
+  let flashAt = -1e9;       /* (v158) the last round that really left: the muzzle flash runs from this */
   let hp = 100;
   let lives = 3;
   /* (v20) difficulty, practice, rank perks and continues, read from
@@ -13996,7 +13997,7 @@
     hitTaken = 0;
     hgCtr0 = window.__counters || 0; hgSpec = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
-    lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0; camKick = 0; camKickSide = 0;
+    lastShot = 0; flashAt = -1e9; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0; camKick = 0; camKickSide = 0;
     bShake = 0; bShakeAmp = 0; bShakeT = 0; bShakeDur = 0;
     pathU = 0; camX = 0; waveI = 0; wave = null; waveT = 0; waveClean = true; ended = false;
     bossSpawned = false;
@@ -21606,7 +21607,7 @@
       if (feverT <= 0 && wAmmo <= 0) { gun("dry"); lastShot = now; setWeapon("pistol"); return; }
       if (feverT <= 0) wAmmo--;
     }
-    lastShot = now;
+    lastShot = flashAt = now;
     if (weapon !== "pistol") hgSpec++;
     shotsFired++;
     recoil = W.kick * partRecoilK();
@@ -23789,7 +23790,7 @@
     // ---- viewmodel ----
     /* (v118) test hook: __flashHold keeps the muzzle flash at 35 ms for a
        headless screenshot (no effect unless a check sets the flag) */
-    const since = window.__flashHold ? 35 : (performance.now() - lastShot);
+    const since = window.__flashHold ? 35 : (performance.now() - flashAt);
     const kick = Math.max(0, recoil);
     recoil = Math.max(0, recoil - dtReal * 5.0);
     /* (v119) viewmodel recoil spring decays on real time (not hit-stop or slow-mo) */
