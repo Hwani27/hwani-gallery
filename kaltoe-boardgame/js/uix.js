@@ -281,6 +281,7 @@ var showResult=safe(function(kind){var g=activeScreen();if(BOARD.indexOf(g)<0)re
   var ml=modeLabel(g);
   if(window.UIX_RESULT_STATS){try{stats=stats.concat(window.UIX_RESULT_STATS(g,kind)||[]);}catch(e){}}
   renderResult({g:g,kind:kind,title:title,sub:sub,stats:stats,k:NAME[g]+(ml?' · '+ml:''),icon:icon,se:g==='chess'?'#stageEnd':'#'+g+'StageEnd'});
+  if(kind==='win'&&window.Progress&&Progress.confetti)try{Progress.confetti(g);}catch(e){}   // 게임마다 다른 조각이 흩날린다
 });
 function renderResult(R){var r=resultEl(),c=$('.uix-res-card',r);resInfo=R;
   if(window.Cast3D){try{Cast3D.clear(c.querySelector('.uix-cast'));}catch(e){}}
