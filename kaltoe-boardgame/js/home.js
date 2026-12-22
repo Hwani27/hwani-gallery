@@ -134,7 +134,7 @@
     const cv = ov.querySelector('canvas.dk-cv');
     if (cv && window.Cast3D) {
       const rank = Math.max(1, ((w.growth && w.growth.career) || 0) || 1);
-      try { Cast3D.show(cv, { rank: rank, office: true, decor: placed, room: 'day', zoom: 1.22 }); } catch (e) { console.warn('[desk]', e); }
+      try { Cast3D.show(cv, { rank: rank, office: true, decor: placed, room: 'day', zoom: 1.12, front: true }); } catch (e) { console.warn('[desk]', e); }
     }
   }
   function persistDesk(note) {
