@@ -384,6 +384,20 @@ function makeBoard3D(opts){
         if((r+c)%2){const {x,z}=toXZ(r,c);
           const sq=new THREE.Mesh(new THREE.BoxGeometry(1,0.02,1),new THREE.MeshStandardMaterial({color:0x9a6a3a,roughness:.7}));
           sq.position.set(x,0.07,z);sq.receiveShadow=true;boardGroup.add(sq);}}
+    } else if(opts.squareStyle==='cells'){
+      // 오델로 판 (2026-12-23): 돌은 칸 가운데에 놓이므로 선을 칸 경계에 긋는다(줄 수 = 칸 수 + 1).
+      // 바탕은 짧은 섬유를 흩뿌린 펠트 천이라 나무판처럼 번쩍이지 않는다. 색은 고른 테마를 따른다.
+      const PX=Math.min(110,Math.floor(2048/Math.max(COLS,ROWS))),pad=0.09,W=COLS+pad*2,H=ROWS+pad*2,ink=opts.inkColor||'#1b130b';
+      const fib=(g,w,h,n,dk,lt)=>{for(let i=0;i<n;i++){const x=Math.random()*w,y=Math.random()*h,a=Math.random()*6.28,l=_rnd(3,10);g.strokeStyle=i%2?dk:lt;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}};
+      const cloth=_cvTex(Math.ceil(W*PX),Math.ceil(H*PX),(g,w,h)=>{
+        g.fillStyle=pal.base;g.fillRect(0,0,w,h);g.lineWidth=1;fib(g,w,h,_matFlat()?5000:14000,'rgba(0,0,0,.11)','rgba(255,255,255,.075)');
+        const o=pad*PX;g.strokeStyle=ink;g.lineCap='square';g.lineWidth=Math.max(2,PX*0.04);
+        for(let r=0;r<=ROWS;r++){g.beginPath();g.moveTo(o,o+r*PX);g.lineTo(o+COLS*PX,o+r*PX);g.stroke();}
+        for(let c=0;c<=COLS;c++){g.beginPath();g.moveTo(o+c*PX,o);g.lineTo(o+c*PX,o+ROWS*PX);g.stroke();}
+        g.lineWidth=Math.max(3,PX*0.08);g.strokeRect(o,o,COLS*PX,ROWS*PX);
+      });
+      const dec=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:cloth,roughness:1,metalness:0,envMapIntensity:.35,polygonOffset:true,polygonOffsetFactor:-2}));
+      dec.material.userData._lin=1;dec.rotation.x=-Math.PI/2;dec.position.y=TOPY+0.002;dec.receiveShadow=true;boardGroup.add(dec);
     } else {
       // ink grid painted on a decal (crisp at any zoom, slightly glossy like real lacquered ink)
       const PX=Math.min(110,Math.floor(2048/Math.max(COLS,ROWS)));

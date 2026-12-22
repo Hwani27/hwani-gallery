@@ -196,6 +196,21 @@ const Uno=(function(){
     if(w>maxW){size=Math.max(10,Math.floor(size*maxW/w));cx.font=weight+' '+size+'px '+family;}
     return size;
   }
+  // 앞면 그림 (2026-12-23): 숫자 뒤에 부서 무늬를 옅게 깔고, 가운데에 기울인 타원을 깔아 진짜 카드처럼 보이게 한다.
+  // 영업=막대그래프, 인사=두 사람, 개발=코드 괄호, 기획=클립보드. 카드에 이미 쓰는 부서 색만 쓴다.
+  function deptArt(cx,color,hex,W,H){
+    cx.save();roundRectPath(cx,10,10,W-20,H-20,32);cx.clip();
+    cx.globalAlpha=.1;cx.fillStyle=hex;cx.beginPath();cx.ellipse(W/2,H/2+50,205,250,-.35,0,Math.PI*2);cx.fill();
+    cx.globalAlpha=.2;cx.fillStyle=hex;cx.strokeStyle=hex;cx.lineWidth=12;cx.lineCap='round';cx.lineJoin='round';
+    const at=(x,y,k)=>{cx.save();cx.translate(x,y);cx.scale(k,k);
+      if(color==='red'){[[0,40],[30,64],[60,92]].forEach(b=>cx.fillRect(b[0]-42,46-b[1],22,b[1]));}
+      else if(color==='yellow'){[-26,26].forEach(x=>{cx.beginPath();cx.arc(x,-22,17,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(x,36,26,Math.PI,0);cx.fill();});}
+      else if(color==='green'){cx.beginPath();cx.moveTo(-20,-34);cx.lineTo(-50,0);cx.lineTo(-20,34);cx.moveTo(20,-34);cx.lineTo(50,0);cx.lineTo(20,34);cx.stroke();}
+      else{roundRectPath(cx,-38,-40,76,90,10);cx.stroke();cx.fillRect(-18,-52,36,22);[-8,12,32].forEach(y=>cx.fillRect(-22,y,44,8));}
+      cx.restore();};
+    at(W-92,206,1);at(92,H-92,1.15);
+    cx.restore();
+  }
   function makeFaceTexture(card){
     const key=card.color+'|'+card.type+'|'+(card.value===undefined?'':card.value);
     if(faceTexCache[key])return faceTexCache[key];
@@ -215,6 +230,8 @@ const Uno=(function(){
       cx.fillStyle='#fff';fitFont(cx,'800',52,FONT,dl,W-88);cx.textAlign='left';cx.textBaseline='middle';
       cx.fillText(dl,44,76);
     }
+    if(!isWild)deptArt(cx,card.color,hex,W,H);
+    else{cx.save();cx.globalAlpha=.22;['red','yellow','green','blue'].forEach((c,i)=>{cx.fillStyle=COLOR_CSS[c];cx.beginPath();cx.moveTo(W/2,H/2+20);cx.arc(W/2,H/2+20,215,i*Math.PI/2-Math.PI/4,(i+1)*Math.PI/2-Math.PI/4);cx.fill();});cx.restore();}
     cx.textAlign='center';cx.textBaseline='middle';
     if(card.type==='num'){
       cx.fillStyle=hex;cx.font='900 330px '+FONT;cx.fillText(String(card.value),W/2,H/2+50);

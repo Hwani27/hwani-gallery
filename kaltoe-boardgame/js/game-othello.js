@@ -102,18 +102,18 @@ const Othello=(function(){
       return;
     }
     g3d=makeBoard3D({
-      mountId:'othelloMount', cols:N, rows:N, camClose:true, fitWhole:true, squareStyle:'grid',
+      mountId:'othelloMount', cols:N, rows:N, camClose:true, fitWhole:true, squareStyle:'cells',
       wood:{base:'#1f6b4c', dark:'rgba(8,40,26,1)', light:'rgba(56,140,98,1)'}, inkColor:'#082a1c',
       boardColor:0x0e2e20, frameColor:0x0a1f16, frameRimColor:0x123024,
       onRestore:()=>{renderStones();drawMarks();},
-      decorate:(grp,toXZ,T)=>{ // 체크무늬 농도 + 가운데 4개 기준점
-        const cm=new T.MeshBasicMaterial({color:0x03180f,transparent:true,opacity:0.20,depthWrite:false});
+      decorate:(grp,toXZ,T)=>{ // 옅은 체크무늬 + 선이 만나는 곳의 기준점 4개
+        const cm=new T.MeshBasicMaterial({color:0x03180f,transparent:true,opacity:0.09,depthWrite:false});
         for(let r=0;r<N;r++)for(let c=0;c<N;c++)if((r+c)%2){
           const {x,z}=toXZ(r,c);const sq=new T.Mesh(new T.PlaneGeometry(1,1),cm);
           sq.rotation.x=-Math.PI/2;sq.position.set(x,0.064,z);grp.add(sq);
         }
         const dm=new T.MeshStandardMaterial({color:0x0b2f20,roughness:.5});
-        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([x,z])=>{
+        [[-2,-2],[-2,2],[2,-2],[2,2]].forEach(([x,z])=>{
           const dot=new T.Mesh(new T.CylinderGeometry(0.06,0.06,0.005,20),dm);
           dot.position.set(x,0.066,z);grp.add(dot);
         });
