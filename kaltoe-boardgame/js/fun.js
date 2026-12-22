@@ -163,7 +163,8 @@ const Fun = (function () {
     act: 'career', top: true,
     html: () => { const g = S(); if (!Meta.isOpen('stats')) return ''; const pz = g.puzzle || {}; const bN = Object.keys(pz.badges || {}).length;
       const extra = (pz.title ? ' · 칭호 ' + esc(pz.title) : (pz.n ? ' · 🔥 ' + pz.n + '일' : '')) + (bN ? ' · 🎖' + bN : '');
-      return `<button type="button" class="tg-idcard" data-act="career"><canvas class="ph cast-id" width="36" height="44" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증${extra}</small><b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">${Object.keys(g.cards).length}/10</span></button>`; },
+      const wt = window.Collection && Collection.worn ? Collection.worn() : null;
+      return `<button type="button" class="tg-idcard" data-act="career"><canvas class="ph cast-id" width="36" height="44" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증${extra}</small>${wt ? '<small class="tg-worn"><i>' + wt.ic + '</i> <span>' + wt.name + '</span></small>' : ''}<b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">${Object.keys(g.cards).length}/10</span></button>`; },
     click: () => cardsSheet(),
   });
   return { notice, cardsSheet, startOT, careerTitle, isKaltoe };
