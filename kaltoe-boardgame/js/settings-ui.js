@@ -328,13 +328,13 @@
     if (k.indexOf(STORE_PREFIX) === 0) return true;
     if (PLAIN_KEYS.indexOf(k) >= 0) return true;
     if (k.indexOf('uix_') === 0) return true;
-    return /^(omok|janggi|baduk|chess|uno|app)_/.test(k);
+    return /^(omok|othello|janggi|baduk|chess|uno|app)_/.test(k);
   }
   function storedKeys() {
     var keys = [];
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (isRecordKey(k)) keys.push(k); } } catch (e) {}
     // 토스 저장소에만 남아 있고 이 기기 localStorage 에는 없는 키(예: 다른 기기에서 이어서 플레이)도 지운다.
-    ['app_wallet'].concat(['omok', 'janggi', 'baduk', 'chess', 'uno'].map(function (id) { return id + '_meta'; })).forEach(function (k) {
+    ['app_wallet'].concat(['omok', 'othello', 'janggi', 'baduk', 'chess', 'uno'].map(function (id) { return id + '_meta'; })).forEach(function (k) {
       var f = STORE_PREFIX + k; if (keys.indexOf(f) < 0) keys.push(f);
     });
     return keys;
@@ -427,7 +427,7 @@
       return false;
     }
     function subOpen() {
-      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'janggiDiff', 'badukDiff'];   // 사다리(*Stages)는 모드 화면의 일부
+      var ids = ['diffBox', 'stageBox', 'trainBox', 'omokDiff', 'janggiDiff', 'badukDiff', 'othelloDiff'];   // 사다리(*Stages)는 모드 화면의 일부
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i]);
         if (!el || ancestorHidden(el)) continue;

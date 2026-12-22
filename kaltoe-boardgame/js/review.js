@@ -5,7 +5,7 @@
    The board then shows the position before each moment: green = better move, red = move played. */
 const Review = (function () {
   const ID = window.GAME_ID;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
   const MAX = 36;                       // analyse at most this many of your most recent moves
   let moments = [], at = 0, bar = null, cancelled = false;
 
@@ -96,6 +96,33 @@ const Review = (function () {
     return out;
   }
 
+  async function analyseOthello(D, step) {
+    const out = [], sqn = p => 'ABCDEFGH'[p & 7] + (8 - (p >> 3));
+    const DIR = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    const run = (board, toPlay, cfg) => OthelloAI.run('move', Object.assign({ board, toPlay, strength: 8, ms: 220, depth: 3 }, cfg));
+    const ev = (board, toPlay) => OthelloAI.run('eval', { board, toPlay });
+    const apply = (b, m, p) => {
+      const r = m >> 3, c = m & 7, opp = 3 - p; b[m] = p;
+      for (const [dr, dc] of DIR) { let rr = r + dr, cc = c + dc; const line = [];
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === opp) { line.push(rr * 8 + cc); rr += dr; cc += dc; }
+        if (line.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === p) line.forEach(q => { b[q] = p; });
+      }
+    };
+    const mine = D.moves.map((m, i) => [m, i]).filter(([m]) => m.mine).slice(-MAX);
+    for (const [m, i] of mine) {
+      if (cancelled) return out; step();
+      const rb = await run(m.board, m.toPlay, {});
+      if (!rb || rb.move < 0 || rb.move === m.played) continue;
+      const bPlayed = m.board.slice(); apply(bPlayed, m.played, m.toPlay);
+      const bBest = m.board.slice(); apply(bBest, rb.move, m.toPlay);
+      const ep = await ev(bPlayed, 3 - m.toPlay), eb = await ev(bBest, 3 - m.toPlay);
+      if (!ep || !eb) continue;
+      const loss = eb.score - ep.score;                 // 상대 관점 점수 차 → 내 관점 손해
+      if (loss >= 120) out.push({ i, best: rb.move, played: m.played, sev: 1 + loss / 400, text: `이 수보다 ${sqn(rb.move)}에 두는 편이 좋았어요 (약 ${Math.round(loss)}점 손해)` });
+    }
+    return out;
+  }
+
   async function run() {
     if (window.MonetizeGate && !(await window.MonetizeGate('review'))) return;
     if (window.Monetize) Monetize.log('review_run', {});
@@ -108,7 +135,7 @@ const Review = (function () {
     const sh = Meta.sheet('AI 복기 중…', box);
     sh.querySelector('.tg-sheet-close').onclick = () => { cancelled = true; Meta.closeSheet(); };
     const step = () => { done++; box.querySelector('i').style.width = Math.round(done / Math.max(1, total) * 100) + '%'; box.querySelector('span').textContent = done; };
-    const found = await ({ omok: analyseOmok, janggi: analyseJanggi, baduk: analyseBaduk, chess: analyseChess }[ID])(D, step);
+    const found = await ({ omok: analyseOmok, janggi: analyseJanggi, baduk: analyseBaduk, chess: analyseChess, othello: analyseOthello }[ID])(D, step);
     if (cancelled) return;
     moments = found.sort((a, b) => b.sev - a.sev).slice(0, 3).sort((a, b) => a.i - b.i);
     summary();

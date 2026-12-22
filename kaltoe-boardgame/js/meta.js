@@ -3,7 +3,7 @@
    Game-agnostic: each game passes its object (Omok / Janggi / Baduk) to Meta.init(). ===== */
 const Meta = (function () {
   const ID = window.GAME_ID;
-  const NAME = { omok: '오목', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' }[ID] || ID;
+  const NAME = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' }[ID] || ID;
   const setupEl = () => document.getElementById(ID === 'chess' ? 'setup' : ID + 'Setup');
   const isHidden = el => !el || el.classList.contains('hidden') || el.style.display === 'none';
   const LV0 = { 1: '쉬움', 2: '보통', 3: '어려움' };
@@ -41,6 +41,23 @@ const Meta = (function () {
     if (d.points < n) { toast('🪙 코인이 부족해요 (보유 ' + (Number(d.points) || 0).toLocaleString() + ')'); return false; }
     d.points -= n; save(); renderHub(); if (typeof SFX !== 'undefined' && SFX.pop) SFX.pop();
     const t = T(); if (t) t.log('coin_spend', { game: ID, what: what || '', n }); return true;
+  }
+
+  // ---- 책상 꾸미기 (growth.desk) — 코인으로 소품을 사고 책상에 배치한다 (Cast3D.DESK) ----
+  function deskState() { const g = d.growth = d.growth || {}; const ds = g.desk = g.desk || {}; ds.owned = ds.owned || {}; ds.placed = ds.placed || {}; return ds; }
+  function buyDesk(id) {
+    const items = (window.Cast3D && Cast3D.DESK) || []; const it = items.filter(x => x.id === id)[0]; if (!it) return false;
+    const ds = deskState(); if (ds.owned[id]) return false;
+    if (!spend(it.price, 'desk_' + id)) return false;
+    ds.owned[id] = dayNumber(); ds.placed[id] = 1; save(); renderHub();
+    toast(it.ic + ' ' + it.name + ' 구매 완료! 책상에 자리를 잡았어요', 2400);
+    return true;
+  }
+  function toggleDesk(id) {
+    const ds = deskState(); if (!ds.owned[id]) return false;
+    if (ds.placed[id]) delete ds.placed[id]; else ds.placed[id] = 1;
+    save(); renderHub(); if (window.Cast3D && Cast3D.setDesk) Cast3D.setDesk(null);
+    return !!ds.placed[id];
   }
 
   // ---- toast ----
@@ -106,7 +123,7 @@ const Meta = (function () {
   const winRate = r => { const n = r ? r.w + r.l + r.d : 0; return n ? Math.round(r.w / n * 100) : 0; };
   function recordSheet() {
     const recs = (d && d.records) || { byGame: {}, byOpp: {} };
-    const GN = { omok: '오목', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
+    const GN = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
     const box = document.createElement('div');
     const games = Object.values(recs.byGame || {});
     const tot = games.reduce((a, r) => ({ w: a.w + r.w, l: a.l + r.l, d: a.d + r.d }), { w: 0, l: 0, d: 0 });
@@ -220,18 +237,41 @@ const Meta = (function () {
 
   // ---- hub on the mode screen: daily card + stats ----
   function setDaily(cfg) { daily = cfg; renderHub(); }
+  // 일일 퍼즐 연속 출석(스트릭) 배지·칭호 보상 — 3·7·14·30일 달성 시 해금되고 growth(합본 지갑 공유)에 남는다
+  const STREAK_BADGES = [
+    { id: 'daily3', n: 3, ic: '🔥', name: '3일 연속', title: '', coins: 15 },
+    { id: 'daily7', n: 7, ic: '🏅', name: '7일 개근', title: '개근왕', coins: 30 },
+    { id: 'daily14', n: 14, ic: '💎', name: '14일 연속', title: '', coins: 50 },
+    { id: 'daily30', n: 30, ic: '👑', name: '한 달 개근', title: '칼퇴 달인', coins: 100 },
+  ];
+  function puzzleGrowth() { const g = d.growth = d.growth || {}; const pz = g.puzzle = g.puzzle || { n: 0, best: 0, badges: {} }; pz.badges = pz.badges || {}; return pz; }
   function dailyState() {
     const today = kstKey(0), yest = kstKey(-1), x = d.daily;
     const live = x.last === today || x.last === yest ? x.streak : 0;
-    return { today, solvedToday: x.last === today, streak: live, best: x.best, total: x.total };
+    const pz = (d.growth && d.growth.puzzle) || { badges: {} };
+    const badges = pz.badges || {};
+    const nx = STREAK_BADGES.find(b => !badges[b.id]) || null;
+    return { today, solvedToday: x.last === today, streak: live, best: x.best, total: x.total, badges: badges,
+      next: nx && nx.n > live ? nx : null, title: pz.title || '', badgeList: STREAK_BADGES.filter(b => badges[b.id]) };
   }
   function markDailySolved(extraPoints) {
-    const st = dailyState(); if (st.solvedToday) return { first: false, streak: st.streak };
+    const st = dailyState(); if (st.solvedToday) return { first: false, streak: st.streak, badges: [] };
     const pBefore = progressN();
     const x = d.daily; x.streak = st.streak + 1; x.last = st.today; x.total++; if (x.streak > x.best) x.best = x.streak;
-    save(); addPoints((extraPoints || 10) + Math.min(x.streak, 7)); checkUnlocks(pBefore); renderHub();
-    return { first: true, streak: x.streak };
+    const pz = puzzleGrowth(); pz.n = x.streak; pz.best = x.best; pz.last = x.last;
+    const got = [];
+    STREAK_BADGES.forEach(b => { if (x.streak >= b.n && !pz.badges[b.id]) { pz.badges[b.id] = dayNumber(); if (b.title) pz.title = b.title; got.push(b); } });
+    const bonus = got.reduce((a, b) => a + (b.coins || 0), 0);
+    save(); addPoints((extraPoints || 10) + Math.min(x.streak, 7) + bonus); checkUnlocks(pBefore); renderHub();
+    if (got.length) { const tt = got.find(b => b.title); setTimeout(() => { toast('🎖 연속 ' + x.streak + '일 달성! ' + got.map(b => b.ic + ' ' + b.name).join(', ') + ' 배지 획득' + (tt ? ' · 칭호 「' + tt.title + '」' : ''), 3400); if (typeof SFX !== 'undefined' && SFX.achieve) SFX.achieve(); }, 900); }
+    return { first: true, streak: x.streak, badges: got, title: pz.title };
   }
+
+  function openCollection() {
+    if (window.Collection && Collection.open) { Collection.open(); return; }
+    toast('📚 도감을 불러오는 중이에요');
+  }
+  hubParts.push({ act: 'collection', html: () => '', click: openCollection });
 
   let hub = null;
   function renderHub() {
@@ -253,19 +293,21 @@ const Meta = (function () {
       h += `<button type="button" class="tg-daily${st.solvedToday ? ' done' : ''}" data-act="daily">
         <span class="tg-d-ic">${st.solvedToday ? '✓' : ''}</span>
         <span class="tg-d-t"><b>${daily.title || '오늘의 문제'}</b><small>${st.solvedToday ? (daily.doneSub || '오늘 완료') : daily.sub()}</small></span>
-        <span class="tg-d-st">${st.streak ? '연속 ' + st.streak + '일' : '시작'}</span></button>`;
+        <span class="tg-d-st">${st.streak ? '연속 ' + st.streak + '일' + (st.title ? ' · ' + st.title : '') : '시작'}</span></button>`;
     }
     hubParts.filter(p => !p.top).forEach(p => { h += part(p); });
     const nl = nextLock(); if (nl) h += `<div class="tg-lock">🔒 <b>${nl[2]}</b> · ${nl[0] - progressN()}판 더 두면 열려요</div>`;
-    if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${(Number(d.points) || 0).toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
+    if (isOpen('stats')) h += `<div class="tg-stats"><button type="button" class="tg-coin" data-act="coins">🪙 <b>${(Number(d.points) || 0).toLocaleString()}</b> 코인</button>${bestStreak ? `<span>🔥 최고 ${bestStreak}연승</span>` : ''}${st.badgeList && st.badgeList.length ? `<span>🎖 배지 ${st.badgeList.length}</span>` : ''}<button type="button" data-act="rank">🏆 순위</button><button type="button" data-act="code">⌨️ 코드 입력</button></div>`;
     }
     hub.innerHTML = h; gateModeCards(setup);
+    if (window.KaltoeOnboard) hub.querySelectorAll('[data-first]').forEach(b => b.onclick = e => { e.stopPropagation(); window.KaltoeOnboard.act(b.dataset.first); });
     if (menuMode() && window.OfficeBg) { if (!setup.classList.contains('has-obg')) { try { OfficeBg.mount(setup); } catch (e) {} } topCard(setup); }
     if (window.Cast3D) hub.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
       if (a === 'friend' && !isOpen('friend')) { const left = (GATED.friend || 5) - progressN(); toast(Math.max(1, left) + '판 더 두면 친구 대국이 열려요'); return; }
       if (a === 'records') { recordSheet(); return; }
+      if (a === 'collection') { openCollection(); return; }
       if (a === 'rules') { openRules(); return; }
       if (a === 'life') { lifeSheet(); return; }
       if (a === 'local') { startLocal(); return; }
@@ -276,7 +318,7 @@ const Meta = (function () {
   }
   // ---- 회사 생활: 메뉴 목록(menuMode)으로 바뀌며 갈 곳이 없어진 출석·사원증·상자·러시·초대·업적·테마·코인·코드 입력을 한 곳에 ----
   const LIFE = ['chest', 'attend', 'career', 'rush', 'invite'];
-  const LIFE_MORE = [['ach', '🏅 업적'], ['theme', '🎨 테마'], ['coins', '🪙 코인'], ['code', '⌨️ 코드 입력']];
+  const LIFE_MORE = [['collection', '📚 도감'], ['ach', '🏅 업적'], ['theme', '🎨 테마'], ['coins', '🪙 코인'], ['code', '⌨️ 코드 입력']];
   function lifeSide() {
     const cp = d.chest && d.chest.pending;
     if (cp > 0) return '상자 ' + cp + '개';
@@ -300,7 +342,7 @@ const Meta = (function () {
     });
     sheet('🏢 회사 생활', box);
   }
-  function menuMode() { return ID === 'omok' || ID === 'janggi' || ID === 'chess' || ID === 'baduk' || ID === 'uno'; }
+  function menuMode() { return ID === 'omok' || ID === 'janggi' || ID === 'chess' || ID === 'baduk' || ID === 'uno' || ID === 'othello'; }
   // ---- 모드 메뉴 (2026-12-18 사무실 배경 + 유리 패널, 다섯 게임 같은 구성) ----
   const SV = (d, w) => `<svg viewBox="0 0 24 24" width="${w || 24}" height="${w || 24}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
@@ -308,12 +350,14 @@ const Meta = (function () {
     rated: SV('<path d="M4 19.5h16M6.5 16V11M11 16V7M15.5 16v-6M20 16V4.5"/>'),
     friend: SV('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.3c2.7-.3 4.6 1.4 5 4.2"/>'),
     local: SV('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 12h12"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6"/>'),
+    tabletop: SV('<rect x="8.5" y="2.5" width="7" height="19" rx="2"/><path d="M4 8l2-2 2 2M4 16l2 2 2-2"/><path d="M20 8l-2-2-2 2M20 16l-2 2-2-2"/>'),
     resume: SV('<path d="M8 5.5v13l10-6.5z"/>'),
     life: SV('<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/>', 22),
     records: SV('<path d="M6 3.5h9l3 3v14H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>', 22),
     rules: SV('<path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13"/>', 22),
     boss: SV('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/>', 22),
-    lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>', 18)
+    lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>', 18),
+    collection: SV('<path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13"/><path d="M7 9.5h2M7 12.5h2M15 9.5h2M15 12.5h2"/>', 24)
   };
   const CHEV = '<svg class="tg-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const HEAD = {
@@ -321,8 +365,11 @@ const Meta = (function () {
     janggi: ['JANGGI', '장기', '상대 궁을 먼저 잡으면 이겨요'],
     baduk: ['BADUK', '바둑', '9줄부터 시작하는 집 짓기'],
     chess: ['CHESS', '체스', '킹을 체크메이트하면 이겨요'],
-    uno: ['ONE CARD', '원카드', '한 장 남으면 칼퇴!를 외쳐요']
+    uno: ['ONE CARD', '원카드', '한 장 남으면 칼퇴!를 외쳐요'],
+    othello: ['OTHELLO', '오셀로', '돌을 뒤집어 더 많이 차지하기']
   };
+  // 오늘의 목표(daily-goals.js)가 등록돼 있으면 모드 메뉴 맨 위 목록 앞에 보여 줘요
+  function goalsHtml() { const g = hubParts.find(p => p.act === 'goals'); if (!g) return ''; try { return g.html() || ''; } catch (e) { return ''; } }
   function modeMenu(st) {
     const row = (act, label, desc, end) => `<button type="button" class="tg-r" data-act="${act}"><span class="tg-ri">${IC[act] || IC.min3}</span><span class="tg-rt"><b>${label}</b>${desc ? `<small>${desc}</small>` : ''}</span>${end || ''}${CHEV}</button>`;
     const badge = t => t ? `<em class="tg-rb">${t}</em>` : '';
@@ -332,23 +379,28 @@ const Meta = (function () {
     // 원카드도 다른 네 게임과 같은 목록·순서 (오늘의 문제 = 오늘의 칼퇴, 같이 두기 = 같이 하기)
     const card = ID === 'uno';
     const commute = window.Office && Office.foldDaily && Office.foldDaily();
+    const streakDesc = (st.streak ? ' <span>· 🔥 ' + st.streak + '일 연속</span>' : '') + (st.next ? ' <span>· ' + st.next.name + ' 배지까지 ' + (st.next.n - st.streak) + '일</span>' : '') + (st.title ? ' <span>· 칭호 ' + st.title + '</span>' : '');
     if (commute) {
       const brief = Office.commuteBrief ? Office.commuteBrief() : '';
-      rows += row('min3', '출퇴근 문제', '오늘의 문제 3개 · 풀면 코인', badge(brief));
+      rows += row('min3', '출퇴근 문제', '<span>오늘의 문제 3개 · 풀면 코인</span>' + streakDesc, badge(brief));
     } else if (daily) {
-      rows += row('daily', '오늘의 문제', '하루 한 문제 · 풀면 코인', badge(st.solvedToday ? '완료' : (st.streak ? st.streak + '일' : '')));
+      const starBest = typeof daily.stars === 'function' ? daily.stars() : 0;
+      rows += row('daily', '오늘의 문제', '<span>하루 한 문제 · 풀면 코인</span>' + (starBest ? ' <span>⭐ 오늘 난이도 ' + starBest + '/3</span>' : '') + streakDesc, badge(st.solvedToday ? (starBest ? '⭐'.repeat(starBest) : '완료') : (st.streak ? st.streak + '일' : '')));
     }
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
     rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
     rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
     rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');
+    if (window.Tabletop && Tabletop.ok && Tabletop.ok()) rows += row('tabletop', '테이블탑 2인', '폰을 탁자에 두고 마주 앉아 대전');
+    const colCards = Object.keys((d.growth && d.growth.cards) || {}).length;
+    rows += row('collection', '도감', '직급별 상대 · 칭호 · 배지 · 표창장', badge(colCards ? colCards + '/10' : ''));
     const tile = (act, label, sub) => `<button type="button" class="tg-tile" data-act="${act}"><span class="tg-ri">${IC[act]}</span><span class="tg-rt"><b>${label}</b><small>${sub}</small></span></button>`;
     const myRec = d.records && d.records.byGame && d.records.byGame[ID];
     const tiles = tile('life', '회사 생활', lifeSide()) + tile('records', '전적', myRec ? recLine(myRec) : '기록 없음') + tile('rules', '규칙 배우기', '처음이면 여기부터');
     const on = window.Office && Office.bossOn && Office.bossOn();
     const boss = `<button type="button" class="tg-r tg-boss" data-act="boss"><span class="tg-ri">${IC.boss}</span><span class="tg-rt"><b>부장님 몰래</b><small>${on ? '켜짐 · 엑셀 화면으로 위장' : '켜면 엑셀 화면으로 위장'}</small></span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
-    return `<div class="tg-menu">${rows}</div><div class="tg-tiles">${tiles}</div>${boss}`;
+    return (window.KaltoeOnboard && window.KaltoeOnboard.html ? (window.KaltoeOnboard.html() ? '<div class="tg-first">' + window.KaltoeOnboard.html() + '</div>' : '') : '') + goalsHtml() + `<div class="tg-menu">${rows}</div><div class="tg-tiles">${tiles}</div>${boss}`;
   }
   // 제목 + 사무실이 비치는 빈 자리 + 승진 도전 카드. 단계 칸은 [단계 전체 보기]로 펼친다.
   function topCard(setup) {
@@ -396,6 +448,7 @@ const Meta = (function () {
       else if (ID === 'janggi') Janggi.start('pvp');
       else if (ID === 'baduk') Baduk.start('pvp');
       else if (ID === 'chess') ChessApp.start('pvp');
+      else if (ID === 'othello') Othello.start('pvp');
       else if (ID === 'uno') Uno.localSheet();
     } catch (e) {}
   }
@@ -458,7 +511,7 @@ const Meta = (function () {
     }
     // 승진 도전 사다리(omok/janggi/baduk/unoStages)는 모드 화면의 일부라 '열린 한 겹'으로 세지 않는다.
     //   (세면 뒤로가기가 매번 openSetup 으로 제자리를 돌아 홈으로 못 간다)
-    for (const id of ['omokDiff', 'janggiDiff', 'badukDiff']) {
+    for (const id of ['omokDiff', 'janggiDiff', 'badukDiff', 'othelloDiff']) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden') || ancestorHidden(el)) continue;
       if (G && G.openSetup) G.openSetup();
@@ -483,6 +536,7 @@ const Meta = (function () {
     for (const f of backHandlers) { try { if (f()) return true; } catch (e) {} }
     // 맨 위에 뜨는 창부터: 사원증 카드 → 빠른 한판 팝업·결과·시트
     if (document.getElementById('kcOverlay') && window.KaltoeCard && KaltoeCard.close) { KaltoeCard.close(); return true; }
+    if (window.Collection && Collection.isOpen && Collection.isOpen()) { Collection.close(); return true; }
     if (window.Quick && Quick.closeTop && Quick.closeTop()) return true;
     if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return true; }
     const scene = document.getElementById('tgScene');
@@ -540,7 +594,7 @@ const Meta = (function () {
     // 홈의 출석·사원증 칸에서 들어오면 회사 생활을 바로 연다
     if (/[?&]life=1\b/.test(location.search)) setTimeout(() => { if (menuMode()) lifeSheet(); }, 700);
   }
-  return { init, lifeSheet, setDaily, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, get data() { return d; }, renderHub, save: () => save() };
+  return { init, lifeSheet, setDaily, STREAK_BADGES, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, desk: deskState, buyDesk, toggleDesk, openCollection, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, get data() { return d; }, renderHub, save: () => save() };
 })();
 
 window.Meta = Meta;

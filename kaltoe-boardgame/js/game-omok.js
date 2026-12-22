@@ -82,6 +82,16 @@ const Omok=(function(){
       else if(cnt===2&&open===1)total+=50;
       else total+=cnt*open*5;}
     return total;}
+  // Phase 3: 이 수가 만든 위협 정도 (0 없음 · 1 열린 삼 · 2 사목/열린 사) — 손맛·보스 리액션 판단용
+  function threatAt(r,c,p){let best=0;
+    for(const[dr,dc]of DIRS){let cnt=1,open=0;
+      let s=1;while(inB(r+dr*s,c+dc*s)&&board[r+dr*s][c+dc*s]===p){cnt++;s++;}
+      if(inB(r+dr*s,c+dc*s)&&board[r+dr*s][c+dc*s]===0)open++;
+      s=1;while(inB(r-dr*s,c-dc*s)&&board[r-dr*s][c-dc*s]===p){cnt++;s++;}
+      if(inB(r-dr*s,c-dc*s)&&board[r-dr*s][c-dc*s]===0)open++;
+      if(cnt===4&&open>=1)best=Math.max(best,2);
+      else if(cnt===3&&open===2)best=Math.max(best,1);}
+    return best;}
   function candidates(b){const set=new Set(),out=[];let any=false;
     for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(b[r][c]){any=true;
       for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){const rr=r+dr,cc=c+dc;
@@ -145,8 +155,11 @@ const Omok=(function(){
       g3d.addPiece(r+','+c+(black?'b':'w'),stone,{order:_o++,color:black?0x2a2a2e:0xeeeae0,ghost:()=>_goStone(T,black)});
     }
     g3d.endPieces({emptyIsCapture:true,soft:true});
-    // last move marker (blue pulsing ring)
-    if(lastMove){addRing(lastMove[0],lastMove[1],0x3a86ff);}
+    // last move marker (blue pulsing ring + emphasis ring)
+    if(lastMove){
+      const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);
+      if(g3d.emphasis)g3d.emphasis(x,z,0x3a86ff);else addRing(lastMove[0],lastMove[1],0x3a86ff);
+    }
     // hint marker (green pulsing ring + pillar)
     if(hintCell){addRing(hintCell[0],hintCell[1],0x2fd94a);
       const {x,z}=g3d.toXZ(hintCell[0],hintCell[1]);
@@ -176,8 +189,23 @@ const Omok=(function(){
     if(!replaying)SFX.place();
     const w=winnerAt(board,r,c);
     if(!replaying)draw();
+    // Phase 3: 착수 파동·미세 히트 + 위협/승부처 배지 + AI 감정 반응
+    if(!replaying){
+      try{
+        const col=wasMe, thr=threatAt(r,c,col);
+        const {x,z}=g3d.toXZ(r,c);
+        if(g3d.zing)g3d.zing(x,z,col===1?0xffe2a0:0xbfe0ff, thr>=2?1.1:0.82);
+        if(window.Feel){
+          Feel.update({plies:history.length, crisis: isCPU()&&col===2&&thr>=2});
+          if(thr>=2&&!w){
+            if(col===1&&isCPU()){ Feel.threat('승부처!'); Feel.combo('good'); window.Characters&&Characters.react&&Characters.react('shock'); }
+            else if(col===2&&isCPU()){ Feel.threat('위협!'); window.Characters&&Characters.react&&Characters.react('clutch'); }
+          } else if(thr===1&&col===1&&isCPU()){ Feel.combo('good'); }
+        }
+      }catch(e){}
+    }
     if(w){over=true;endGame(w);return;}
-    if(history.length>=SIZE*SIZE){over=true;banner('무승부');SFX.draw();emit({result:'draw'});if(mode==='arcade')setTimeout(showStageEnd,700);return;}
+    if(history.length>=SIZE*SIZE){over=true;banner('무승부');SFX.draw();emit({result:'draw'});try{window.Feel&&Feel.end(false);}catch(e){}if(mode==='arcade')setTimeout(showStageEnd,700);return;}
     if(mode==='puzzle'&&wasMe===1&&blackMoves()>=puzzle.limit){over=true;turn=2;status();endPuzzle(false,'수 제한');return;}
     turn=turn===1?2:1;
     if(mode==='mail'&&!replaying){mail.locked=true;status();try{mail.hook&&mail.hook({moves:exportMoves(),over:false});}catch(e){}return;}
@@ -220,6 +248,7 @@ const Omok=(function(){
     document.getElementById('omokStageEnd').style.display='none';
     banner('기권 — 항복했어요');
     try{SFX.lose();}catch(e){}
+    try{window.Feel&&Feel.end(false);}catch(e){}
     emit({result:mode==='pvp'?'pvp':'lose',resign:true});
     if(mode==='arcade'){lastCleared=false;setTimeout(showStageEnd,700);}
     try{window.Resume&&Resume.clear();}catch(e){}
@@ -274,6 +303,7 @@ const Omok=(function(){
     const humanWon = mode==='mail'?(w===mail.color):(w===1);
     if(mode==='puzzle'){status();endPuzzle(humanWon,humanWon?'':'lost');return;}
     if(!(mode==='mail'&&replaying))emit({result:humanWon?'win':'lose',winner:w});
+    try{window.Feel&&Feel.end(humanWon);}catch(e){}
     if(mode==='arcade'){
       lastCleared = humanWon;
       if(humanWon){
@@ -330,7 +360,7 @@ const Omok=(function(){
       grid.appendChild(cell2);
     }
   }
-  function openSetup(){document.getElementById('omokSetup').classList.remove('hidden');document.getElementById('omokDiff').classList.add('hidden');document.getElementById('omokStageEnd').style.display='none';paintLadder();}
+  function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('omokSetup').classList.remove('hidden');document.getElementById('omokDiff').classList.add('hidden');document.getElementById('omokStageEnd').style.display='none';paintLadder();}
   function chooseCPU(){document.getElementById('omokDiff').classList.remove('hidden');}
   function openStages(){document.getElementById('omokDiff').classList.add('hidden');paintLadder();}
   function startStage(s){if(window.StoryGate&&!window.StoryGate(s,()=>startStage(s)))return;stage=s;start('arcade',stageLevel(s));}
@@ -351,6 +381,7 @@ const Omok=(function(){
   }
   function start(m,lv){if(!g3d)setupCanvas();mode=m;level=lv||2;board=empty();turn=1;history=[];over=false;lastMove=null;hintCell=null;badCell=null;review=null;hideBanner();puzzle=null;if(m!=='mail')mail=null;
     document.getElementById('omokSetup').classList.add('hidden');document.getElementById('omokStageEnd').style.display='none';draw();status();
+    try{window.Feel&&Feel.start(m, window.Characters?Characters.strength():0);}catch(e){}
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}}
   function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle')startPuzzle(puzzle.flat,puzzle.limit,puzzle.onEnd); else if(mode==='arcade')startStage(stage); else start(mode,level);}
@@ -396,5 +427,5 @@ const Omok=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintCell=null;badCell=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintCell=[(m/SIZE)|0,m%SIZE];draw();}
-  return {markHint,ensure,openSetup,startStage,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,quickPass,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
+  return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},ensure,openSetup,startCpu:(lv)=>start('cpu',lv),startStage,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,quickPass,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
 })();

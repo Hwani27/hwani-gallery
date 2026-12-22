@@ -127,6 +127,7 @@
       if (ID === 'janggi') return Janggi;
       if (ID === 'baduk') return Baduk;
       if (ID === 'chess') return ChessApp;
+      if (ID === 'othello') return Othello;
     } catch (e) {}
     return null;
   }

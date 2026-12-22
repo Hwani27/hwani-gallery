@@ -4,7 +4,7 @@
    The week has a rhythm: 월·화 쉬움 → 수·목 보통 → 금·토 어려움 → 일요일 가장 어려움. */
 (function () {
   const ID = window.GAME_ID, P = window.PUZZLES || [];
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
   const CFG = {
     omok: { title: '오늘의 문제', icon: '🧩', kind: '오목 문제', start: (pz, cb) => G.startPuzzle(pz.b.split('').map(Number), pz.moves, cb),
       goal: n => n + '수 안에 이기기', fail: '모든 수를 4(사)로 두면 백은 막을 수밖에 없어요.',
@@ -68,6 +68,20 @@
   function challengeText(sec, tries) {
     return `${CFG.icon} 오늘의 ${CFG.kind} · ${Meta.kstKey(0)}\n${sec}초 만에 풀었어요${tries > 1 ? ' (' + tries + '번째 시도)' : ' (한 번에!)'}\n내 기록을 이겨봐!`;
   }
+  // Phase 4 — 난이도별 별 3개 평가: 최소 수(문제의 par = pz.moves)를 첫 시도에 클리어하면 ★★★
+  //   · 최소 수 클리어(한 번 더 도전) ★★   · 그 밖에 클리어 ★
+  const STARS = '⭐⭐⭐';
+  function starRate(pz, r, tries) {
+    const used = r && r.moves | 0, par = pz.moves | 0;
+    if (!(used > 0)) return tries === 1 ? 3 : tries === 2 ? 2 : 1;     // 원카드처럼 수를 세지 않는 문제는 시도 횟수로
+    if (used <= par && tries === 1) return 3;
+    if (used <= par || tries <= 2) return 2;
+    return 1;
+  }
+  const tierOf = pz => Math.min(3, CFG.tier(pz.moves));
+  const starStore = () => { const d = Meta.data; if (!d) return {}; d.daily = d.daily || {}; d.daily.stars = d.daily.stars || {}; return d.daily.stars; };
+  function todayStars() { const S = starStore(); const pz = P[todayIdx()]; return S[tierOf(pz)] || 0; }
+  const starLabel = n => n === 3 ? '최소 수 클리어!' : n === 2 ? '최소 수에 한 번 더 도전!' : '한 번 더 도전해 봐요!';
   function finish(r, i, kind) {
     const pz = P[i];
     if (window.Monetize) Monetize.log(r.solved ? 'puzzle_solve' : 'puzzle_fail', { kind, idx: i, moves: pz.moves });
@@ -79,10 +93,15 @@
       return;
     }
     const sec = Math.max(1, Math.round((Date.now() - sess.t0) / 1000)), tries = sess.tries, ch = sess.challenge;
+    const stars = starRate(pz, r, tries);
     sess = null;
     const isToday = i === todayIdx();
     if (kind === 'daily' || (kind === 'challenge' && isToday)) {
+      const tr = tierOf(pz), S = starStore(), prevStar = S[tr] || 0;
+      if (stars > prevStar) { S[tr] = stars; Meta.save ? Meta.save() : null; }
       const res = Meta.markDailySolved(10), st = Meta.dailyState();
+      const bGot = res.badges || [], bBonus = bGot.reduce((a, b) => a + (b.coins || 0), 0);
+      const bTitle = bGot.some(b => b.title) ? res.title : '';
       if (SFX.solve) setTimeout(() => SFX.solve(), 150);
       if (res.first && window.Chest) Chest.grant('daily');
       if (res.first && window.Progress) { Progress.bump('puzzle'); if (st.streak >= 7) Progress.award('daily7'); if (st.streak >= 30) Progress.award('daily30'); if (st.total + Meta.data.practice.solved >= 50) Progress.award('puzzles50'); }
@@ -90,23 +109,28 @@
       const D = Meta.data.daily; if (res.first) { D.sec = sec; D.tries = tries; Meta.save(); }
       const code = Social.codeOf(`c.${dayKey()}.${i}.${D.sec || sec}.${D.tries || tries}`);
       const cmp = ch ? (sec < ch.sec ? `친구보다 ${ch.sec - sec}초 빨라요! 🏆` : sec === ch.sec ? '친구와 같은 기록이에요!' : `친구보다 ${sec - ch.sec}초 느려요. 다음엔 이겨봐요`) : '';
+      const starLine = stars === 3 ? '⭐ 난이도 ' + level(pz) + ' · 🌟 최고 별 ★★★ 달성!' : '⭐ 별 ' + stars + '/3';
+      const subLines = [cmp, starLine, stars < 3 ? starLabel(stars) : '', stars < 3 ? '최소 수로 한 번에 클리어하면 ★★★!' : '',
+        res.first ? '내일 새 문제가 열려요.' : '오늘 기록은 이미 저장됐어요.',
+        bGot.length ? '🎖 연속 출석 보상! ' + bGot.map(b => b.ic + ' ' + b.name).join(', ') + ' 배지 획득' + (bTitle ? ' · 칭호 「' + bTitle + '」 해금' : '') : ''].filter(Boolean);
       Meta.modal({
-        icon: '🎉', kicker: CFG.title + ' · ' + level(pz), title: res.first ? '정답!' : '또 맞혔어요',
-        sub: (cmp ? cmp + '\n' : '') + (res.first ? '내일 새 문제가 열려요.' : '오늘 기록은 이미 저장됐어요.'),
-        chips: ['⏱ ' + sec + '초', tries > 1 ? tries + '번째 시도' : '한 번에!', '🔥 ' + st.streak + '일 연속', res.first ? '+' + (10 + Math.min(st.streak, 7)) + ' 코인' : ''].filter(Boolean),
+        icon: '🎉', kicker: CFG.title + ' · ' + level(pz), title: res.first ? (stars === 3 ? '정답! 최소 수 클리어 ⭐⭐⭐' : '정답!') : '또 맞혔어요',
+        sub: subLines.join('\n'),
+        chips: [STARS.slice(0, stars * 2) + '☆'.repeat(3 - stars), '⏱ ' + sec + '초', tries > 1 ? tries + '번째 시도' : '한 번에!', '🔥 ' + st.streak + '일 연속', res.first ? '+' + (10 + Math.min(st.streak, 7) + bBonus) + ' 코인' : '']
+          .concat(bGot.map(b => b.ic + ' ' + b.name + ' 배지')).filter(Boolean),
         actions: [].concat(window.Chest && Chest.pending() > 0 ? [{ label: '🎁 상자 열기 (' + Chest.pending() + ')', fn: () => Chest.open() }] : [], [{ label: '친구에게 도전장 보내기', fn: () => Social.send(challengeText(D.sec || sec, D.tries || tries), code) }, { label: '연습 문제 더 풀기', fn: nextPractice }, { label: '확인', fn: () => G.openSetup() }]),
       });
     } else if (kind === 'challenge') {
       const cmp = sec < ch.sec ? `친구보다 ${ch.sec - sec}초 빨라요! 🏆` : `친구 기록은 ${ch.sec}초였어요.`;
       Meta.modal({
-        icon: '⚔️', kicker: '친구 도전장 · ' + level(pz), title: '정답!', sub: cmp + '\n(지난 문제라 연속 기록에는 들어가지 않아요)', chips: ['⏱ ' + sec + '초'],
+        icon: '⚔️', kicker: '친구 도전장 · ' + level(pz), title: '정답!', sub: cmp + '\n(지난 문제라 연속 기록에는 들어가지 않아요)', chips: [STARS.slice(0, stars * 2) + '☆'.repeat(3 - stars), '⏱ ' + sec + '초'],
         actions: [{ label: '오늘의 문제 풀기', fn: () => open(Meta.dailyState().solvedToday) }, { label: '확인', fn: () => G.openSetup() }],
       });
     } else {
       const pr = Meta.data.practice, pB = Meta.progressN(); pr.idx = i + 1; pr.solved++; Meta.checkUnlocks(pB); Meta.save(); Meta.addPoints(2); Meta.renderHub();
       if (window.Progress) { Progress.bump('puzzle'); if (Meta.dailyState().total + pr.solved >= 50) Progress.award('puzzles50'); }
       Meta.modal({
-        icon: '✅', kicker: '연습 문제 · ' + level(pz), title: '정답!', chips: ['⏱ ' + sec + '초', '연습 ' + pr.solved + '문제', '+2 코인'],
+        icon: '✅', kicker: '연습 문제 · ' + level(pz), title: '정답!', chips: [STARS.slice(0, stars * 2) + '☆'.repeat(3 - stars), '⏱ ' + sec + '초', '연습 ' + pr.solved + '문제', '+2 코인'],
         actions: [{ label: '다음 문제', fn: nextPractice }, { label: '그만하기', fn: () => G.openSetup() }],
       });
     }
@@ -124,6 +148,7 @@
   window.PuzzleKit = { P, buckets, level, start: (i, cb) => CFG.start(P[i], cb), title: CFG.title, kind: CFG.kind, icon: CFG.icon, goal: CFG.goal };
   Meta.init(G).then(() => Meta.setDaily({
     title: CFG.title, icon: CFG.icon, doneSub: '오늘 완료 · 연습 문제 더 풀기',
-    sub: () => { const pz = P[todayIdx()]; return level(pz) + ' · ' + CFG.goal(pz.moves); }, open,
+    sub: () => { const pz = P[todayIdx()]; const b = starStore()[tierOf(pz)] || 0; return level(pz) + ' · ' + CFG.goal(pz.moves) + (b ? ' · 최고 별 ' + b + '/3' : ''); },
+    stars: todayStars, open,
   }));
 })();

@@ -340,6 +340,7 @@ function newGame(){
   board=freshBoard();turn="w";sel=null;legal=[];history=[];gameOver=false;promoPending=null;
   moveLog=[];captured={w:[],b:[]};lastMove=null;moveNumber=0;hintSquares=null;halfmoveClock=0;
   buildPieces();refreshHighlights();updateHUD();renderSidePanels();
+  try{window.Feel&&Feel.start(mode, window.Characters?Characters.strength():0);}catch(e){}
   try{window.Resume&&Resume.touch();}catch(e){}
 }
 function boardFromPuzzle(puzzle){
@@ -1072,6 +1073,18 @@ function doMove(r,c,rr,cc,promoChoice){
     if(!replaying)Sound.move();
   }
   lastMove=[r,c,rr,cc];
+  // Phase 3: 잡기 손맛(연속 콤보·파동) + 국면 긴장도 갱신
+  if(!replaying){
+    try{
+      if(window.Feel){
+        Feel.update({plies:mlog.length,crisis:vsCPU()&&turn==="w"&&inCheck(board,turn)});
+        if(info.capture){
+          if(turn==="w"){Feel.combo('capture');Feel.boardRipple('rgba(255,220,150,.9)',8);}
+          else {Feel.threat('위협!');Feel.boardRipple('rgba(255,120,90,.9)',8);}
+        }
+      }
+    }catch(e){}
+  }
   if(p.t==="p"||info.capture)halfmoveClock=0;else halfmoveClock++;
   // notation
   moveLog.push(notation(p,r,c,rr,cc,info));
@@ -1258,8 +1271,9 @@ function checkEnd(){
       const silverWon = (turn==="b"); // side to move can't move → lost
       const winner=sideName(silverWon?"w":"b");
       if(mode==="puzzle"){endPuzzle(silverWon);renderSidePanels();return;}
-      if(mode==="mail"){showMsg("체크메이트! "+winner+" 승리 🏆");if(!replaying){(turn!==mail.color)?Sound.win():Sound.lose();}mailOver(turn!==mail.color);renderSidePanels();return;}
+      if(mode==="mail"){showMsg("체크메이트! "+winner+" 승리 🏆");if(!replaying){(turn!==mail.color)?Sound.win():Sound.lose();}try{window.Feel&&Feel.end(turn!==mail.color);}catch(e){}mailOver(turn!==mail.color);renderSidePanels();return;}
       if(mode!=="training")emit({result:mode==="pvp"?"pvp":(silverWon?"win":"lose")});
+      try{window.Feel&&Feel.end(mode==="pvp"?false:silverWon);}catch(e){}
       if(mode==="arcade"){
         if(silverWon)onStageClear();
         else {showMsg("스테이지 "+currentStage+" 실패… 다시 도전! ✊");Sound.lose();setTimeout(showStageEndButtons,900);}
@@ -1282,7 +1296,13 @@ function checkEnd(){
   if(halfmoveClock>=100){gameOver=true;showMsg("50수 규칙 — 무승부");if(mode==="puzzle"){endPuzzle(false);return;}if(mode==="mail")mailOver(null);else if(mode!=="training")emit({result:"draw"});if(!replaying)Sound.draw();if(mode==="arcade")setTimeout(showStageEndButtons,900);return;}
   if(check){
     if(moveLog.length)moveLog[moveLog.length-1]+="+";
-    if(!replaying){showMsg("체크!");Sound.check();setTimeout(()=>{if(!gameOver)hideMsg();},1400);}
+    if(!replaying){showMsg("체크!");Sound.check();setTimeout(()=>{if(!gameOver)hideMsg();},1400);
+      // Phase 3: 체크/위협 순간 — 사람이 몰아치면 승부처, CPU가 몰아치면 위협 + AI 캐릭터 반응
+      try{ if(window.Feel&&vsCPU()){
+        if(turn==="w"){Feel.threat('위협!');Feel.update({crisis:true});window.Characters&&Characters.react&&Characters.react('clutch');}
+        else {Feel.threat('승부처!');Feel.combo('good');window.Characters&&Characters.react&&Characters.react('shock');}
+      } }catch(e){}
+    }
     renderSidePanels();
   }
 }
@@ -1520,10 +1540,12 @@ function setupOrbit(){
   document.getElementById("viewToggle").onclick=toggleView;
 }
 let view2D=false;
+let ttFlip=false;               // 테이블탑 2인 대전: 반대편 사람 쪽으로 카메라를 180° 돌린다
+function setFlip(v){ttFlip=!!v;_chInvalidate(3);}
 function updateCam(){
   // in 2D mode glide toward a top-down lock; in 3D follow user's orbit values
   const targetPhi = view2D ? 0.38 : camState.phi;   // "2D": nearly overhead, tilted just enough to show each piece's silhouette
-  const targetTheta = view2D ? 0 : camState.theta;
+  const targetTheta = (view2D ? 0 : camState.theta) + (ttFlip ? Math.PI : 0);
   // smooth transition
   camState._phi = camState._phi===undefined?camState.phi:camState._phi + (targetPhi-camState._phi)*0.15;
   camState._theta = camState._theta===undefined?camState.theta:camState._theta + (targetTheta-camState._theta)*0.15;
@@ -1724,6 +1746,7 @@ document.getElementById("menuBtn").onclick=()=>{
   document.getElementById("stageEnd").style.display="none";
   document.querySelector(".hud h1").textContent="3D 체스";
   hideMsg();
+  try{window.Feel&&Feel.reset();}catch(e){}
   disposeThree();          // 메뉴로 나가면 WebGL 컨텍스트·보드 리소스를 바로 버린다 (다시 시작하면 새로 만든다)
   paintChessLadder();
 };
@@ -1868,6 +1891,7 @@ function doResign(){
   document.getElementById("stageEnd").style.display="none";
   showMsg("기권 — 항복했어요");
   try{Sound.lose();}catch(e){}
+  try{window.Feel&&Feel.end(false);}catch(e){}
   emit({result:mode==="pvp"?"pvp":"lose",resign:true});
   if(mode==="arcade")setTimeout(showStageEndButtons,700);
   try{window.Resume&&Resume.clear();}catch(e){}
@@ -1889,7 +1913,7 @@ function quickPass(){                           // 찬스 버튼에서 부른다
   if(turn==="b"){turn="w";sel=null;legal=[];syncPieces();refreshHighlights();updateHUD();renderSidePanels();quickPassBanner();return true;}
   quickSkipArm=true;return true;
 }
-return { markHint, hint:showHint, boot, setActive:(v)=>{chessActive=!!v;if(v)_wakeChess();else{_sleepChess();disposeThree();}}, dispose:disposeThree, isScene:()=>!!scene,
+return { markHint, hint:showHint, flip:setFlip, boot, setActive:(v)=>{chessActive=!!v;if(v)_wakeChess();else{_sleepChess();disposeThree();}}, dispose:disposeThree, isScene:()=>!!scene,
   openSetup, start, startStage, restart, startPuzzle, startMail, reviewData, showReview, endReview, resumeState, resume, resign, quickPass,
   exportMoves:()=>mlog.slice(), onEnd:(f)=>{endHook=f;},
   state:()=>({mode,level:difficulty,stage:currentStage,over:gameOver,turn,plies:moveNumber,mail:mail&&{color:mail.color,locked:mail.locked},setupOpen:document.getElementById("setup").style.display!=="none"}),

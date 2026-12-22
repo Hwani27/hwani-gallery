@@ -88,6 +88,8 @@
     // 세로 화면에서는 앞쪽 잼대리가 화면 오른쪽을 크게 가려서 숨긴다 (가로 화면에서는 보인다)
     var dr = scene.chars && scene.chars.jamdaeri;
     if (dr) { dr.visible = wide(); dr.root.visible = dr.visible; }
+    // 가로(PC) 화면에서 잼대리는 카메라 바로 앞이라 이름표가 크게 떠서 앱 제목 글자와 겹친다 → 메뉴 배경에서는 이름표만 숨긴다
+    if (dr && dr.root) dr.root.children.forEach(function (o) { if (o.isSprite && o.renderOrder === 30) o.visible = false; });
   }
   // 잼부장이 부장실 문 앞을 천천히 오가며 두리번거린다
   var SPOTS = [[-0.25, -6.15], [-0.7, -4.4], [0.45, -5.0], [-0.25, -5.4], [0.9, -6.0]];

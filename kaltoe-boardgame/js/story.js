@@ -30,11 +30,11 @@ const Story = (function () {
       ['나', '사장 자리는 괜찮습니다. 저는… 그냥 칼퇴가 하고 싶었어요'], ['@', '1년 뒤, 동네에 치킨집 「잼닭」이 문을 열었다'],
       ['잼차장', '허허, 회사 때려치고 치킨집 하자던 말이 진짜가 됐구먼'], ['@', '가게 문 안내: 영업시간 ~ 저녁 6시 (칼퇴)']] },
     hidden: { place: '꼭대기층 · 아무도 모르던 회장실', bg: 'gold', ending: '👑 히든 엔딩 · 회장님의 호출', lines: [
-      ['잼회장', '오목, 장기, 바둑, 체스에 원카드까지… 자네가 다 이겼다며?'], ['잼꼬마', '할아버지!! 이 형이 나 맨날 이겨!'],
+      ['잼회장', '오목, 장기, 바둑, 체스, 원카드에 오셀로까지… 자네가 다 이겼다며?'], ['잼꼬마', '할아버지!! 이 형이 나 맨날 이겨!'],
       ['잼회장', '자네가 이 회사의 진짜 주인일세. 주 4일제, 해 보겠나?'], ['@', '사원증에 「명예 회장」이 새겨졌다']] },
   };
   // 히든 엔딩 조건: 합본 앱에 들어 있는 다섯 게임의 잼사장을 모두 격파
-  const BOSS_GAMES = ['omok', 'janggi', 'baduk', 'chess', 'uno'];
+  const BOSS_GAMES = ['omok', 'janggi', 'baduk', 'chess', 'uno', 'othello'];
   // 원카드는 판을 '두지' 않으니 장면 대사의 '대국'을 '판'으로 읽는다
   const W = t => ID === 'uno' ? String(t).replace(/대국/g, '판') : t;
   const WHO = n => n === '나' ? ME : n === '방송' ? { ic: '📢', name: '사내 방송' } : n === '잼회장' ? { ic: '🧓', name: '잼회장' }
@@ -43,41 +43,147 @@ const Story = (function () {
   const log = (n, p) => { const t = window.Toss; if (t) t.log(n, Object.assign({ game: ID }, p || {})); };
 
   // ---- scene player ----
+  // 문맥에 맞는 말풍선·모션 감정 (놀람·분노·웃음·슬픔·의문)
+  function moodOf(t) {
+    if (/메롱|ㅋㅋ|ㅋ|ㅎㅎ|히히/.test(t)) return 'laugh';
+    if (/[!！]/.test(t)) return /(두 배|내 것|끝이다|반칙|가만두지|잊었지|조심하게|야근!|멈춰|당장)/.test(t) ? 'angry' : 'shock';
+    if (/[?？]|나요\?|군요\?/.test(t)) return 'question';
+    if (/ㅠ|ㅜ|…|\.\.\./.test(t)) return 'sad';
+    return '';
+  }
+  // 장면의 대화 상대(나·방송·해설이 아닌 첫 화자) — 투샷 오른쪽에 세운다
+  function partnerOf(lines) {
+    for (let k = 0; k < lines.length; k++) { const w = lines[k][0]; if (w !== '나' && w !== '방송' && w !== '@') return w; }
+    return null;
+  }
+  const tr = s => { try { if (window.I18N && I18N.t) return I18N.t(s); } catch (e) {} return s; };
+  const sfx = k => { try { if (typeof SFX !== 'undefined' && SFX[k]) SFX[k](); } catch (e) {} };
+
+  // ---- scene player ----
   function play(key, opts) {
     const sc = S[key]; if (!sc) { opts && opts.done && opts.done(); return; }
     const lines = opts && opts.lines ? opts.lines : opts && opts.only ? [opts.only] : sc.lines;
     let el = document.getElementById('tgScene');
     if (!el) { el = document.createElement('div'); el.id = 'tgScene'; document.body.appendChild(el); }
-    el.className = 'show bg-' + sc.bg; let i = 0;
+    el.className = 'show bg-' + sc.bg; el.onclick = null;
+    let i = 0, timer = null, typing = false, finishTyping = null;
+    let mottoFlipped = false, flipJust = false;
     const ending = sc.ending && !(opts && opts.only) ? `<div class="sc-end">${sc.ending}</div>` : '';
+    const partner = partnerOf(lines);
+    const room = sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk';
     const rankOf = (name) => {
+      if (name === '잼회장') return 10;
       const list = window.Characters && Characters.list;
       if (!list) return name === '나' ? 2 : 7;
       const hit = list.find(c => c.name === name);
       return hit ? hit.s[0] : (name === '나' ? 2 : 7);
     };
+    const stopType = () => { if (timer) { clearInterval(timer); timer = null; } typing = false; };
+    const startType = (targets, full, speed, onDone) => {
+      stopType(); typing = true; let k = 0; const len = full.length;
+      const paint = v => targets.forEach(n => { if (n) n.textContent = v; });
+      const finish = () => { stopType(); paint(full); onDone && onDone(); };
+      paint('');
+      finishTyping = finish;
+      if (!len) { finish(); return; }
+      timer = setInterval(() => { k++; paint(full.slice(0, k)); if (k >= len) finish(); }, speed);
+    };
+    const close = () => { stopType(); if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
+
+    // 컷 포인트 연출 — 무대 위에 겹쳐 그리는 장식 (3D 캔버스와 별개로 DOM)
+    const stageCut = (w, t, view) => {
+      const cut = view.querySelector('.sc-cut'); if (!cut) return;
+      let h = '';
+      if (w === '방송') {
+        h = '<div class="sc-onair"><div class="sc-onair-box"><div class="sc-spk"><i>📢</i><b></b><b class="w2"></b><b class="w3"></b></div>' +
+          '<div class="sc-led"><div class="sc-led-h"><span class="sc-rec"></span><b>사내 방송</b><em>ON AIR</em></div><p class="sc-led-p"></p></div></div></div>';
+      } else if (sc.bg === 'meeting') {
+        h = '<div class="sc-prop sc-wb"><b>킥오프 미팅</b><span>야근 줄이기? · 회의 줄이기 · 회의를 줄이는 회의</span><i class="sc-pin">📌</i></div>';
+      } else if (sc.bg === 'night' || sc.bg === 'dark') {
+        const hm = /(\d+)시/.exec(sc.place);
+        const hh = sc.bg === 'dark' ? '00:00' : (hm ? ('0' + hm[1]).slice(-2) + ':00' : '21:00');
+        h = '<div class="sc-prop sc-clk"><b>' + hh + '</b><em>🌙 야근 중</em></div>';
+      } else if (sc.bg === 'boss') {
+        h = '<div class="sc-prop sc-motto"><span>사훈</span><b>전 직원 야근</b></div>';
+      } else if (sc.bg === 'chicken') {
+        h = '<div class="sc-prop sc-sign"><span>🍗</span><b>잼닭</b><em>치킨 · 호프</em></div>';
+      } else if (sc.bg === 'gold') {
+        h = '<div class="sc-prop sc-crown"><span>👑</span><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>';
+      } else if (key === 'boss' && sc.bg === 'lobby') {
+        // 사장 엔딩: 사훈 액자가 "전 직원 야근" → "전 직원 칼퇴" 로 뒤집힌다
+        h = '<div class="sc-prop sc-motto3d' + (mottoFlipped ? (flipJust ? ' flip' : ' flip done') : '') + '"><span>사훈</span><div class="sc-mt3"><b class="f">전 직원 야근</b><b class="k">전 직원 칼퇴</b></div></div>';
+      }
+      cut.innerHTML = h;
+    };
+
     const draw = () => {
-      const [w, t0] = lines[i], t = W(t0), who = WHO(w), nar = w === '@';
-      const line = nar ? `<div class="sc-nar">${t}</div>` : `<div class="sc-bub${w === '나' ? ' me' : ''}"><b>${who.name}</b><p>${t}</p></div>`;
+      const [w, t0] = lines[i], t = W(t0), who = WHO(w), nar = w === '@', onair = w === '방송';
+      const lineMood = (nar || onair) ? '' : moodOf(t);
       // 무대(.sc-stage)는 장면 하나에 하나만 만든다: 대사마다 캔버스를 새로 만들면 WebGL 컨텍스트가
       // 한 줄에 하나씩 쌓여(모바일은 16개가 한도) 결국 보드 화면까지 하얗게 날아간다.
       let view = el.querySelector('.sc-stage');
       if (!view) {
         el.innerHTML = '<div class="sc-stage"></div>' + ending + '<div class="sc-dock"></div>';
         view = el.querySelector('.sc-stage');
+        const cl = document.createElement('div'); cl.className = 'sc-cut'; view.appendChild(cl);
       }
-      el.querySelector('.sc-dock').innerHTML = line +
-        `<div class="sc-hint">${lines.map((_, k) => k === i ? '●' : '○').join(' ')} · ${i + 1 >= lines.length ? (ID === 'uno' ? '화면을 누르면 카드 돌리기' : '화면을 누르면 대국 시작') : '화면을 누르면 다음'}</div>` +
+      // 사장 엔딩의 사훈 액자 뒤집힘: 해설 줄에서 한 번만 애니메이션
+      flipJust = false;
+      if (key === 'boss' && sc.bg === 'lobby' && w === '@' && /사훈 액자/.test(t) && !mottoFlipped) { mottoFlipped = true; flipJust = true; setTimeout(() => sfx('emphasis'), 120); }
+      stageCut(w, t, view);
+
+      const dots = lines.map((_, k) => k === i ? '●' : '○').join(' ');
+      const dock = el.querySelector('.sc-dock');
+      dock.innerHTML = (nar ? '<div class="sc-nar"><span class="sc-nar-tx"></span></div>'
+        : `<div class="sc-bub${w === '나' ? ' me' : ''}${onair ? ' pa' : ''}${lineMood ? ' em-' + lineMood : ''}"><b>${who.name}</b><p></p></div>`) +
+        '<div class="sc-hint"></div>' +
         `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>`;
-      var tattle = w === '잼꼬마' && /이를|메롱/.test(t);
+      const bub = dock.querySelector('.sc-bub');
+      if (bub && lineMood) { bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); }
+      const hint = dock.querySelector('.sc-hint');
+      const hintFor = (tp) => {
+        const tail = tp ? '화면을 누르면 바로 완성'
+          : (i + 1 >= lines.length ? (ID === 'uno' ? '화면을 누르면 카드 돌리기' : '화면을 누르면 대국 시작') : '화면을 누르면 다음');
+        return dots + ' · ' + tail;
+      };
+      hint.textContent = hintFor(true);
+
+      // 캐릭터 무대 — 왼쪽 나, 오른쪽 상대(투샷). 해설(@)·방송 컷은 캐릭터만 감추고 컨텍스트는 다음 줄이 이어 쓴다
       if (window.Cast3D) {
-        if (nar) Cast3D.clear(view, true);   // 해설 줄: 캐릭터만 감추고 컨텍스트는 다음 줄이 이어 쓴다
-        else Cast3D.show(view, { rank: rankOf(w), office: true, talk: !tattle, pose: tattle ? 'tattle' : '', motion: window.Cast3D.lowEnd() ? false : undefined, room: sc.bg === 'boss' ? 'boss' : sc.bg === 'night' || sc.bg === 'dark' ? 'night' : sc.bg === 'roof' ? 'roof' : 'desk' });
+        if (nar || onair) Cast3D.clear(view, true);
+        else if (partner) {
+          const meTalk = w === '나', opTalk = w === partner;
+          const tattle = w === '잼꼬마' && /이를|메롱/.test(t);
+          Cast3D.showDuo(view, {
+            left: { rank: rankOf('나'), talk: meTalk && !tattle, emotion: meTalk && !tattle ? lineMood : '', pose: '' },
+            right: { rank: rankOf(partner), talk: opTalk && !tattle, emotion: opTalk && !tattle ? lineMood : '', pose: tattle ? 'tattle' : '' },
+            active: meTalk ? 'l' : (opTalk ? 'r' : ''),
+            office: true, room: room, motion: window.Cast3D.lowEnd() ? false : undefined
+          });
+        } else {
+          Cast3D.show(view, { rank: rankOf(w), office: true, talk: true, motion: window.Cast3D.lowEnd() ? false : undefined, room: room });
+        }
       }
-      el.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
+      dock.querySelector('.sc-skip').onclick = e => { e.stopPropagation(); log('scene_skip', { key, at: i }); close(); };
+
+      // 효과음: 사내 방송 차임벨 · 강조 대사
+      if (onair) setTimeout(() => sfx('broadcast'), 60);
+      else if (lineMood === 'shock' || lineMood === 'angry' || lineMood === 'laugh') setTimeout(() => sfx('emphasis'), 60);
+
+      // 타자기 효과 (화면을 한 번 누르면 남은 글자 완성, 다시 누르면 다음 대사)
+      const full = tr(t);
+      const targets = nar ? [dock.querySelector('.sc-nar-tx')] : [dock.querySelector('.sc-bub p')];
+      const led = view.querySelector('.sc-led-p'); if (led) targets.push(led);
+      startType(targets, full, nar ? 16 : (full.length > 34 ? 24 : 30), () => { hint.textContent = hintFor(false); });
     };
-    const close = () => { if (window.Cast3D) Cast3D.clear(el.querySelector('.sc-stage')); el.className = ''; el.innerHTML = ''; el.onclick = null; opts && opts.done && opts.done(); };
-    el.onclick = () => { i++; if (i >= lines.length) close(); else { draw(); if (typeof SFX !== 'undefined' && SFX.tap) SFX.tap(); } };
+
+    el.onclick = (e) => {
+      if (e && e.target && e.target.closest && e.target.closest('.sc-skip')) return;
+      if (typing) { if (finishTyping) finishTyping(); return; }
+      i++;
+      if (i >= lines.length) { close(); return; }
+      draw(); if (typeof SFX !== 'undefined' && SFX.tap) SFX.tap();
+    };
     draw(); log('scene_show', { key });
   }
 

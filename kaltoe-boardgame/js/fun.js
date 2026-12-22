@@ -7,7 +7,7 @@
    Career, nickname, cards and rivalries live in Meta.data.growth, which the combined app shares across games. */
 const Fun = (function () {
   const ID = window.GAME_ID;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
   const T = () => window.Toss || null;
   const log = (n, p) => { const t = T(); if (t) t.log(n, Object.assign({ game: ID }, p || {})); };
   const TITLES = ['인턴', '사원', '주임', '대리', '과장', '차장', '부장', '이사', '상무', '전무', '사장'];
@@ -86,7 +86,7 @@ const Fun = (function () {
   ];
   if (ID === 'uno') TWISTS.push({ k: 'bomb', t: '야근 폭탄 데이', d: '🌙 야근 폭탄이 두 배로 섞여 있어요' });
   function todayOT() {
-    const day = Meta.dayNumber(), salt = { omok: 1, janggi: 2, baduk: 3, chess: 4, uno: 5 }[ID] || 0;
+    const day = Meta.dayNumber(), salt = { omok: 1, othello: 6, janggi: 2, baduk: 3, chess: 4, uno: 5 }[ID] || 0;
     const r = (Meta.data.prog && Meta.data.prog.r) || 1000;
     const base = Math.max(2, Math.min(9, Math.round((r - 650) / 130)));        // around your level
     const s = Math.max(1, Math.min(10, base + ((day * 7 + salt) % 3) - 1 + 1)); // one notch above, ±1
@@ -161,8 +161,9 @@ const Fun = (function () {
   });
   Meta.addHubPart({
     act: 'career', top: true,
-    html: () => { const g = S(); if (!Meta.isOpen('stats')) return '';
-      return `<button type="button" class="tg-idcard" data-act="career"><canvas class="ph cast-id" width="36" height="44" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">${Object.keys(g.cards).length}/10</span></button>`; },
+    html: () => { const g = S(); if (!Meta.isOpen('stats')) return ''; const pz = g.puzzle || {}; const bN = Object.keys(pz.badges || {}).length;
+      const extra = (pz.title ? ' · 칭호 ' + esc(pz.title) : (pz.n ? ' · 🔥 ' + pz.n + '일' : '')) + (bN ? ' · 🎖' + bN : '');
+      return `<button type="button" class="tg-idcard" data-act="career"><canvas class="ph cast-id" width="36" height="44" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증${extra}</small><b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">${Object.keys(g.cards).length}/10</span></button>`; },
     click: () => cardsSheet(),
   });
   return { notice, cardsSheet, startOT, careerTitle, isKaltoe };

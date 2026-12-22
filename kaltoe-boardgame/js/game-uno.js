@@ -515,6 +515,7 @@ const Uno=(function(){
   }
   const iga=w=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28>0?'이':'가');};
   let seatNames=null;
+  let seatList=[];   // 좌석 스트립 구조화 데이터 [{name,n,cur,seat}] — UIX HUD 가 번역 문구 대신 이 값으로 좌석을 그린다
   let viewBase=0;   // 같이 하기·친구 대국: 지금 화면 아래(0번 자리)에 앉은 사람의 원래 자리
   const absSeat=s=>(s+viewBase)%numPlayers;
   const seatName=s=>mode==='local'?'P'+(absSeat(s)+1):mode==='mail'?(s===0?'나':'친구'):s===0?'나':(seatNames&&seatNames[s])||('P'+(s+1));
@@ -526,10 +527,12 @@ const Uno=(function(){
     if(!msg&&mode==='arcade')t='S'+stage+' · '+t;
     document.getElementById('unoStatus').textContent=t;
     const seats=document.getElementById('unoSeats');
+    seatList=[];
     if(seats&&hands.length){   // play order (current direction) with card counts
       const order=[];let s=0;for(let i=0;i<numPlayers;i++){order.push(s);s=((s+dir)%numPlayers+numPlayers)%numPlayers;}
       seats.innerHTML=order.map(x=>{const n=hands[x].length,cur=x===turn&&!over;
         return '<span style="'+(cur?'color:var(--gold);':'')+'">'+(cur?'▶ ':'')+seatName(x)+' '+n+'장</span>';}).join('<span style="opacity:.5"> → </span>');
+      seatList=order.map(x=>({name:seatName(x),n:hands[x].length,cur:x===turn&&!over,seat:x}));
     }
     const db=document.getElementById('unoDrawBtn'); if(db)db.textContent=pend>0&&turn===0?'+'+pend+'장 받기':drewThisTurn?'넘기기':'카드 뽑기';
   }
@@ -681,6 +684,19 @@ const Uno=(function(){
     if(card.color!=='wild')voids[seat].delete(card.color);
     hintIdx=-1; drewThisTurn=false; drawnCard=null;
     SX.move();
+    // Phase 3: 카드 착지 파동·스파크 + 국면 긴장도
+    if(!quiet&&!replaying){
+      try{
+        const c=document.getElementById('unoMount');let cx=innerWidth/2,cy=innerHeight/2;
+        if(c){const r=c.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height*0.42;}
+        if(window.Feel){
+          Feel.ripple(cx,cy,card.color==='wild'?'rgba(255,220,150,.9)':(COLOR_CSS[activeColor]||'rgba(255,220,150,.9)'));
+          if(card.type==='draw2'||card.type==='wild4')Feel.burst(cx,cy,'#ff8a6a',7);
+          const low=hands.some((h,k)=>k!==0&&h&&h.length===1);
+          Feel.update({plies:discardPile.length,total:40,crisis:mode!=='local'&&mode!=='pvp'&&low});
+        }
+      }catch(e){}
+    }
     if(hands[seat].length===0){ endRound(seat); return; }
     if(card.type==='num'&&card.value===7&&R().seven){
       let tg=-1;for(let k=0;k<numPlayers;k++){if(k!==seat&&(tg<0||hands[k].length<hands[tg].length))tg=k;}
@@ -695,6 +711,11 @@ const Uno=(function(){
       else if(seat===0||mode==='local'||mode==='mail'){ if(seat===0&&!unoCalledBy.has(0))mustCallUno=true; }   // 사람은 직접 [칼퇴!]
       else if(Math.random()<[0,0.35,0.12,0][cpuLevel()]) cpuUncalled.add(seat);   // forgot!
       else { unoCalledBy.add(seat); flash(seatName(seat)+': 칼퇴!'); SX.pop&&SX.pop(); ev('onecard',{seat}); }
+      // 상대가 한 장 남았으면 위협 배지 (사람 좌석이 1장이면 콤보 배지)
+      if(!quiet&&!replaying&&window.Feel){
+        if(seat!==0){ Feel.threat('한 장 남음!'); Feel.update({plies:discardPile.length,total:40,crisis:true}); window.Characters&&Characters.react&&Characters.react('panic'); }
+        else Feel.combo('good');
+      }
     }
     applyEffectAndAdvance(card,seat);
   }
@@ -707,9 +728,14 @@ const Uno=(function(){
       turn=nextPlayer(nextPlayer(fromSeat));
     } else if((card.type==='draw2'||card.type==='wild4')&&R().stack){
       const victim=nextPlayer(fromSeat), n=card.type==='draw2'?2:4;
+      const chained=pend>0;
       pend+=n; pendType=card.type;
       if(victim===0)flash((card.type==='draw2'?'📎 추가 업무':'🌙 야근 폭탄')+' +'+pend+'! 받아치거나 받기',1800);
       else if(fromSeat===0&&pend>n)flash('🔥 받아쳤어요! +'+pend+' → '+seatName(victim),1600);
+      // Phase 3: 받아치기 연속 콤보 + 나에게 쌓이는 공격은 위협/위기
+      if(!quiet&&!replaying&&window.Feel){
+        if(chained){ if(fromSeat===0)Feel.combo('stack'); else if(victim===0){Feel.threat('위협!');Feel.update({plies:discardPile.length,total:40,crisis:true});} }
+      }
       ev('attack',{from:fromSeat,to:victim,n:pend,stack:true});
       turn=victim;
     } else if(card.type==='draw2'||card.type==='wild4'){
@@ -804,6 +830,7 @@ const Uno=(function(){
   function endRound(winnerSeat){
     over=true;
     if(mode==='puzzle'){ draw(); status('칼퇴 성공!'); banner('🧩 정답! 한 턴에 다 냈어요'); puzzleEnd(true); return; }
+    try{window.Feel&&Feel.end(mode==='local'?false:winnerSeat===0);}catch(e){}
     if(mode==='local'){
       const who=seatName(winnerSeat); draw(); status(who+' 칼퇴 성공!');
       emit({result:absSeat(winnerSeat)===0?'win':'lose'}); banner('🏆 '+who+' 승리! 먼저 칼퇴했어요 ('+myTurns+'턴)'); SX.win(); return;
@@ -841,6 +868,7 @@ const Uno=(function(){
 
   // ---------- setup / arcade ----------
   function openSetup(){
+    try{window.Feel&&Feel.reset();}catch(e){}
     document.getElementById('unoSetup').classList.remove('hidden');
     document.getElementById('unoStageEnd').style.display='none';
     paintLadder();
@@ -903,6 +931,7 @@ const Uno=(function(){
     deal();
     if(!inited)setupScene();
     draw();status();
+    try{window.Feel&&Feel.start(mode, window.Characters?Characters.strength():0);}catch(e){}
   }
   function restart(){ if(!hands.length||!mode){ openSetup(); return; } if(mode==='mail'||mode==='puzzle')return; if(mode==='local'){ startLocal(numPlayers); return; } if(mode==='arcade')startStage(stage); else start('cpu',level); }
   function beginTable(){
@@ -940,6 +969,7 @@ const Uno=(function(){
   function startLocal(n){
     mode='local'; numPlayers=n||2; seatNames=null; viewBase=0; rng=Math.random; mail=null; puzzle=null;
     beginTable(); deal(); if(!inited)setupScene(); draw(); status();
+    try{window.Feel&&Feel.start('local',0);}catch(e){}
     flash('P1부터 시작해요 · 차례가 끝나면 휴대폰을 넘겨 주세요',2400);
   }
   // 한 장 남기고 [칼퇴!]를 안 외친 채 차례가 끝나면 야근 (사람끼리는 자동으로 잡는다)
@@ -1065,7 +1095,7 @@ const Uno=(function(){
     rulesSheet, localSheet, startLocal, startMail, startPuzzle, puzzleFirst, markHint:k=>{ if(k>=0&&hands[0]&&k<hands[0].length){hintIdx=k;draw();} },
     onEnd:f=>{endHook=f;}, onEvent:f=>{evHook=f;},
     rules:()=>Object.assign({},RULES), setRules:o=>{Object.assign(RULES,o);try{const k=Object.assign({},RULES);delete k.bomb;localStorage.setItem('uno_rules',JSON.stringify(k));}catch(e){}}, setSeatNames:n=>{seatNames=n;Object.keys(plateCache).forEach(k=>delete plateCache[k]);draw();status();},
-    state:()=>({mode,level,stage,over,turn,plies:myTurns,players:numPlayers,cards:hands.map(h=>h.length),mail:mail&&{color:mail.color,locked:mail.locked}}),
+    state:()=>({mode,level,stage,over,turn,plies:myTurns,players:numPlayers,cards:hands.map(h=>h.length),seats:seatList,mail:mail&&{color:mail.color,locked:mail.locked}}),
     zoom:_zoom, toggle2D,
     resetView(){ resetView(); const b=document.getElementById('uno2dBtn'); if(b)b.textContent='2D 보기'; },
     toggle2DBtn(){ const on=toggle2D(); const b=document.getElementById('uno2dBtn'); if(b)b.textContent=on?'3D 보기':'2D 보기'; },

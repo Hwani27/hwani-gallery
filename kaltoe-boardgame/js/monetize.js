@@ -16,7 +16,7 @@ const Monetize = (function () {
   // 광고 제거 상품(noAdsSku)을 채우면 IAP UI 가 저절로 켜진다 — monetize.js 를 다시 고칠 필요 없음 (window.ENABLE_IAP 로 강제 가능)
   const ENABLE_IAP = Boolean(window.ENABLE_IAP || window.NOADS_SKU);
   const ID = window.GAME_ID, T = () => window.Toss || null;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
   const SKU = window.NOADS_SKU || '', REWARD_ID = window.REWARD_AD_GROUP_ID || '';
   const ADMOB = {
     rewarded: window.ADMOB_REWARD_UNIT || '', interstitial: window.ADMOB_INTERSTITIAL_UNIT || '',
@@ -95,7 +95,7 @@ const Monetize = (function () {
 
   const FREE = { hint: 3, review: 2 }, BONUS = { hint: 3, review: 1 }, LABEL = { hint: '힌트', review: 'AI 복기' };
   const COST = { hint: 30, review: 50 };   // 🪙 per use once the free ones are gone
-  const OTHER = [['omok', '⚫', '오목'], ['janggi', '將', '장기'], ['baduk', '◍', '바둑'], ['chess', '♛', '체스']].filter(g => g[0] !== ID);
+  const OTHER = [['omok', '⚫', '오목'], ['othello', '⚪', '오셀로'], ['janggi', '將', '장기'], ['baduk', '◍', '바둑'], ['chess', '♛', '체스']].filter(g => g[0] !== ID);
   let m = null;
   const today = () => Meta.kstKey(0);
   function state() {

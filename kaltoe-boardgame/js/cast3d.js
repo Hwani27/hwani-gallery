@@ -24,6 +24,47 @@
 
   function look(rank) { return LOOKS[Math.max(0, Math.min(9, (rank || 1) - 1))]; }
 
+  /* ---------- 책상 꾸미기 소품 (Phase 2) ----------
+     코인으로 사고 책상에 배치한다. 배치 목록은 합본 지갑 growth.desk.placed 에 남고,
+     3D 사무실(Cast3D.show/buildOffice) · 2D 스틸(draw2d) · 사원증(idcard.js)에 함께 반영된다. */
+  var DESK = [
+    { id: 'cactus', ic: '🌵', name: '선인장', price: 60, desc: '책상 위 작은 선인장' },
+    { id: 'lamp', ic: '💡', name: '무드등', price: 90, desc: '노을빛 책상 스탠드' },
+    { id: 'monitor', ic: '🖥️', name: '울트라와이드 모니터', price: 150, desc: '한눈에 펼쳐지는 3D 화면' },
+    { id: 'coffee', ic: '☕', name: '커피머신', price: 180, desc: '오후 3시엔 에스프레소 한 잔' },
+    { id: 'plush', ic: '🧸', name: '잼꼬마 인형', price: 220, desc: '책상 지킴이 응원단장' },
+    { id: 'trophy', ic: '🏆', name: '승진 트로피', price: 300, desc: '잼사장까지 오른 증표' },
+    { id: 'frame', ic: '🖼️', name: '표창장 액자', price: 350, desc: '사내 표창을 벽에 걸어요' },
+    { id: 'aquarium', ic: '🐠', name: '수족관', price: 500, desc: '사무실 속 작은 바다' }
+  ];
+  var deskOverride = null;
+  function deskIds(d) {
+    if (!d) return [];
+    var p = d.placed || {};
+    var ids = Array.isArray(p) ? p.slice() : Object.keys(p).filter(function (k) { return p[k]; });
+    return ids.filter(function (id) { return DESK.some(function (it) { return it.id === id; }); });
+  }
+  /* 지금 배치된 소품 id 목록. 합본 지갑(Meta.data 또는 localStorage)에서 읽는다. */
+  function deskPlaced() {
+    if (deskOverride) return deskOverride.slice();
+    try {
+      var d = window.Meta && window.Meta.data && window.Meta.data.growth && window.Meta.data.growth.desk;
+      if (!d) {
+        try {
+          var raw = localStorage.getItem('minigames_v1_app_wallet');
+          var w = raw ? JSON.parse(raw) : null;
+          d = w && w.growth && w.growth.desk;
+        } catch (e) {}
+      }
+      return deskIds(d);
+    } catch (e) { return []; }
+  }
+  function setDesk(list) { deskOverride = Array.isArray(list) ? list.slice() : null; }
+  function decorList(opts) {
+    if (opts && Array.isArray(opts.decor)) return opts.decor.filter(function (id) { return DESK.some(function (it) { return it.id === id; }); });
+    return deskPlaced();
+  }
+
   function lowEnd() {
     try {
       if (window.GQ && GQ.level === 'low') return true;
@@ -50,9 +91,9 @@
   }
 
   /* Flat front view — the still used on the ID card, stage cells, and low-end devices. */
-  function draw2d(node, rank) {
+  function draw2d(node, rank, opts) {
     var cv = stillCanvas(node); if (!cv) return false;
-    var L = look(rank), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var L = look(rank), R = Math.max(1, Math.min(10, rank || 1)), dpr = Math.min(2, window.devicePixelRatio || 1);
     var host = cv === node ? cv : node;
     var w = host.clientWidth || cv.width || 48, h = host.clientHeight || cv.height || 64;
     cv.width = Math.max(2, Math.round(w * dpr)); cv.height = Math.max(2, Math.round(h * dpr));
@@ -78,11 +119,15 @@
     if (L.kid) {
       var u0 = Math.min(w, h) / 28;
       var x0 = (w - 16 * u0) / 2, y0 = h - 22 * u0;
+      // 잼꼬마: 배낭 양옆으로 살짝 보이는 실루엣 + 후드 주머니
+      box(x0 + 2.5 * u0, y0 + 9.6 * u0, 2.0 * u0, 4.6 * u0, '#2f8e96');
+      box(x0 + 11.5 * u0, y0 + 9.6 * u0, 2.0 * u0, 4.6 * u0, '#2f8e96');
       box(x0 + 5 * u0, y0 + 14 * u0, 2.4 * u0, 5 * u0, '#2a6fe0');
       box(x0 + 8.6 * u0, y0 + 14 * u0, 2.4 * u0, 5 * u0, '#2a6fe0');
       box(x0 + 4.6 * u0, y0 + 18.4 * u0, 3.2 * u0, 1.4 * u0, '#f7f7f4');
       box(x0 + 8.2 * u0, y0 + 18.4 * u0, 3.2 * u0, 1.4 * u0, '#f7f7f4');
       box(x0 + 4.2 * u0, y0 + 8.2 * u0, 7.6 * u0, 6.2 * u0, s);
+      box(x0 + 5.8 * u0, y0 + 11.8 * u0, 4.4 * u0, 1.6 * u0, '#f0b42e');   // 후드 주머니
       box(x0 + 11.2 * u0, y0 + 9.2 * u0, 2.2 * u0, 3.4 * u0, '#3aa0a8');
       box(x0 + 3.4 * u0, y0 + 1.2 * u0, 9.2 * u0, 7.4 * u0, sk);
       box(x0 + 5 * u0, y0 + 3.2 * u0, 1.6 * u0, 1.8 * u0, '#24201c');
@@ -91,6 +136,8 @@
       box(x0 + 10.2 * u0, y0 + 5.2 * u0, 1.4 * u0, 0.8 * u0, '#ff8fa3');
       box(x0 + 3.2 * u0, y0 + 0.2 * u0, 9.6 * u0, 2.2 * u0, '#ffd24a');
       box(x0 + 6.6 * u0, y0 + 6.6 * u0, 2.4 * u0, 0.4 * u0, '#8d5b4a');
+      if (opts && opts.decor && opts.decor.length) drawDesk2d(cx, w, h, opts.decor);
+      if (cv !== node) watch(node, rank, opts);
       return;
     }
     var u = Math.min(w, h) / 28;
@@ -126,16 +173,144 @@
     box(ox + 9.2 * u, oy + 3.6 * u, 1.1 * u, 1.3 * u, '#24201c');
     box(ox + 7 * u, oy + 6.2 * u, 2 * u, 0.45 * u, '#8d5b4a');
     if (L.glasses) { cx.strokeStyle = '#d6a440'; cx.lineWidth = Math.max(1, u * 0.35); cx.strokeRect(ox + 5.2 * u, oy + 3.3 * u, 2 * u, 1.8 * u); cx.strokeRect(ox + 8.8 * u, oy + 3.3 * u, 2 * u, 1.8 * u); }
+    // ---------- 직급별 소품 (3D 모델과 같은 개성) ----------
+    if (R === 2) {                                   // 잼인턴: 배낭
+      box(ox + 1.1 * u, oy + 9.2 * u, 2.8 * u, 5.6 * u, '#2f9aa3');
+      box(ox + 12.1 * u, oy + 9.2 * u, 2.8 * u, 5.6 * u, '#2f9aa3');
+      box(ox + 1.5 * u, oy + 8.6 * u, 2.0 * u, 0.8 * u, '#245c86');
+      box(ox + 12.5 * u, oy + 8.6 * u, 2.0 * u, 0.8 * u, '#245c86');
+      box(ox + 4.85 * u, oy + 9.2 * u, 0.95 * u, 4.8 * u, '#245c86');
+      box(ox + 10.2 * u, oy + 9.2 * u, 0.95 * u, 4.8 * u, '#245c86');
+    }
+    if (R === 2 || R === 3) {                        // 사원증 (목걸이 + 사진 + 금색 띠)
+      box(ox + 6.65 * u, oy + 8.4 * u, 0.38 * u, 2.0 * u, '#2f6f9a');
+      box(ox + 8.97 * u, oy + 8.4 * u, 0.38 * u, 2.0 * u, '#2f6f9a');
+      box(ox + 6.4 * u, oy + 10.15 * u, 3.2 * u, 3.5 * u, '#f4f1ea');
+      box(ox + 6.4 * u, oy + 10.15 * u, 3.2 * u, 0.7 * u, '#f0cf7a');
+      box(ox + 6.9 * u, oy + 11.15 * u, 1.05 * u, 1.3 * u, '#6fa8dc');
+      box(ox + 8.25 * u, oy + 11.25 * u, 1.1 * u, 0.35 * u, '#8a94a3');
+      box(ox + 8.25 * u, oy + 11.9 * u, 1.1 * u, 0.35 * u, '#8a94a3');
+    }
+    if (R === 4) {                                   // 잼대리: 서류 뭉치 + 안경(이미) + 포켓 펜
+      box(ox + 12.1 * u, oy + 11.2 * u, 3.5 * u, 4.9 * u, '#f4f1ea');
+      box(ox + 12.1 * u, oy + 11.2 * u, 3.5 * u, 0.7 * u, '#b8c4d4');
+      box(ox + 12.6 * u, oy + 12.5 * u, 2.4 * u, 0.4 * u, '#8a94a3');
+      box(ox + 12.6 * u, oy + 13.4 * u, 2.2 * u, 0.4 * u, '#8a94a3');
+      box(ox + 13.1 * u, oy + 14.2 * u, 1.4 * u, 0.4 * u, '#8a94a3');
+      box(ox + 9.5 * u, oy + 9.3 * u, 0.5 * u, 1.9 * u, '#1c1611');
+      box(ox + 9.5 * u, oy + 9.1 * u, 0.5 * u, 0.45 * u, '#d6a440');
+    }
+    if (R === 5) {                                   // 잼과장: 커피머그
+      box(ox + 12.3 * u, oy + 12.9 * u, 2.6 * u, 2.5 * u, '#d9473a');
+      box(ox + 12.3 * u, oy + 12.9 * u, 2.6 * u, 0.5 * u, '#f7f4ee');
+      box(ox + 14.9 * u, oy + 13.4 * u, 0.7 * u, 1.4 * u, '#d9473a');
+      box(ox + 13.0 * u, oy + 12.1 * u, 0.45 * u, 0.55 * u, 'rgba(255,255,255,0.35)');
+      box(ox + 13.7 * u, oy + 11.7 * u, 0.45 * u, 0.5 * u, 'rgba(255,255,255,0.25)');
+    }
+    if (R === 6) {                                   // 잼차장: 콧수염 + 금 회중시계 체인 + 포켓 펜
+      box(ox + 6.4 * u, oy + 5.65 * u, 3.2 * u, 0.5 * u, hr);
+      box(ox + 9.5 * u, oy + 9.2 * u, 0.5 * u, 1.9 * u, '#1c1611');
+      box(ox + 9.5 * u, oy + 9.0 * u, 0.5 * u, 0.45 * u, '#d6a440');
+      box(ox + 6.4 * u, oy + 12.5 * u, 0.45 * u, 0.45 * u, '#d6a440');
+      box(ox + 7.1 * u, oy + 12.9 * u, 0.45 * u, 0.45 * u, '#d6a440');
+      box(ox + 7.8 * u, oy + 13.15 * u, 0.45 * u, 0.45 * u, '#d6a440');
+      box(ox + 8.5 * u, oy + 12.9 * u, 0.45 * u, 0.45 * u, '#d6a440');
+      box(ox + 9.2 * u, oy + 12.5 * u, 0.8 * u, 0.8 * u, '#d6a440');
+    }
+    if (R === 7) {                                   // 잼부장: 굵은 눈썹 + 서류가방
+      box(ox + 5.3 * u, oy + 2.95 * u, 1.65 * u, 0.6 * u, '#17120f');
+      box(ox + 9.05 * u, oy + 2.95 * u, 1.65 * u, 0.6 * u, '#17120f');
+      box(ox + 12.1 * u, oy + 13.5 * u, 3.5 * u, 3.2 * u, '#5a3a24');
+      box(ox + 13.1 * u, oy + 12.9 * u, 1.5 * u, 0.65 * u, '#3e2716');
+      box(ox + 12.6 * u, oy + 14.4 * u, 0.5 * u, 0.5 * u, '#f0cf7a');
+      box(ox + 14.6 * u, oy + 14.4 * u, 0.5 * u, 0.5 * u, '#f0cf7a');
+    }
+    if (R >= 8) {                                    // 잼이사·상무: 넥타이핀 + 금장(라펠핀·커프스·주머니칸) + 금 시계
+      box(ox + 7.62 * u, oy + 9.95 * u, 0.85 * u, 0.85 * u, '#f0cf7a');
+      box(ox + 4.35 * u, oy + 8.85 * u, 0.6 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 9.2 * u, oy + 9.05 * u, 2.2 * u, 0.6 * u, R === 9 ? '#cfd6e0' : '#f0cf7a');
+      box(ox + 1.25 * u, oy + 14.1 * u, 2.1 * u, 0.55 * u, R === 9 ? '#cfd6e0' : '#f0cf7a');
+      box(ox + 12.65 * u, oy + 14.1 * u, 2.1 * u, 0.55 * u, '#f0cf7a');
+      box(ox + 12.9 * u, oy + 12.2 * u, 1.4 * u, 0.55 * u, '#f0cf7a');
+      box(ox + 5.6 * u, oy + 11.3 * u, 0.6 * u, 0.6 * u, R === 9 ? '#cfd6e0' : '#f0cf7a');
+      box(ox + 5.6 * u, oy + 12.5 * u, 0.6 * u, 0.6 * u, R === 9 ? '#cfd6e0' : '#f0cf7a');
+    }
+    if (R === 10) {                                  // 잼사장: 왕관 + 금 숄더 + 붉은 숙장
+      box(ox + 4.0 * u, oy - 0.2 * u, 8.0 * u, 1.45 * u, '#f0c94a');
+      box(ox + 4.15 * u, oy - 1.4 * u, 1.5 * u, 1.35 * u, '#f0c94a');
+      box(ox + 7.25 * u, oy - 1.8 * u, 1.5 * u, 1.75 * u, '#f0c94a');
+      box(ox + 10.35 * u, oy - 1.4 * u, 1.5 * u, 1.35 * u, '#f0c94a');
+      box(ox + 7.7 * u, oy + 0.15 * u, 0.65 * u, 0.65 * u, '#d9473a');
+      box(ox + 5.35 * u, oy + 0.15 * u, 0.45 * u, 0.45 * u, '#6fa8dc');
+      box(ox + 10.2 * u, oy + 0.15 * u, 0.45 * u, 0.45 * u, '#6fa8dc');
+      box(ox + 1.15 * u, oy + 8.25 * u, 2.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 12.45 * u, oy + 8.25 * u, 2.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 1.2 * u, oy + 8.95 * u, 0.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 2.1 * u, oy + 8.95 * u, 0.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 3.0 * u, oy + 8.95 * u, 0.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 12.5 * u, oy + 8.95 * u, 0.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 13.4 * u, oy + 8.95 * u, 0.4 * u, 0.6 * u, '#f0cf7a');
+      box(ox + 14.3 * u, oy + 8.95 * u, 0.4 * u, 0.6 * u, '#f0cf7a');
+    }
+    if (opts && opts.decor && opts.decor.length) drawDesk2d(cx, w, h, opts.decor);
     // container target: the still is the only character on screen, so follow orientation changes
-    if (cv !== node) watch(node, rank);
+    if (cv !== node) watch(node, rank, opts);
     return true;
   }
 
+  /* 2D 스틸 아래쪽 양옆에 배치된 책상 소품을 작게 그린다 (사원증·저화질 미리보기용) */
+  function drawDesk2d(cx, w, h, items) {
+    var list = items.filter(function (id) { return DESK.some(function (it) { return it.id === id; }); });
+    if (!list.length) return;
+    var k = Math.min(w, h) / 64, base = h - k * 0.8;
+    function b(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(x, y, bw, bh); }
+    var spots = [[0.03, 0.06], [0.80, 0.72]];
+    var order = ['cactus', 'lamp', 'plush', 'coffee', 'monitor', 'trophy', 'aquarium', 'frame'];
+    list.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+    list.slice(0, 4).forEach(function (id, i) {
+      var left = i < 2, col = i % 2;
+      var x = left ? w * (0.035 + col * 0.17) : w * (0.60 + col * 0.17);
+      var y = base, u = k;
+      if (id === 'cactus') {
+        b(x, y - 6 * u, 4 * u, 3.4 * u, '#b5653a'); b(x + 0.6 * u, y - 6.2 * u, 2.8 * u, 0.7 * u, '#8f4d2c');
+        b(x + 1.4 * u, y - 12 * u, 1.6 * u, 6 * u, '#3e8a4c'); b(x + 0.3 * u, y - 10.5 * u, 1.3 * u, 1.1 * u, '#3e8a4c');
+        b(x + 2.9 * u, y - 9.5 * u, 1.2 * u, 1.1 * u, '#3e8a4c'); b(x + 3.8 * u, y - 11 * u, 1.0 * u, 2.4 * u, '#4c9a59');
+      } else if (id === 'lamp') {
+        b(x + 1.6 * u, y - 1.6 * u, 4.4 * u, 1.4 * u, '#3a3f4a'); b(x + 3.4 * u, y - 9 * u, 0.8 * u, 7.5 * u, '#525866');
+        b(x + 1.2 * u, y - 13.2 * u, 5.2 * u, 4.4 * u, '#ffcf7a'); b(x + 2.0 * u, y - 14.4 * u, 3.6 * u, 1.4 * u, '#ffe2a3');
+      } else if (id === 'plush') {
+        b(x + 0.8 * u, y - 8.5 * u, 5.6 * u, 7.5 * u, '#ffc53a'); b(x + 0.4 * u, y - 3.2 * u, 2.0 * u, 2.6 * u, '#ffc53a');
+        b(x + 4.8 * u, y - 3.2 * u, 2.0 * u, 2.6 * u, '#ffc53a'); b(x + 2.2 * u, y - 6.0 * u, 0.9 * u, 1.0 * u, '#24201c');
+        b(x + 4.1 * u, y - 6.0 * u, 0.9 * u, 1.0 * u, '#24201c'); b(x + 2.0 * u, y - 7.6 * u, 3.2 * u, 1.0 * u, '#ffd24a');
+      } else if (id === 'coffee') {
+        b(x + 1.0 * u, y - 13.0 * u, 5.2 * u, 11.4 * u, '#2c2f36'); b(x + 0.8 * u, y - 14.0 * u, 5.6 * u, 1.2 * u, '#c7ccd4');
+        b(x + 2.6 * u, y - 5.4 * u, 2.0 * u, 2.2 * u, '#f4f1ea'); b(x + 4.6 * u, y - 8.5 * u, 0.8 * u, 0.8 * u, '#ff6a4e');
+      } else if (id === 'monitor') {
+        b(x + 0.6 * u, y - 12.5 * u, 6.0 * u, 5.4 * u, '#14181f'); b(x + 1.0 * u, y - 12.0 * u, 5.2 * u, 4.4 * u, '#7fd0ee');
+        b(x + 1.4 * u, y - 11.5 * u, 2.0 * u, 3.4 * u, '#a9e2f5'); b(x + 3.9 * u, y - 9.2 * u, 2.0 * u, 1.2 * u, '#4a8daa');
+        b(x + 2.4 * u, y - 7.1 * u, 2.4 * u, 0.8 * u, '#2a2e36'); b(x + 1.8 * u, y - 6.3 * u, 3.6 * u, 0.7 * u, '#2a2e36');
+      } else if (id === 'trophy') {
+        b(x + 1.2 * u, y - 2.0 * u, 4.4 * u, 2.0 * u, '#3a2a1c'); b(x + 2.8 * u, y - 4.6 * u, 1.2 * u, 2.6 * u, '#e7bd63');
+        b(x + 1.2 * u, y - 10.5 * u, 4.4 * u, 6.0 * u, '#f0c94a'); b(x + 0.2 * u, y - 9.0 * u, 1.0 * u, 3.0 * u, '#e7bd63');
+        b(x + 5.6 * u, y - 9.0 * u, 1.0 * u, 3.0 * u, '#e7bd63'); b(x + 2.6 * u, y - 8.4 * u, 1.6 * u, 1.6 * u, '#fff2c4');
+      } else if (id === 'aquarium') {
+        b(x + 0.6 * u, y - 13.5 * u, 6.0 * u, 8.0 * u, '#3c7f9c'); b(x + 1.0 * u, y - 13.0 * u, 5.2 * u, 7.0 * u, '#7fd8ef');
+        b(x + 2.2 * u, y - 11.2 * u, 1.8 * u, 1.0 * u, '#ff9a4e'); b(x + 4.2 * u, y - 9.0 * u, 1.6 * u, 0.9 * u, '#ffd24a');
+        b(x + 1.4 * u, y - 5.5 * u, 0.8 * u, 2.2 * u, '#3e8a4c'); b(x + 4.6 * u, y - 5.0 * u, 0.8 * u, 1.8 * u, '#3e8a4c');
+        b(x + 0.4 * u, y - 5.5 * u, 6.4 * u, 1.6 * u, '#5a3a24');
+      } else if (id === 'frame') {
+        b(x + 1.2 * u, y - 16.0 * u, 4.8 * u, 6.2 * u, '#8a6a3a'); b(x + 1.8 * u, y - 15.4 * u, 3.6 * u, 5.0 * u, '#f7f1e3');
+        b(x + 2.4 * u, y - 14.2 * u, 2.4 * u, 0.5 * u, '#b6c2d1'); b(x + 2.4 * u, y - 13.0 * u, 2.0 * u, 0.4 * u, '#b6c2d1');
+        b(x + 3.3 * u, y - 12.2 * u, 1.2 * u, 1.2 * u, '#d9473a');
+      }
+    });
+  }
+
   /* Redraw the flat still when its box changes size (tablet rotation, split view). */
-  function watch(node, rank) {
+  function watch(node, rank, opts) {
     if (!node || node.__cast2dRo || !window.ResizeObserver) return;
     try {
-      node.__cast2dRo = new ResizeObserver(function () { draw2d(node, rank); });
+      node.__cast2dRo = new ResizeObserver(function () { draw2d(node, rank, opts); });
       node.__cast2dRo.observe(node);
     } catch (e) { node.__cast2dRo = null; }
   }
@@ -187,7 +362,7 @@
 
   function show(canvas, opts) {
     opts = opts || {};
-    if (opts.flat || !wants3d(opts)) { try { draw2d(canvas, opts.rank || 1); } catch (e) { console.error('[cast]', e); } return Promise.resolve(false); }
+    if (opts.flat || !wants3d(opts)) { try { draw2d(canvas, opts.rank || 1, opts); } catch (e) { console.error('[cast]', e); } return Promise.resolve(false); }
     sweep();
     // 같은 자리에 다시 그린다(장면 다음 대사): 이전 화면은 멈추되 컨텍스트는 남겨 다음 그림이 이어 쓴다
     if (canvas.__castStop) { try { canvas.__castStop(false); } catch (e) {} canvas.__castStop = null; }
@@ -196,7 +371,7 @@
     return window.loadThree().then(function () {
       if (jobs.get(canvas) !== token) return false;
       return mount3d(canvas, opts, token);
-    }).catch(function (err) { console.error('[cast]', err); try { draw2d(canvas, opts.rank || 1); } catch (e2) { console.error('[cast2d]', e2); } return false; });
+    }).catch(function (err) { console.error('[cast]', err); try { draw2d(canvas, opts.rank || 1, opts); } catch (e2) { console.error('[cast2d]', e2); } return false; });
   }
 
   function mount3d(canvas, opts, token) {
@@ -216,7 +391,7 @@
       fresh.className = view.className || 'cast-view';
       if (view.parentNode) view.parentNode.replaceChild(fresh, view);
       else if (canvas.tagName !== 'CANVAS') canvas.appendChild(fresh);
-      else { try { draw2d(canvas, opts.rank || 1); } catch (e) {} return false; }
+      else { try { draw2d(canvas, opts.rank || 1, opts); } catch (e) {} return false; }
       view = fresh;
       canvas.__castView = view;
     }
@@ -240,14 +415,14 @@
         fresh2.className = view.className || 'cast-view';
         if (view.parentNode) view.parentNode.replaceChild(fresh2, view);
         else if (canvas.tagName !== 'CANVAS') canvas.appendChild(fresh2);
-        else { try { draw2d(canvas, opts.rank || 1); } catch (e) {} return false; }
+        else { try { draw2d(canvas, opts.rank || 1, opts); } catch (e) {} return false; }
         view = fresh2;
         canvas.__castView = view;
       }
     }
     if (!renderer) {
       try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'low-power', stencil: false }); }
-      catch (e) { console.error('[cast] context', e); try { draw2d(canvas, opts.rank || 1); } catch (e2) {} return false; }
+      catch (e) { console.error('[cast] context', e); try { draw2d(canvas, opts.rank || 1, opts); } catch (e2) {} return false; }
       live.push(renderer); trimLive();
     }
     canvas.__castRenderer = renderer;
@@ -301,7 +476,7 @@
       var y0 = -0.12, y1 = headTop + 0.16, mid = (y0 + y1) / 2;
       var fov = 30, t = Math.tan(fov * Math.PI / 360), asp = camera.aspect || 1;
       var dist = Math.max((y1 - y0) * 1.04 / 2 / t, 1.0 / (t * asp));
-      dist = Math.min(dist, 6.4);
+      dist = Math.min(dist, 6.4) * (opts.zoom || 1);
       camera.fov = fov;
       camera.position.set(0.05, mid + 0.06, dist);
       camera.lookAt(0, mid, 0.12);
@@ -333,10 +508,10 @@
     var shop = workshop(T);
     shop.own(bgTex); if (envTex) shop.own(envTex);
     var officeRig = null;
-    if (opts.office !== false) officeRig = buildOffice(shop, T, scene, opts.rank, opts.room);
+    if (opts.office !== false) officeRig = buildOffice(shop, T, scene, opts.rank, opts.room, decorList(opts));
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
-    var rig = buildBody(shop, L, plain);
+    var rig = buildBody(shop, L, plain, opts.rank || 1);
     var baseY = opts.office === false ? 0 : (L.kid ? 0.048 : 0.115);
     rig.root.position.y = baseY;
     scene.add(rig.root);
@@ -362,7 +537,7 @@
       if (canvas.__castStop === stop) canvas.__castStop = null;
       if (jobs.get(canvas) === token) jobs.delete(canvas);
       release(renderer);
-      try { draw2d(canvas, opts.rank || 1); } catch (err) {}
+      try { draw2d(canvas, opts.rank || 1, opts); } catch (err) {}
     }
     view.__castOnLost = onLost;
     view.addEventListener('webglcontextlost', onLost, false);
@@ -373,6 +548,15 @@
       rig.root.position.z = opts.walk ? 1.6 * (1 - walk) : 0;
       var hip = rig.hipY == null ? 0.76 : rig.hipY;
       var kid = !!L.kid;
+      var rankN = opts.rank || 1;
+      // 대기·감정 모션: 깜빡임 · 숨쉬기 · 어깨 으쓱 · 고개 끄덕임
+      var bl = clock % 4.3;
+      var blink = bl > 4.16 ? 0.1 : (bl > 4.07 ? 0.5 : 1);
+      var br = Math.sin(clock * 1.9);
+      var shp = clock % 7.3;
+      var shrug = shp < 0.55 ? Math.sin(shp / 0.55 * Math.PI) : 0;
+      var nph = (clock + 1.4) % 5.6;
+      var nod = nph < 0.55 ? Math.sin(nph / 0.55 * Math.PI) : 0;
       if (opts.pose === 'tattle') {
         var hop = Math.pow(Math.abs(Math.sin(clock * 6.5)), 1.35);
         rig.root.position.y = baseY + hop * (kid ? 0.1 : 0.06);
@@ -387,26 +571,45 @@
         if (rig.face && rig.face.mouth) {
           rig.face.mouth.rotation.z = 0.45;
           rig.face.mouth.scale.set(1.4, 0.35 + Math.abs(Math.sin(clock * 8)) * 0.3, 1);
-          rig.face.eyeL.scale.y = 0.62;
-          rig.face.eyeR.scale.y = 0.62;
+          rig.face.eyeL.scale.y = 0.62 * blink;
+          rig.face.eyeR.scale.y = 0.62 * blink;
         }
       } else {
         var swing = opts.walk && walk < 1 ? Math.sin(clock * 8) * 0.45 : Math.sin(clock * 1.6) * 0.08;
+        rig.root.position.y = baseY + (kid ? 0 : br * 0.004);
+        rig.root.position.x = Math.sin(clock * 0.7) * (kid ? 0.006 : 0.012);
         rig.armL.rotation.x = swing;
         rig.armR.rotation.x = -swing * 0.8;
-        rig.armL.rotation.z = 0;
-        rig.armR.rotation.z = 0;
+        rig.armL.rotation.z = -shrug * 0.24;
+        rig.armR.rotation.z = shrug * 0.24;
+        if (rankN === 5 && rig.prop && rig.prop.mug) {                 // 잼과장: 가끔 커피 한 모금
+          var sp = clock % 8.6;
+          var sip = sp > 6.3 && sp < 7.5 ? Math.sin((sp - 6.3) / 1.2 * Math.PI) : 0;
+          rig.armR.rotation.x = -0.5 - sip * 1.05 + br * 0.02;
+          rig.armR.rotation.z = 0.1 + sip * 0.34 - shrug * 0.16;
+        } else if (rankN === 7 && rig.prop && rig.prop.cs) {           // 잼부장: 서류가방을 든 채로 어깨 으쓱
+          rig.armR.rotation.x = -swing * 0.4 + br * 0.02;
+          rig.armR.rotation.z = 0.12 + shrug * 0.05;
+        }
         rig.legL.rotation.x = -swing * 0.7;
         rig.legR.rotation.x = swing * 0.7;
-        rig.torso.position.y = hip + Math.sin(clock * 2) * (kid ? 0.01 : 0.015);
+        rig.torso.position.y = hip + br * (kid ? 0.01 : 0.015) + shrug * 0.025;
+        rig.torso.rotation.x = br * 0.012 + nod * 0.02;
         rig.torso.rotation.z = 0;
+        rig.torso.scale.x = 1 + br * 0.012; rig.torso.scale.z = 1 + br * 0.018;
+        if (rig.head) {
+          rig.head.rotation.x = nod * 0.16 + br * 0.01;
+          rig.head.rotation.y = Math.sin(clock * 0.55) * 0.10;
+          rig.head.rotation.z = Math.sin(clock * 0.8) * 0.025;
+        }
         if (rig.face && rig.face.mouth) {
           rig.face.mouth.rotation.z = 0;
           rig.face.mouth.scale.set(1, 1 + Math.sin(clock * 6) * (opts.talk ? 0.8 : 0.15), 1);
-          rig.face.eyeL.scale.y = 1;
-          rig.face.eyeR.scale.y = 1;
+          rig.face.eyeL.scale.y = blink;
+          rig.face.eyeR.scale.y = blink;
         }
       }
+      if (officeRig && officeRig.lamp) officeRig.lamp.intensity = 0.58 + Math.sin(clock * 2.3) * 0.06;
       if (!wide) {
         var lookY = kid ? 0.58 : (opts.close ? 1.22 : 1.05);
         var camZ = kid ? (opts.pose === 'tattle' ? 2.15 : 2.25) : (opts.close ? 2.7 : 3.2);
@@ -604,7 +807,7 @@
       var g = new T.Group(); g.position.set(x, y, z); parent.add(g); box(g, w, h, d, color, 0, -h / 2, 0); return g;
     }
     function pivot(parent, x, y, z) { var g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; }
-    return { box: box, sphere: sphere, decal: decal, limb: limb, pivot: pivot, usePattern: usePattern, own: function (o) { if (o) bin.push(o); }, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
+    return { box: box, sphere: sphere, decal: decal, limb: limb, pivot: pivot, usePattern: usePattern, mats: mats, own: function (o) { if (o) bin.push(o); }, dispose: function () { bin.forEach(function (o) { try { o.dispose(); } catch (e) {} }); } };
   }
 
   /* 잼꼬마 is 60% of an adult (hair top 1.96 → 1.18). Head is a near-cube. */
@@ -626,6 +829,10 @@
     shop.box(torso, 0.44, 0.26, 0.24, hoodie, 0, 0.15, 0);
     shop.box(torso, 0.50, 0.10, 0.30, shorts, 0, 0.01, 0);
     shop.box(torso, 0.28, 0.22, 0.14, pack, 0, 0.16, -0.206);
+    shop.box(torso, 0.20, 0.06, 0.02, 0xf0b42e, 0, 0.07, 0.127);                 // 후드 주머니
+    shop.box(torso, 0.34, 0.07, 0.17, pack, 0, 0.265, -0.20);                    // 배낭 윗부분
+    shop.box(legL, 0.225, 0.03, 0.31, 0xdfe6ee, 0, -0.245, 0.04);                // 운동화 스트라이프
+    shop.box(legR, 0.225, 0.03, 0.31, 0xdfe6ee, 0, -0.245, 0.04);
     shop.box(torso, 0.045, 0.18, 0.04, strap, -0.14, 0.20, 0.158);
     shop.box(torso, 0.045, 0.18, 0.04, strap, 0.14, 0.20, 0.158);
     shop.box(torso, 0.08, 0.05, 0.04, 0xfff6ea, 0.10, 0.20, 0.158);
@@ -648,13 +855,15 @@
     shop.box(head, 0.52, 0.09, 0.48, L.hair, 0, 0.415, 0);
     shop.box(head, 0.54, 0.07, 0.50, cap, 0, 0.485, 0);
     shop.box(head, 0.28, 0.04, 0.16, cap, 0, 0.45, 0.32);
-    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: hip };
+    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, head: head, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: hip, rank: 1, prop: {} };
   }
 
-  function buildBody(shop, L, plain) {
+  function buildBody(shop, L, plain, rank) {
     if (L.kid && !plain) return buildKid(shop, L);
     if (!plain) shop.usePattern(L.pat || 1, hairMap(L));
     else shop.usePattern(0, {});
+    var R = Math.max(1, Math.min(10, rank || 1));
+    var prop = { mug: null, cs: null, crown: null };
     var model = new (window.THREE.Group)();
     var rootG = new (window.THREE.Group)();
     rootG.add(model);
@@ -673,7 +882,6 @@
     if (L.tie) {
       shop.box(torso, 0.075, 0.07, 0.045, L.tie, 0, 0.575, 0.235);            // 넥타이 매듭
       shop.box(torso, 0.055, L.boss ? 0.34 : 0.28, 0.04, L.tie, 0, 0.36, 0.256);
-      shop.decal(torso, 0.07, 0.018, 0.03, 0xd6a440, 0, 0.42, 0.30);          // 타이핀
     }
     shop.decal(torso, 0.028, 0.028, 0.03, 0x1c1611, -0.10, 0.16, 0.19);       // 재킷 단추
     shop.decal(torso, 0.028, 0.028, 0.03, 0x1c1611, 0.10, 0.16, 0.19);
@@ -681,11 +889,11 @@
     shop.box(torso, 0.10, 0.025, 0.03, L.suit, 0.17, 0.10, 0.185);
     shop.box(torso, 0.07, 0.30, 0.045, L.suit, -0.145, 0.42, 0.200);
     shop.box(torso, 0.07, 0.30, 0.045, L.suit, 0.145, 0.42, 0.200);
-    if (L.badge) {
+    if (L.badge && R !== 2) {                                                   // 잼인턴은 목걸이 사원증으로
       shop.box(torso, 0.09, 0.12, 0.04, 0xf2f4f8, 0.16, 0.40, 0.198);
       shop.decal(torso, 0.09, 0.026, 0.03, 0xf0cf7a, 0.16, 0.445, 0.248);
     }
-    if (L.boss) shop.box(torso, 0.07, 0.07, 0.04, 0xf7f4ee, -0.14, 0.50, 0.198);
+    if (L.boss) shop.box(torso, 0.07, 0.07, 0.04, (R === 10 ? 0xf0cf7a : 0xf7f4ee), -0.14, 0.50, 0.198);  // 포켓 스퀘어
     var armL = shop.pivot(torso, -0.34, 0.54, 0);
     shop.box(armL, 0.15, 0.56, 0.18, L.suit, 0, -0.27, 0);
     shop.box(armL, 0.19, 0.16, 0.22, SKIN, 0, -0.58, 0);
@@ -704,8 +912,8 @@
     var eyeR = shop.decal(head, 0.07, 0.08, 0.04, EYE, 0.10, 0.26, 0.248);
     shop.decal(head, 0.024, 0.024, 0.025, 0xf7f4ee, -0.112, 0.278, 0.292);
     shop.decal(head, 0.024, 0.024, 0.025, 0xf7f4ee, 0.088, 0.278, 0.292);
-    shop.decal(head, 0.11, 0.032, 0.04, L.hair, -0.10, 0.345, 0.248);
-    shop.decal(head, 0.11, 0.032, 0.04, L.hair, 0.10, 0.345, 0.248);
+    shop.decal(head, R === 7 ? 0.135 : 0.11, R === 7 ? 0.06 : 0.032, 0.04, R === 7 ? 0x17120f : L.hair, -0.10, R === 7 ? 0.352 : 0.345, 0.248);
+    shop.decal(head, R === 7 ? 0.135 : 0.11, R === 7 ? 0.06 : 0.032, 0.04, R === 7 ? 0x17120f : L.hair, 0.10, R === 7 ? 0.352 : 0.345, 0.248);
     var mouth = shop.decal(head, 0.11, 0.032, 0.04, MOUTH, 0, 0.12, 0.248);
     shop.box(head, 0.56, 0.14, 0.52, L.hair, 0, 0.505, 0);
     shop.box(head, 0.40, 0.26, 0.07, L.hair, 0, 0.32, -0.263);
@@ -716,7 +924,90 @@
       shop.decal(head, 0.15, 0.08, 0.035, 0xd6a440, -0.10, 0.26, 0.304);
       shop.decal(head, 0.15, 0.08, 0.035, 0xd6a440, 0.10, 0.26, 0.304);
     }
-    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: 0.76 };
+
+    // ---------- 직급별 개성 소품 (Phase 2) ----------
+    if (R === 2) {                                                             // 잼인턴: 배낭
+      shop.box(torso, 0.62, 0.42, 0.17, 0x2f9aa3, 0, 0.37, -0.235);
+      shop.box(torso, 0.50, 0.06, 0.175, 0x245c86, 0, 0.585, -0.235);
+      shop.box(torso, 0.16, 0.05, 0.05, 0x245c86, 0, 0.63, -0.235);
+      shop.box(torso, 0.055, 0.36, 0.03, 0x245c86, -0.17, 0.44, 0.172);
+      shop.box(torso, 0.055, 0.36, 0.03, 0x245c86, 0.17, 0.44, 0.172);
+      shop.box(torso, 0.12, 0.03, 0.03, 0xffd24a, 0.17, 0.56, 0.19);           // 배낭 스트랩 포인트
+    }
+    if (R === 2 || R === 3) {                                                  // 목걸이 사원증
+      var lanL = shop.box(torso, 0.026, 0.28, 0.02, 0x2f6f9a, -0.055, 0.50, 0.272); lanL.rotation.z = -0.33;
+      var lanR = shop.box(torso, 0.026, 0.28, 0.02, 0x2f6f9a, 0.055, 0.50, 0.272); lanR.rotation.z = 0.33;
+      shop.box(torso, 0.16, 0.18, 0.035, 0xf2f4f8, 0, 0.375, 0.282);
+      shop.box(torso, 0.16, 0.035, 0.04, 0xf0cf7a, 0, 0.45, 0.284);
+      shop.box(torso, 0.055, 0.065, 0.03, 0x6fa8dc, -0.032, 0.385, 0.304);    // 사진
+      shop.decal(torso, 0.07, 0.012, 0.03, 0x8a94a3, 0.03, 0.40, 0.304);
+      shop.decal(torso, 0.06, 0.012, 0.03, 0x8a94a3, 0.025, 0.365, 0.304);
+    }
+    if (R === 4) {                                                             // 잼대리: 서류 뭉치 + 포켓 펜
+      shop.box(armL, 0.17, 0.34, 0.07, 0xf4f1ea, -0.03, -0.37, 0.115);
+      shop.box(armL, 0.17, 0.05, 0.075, 0xb8c4d4, -0.03, -0.215, 0.115);
+      shop.decal(armL, 0.10, 0.02, 0.03, 0x8a94a3, -0.03, -0.33, 0.158);
+      shop.decal(armL, 0.08, 0.02, 0.03, 0x8a94a3, -0.04, -0.40, 0.158);
+      shop.box(torso, 0.022, 0.11, 0.02, 0x1c1611, 0.17, 0.145, 0.20);
+      shop.box(torso, 0.026, 0.035, 0.024, 0xd6a440, 0.17, 0.205, 0.20);
+    }
+    if (R === 5) {                                                             // 잼과장: 커피머그
+      prop.mug = shop.box(armR, 0.15, 0.15, 0.15, 0xd9473a, 0, -0.70, 0.135);
+      shop.box(armR, 0.155, 0.03, 0.155, 0xf7f4ee, 0, -0.632, 0.135);
+      shop.box(armR, 0.035, 0.10, 0.035, 0xd9473a, 0.095, -0.705, 0.135);     // 손잡이
+      shop.box(armR, 0.035, 0.03, 0.035, 0xd9473a, 0.08, -0.66, 0.135);
+      shop.box(armR, 0.035, 0.03, 0.035, 0xd9473a, 0.08, -0.75, 0.135);
+    }
+    if (R === 6) {                                                             // 잼차장: 콧수염 + 회중시계 체인 + 포켓 펜
+      shop.decal(head, 0.14, 0.032, 0.04, 0x6a645c, 0, 0.158, 0.25);
+      shop.box(torso, 0.022, 0.11, 0.02, 0x1c1611, 0.17, 0.145, 0.20);
+      shop.box(torso, 0.026, 0.035, 0.024, 0xd6a440, 0.17, 0.205, 0.20);
+      shop.decal(torso, 0.028, 0.028, 0.03, 0xd6a440, -0.07, 0.075, 0.192);
+      shop.decal(torso, 0.028, 0.028, 0.03, 0xd6a440, -0.02, 0.06, 0.192);
+      shop.decal(torso, 0.028, 0.028, 0.03, 0xd6a440, 0.03, 0.055, 0.192);
+      shop.decal(torso, 0.028, 0.028, 0.03, 0xd6a440, 0.08, 0.065, 0.192);
+      shop.box(torso, 0.07, 0.07, 0.03, 0xd6a440, 0.125, 0.085, 0.187);        // 회중시계
+    }
+    if (R === 7) {                                                             // 잼부장: 서류가방
+      prop.cs = shop.box(armR, 0.36, 0.26, 0.14, 0x5a3a24, 0, -0.88, 0.02);
+      shop.box(armR, 0.15, 0.045, 0.05, 0x3e2716, 0, -0.72, 0.02);
+      shop.box(armR, 0.14, 0.14, 0.025, 0x6b4a30, 0, -0.88, 0.095);
+      shop.decal(armR, 0.035, 0.035, 0.025, 0xf0cf7a, -0.10, -0.83, 0.108);
+      shop.decal(armR, 0.035, 0.035, 0.025, 0xf0cf7a, 0.10, -0.83, 0.108);
+    }
+    if (R >= 8) {                                                              // 잼이사·상무: 넥타이핀 + 금장
+      var gold = R === 9 ? 0xcfd6e0 : 0xf0cf7a;
+      if (L.tie) shop.decal(torso, 0.065, 0.045, 0.03, gold, 0, 0.43, 0.30);   // 넥타이핀
+      shop.decal(torso, 0.038, 0.038, 0.03, gold, -0.245, 0.52, 0.21);        // 라펠핀
+      shop.decal(torso, 0.034, 0.034, 0.03, gold, -0.10, 0.16, 0.192);        // 금 단추
+      shop.decal(torso, 0.034, 0.034, 0.03, gold, 0.10, 0.16, 0.192);
+      shop.box(torso, 0.08, 0.08, 0.04, R === 9 ? 0xcfd6e0 : 0xf0cf7a, -0.14, 0.50, 0.198);  // 포켓 스퀘어
+      shop.box(armL, 0.16, 0.04, 0.19, gold, 0, -0.50, 0);                    // 커프스
+      shop.box(armR, 0.16, 0.04, 0.19, gold, 0, -0.50, 0);
+      shop.box(armR, 0.168, 0.05, 0.198, 0xf0cf7a, 0, -0.445, 0);             // 금 시계
+      shop.decal(armR, 0.05, 0.05, 0.03, 0xf7f4ee, 0, -0.445, 0.105);
+    }
+    if (R === 10) {                                                            // 잼사장: 왕관 + 금 숄더 + 붉은 숙장
+      var cg = new (window.THREE.Group)(); head.add(cg); cg.position.set(0, 0.60, 0);
+      shop.box(cg, 0.44, 0.08, 0.44, 0xf0c94a, 0, 0, 0);
+      shop.box(cg, 0.075, 0.14, 0.075, 0xf0c94a, -0.17, 0.10, 0.17); shop.box(cg, 0.075, 0.14, 0.075, 0xf0c94a, 0.17, 0.10, 0.17);
+      shop.box(cg, 0.075, 0.14, 0.075, 0xf0c94a, -0.17, 0.10, -0.17); shop.box(cg, 0.075, 0.14, 0.075, 0xf0c94a, 0.17, 0.10, -0.17);
+      shop.box(cg, 0.085, 0.18, 0.085, 0xf0c94a, 0, 0.12, 0.18); shop.box(cg, 0.085, 0.18, 0.085, 0xf0c94a, 0, 0.12, -0.18);
+      shop.sphere(cg, 0.034, 0xd9473a, 0, 0.005, 0.235);
+      shop.sphere(cg, 0.022, 0x6fa8dc, -0.17, 0.035, 0.215); shop.sphere(cg, 0.022, 0x6fa8dc, 0.17, 0.035, 0.215);
+      prop.crown = cg;
+      shop.box(torso, 0.20, 0.055, 0.24, 0xf0cf7a, -0.28, 0.61, 0);            // 금 숄더(견장)
+      shop.box(torso, 0.20, 0.055, 0.24, 0xf0cf7a, 0.28, 0.61, 0);
+      shop.box(torso, 0.035, 0.07, 0.05, 0xf0cf7a, -0.28, 0.565, 0.12);
+      shop.box(torso, 0.035, 0.07, 0.05, 0xf0cf7a, -0.33, 0.565, 0.04);
+      shop.box(torso, 0.035, 0.07, 0.05, 0xf0cf7a, 0.28, 0.565, 0.12);
+      shop.box(torso, 0.035, 0.07, 0.05, 0xf0cf7a, 0.33, 0.565, 0.04);
+      var sash = shop.box(torso, 0.09, 0.76, 0.025, 0xc9342b, -0.02, 0.33, 0.215); sash.rotation.z = -0.62;
+      shop.sphere(torso, 0.032, 0xf0cf7a, 0.12, 0.235, 0.235);                 // 숙장 메달
+      shop.decal(torso, 0.035, 0.035, 0.03, 0xf0cf7a, -0.10, 0.16, 0.193);
+      shop.decal(torso, 0.035, 0.035, 0.03, 0xf0cf7a, 0.10, 0.16, 0.193);
+    }
+    return { root: rootG, torso: torso, armL: armL, armR: armR, legL: legL, legR: legR, head: head, face: { eyeL: eyeL, eyeR: eyeR, mouth: mouth }, hipY: 0.76, rank: R, prop: prop };
   }
 
   // 벽: 위는 밝은 벽지, 아래는 나무 징두리 판넬, 위쪽에 천장 조명이 번지는 빛
@@ -768,8 +1059,10 @@
     return tex;
   }
 
-  function buildOffice(shop, T, scene, rank, room) {
+  function buildOffice(shop, T, scene, rank, room, decor) {
     shop.usePattern(0, {});
+    decor = decor || [];
+    var has = function (id) { return decor.indexOf(id) >= 0; };
     var g = new T.Group();
     // 창밖은 장면의 장소(room)로만 정한다. 직급과 상관없이 아침 로비는 낮, 야근 장면은 밤이다.
     var mode = room === 'night' ? 'night' : room === 'roof' ? 'dusk' : 'day';
@@ -805,8 +1098,368 @@
     shop.box(g, 0.22, 0.26, 0.22, 0x9a5a3a, 1.05, 0.17, -0.35);               // 화분
     shop.sphere(g, 0.21, 0x3e7d4a, 1.05, 0.48, -0.35);
     shop.sphere(g, 0.15, 0x4c9459, 0.92, 0.60, -0.30);
+
+    // ---------- 책상 꾸미기 소품 (배치한 것만) ----------
+    var lampLight = null;
+    if (has('monitor')) {                                                      // 울트라와이드 모니터 (기존 모니터 앞에 펼침)
+      shop.box(g, 0.76, 0.34, 0.05, 0x0f1218, -0.28, 1.02, -0.64);
+      shop.box(g, 0.70, 0.27, 0.02, 0x7fd0ee, -0.28, 1.02, -0.612);
+      shop.box(g, 0.22, 0.22, 0.022, 0xb7e6f5, -0.43, 1.03, -0.600);
+      shop.box(g, 0.30, 0.10, 0.022, 0x3f7f9c, -0.12, 0.975, -0.600);
+      shop.box(g, 0.12, 0.22, 0.022, 0xf0cf7a, 0.01, 1.03, -0.600);
+      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.43, 0.90, -0.598);
+      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.57, 0.90, -0.598);
+      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.29, 0.90, -0.598);
+      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.15, 0.90, -0.598);
+    }
+    if (has('cactus')) {                                                       // 선인장
+      shop.box(g, 0.11, 0.10, 0.11, 0xb5653a, 0.98, 1.065, -0.82);
+      shop.box(g, 0.12, 0.025, 0.12, 0x8f4d2c, 0.98, 1.12, -0.82);
+      shop.box(g, 0.065, 0.17, 0.065, 0x3e8a4c, 0.98, 1.21, -0.82);
+      shop.box(g, 0.075, 0.045, 0.055, 0x4c9a59, 0.955, 1.235, -0.82);
+      shop.box(g, 0.04, 0.075, 0.045, 0x3e8a4c, 0.935, 1.26, -0.82);
+      shop.box(g, 0.075, 0.04, 0.055, 0x4c9a59, 1.01, 1.195, -0.82);
+      shop.box(g, 0.04, 0.065, 0.045, 0x3e8a4c, 1.03, 1.213, -0.82);
+      shop.sphere(g, 0.018, 0xd9473a, 0.98, 1.31, -0.82);
+    }
+    if (has('lamp')) {                                                         // 무드등
+      shop.box(g, 0.13, 0.035, 0.13, 0x3a3f4a, -0.57, 0.785, -0.74);
+      shop.box(g, 0.03, 0.30, 0.03, 0x525866, -0.57, 0.94, -0.74);
+      shop.box(g, 0.20, 0.10, 0.16, 0xffcf7a, -0.57, 1.09, -0.70);
+      shop.box(g, 0.22, 0.035, 0.18, 0xffe2a3, -0.57, 1.15, -0.70);
+      lampLight = new T.PointLight(0xffb066, 0.6, 1.9, 1.7);
+      lampLight.position.set(-0.48, 1.04, -0.46); scene.add(lampLight);
+    }
+    if (has('coffee')) {                                                       // 커피머신 (캐비닛 위)
+      shop.box(g, 0.28, 0.34, 0.24, 0x2c2f36, -1.07, 0.92, -0.22);
+      shop.box(g, 0.30, 0.045, 0.26, 0xc7ccd4, -1.07, 1.11, -0.22);
+      shop.box(g, 0.12, 0.12, 0.08, 0x4a4f5a, -1.07, 0.93, -0.085);
+      shop.box(g, 0.07, 0.085, 0.07, 0xf4f1ea, -1.07, 0.835, -0.07);           // 컵
+      shop.box(g, 0.075, 0.02, 0.075, 0x6b3a1e, -1.07, 0.875, -0.07);           // 커피
+      shop.sphere(g, 0.02, 0xff6a4e, -0.985, 1.045, -0.095);                    // 표시등
+      shop.sphere(g, 0.02, 0x4cff8a, -0.935, 1.045, -0.095);
+    }
+    if (has('plush')) {                                                        // 잼꼬마 인형 (책상 앞 오른쪽)
+      shop.sphere(g, 0.095, 0xffc53a, 0.56, 0.855, -0.30);
+      shop.sphere(g, 0.088, 0xffc53a, 0.56, 1.00, -0.30);
+      shop.box(g, 0.20, 0.10, 0.19, 0xffd24a, 0.56, 1.075, -0.30);            // 모자
+      shop.box(g, 0.11, 0.025, 0.06, 0xffd24a, 0.56, 1.045, -0.205);           // 모자 쨍
+      shop.decal(g, 0.03, 0.035, 0.03, 0x24201c, 0.525, 1.005, -0.217);        // 눈
+      shop.decal(g, 0.03, 0.035, 0.03, 0x24201c, 0.595, 1.005, -0.217);
+      shop.decal(g, 0.06, 0.02, 0.03, 0xff8fa3, 0.505, 0.965, -0.225);         // 볼
+      shop.decal(g, 0.06, 0.02, 0.03, 0xff8fa3, 0.615, 0.965, -0.225);
+      shop.box(g, 0.075, 0.035, 0.03, 0x8d5b4a, 0.56, 0.948, -0.220);          // 입
+    }
+    if (has('trophy')) {                                                       // 승진 트로피 (캐비닛 앞쪽)
+      shop.box(g, 0.17, 0.05, 0.17, 0x3a2a1c, -0.83, 0.775, -0.04);
+      shop.box(g, 0.06, 0.12, 0.06, 0xd6a440, -0.83, 0.86, -0.04);
+      shop.box(g, 0.20, 0.20, 0.20, 0xf0c94a, -0.83, 1.015, -0.04);
+      shop.box(g, 0.04, 0.11, 0.04, 0xf0c94a, -0.95, 1.00, -0.04);
+      shop.box(g, 0.04, 0.11, 0.04, 0xf0c94a, -0.71, 1.00, -0.04);
+      shop.box(g, 0.045, 0.03, 0.04, 0xf0c94a, -0.935, 1.055, -0.04);
+      shop.box(g, 0.045, 0.03, 0.04, 0xf0c94a, -0.725, 1.055, -0.04);
+      shop.decal(g, 0.07, 0.07, 0.035, 0xfff2c4, -0.83, 1.02, 0.064);          // 별 반짝
+      shop.decal(g, 0.14, 0.035, 0.03, 0x6b4a1a, -0.83, 0.80, 0.046);
+    }
+    if (has('frame')) {                                                        // 표창장 액자 (벽)
+      shop.box(g, 0.34, 0.44, 0.05, 0x8a6a3a, -0.82, 1.58, -0.965);
+      shop.box(g, 0.27, 0.36, 0.02, 0xf7f1e3, -0.82, 1.58, -0.932);
+      shop.box(g, 0.18, 0.025, 0.02, 0xb6c2d1, -0.82, 1.67, -0.920);
+      shop.box(g, 0.18, 0.025, 0.02, 0xb6c2d1, -0.82, 1.64, -0.920);
+      shop.box(g, 0.13, 0.025, 0.02, 0xb6c2d1, -0.845, 1.61, -0.920);
+      shop.box(g, 0.10, 0.10, 0.03, 0xd9473a, -0.82, 1.50, -0.924);           // 붉은 직인
+      shop.box(g, 0.06, 0.015, 0.02, 0xf0cf7a, -0.82, 1.76, -0.920);           // 리본
+    }
+    if (has('aquarium')) {                                                     // 수족관 (오른쪽 진열장)
+      shop.box(g, 0.46, 0.56, 0.38, 0x3a2e24, 0.92, 0.28, 0.15);              // 진열장
+      shop.box(g, 0.50, 0.04, 0.42, 0x5a4634, 0.92, 0.575, 0.15);
+      var tank = new T.Mesh(new T.BoxGeometry(0.44, 0.34, 0.36), new T.MeshStandardMaterial({ color: 0x7fd8ef, transparent: true, opacity: 0.58, roughness: 0.18, metalness: 0.05, envMapIntensity: 0.8 }));
+      tank.position.set(0.92, 0.78, 0.15); g.add(tank); shop.own(tank.geometry); shop.own(tank.material);
+      shop.box(g, 0.46, 0.035, 0.38, 0x20242c, 0.92, 0.965, 0.15);
+      shop.box(g, 0.46, 0.035, 0.38, 0x20242c, 0.92, 0.595, 0.15);
+      shop.box(g, 0.05, 0.34, 0.20, 0x20242c, 0.72, 0.78, 0.15);
+      shop.box(g, 0.05, 0.34, 0.20, 0x20242c, 1.12, 0.78, 0.15);
+      shop.box(g, 0.10, 0.05, 0.04, 0xff9a4e, 0.86, 0.82, 0.28);              // 열대어
+      shop.box(g, 0.04, 0.05, 0.03, 0xff9a4e, 0.80, 0.82, 0.28);
+      shop.box(g, 0.08, 0.04, 0.04, 0xffd24a, 1.00, 0.72, 0.26);
+      shop.box(g, 0.05, 0.16, 0.05, 0x3e8a4c, 0.80, 0.67, 0.26);              // 수초
+      shop.box(g, 0.05, 0.12, 0.05, 0x4c9a59, 1.05, 0.65, 0.24);
+      shop.sphere(g, 0.022, 0xffffff, 0.88, 0.90, 0.27); shop.sphere(g, 0.018, 0xffffff, 0.98, 0.86, 0.25);
+    }
     scene.add(g);
-    return { wall: wall, floor: floorMesh, tex: wt };
+    return { wall: wall, floor: floorMesh, tex: wt, lamp: lampLight };
+  }
+
+  /* ---------- 투샷(두 사람) 장면 — 하나의 WebGL 컨텍스트 안에 왼쪽 '나', 오른쪽 '상대'를 세운다 ----------
+     스토리 대화 장면 전용. 자리(.sc-stage)는 장면 하나에 하나이고, 대사가 바뀌어도 같은 캔버스·렌더러를 이어 쓴다.
+     opts = { left:{rank,talk,pose,emotion}, right:{...}|null, active:'l'|'r', room, office, motion }
+     active 쪽만 살짝 앞으로·밝게 + 말하기/감정 모션이 돈다. */
+  function showDuo(canvas, opts) {
+    opts = opts || {};
+    if (opts.flat || !wants3d(opts)) { try { draw2dDuo(canvas, opts); } catch (e) { console.error('[cast]', e); } return Promise.resolve(false); }
+    sweep();
+    if (canvas.__castStop) { try { canvas.__castStop(false); } catch (e) {} canvas.__castStop = null; }
+    var token = {};
+    jobs.set(canvas, token);
+    return window.loadThree().then(function () {
+      if (jobs.get(canvas) !== token) return false;
+      return mountDuo(canvas, opts, token);
+    }).catch(function (err) { console.error('[cast]', err); try { draw2dDuo(canvas, opts); } catch (e2) { console.error('[cast2d]', e2); } return false; });
+  }
+
+  /* 낮은 화질·three 실패 때의 투샷 대체: 두 사람을 2D 스틸로 나란히 그린다 (WebGL 컨텍스트 없음) */
+  function draw2dDuo(node, opts) {
+    if (!node) return false;
+    var w = node.querySelector('.cast-duo');
+    if (!w) { w = document.createElement('div'); w.className = 'cast-duo'; node.appendChild(w); }
+    w.style.display = '';
+    w.innerHTML = '';
+    var actKey = opts.active === 'l' || opts.active === 'r' ? opts.active : '';
+    [['l', opts.left], ['r', opts.right]].forEach(function (p) {
+      var key = p[0], o = p[1]; if (!o) return;
+      var slot = document.createElement('div');
+      slot.className = 'cast-duo-slot ' + key + (actKey === key ? ' act' : (actKey ? ' dim' : ''));
+      var cv = document.createElement('canvas'); cv.className = 'cast-still'; cv.setAttribute('aria-hidden', 'true');
+      slot.appendChild(cv); w.appendChild(slot);
+      try { draw2d(slot, o.rank || 1, { decor: decorList(opts) }); } catch (e) {}
+    });
+    return true;
+  }
+
+  function mountDuo(canvas, opts, token) {
+    var T = window.THREE;
+    var left = opts.left || {}, right = opts.right || null;
+    var LL = look(left.rank || 1), LR = right ? look(right.rank || 1) : null;
+    var view = canvas.__castView && canvas.__castView.parentNode ? canvas.__castView : null;
+    if (!view) {
+      if (canvas.tagName !== 'CANVAS') {
+        view = document.createElement('canvas'); view.className = 'cast-view';
+        canvas.appendChild(view); canvas.__castView = view;
+      } else view = canvas;
+    }
+    if (view.__castCtxDead) {
+      var fresh = document.createElement('canvas'); fresh.className = view.className || 'cast-view';
+      if (view.parentNode) view.parentNode.replaceChild(fresh, view); else if (canvas.tagName !== 'CANVAS') canvas.appendChild(fresh); else { try { draw2dDuo(canvas, opts); } catch (e) {} return false; }
+      view = fresh; canvas.__castView = view;
+    }
+    view.style.display = ''; view.style.visibility = '';
+    var duoOld = canvas.querySelector ? canvas.querySelector('.cast-duo') : null; if (duoOld && duoOld.parentNode) duoOld.parentNode.removeChild(duoOld);
+    var stale = canvas.querySelector ? canvas.querySelector('canvas.cast-still') : null;
+    if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+    var renderer = canvas.__castRenderer;
+    if (renderer && (renderer.__castDead || renderer.domElement !== view)) renderer = null;
+    if (renderer) {
+      var gl0 = null; try { gl0 = renderer.getContext(); } catch (e) {}
+      if (!gl0 || (gl0.isContextLost && gl0.isContextLost())) {
+        release(renderer); renderer = null;
+        var fresh2 = document.createElement('canvas'); fresh2.className = view.className || 'cast-view';
+        if (view.parentNode) view.parentNode.replaceChild(fresh2, view); else if (canvas.tagName !== 'CANVAS') canvas.appendChild(fresh2); else { try { draw2dDuo(canvas, opts); } catch (e) {} return false; }
+        view = fresh2; canvas.__castView = view;
+      }
+    }
+    if (!renderer) {
+      try { renderer = new T.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'low-power', stencil: false }); }
+      catch (e) { console.error('[cast] context', e); try { draw2dDuo(canvas, opts); } catch (e2) {} return false; }
+      live.push(renderer); trimLive();
+    }
+    canvas.__castRenderer = renderer; renderer.__castOwner = canvas;
+    if (view.__castOnLost) { try { view.removeEventListener('webglcontextlost', view.__castOnLost, false); } catch (e) {} view.__castOnLost = null; }
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+    var scene = new T.Scene();
+    var rankR = (left && left.rank) || 2;   // 사무실 벽 색은 직급이 아니라 장소(room)로 정해진다 — 기본(2)은 로비·사무실의 푸른 회색
+    var bgTex = backdropTex(T, roomColor(rankR, opts.room)); scene.background = bgTex;
+    var envTex = null; try { envTex = studioEnv(T, renderer); scene.environment = envTex; } catch (e) { envTex = null; }
+    scene.add(new T.HemisphereLight(0xdfe9ff, 0x3a2c20, 0.58));
+    scene.add(new T.AmbientLight(0xdfe9ff, 0.36));
+    var dir = new T.DirectionalLight(0xfff2d8, 1.35); dir.position.set(2.6, 4.2, 3.4); dir.castShadow = true;
+    dir.shadow.mapSize.set(2048, 2048);
+    dir.shadow.camera.left = -2.9; dir.shadow.camera.right = 2.9; dir.shadow.camera.top = 2.9; dir.shadow.camera.bottom = -0.6;
+    dir.shadow.camera.near = 0.5; dir.shadow.camera.far = 14; dir.shadow.bias = -0.0005; dir.shadow.normalBias = 0.02; dir.shadow.radius = 6;
+    scene.add(dir);
+    var rim = new T.DirectionalLight(0x86b4ff, 0.75); rim.position.set(-3.2, 2.4, -2.6); scene.add(rim);
+    var bounce = new T.DirectionalLight(0xffd9a8, 0.28); bounce.position.set(-1.5, 0.8, 3.5); scene.add(bounce);
+    if (opts.office !== false) {
+      var night = opts.room === 'night';
+      var win = new T.PointLight(night ? 0x7fa6ff : 0xffcf96, night ? 0.55 : 0.7, 5.2, 1.6);
+      win.position.set(0.75, 1.45, -0.55); scene.add(win);
+    }
+    var camera = new T.PerspectiveCamera(28, 1, 0.4, 16);
+    var box = canvas.tagName === 'CANVAS' ? view : canvas;
+    var loop = opts.motion !== false;
+    var shopO = workshop(T); shopO.own(bgTex); if (envTex) shopO.own(envTex);
+    var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts)) : null;
+    function frameDuo() {
+      var top = 2.2, y0 = -0.12, mid = (y0 + top + 0.1) / 2;
+      var fov = 28, t = Math.tan(fov * Math.PI / 360), asp = camera.aspect || 1;
+      var dist = Math.max(((top + 0.1) - y0) * 1.04 / 2 / t, 0.97 / (t * asp));
+      dist = Math.min(dist, 6.8);
+      camera.fov = fov; camera.position.set(0, mid + 0.03, dist); camera.lookAt(0, mid, 0.1);
+      if (officeRig) {
+        var distW = camera.position.z + 1.0;
+        var visW = 2 * distW * Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+        var kx = Math.max(1, visW / 4.2);
+        if (officeRig.wall) officeRig.wall.scale.x = kx;
+        if (officeRig.floor) officeRig.floor.scale.x = Math.max(1, visW / 3.4);
+        if (officeRig.tex) officeRig.tex.repeat.x = kx;
+      }
+    }
+    var ready = false;
+    function fit() {
+      var w = box.clientWidth, h = box.clientHeight; if (w < 2 || h < 2) return;
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setSize(w, h, false); camera.aspect = w / h;
+      frameDuo(); camera.updateProjectionMatrix();
+      if (!loop && ready) renderer.render(scene, camera);
+    }
+    fit(); requestAnimationFrame(fit);
+    var ro = null; if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
+
+    function makeRig(key, o, L, rank) {
+      var shop = workshop(T);
+      shop.usePattern(L.pat || 1, hairMap(L));
+      var rig = buildBody(shop, L, false, rank || 1);
+      var baseY = L.kid ? 0.048 : 0.115;
+      var X = key === 'l' ? -0.5 : 0.5;
+      rig.root.position.set(X, baseY, 0);
+      rig.root.rotation.y = key === 'l' ? 0.2 : -0.2;
+      scene.add(rig.root);
+      var mats = [];
+      for (var k in shop.mats) { var m = shop.mats[k]; if (m && m.color && !m.__orig) { m.__orig = m.color.clone(); mats.push(m); } }
+      var contact = new T.Mesh(new T.PlaneGeometry(1.05, 0.72), new T.MeshBasicMaterial({ map: contactTex(T), transparent: true, depthWrite: false, opacity: 0.78 }));
+      contact.rotation.x = -Math.PI / 2; contact.position.set(X, 0.066, 0.04); contact.renderOrder = 1; scene.add(contact);
+      shop.own(contact.geometry); shop.own(contact.material); shop.own(contact.material.map);
+      return { key: key, o: o || {}, L: L, rig: rig, shop: shop, mats: mats, baseY: baseY, dim: 1, rank: rank || 1 };
+    }
+    var rigL = makeRig('l', left, LL, left.rank || 1);
+    var rigR = right && LR ? makeRig('r', right, LR, right.rank || 1) : null;
+    var rigs = [rigL]; if (rigR) rigs.push(rigR);
+
+    var t0 = Date.now(), raf = 0, alive = true;
+    function disposeAll() {
+      try { shopO.dispose(); } catch (e) {}
+      rigs.forEach(function (R) { try { R.shop.dispose(); } catch (e) {} });
+    }
+    function onLost(e) {
+      try { if (e) e.preventDefault(); } catch (err) {}
+      if (!alive) return;
+      alive = false; cancelAnimationFrame(raf);
+      try { if (ro) ro.disconnect(); } catch (err) {}
+      disposeAll();
+      try { view.style.visibility = 'hidden'; } catch (err) {}
+      if (canvas.__castStop === stop) canvas.__castStop = null;
+      if (jobs.get(canvas) === token) jobs.delete(canvas);
+      release(renderer);
+      try { draw2dDuo(canvas, opts); } catch (err) {}
+    }
+    view.__castOnLost = onLost;
+    view.addEventListener('webglcontextlost', onLost, false);
+
+    function frame() {
+      if (!alive || jobs.get(canvas) !== token) return;
+      var clock = (Date.now() - t0) / 1000;
+      var hasActive = opts.active === 'l' || opts.active === 'r';
+      var kz = loop ? 0.16 : 1, kd = loop ? 0.18 : 1;
+      rigs.forEach(function (R) {
+        var rig = R.rig, o = R.o, kid = !!R.L.kid;
+        var act = hasActive ? R.key === opts.active : false;
+        var tz = act ? 0.22 : (hasActive ? -0.08 : 0);
+        rig.root.position.z += (tz - rig.root.position.z) * kz;
+        var ts = act ? 1.05 : (hasActive ? 0.95 : 1);
+        rig.root.scale.setScalar(rig.root.scale.x + (ts - rig.root.scale.x) * kz);
+        // 선형 색 공간에서 곱하면 화면 밝기는 그만큼 안 어두워진다(0.36 → 체감 약 60%). 안 말하는 쪽을 확실히 죽인다
+        var dimT = act ? 1 : (hasActive ? 0.36 : 0.92);
+        R.dim += (dimT - R.dim) * kd;
+        for (var i = 0; i < R.mats.length; i++) { var m = R.mats[i]; m.color.copy(m.__orig).multiplyScalar(R.dim); }
+        var hip = rig.hipY == null ? 0.76 : rig.hipY;
+        var swing = Math.sin(clock * 1.5 + (R.key === 'r' ? 1.4 : 0)) * 0.05;
+        var armLx = swing, armRx = -swing * 0.8, armLz = 0, armRz = 0;
+        var legLx = 0.02, legRx = -0.02, torsoX = 0, torsoZ = 0, headX = 0, headZ = 0;
+        var mouthX = 1, mouthY = 1, eyeY = 1, y = R.baseY;
+        var pose = act && o.pose === 'tattle';
+        var emo = act ? (o.emotion || '') : '';
+        var bph = clock + (R.key === 'r' ? 1.1 : 0);
+        var bl = bph % 4.3;
+        var blink = bl > 4.16 ? 0.1 : (bl > 4.07 ? 0.5 : 1);
+        var br = Math.sin(bph * 1.9);
+        var shp = bph % 7.1;
+        var shrug = shp < 0.55 ? Math.sin(shp / 0.55 * Math.PI) : 0;
+        var nph = (bph + 0.8) % 5.9;
+        var nod = nph < 0.55 ? Math.sin(nph / 0.55 * Math.PI) : 0;
+        var rankN = R.rank || 1;
+        if (pose) {
+          var hop = Math.pow(Math.abs(Math.sin(clock * 6.5)), 1.35);
+          y = R.baseY + hop * (kid ? 0.1 : 0.06);
+          legLx = -0.1 - hop * 0.9; legRx = 0.18;
+          armRx = -1.5; armRz = -0.2; armLx = -0.2; armLz = 1.2;
+          torsoZ = Math.sin(clock * 6.5) * 0.05;
+          mouthX = 1.4; mouthY = 0.35 + Math.abs(Math.sin(clock * 8)) * 0.3; eyeY = 0.62;
+        } else if (act) {
+          y = R.baseY + Math.sin(clock * 3.2) * 0.012 + shrug * 0.02;
+          armLz -= shrug * 0.22; armRz += shrug * 0.22;
+          headX += nod * 0.14; headZ += Math.sin(clock * 0.9 + bph) * 0.025;
+          if (o.talk) { mouthY = 1 + Math.abs(Math.sin(clock * 8.5)) * 0.85; mouthX = 1.08; }
+          if (emo === 'shock') {
+            y = R.baseY + Math.abs(Math.sin(clock * 9)) * 0.055;
+            armLx = -2.05 + Math.sin(clock * 9) * 0.12; armRx = -2.05 - Math.sin(clock * 9) * 0.12; armLz = 0.32; armRz = -0.32;
+            eyeY = 1.28; mouthY = 1.55; mouthX = 1.1;
+          } else if (emo === 'angry') {
+            torsoZ = Math.sin(clock * 26) * 0.032; headZ = Math.sin(clock * 26) * 0.045;
+            armRx = -0.65; armRz = -0.72; armLx = -0.25; armLz = 0.28;
+            mouthX = 1.15; mouthY = 1.2;
+          } else if (emo === 'laugh') {
+            y = R.baseY + Math.abs(Math.sin(clock * 8)) * 0.045;
+            armLx = -0.35; armRx = -0.35; armLz = 0.42; armRz = -0.42;
+            mouthX = 1.25; eyeY = 0.55;
+          } else if (emo === 'sad') {
+            torsoX = 0.1; headX = 0.16; armLz = 0.05; armRz = -0.05; eyeY = 0.7; mouthX = 0.9;
+          } else if (emo === 'question') {
+            headZ = Math.sin(clock * 2.2) * 0.14; armRx = -0.5; armRz = -0.22;
+          }
+          if (rankN === 5 && rig.prop && rig.prop.mug && !pose && emo !== 'shock' && emo !== 'angry' && emo !== 'laugh') {
+            var sp = clock % 8.6, sip = sp > 6.3 && sp < 7.5 ? Math.sin((sp - 6.3) / 1.2 * Math.PI) : 0;
+            armRx = -0.5 - sip * 1.05; armRz = 0.1 + sip * 0.34;
+          } else if (rankN === 7 && rig.prop && rig.prop.cs && !pose && !emo) {
+            armRz = 0.12;
+          }
+        } else {
+          y = R.baseY + Math.sin(clock * 1.4 + (R.key === 'r' ? 1.1 : 0)) * 0.004 + shrug * 0.012;
+          armLz -= shrug * 0.18; armRz += shrug * 0.18;
+          headX += nod * 0.12;
+          headZ += Math.sin(clock * 0.7 + bph) * 0.02;
+        }
+        rig.root.position.y = y;
+        rig.legL.rotation.x = legLx; rig.legR.rotation.x = legRx;
+        rig.armL.rotation.x = armLx; rig.armL.rotation.z = armLz;
+        rig.armR.rotation.x = armRx; rig.armR.rotation.z = armRz;
+        rig.torso.rotation.x = torsoX + br * 0.01; rig.torso.rotation.z = torsoZ;
+        rig.torso.position.y = hip + Math.sin(clock * 2) * (kid ? 0.008 : 0.012) + shrug * 0.02;
+        rig.torso.scale.set(1 + br * 0.012, 1, 1 + br * 0.018);
+        if (rig.face) { rig.face.mouth.scale.set(mouthX, mouthY, 1); rig.face.mouth.rotation.z = 0; rig.face.eyeL.scale.y = eyeY * blink; rig.face.eyeR.scale.y = eyeY * blink; }
+        if (rig.head) { rig.head.rotation.z = headZ; rig.head.rotation.x = headX; rig.head.rotation.y = Math.sin(clock * 0.5 + bph) * 0.08; }
+      });
+      if (officeRig && officeRig.lamp) officeRig.lamp.intensity = 0.58 + Math.sin(clock * 2.3) * 0.06;
+      renderer.render(scene, camera);
+      if (loop) raf = requestAnimationFrame(frame);
+    }
+    frame(); ready = true;
+    function stop(releaseIt) {
+      alive = false; cancelAnimationFrame(raf);
+      renderer.__castStopFn = null;
+      try { if (ro) ro.disconnect(); disposeAll(); } catch (e) {}
+      if (releaseIt === false) {
+        view.style.display = 'none';
+        canvas.__castView = view; canvas.__castRenderer = renderer;
+        return;
+      }
+      release(renderer);
+      view.style.display = 'none'; canvas.__castView = view;
+    }
+    canvas.__castStop = stop;
+    renderer.__castStopFn = stop;
+    return true;
   }
 
   /* clear(node, keepCtx): keepCtx=true 면 3D 화면만 감추고 컨텍스트는 남긴다 (해설 줄에서 캐릭터만 잠시 빼는 경우).
@@ -814,6 +1467,8 @@
   function clear(node, keepCtx) {
     if (!node) return;
     jobs.delete(node);
+    var duo = node.querySelector ? node.querySelector('.cast-duo') : null;
+    if (duo) { if (keepCtx) duo.style.display = 'none'; else if (duo.parentNode) duo.parentNode.removeChild(duo); }
     if (node.__castStop) { node.__castStop(keepCtx ? false : true); node.__castStop = null; }
     else if (!keepCtx && node.__castRenderer) release(node.__castRenderer);   // 주차된 렌더러도 장면이 끝나면 돌려준다
     if (!keepCtx && node.__castView && node.tagName !== 'CANVAS') {
@@ -837,10 +1492,11 @@
   function buildModel(rank) {
     if (!window.THREE) return null;
     var shop = workshop(window.THREE);
-    var built = buildBody(shop, look(rank || 10), false);
+    var built = buildBody(shop, look(rank || 10), false, rank || 10);
     return built && built.root ? built.root : null;
   }
 
-  window.Cast3D = { show: show, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length, sweep: sweep, buildModel: buildModel,
+  window.Cast3D = { show: show, showDuo: showDuo, draw2d: draw2d, clear: clear, look: look, lowEnd: lowEnd, ranks: LOOKS.length, sweep: sweep, buildModel: buildModel,
+    DESK: DESK, deskPlaced: deskPlaced, setDesk: setDesk, decorList: decorList,
     live: function () { return live.length; }, maxLive: MAX_LIVE };
 })();

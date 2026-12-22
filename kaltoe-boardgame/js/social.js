@@ -5,9 +5,9 @@
    message so it can be pasted in by hand (and so it works outside Toss). */
 const Social = (function () {
   const ID = window.GAME_ID, NAME = Meta.NAME;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID];
-  const FIRST = { omok: 1, janggi: 'r', baduk: 1, chess: 'w', uno: 1 }[ID], SECOND = { omok: 2, janggi: 'b', baduk: 2, chess: 'b', uno: 2 }[ID];
-  const SIDE = { omok: { 1: '흑', 2: '백' }, janggi: { r: '초', b: '한' }, baduk: { 1: '흑', 2: '백' }, chess: { w: '은색', b: '검은색' }, uno: { 1: '선', 2: '후' } }[ID];
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID];
+  const FIRST = { omok: 1, othello: 1, janggi: 'r', baduk: 1, chess: 'w', uno: 1 }[ID], SECOND = { omok: 2, othello: 2, janggi: 'b', baduk: 2, chess: 'b', uno: 2 }[ID];
+  const SIDE = { omok: { 1: '흑', 2: '백' }, othello: { 1: '흑', 2: '백' }, janggi: { r: '초', b: '한' }, baduk: { 1: '흑', 2: '백' }, chess: { w: '은색', b: '검은색' }, uno: { 1: '선', 2: '후' } }[ID];
   // 원카드는 한 턴(카드 여러 장 + 칼퇴 외치기)을 글자 묶음 하나로 보낸다 — 숫자로 바꾸지 않는다
   const CARD = ID === 'uno', UNIT = CARD ? '턴' : '수', ICON = CARD ? '🃏' : '♟';
   const handlers = {};

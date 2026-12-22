@@ -289,7 +289,7 @@ const Baduk=(function(){
       g3d.addPiece(r+','+c+(black?'b':'w'),stone,{order:_o++,color:black?0x2a2a2e:0xeeeae0,ghost:()=>_goStone(T,black)});
     }
     g3d.endPieces({emptyIsCapture:true,soft:true});
-    if(lastMove)ring(T,lastMove[0],lastMove[1],0x3a86ff);
+    if(lastMove){if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);g3d.emphasis(x,z,0x3a86ff);}else ring(T,lastMove[0],lastMove[1],0x3a86ff);}
     if(hintMove)ring(T,hintMove.r,hintMove.c,0x2fd94a);
     if(badMove)ring(T,badMove.r,badMove.c,0xe23b3b);
     if(puzzle&&board[(puzzle.t/N)|0][puzzle.t%N]===2){const t=puzzle.t;const g=group(board,(t/N)|0,t%N);
@@ -310,7 +310,21 @@ const Baduk=(function(){
   function commit(res,r,c){
     history.push(snap());mlog.push(r*N+c);
     board=res.board;captures[turn]+=res.captures.length;koPoint=res.ko;passes=0;lastMove=[r,c];hintMove=null;
-    if(!replaying){SFX.place();if(res.captures.length)SFX.capture();}
+    if(!replaying){
+      SFX.place();if(res.captures.length)SFX.capture();
+      // Phase 3: 착수·따냄 파동 + 연속 따냄 콤보 + 위협/승부처 리액션
+      try{
+        if(g3d){const {x,z}=g3d.toXZ(r,c);if(g3d.zing)g3d.zing(x,z,turn===1?0xffe2a0:0xbfe0ff,res.captures.length?1.05:0.82);
+          if(res.captures.length){const c0=res.captures[0];const p=g3d.toXZ(c0[0],c0[1]);if(g3d.zing)g3d.zing(p.x,p.z,0xffc070,1.15);}}
+        if(window.Feel){
+          const capN=res.captures.length;
+          Feel.update({plies:history.length,total:N===9?70:N===13?110:170,crisis:vsCPU()&&(captures[2]-captures[1])>=4&&turn===1});
+          if(capN>=2&&turn===1)Feel.combo('capture');
+          if(capN>=3){ if(vsCPU()&&turn===1){Feel.threat('승부처!');window.Characters&&Characters.react&&Characters.react('shock');}
+            else if(vsCPU()&&turn===2){Feel.threat('위협!');window.Characters&&Characters.react&&Characters.react('clutch');} }
+        }
+      }catch(e){}
+    }
     turn=turn===1?2:1;if(!replaying){draw();status();}
     if(!replaying){try{window.Resume&&Resume.touch();}catch(e){}}
   }
@@ -373,6 +387,7 @@ const Baduk=(function(){
     const msg='계가 — 흑 '+s.black+' : 백 '+s.white.toFixed(1)+dead+' → '+(bWin?'흑':'백')+' 승';
     status(msg);
     const myWin=mode==='mail'?(bWin===(mail.color===1)):bWin;
+    try{window.Feel&&Feel.end(mode==='pvp'?false:myWin);}catch(e){}
     if(!(mode==='mail'&&replaying))emit({result:mode==='pvp'?'pvp':(myWin?'win':'lose'),margin:+(s.black-s.white).toFixed(1)});
     if(mode==='mail'&&!replaying){try{mail.hook&&mail.hook({moves:exportMoves(),over:true,won:myWin});}catch(e){}}
     if(mode==='arcade'){
@@ -424,7 +439,7 @@ const Baduk=(function(){
   }
   function flash(t){banner(t);setTimeout(()=>{if(!over)hideBanner();},1800);}
   function hideAllPanels(){document.getElementById('badukDiff').classList.add('hidden');}
-  function openSetup(){document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();markSize();openStages();}
+  function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();markSize();openStages();}
   function chooseCPU(){hideAllPanels();document.getElementById('badukDiff').classList.remove('hidden');}
   function markSize(){document.querySelectorAll('.bdsize').forEach(b=>{b.style.borderColor = (+b.dataset.n===N)?'var(--gold)':'';b.style.color=(+b.dataset.n===N)?'var(--gold)':'';});}
   function setSize(n){ N=n; markSize(); if(g3d){ token++; board=null; setupCanvas(); } }
@@ -449,6 +464,7 @@ const Baduk=(function(){
   function cancelThinking(){ token++; hintBusy=false; if(BadukAI.busy)BadukAI.cancel(); }
   function start(m,lv){cancelThinking();ensureSize();mode=m;level=lv||2;board=emptyB();turn=1;history=[];mlog=[];badMove=null;review=null;if(m!=='puzzle')puzzle=null;if(m!=='mail')mail=null;over=false;koPoint=null;passes=0;captures={1:0,2:0};lastMove=null;hintMove=null;deadMarks=null;hideBanner();
     document.getElementById('badukSetup').classList.add('hidden');document.getElementById('badukStageEnd').style.display='none';draw();status();
+    try{window.Feel&&Feel.start(m, window.Characters?Characters.strength():0);}catch(e){}
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}}
   function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle'){startPuzzle(puzzle.pz,puzzle.onEnd);return;} if(mode==='arcade')startStage(stage); else start(mode,level);}
@@ -542,6 +558,7 @@ const Baduk=(function(){
     document.getElementById('badukStageEnd').style.display='none';
     banner('기권 — 항복했어요');
     try{SFX.lose();}catch(e){}
+    try{window.Feel&&Feel.end(false);}catch(e){}
     emit({result:mode==='pvp'?'pvp':'lose',resign:true});
     if(mode==='arcade'){lastCleared=false;setTimeout(showStageEnd,700);}
     try{window.Resume&&Resume.clear();}catch(e){}
@@ -554,7 +571,7 @@ const Baduk=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;deadMarks=review.deadMarks;hintMove=null;badMove=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintMove={r:(m/N)|0,c:m%N};draw();}
-  return {markHint,startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,
+  return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,startCpu:(lv)=>start('cpu',lv),
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn===2)return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;if(mode==='puzzle'&&turn!==1)return;humanPlay(r,c);},
     board:()=>board&&flat(),
     onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked},target:puzzle?puzzle.t:-1}),ensure,openSetup,chooseCPU,openStages,setSize,start,restart,undo,pass,quickPass,scoreNow,hint,

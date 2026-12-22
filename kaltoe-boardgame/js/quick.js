@@ -16,9 +16,10 @@
     omok:   { name: '오목', ic: '⚫', sub: '5개 먼저 잇기' },
     janggi: { name: '장기', ic: '將', sub: '궁을 잡아라' },
     baduk:  { name: '바둑', ic: '◍', sub: '9줄 빠른 판' },
-    chess:  { name: '체스', ic: '♛', sub: '킹을 체크메이트' }
+    chess:  { name: '체스', ic: '♛', sub: '킹을 체크메이트' },
+    othello:{ name: '오셀로', ic: '⚪', sub: '뒤집어서 더 많이' }
   };
-  var ORDER = ['omok', 'janggi', 'baduk', 'chess'];
+  var ORDER = ['omok', 'othello', 'janggi', 'baduk', 'chess'];
   var LV = {
     1: { name: '신입', sub: '쉬움', ic: '🌱' },
     2: { name: '대리', sub: '보통', ic: '☕' },
@@ -45,6 +46,7 @@
         case 'janggi': return typeof Janggi !== 'undefined' ? Janggi : null;
         case 'baduk': return typeof Baduk !== 'undefined' ? Baduk : null;
         case 'chess': return typeof ChessApp !== 'undefined' ? ChessApp : null;
+        case 'othello': return typeof Othello !== 'undefined' ? Othello : null;
       }
     } catch (e) {}
     return null;
@@ -73,7 +75,7 @@
       q.type = 'button';
       q.id = 'hQuick';
       q.innerHTML = '<span class="qi">☕</span><span class="qt"><small>휴게실</small><b>빠른 한판</b><em>' +
-        (d.game && GAMES[d.game] ? GAMES[d.game].name + ' · ' + LV[d.lv || 2].name : '4종 · 3분 자유 대국') + '</em></span>';
+        (d.game && GAMES[d.game] ? GAMES[d.game].name + ' · ' + LV[d.lv || 2].name : '5종 · 3분 자유 대국') + '</em></span>';
       q.onclick = openSheet;
       row.appendChild(q);
     })();

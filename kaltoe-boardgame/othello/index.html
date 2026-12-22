@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko" class="platform-web"><head>
+<meta charset="utf-8">
+<script src="../js/i18n.js"></script><script>(function(){var d=document.documentElement;function probe(){var e=document.createElement('div');e.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';(document.body||d).appendChild(e);var c=getComputedStyle(e),v={t:parseFloat(c.paddingTop)||0,b:parseFloat(c.paddingBottom)||0};e.remove();return v;}function apply(){var t=0,b=0;try{if(/Android/i.test(navigator.userAgent)){var sw=screen.width,sh=screen.height;if(sw>0&&sh>0&&window.innerHeight>=sh-2&&window.innerWidth>=sw-2){var v=probe(),tab=Math.min(sw,sh)>=600;if(v.t<1)t=24;if(v.b<1){var nav=sh-screen.availHeight;b=Math.max((nav>0&&nav<=96)?nav:0,tab?56:48);}}}}catch(e){}d.style.setProperty('--sat-js',t+'px');d.style.setProperty('--sab-js',b+'px');}if(document.body)apply();document.addEventListener('DOMContentLoaded',apply);addEventListener('resize',apply);addEventListener('orientationchange',function(){setTimeout(apply,300);});})();</script><script>window.__pcPixelBudget=2.2e6;(function(){try{var ua=navigator.userAgent||"",d=document.documentElement,mm=function(q){try{return matchMedia(q).matches}catch(e){return false}};
+var pc=/KaltoePC|ByeoljagukPC|PlayGamesPC/.test(ua)||(/Android/i.test(ua)&&!mm("(pointer: coarse)")&&mm("(pointer: fine)")&&Math.min(screen.width,screen.height)>=900);
+if(!pc)return;window.__playPc=true;d.classList.add("play-pc");
+var st=document.createElement("style");st.textContent=".play-pc *,.play-pc *::before,.play-pc *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}";(document.head||d).appendChild(st);
+var B=window.__pcPixelBudget;if(B){var rd=Object.getOwnPropertyDescriptor(window,"devicePixelRatio")||Object.getOwnPropertyDescriptor(Window.prototype,"devicePixelRatio");if(rd&&rd.get){var g=rd.get;Object.defineProperty(window,"devicePixelRatio",{configurable:true,get:function(){var r=g.call(window)||1,a=Math.max(1,innerWidth*innerHeight);return Math.max(.75,Math.min(r,Math.sqrt(B/a)))}})}}
+var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),ids=new Map(),nx=1,dt=-1,ok=true,last=-1e9;
+function allow(t){if(t!==dt){dt=t;ok=t-last>=13.5||t<last;if(ok)last=t}return ok}
+window.requestAnimationFrame=function(cb){var id=nx++;function step(t){if(!allow(t)){ids.set(id,raf(step));return}ids.delete(id);cb(t)}ids.set(id,raf(step));return id};
+window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);ids.delete(id)}};
+}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14100c">
+<meta name="description" content="인턴부터 사장까지, 한 판씩 이겨서 칼퇴하자">
+<title>칼퇴 보드게임 · 오셀로</title>
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="../uix.css">
+<link rel="stylesheet" href="../nosel.css">
+<link rel="stylesheet" href="../meta.css">
+<link rel="stylesheet" href="../quick.css">
+<link rel="stylesheet" href="../idcard.css">
+</head>
+<body class="toss-app game-othello app-mode">
+<div id="othello" class="screen active">
+  <div class="backbar"><button class="backbtn" onclick="backToLauncher()">← 메뉴</button></div>
+  <div class="g2d">
+    <div class="mount3d" id="othelloMount"></div>
+    <div class="hudtop">
+      <h1>오셀로</h1>
+      <div class="status"><span id="othelloStatus">흑 차례 · ⚫2 ⚪2</span></div>
+      <div class="toolbar">
+        <button id="othelloSndBtn" onclick="othelloToggleSnd()">🔊</button>
+        <button onclick="Othello.hint()">💡 힌트</button>
+        <button id="othello2dBtn" onclick="Othello.toggle2D()">2D 보기</button>
+        <button onclick="Othello.undo()">무르기</button>
+        <button onclick="Othello.resign()">🏳️ 기권</button>
+        <button onclick="Othello.restart()">다시</button>
+        <button onclick="Othello.openSetup()">모드</button>
+      </div>
+    </div>
+    <div class="zoom3d">
+      <button onclick="Othello.zoom(-1)">+</button>
+      <button onclick="Othello.zoom(1)">−</button>
+      <button onclick="Othello.resetView()">⟲</button>
+    </div>
+  </div>
+  <div class="winbanner" id="othelloWin"></div>
+  <div class="setupmodal" id="othelloSetup">
+    <h2>오셀로</h2>
+    <div class="modes">
+      <div class="mcard" onclick="Othello.start('pvp')"><div class="ic">👥</div><h3>사람 vs 사람</h3><small>번갈아 뒤집기</small></div>
+      <div class="mcard" onclick="Othello.chooseCPU()"><div class="ic">🤖</div><h3>사람 vs CPU</h3><small>흑으로 대결</small></div>
+      <div class="mcard" onclick="Othello.openStages()"><div class="ic">🕹️</div><h3>승진 도전</h3><small>1~10단계 클리어</small></div>
+    </div>
+    <div id="othelloDiff" class="subpanel hidden">
+      <p>CPU 난이도</p>
+      <div class="diffrow">
+        <button class="btn ghost" onclick="Othello.start('cpu',1)">쉬움</button>
+        <button class="btn ghost" onclick="Othello.start('cpu',2)">보통</button>
+        <button class="btn ghost" onclick="Othello.start('cpu',3)">어려움</button>
+      </div>
+      <button type="button" class="btn ghost subback" onclick="Othello.openSetup()">← 뒤로</button>
+    </div>
+    <div id="othelloStages" class="ladder">
+      <p class="ladder-h">승진 도전 <span id="othelloProgress"></span></p>
+      <div class="stage-grid2" id="othelloStageGrid"></div>
+    </div>
+  </div>
+  <div class="stage-end2" id="othelloStageEnd"></div>
+</div>
+
+<script>window.APP_MODE=true;window.APP_PLATFORM="web";window.GAME_ID="othello";window.APP_NAME="kaltoe-boardgame";window.AD_GROUP_ID="ait.v2.live.0e05728cf6304647";window.BANNER_AD_GROUP_ID="ait.v2.live.094d2907f14849b3";window.REWARD_AD_GROUP_ID="ait.v2.live.02a26293252949fe";window.NOADS_SKU="";window.ENABLE_IAP=false;window.ADMOB_REWARD_UNIT="";window.ADMOB_INTERSTITIAL_UNIT="";window.ADMOB_BANNER_UNIT="";window.ADMOB_PUBLISHER="";window.ADMOB_APP_ID="";window.TURN_API="";window.TURN_AGREEMENT="";window.PROMO={"attend":{"code":"","amount":1},"firstGame":{"code":"","amount":1},"invite":{"code":"","amount":1}};window.VIRAL_MODULE="";window.KALTOE_QUICK_LV=(function(){var m=/[?&]quick=(\d)/.exec(location.search),v=m?+m[1]:0;return v>=1&&v<=3?v:0;})();if(window.KALTOE_QUICK_LV)document.documentElement.classList.add('kaltoe-quick');window.KALTOE_FROM_HOME=(function(){try{var k='kaltoe_fh_'+window.GAME_ID,e=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{};if(e.type==='reload'||e.type==='back_forward')return sessionStorage.getItem(k)==='1';var t=+sessionStorage.getItem('kaltoe_left_home')||0,v=Date.now()-t<20000;sessionStorage.removeItem('kaltoe_left_home');sessionStorage.setItem(k,v?'1':'0');return v;}catch(x){return false;}})();window.kaltoeGoHome=function(){try{if(window.KALTOE_FROM_HOME){var n=(window.__kaltoeStack?window.__kaltoeStack():0)+1;history.go(-n);return;}}catch(x){}location.replace('../index.html');};window.kaltoeGoGame=function(g,q){try{if(window.KALTOE_FROM_HOME)sessionStorage.setItem('kaltoe_left_home',String(Date.now()));}catch(x){}location.replace('../'+g+'/index.html'+(q||''));};</script>
+<script defer src="../js/toss-bridge.js"></script>
+<script defer src="../js/play-admob-ads.js"></script>
+<script defer src="../js/launcher.js"></script>
+<script defer src="../js/core.js"></script>
+<script defer src="../js/three-loader.js"></script>
+<script defer src="../js/sfx-pack.js"></script>
+<script defer src="../js/board3d.js"></script>
+<script defer src="../js/ai-host.js"></script>
+<script defer src="../js/game-othello.js"></script>
+<script defer src="../js/quality.js"></script>
+<script defer src="../js/uix.js"></script>
+<script defer src="../js/pad-kit.js"></script>
+<script defer src="../js/kaltoe-pad.js"></script>
+<script defer src="../js/touch-guard.js"></script>
+<script defer src="../js/meta.js"></script>
+<script defer src="../js/social.js"></script>
+
+
+
+<script defer src="../js/monetize.js"></script>
+<script defer src="../js/progress.js"></script>
+
+<script defer src="../js/characters.js"></script>
+<script defer src="../js/feel.js"></script>
+<script defer src="../js/chest.js"></script>
+<script defer src="../js/daily-goals.js"></script>
+<script defer src="../js/diff-coach.js"></script>
+<script defer src="../js/growth.js"></script>
+<script defer src="../js/story.js"></script>
+<script defer src="../js/quick.js"></script>
+<script defer src="../js/fun.js"></script>
+
+<script defer src="../js/collection.js"></script>
+<script defer src="../js/settings-ui.js"></script>
+<script defer src="../js/resume.js"></script>
+<script defer src="../js/tabletop.js"></script>
+<script defer src="../js/coach.js"></script>
+<script defer src="../js/cast3d.js?v=20261222-cast2"></script>
+
+<script defer src="../js/office.js"></script>
+<script defer src="../js/office-bg.js"></script>
+<script defer src="../js/app-shell.js"></script>
+<script>/* 첫 로딩 경량화: 오늘의 문제·퍼즐 데이터·복기·러시·사원증·규칙은 첫 화면에
+   필요하지 않다. 화면이 먼저 뜬 뒤 유휴 시간에 순서대로 불러온다(순서 = 원래 script 순서).
+   해상도·화질 설정은 건드리지 않는다. */
+(function(){var files=["../js/puzzles-othello.js","../js/daily-puzzle.js","../js/review.js","../js/rush.js","../js/idcard.js","../js/rules.js"],done=false;
+function load(i){if(i>=files.length)return;var el=document.createElement('script');
+el.src=files[i];el.async=false;try{el.fetchPriority='low';}catch(e){}
+el.onload=el.onerror=function(){load(i+1);};document.head.appendChild(el);}
+function go(){if(done)return;done=true;load(0);}
+if(window.requestIdleCallback){addEventListener('load',function(){requestIdleCallback(go,{timeout:1500});});}
+else{addEventListener('load',function(){setTimeout(go,600);});}
+addEventListener('pointerdown',go,{once:true,passive:true});})();</script>
+<script>if('serviceWorker' in navigator){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadCtl)return;try{var last=+sessionStorage.getItem('kaltoe-sw-reload')||0;if(Date.now()-last<30000)return;sessionStorage.setItem('kaltoe-sw-reload',String(Date.now()));}catch(e){}location.reload();});addEventListener('load',function(){navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).then(function(r){return r.update();}).catch(function(){});});}</script>
+</body></html>

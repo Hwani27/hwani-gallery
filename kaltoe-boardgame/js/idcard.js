@@ -16,6 +16,10 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]; }); }
   function data() { try { return (window.Meta && Meta.data) || {}; } catch (e) { return {}; } }
   function growth() { var d = data(); return d.growth || {}; }
+  function deskPlaced() {
+    var ds = growth().desk || {}, p = ds.placed || {};
+    return Array.isArray(p) ? p : Object.keys(p).filter(function (k) { return p[k]; });
+  }
   function careerStage() { return Math.max(0, Math.min(10, growth().career || 0)); }
   function careerTitle() {
     var g = growth();
@@ -73,7 +77,7 @@
   function portrait(rank) {
     var cv = document.createElement('canvas');
     cv.width = 280; cv.height = 340;
-    try { if (window.Cast3D) Cast3D.draw2d(cv, Math.max(1, Math.min(10, rank || 1))); } catch (e) {}
+    try { if (window.Cast3D) Cast3D.draw2d(cv, Math.max(1, Math.min(10, rank || 1)), { decor: deskPlaced() }); } catch (e) {}
     return cv;
   }
 
@@ -169,8 +173,30 @@
       text(x, c[0], cx, sy, 20, 800, '#9d8f74');
       text(x, c[1], cx, sy + 46, c[1].length > 11 ? 22 : 32, 900, '#f3e6c6', 'center', (W - 300) / 4 - 12);
     });
+    // 연속 출석(일일 퍼즐 스트릭) 배지 · 칭호 — 3·7·14·30일 달성 보상
+    var pz = growth().puzzle || {}, bgd = pz.badges || {};
+    var bGot = ((window.Meta && Meta.STREAK_BADGES) || []).filter(function (b) { return bgd[b.id]; });
+    var rowY = 1222;
+    if (pz.title || bGot.length) {
+      var bparts = [];
+      if (pz.title) bparts.push('🏆 ' + T('칭호') + ' ' + T(pz.title));
+      bGot.forEach(function (b) { bparts.push(b.ic + ' ' + T(b.name)); });
+      text(x, T('연속 출석'), 150, rowY, 19, 800, '#9d8f74', 'left');
+      text(x, bparts.join('  ·  '), 238, rowY, 23, 900, '#ffe39a', 'left', W - 300 - 96);
+      rowY += 24;
+    }
+    // 내 책상에 배치한 소품 — 홈에서 코인으로 산 3D 소품 이름을 사원증에도 새긴다
+    var DESK = (window.Cast3D && Cast3D.DESK) || [], dPlaced = deskPlaced();
+    var placedItems = DESK.filter(function (it) { return dPlaced.indexOf(it.id) >= 0; });
+    if (placedItems.length) {
+      text(x, T('내 책상'), 150, rowY, 19, 800, '#9d8f74', 'left');
+      var dparts = placedItems.slice(0, 4).map(function (it) { return it.ic + ' ' + T(it.name); });
+      if (placedItems.length > 4) dparts.push('+' + (placedItems.length - 4));
+      text(x, dparts.join('  ·  '), 238, rowY, 22, 900, '#ffe39a', 'left', W - 300 - 96);
+      rowY += 24;
+    }
     // 아래 구분선 하나만 — 승률은 숫자로 이미 보인다
-    var barY = 1250, barW = W - 300;
+    var barY = 1254, barW = W - 300;
     x.strokeStyle = 'rgba(240,207,122,.22)'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(150, barY); x.lineTo(150 + barW, barY); x.stroke();
 
@@ -183,7 +209,7 @@
     if (window.APP_PLATFORM === 'toss') return 'intoss://' + (window.APP_NAME || 'kaltoe-boardgame');
     try {
       var p = location.pathname;
-      if (/\/(omok|janggi|baduk|chess|uno)\/index\.html$/.test(p)) return new URL('../', location.href).toString();
+      if (/\/(omok|othello|janggi|baduk|chess|uno)\/index\.html$/.test(p)) return new URL('../', location.href).toString();
       var u = new URL(location.href); u.search = ''; u.hash = '';
       return u.toString();
     } catch (e) { return location.href; }

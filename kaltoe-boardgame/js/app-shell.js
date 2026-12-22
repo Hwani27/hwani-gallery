@@ -3,7 +3,7 @@
    "← 메뉴" returns to the game's own mode screen instead of the (removed) launcher. */
 (function () {
   const id = window.GAME_ID;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[id];
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[id];
   window.backToLauncher = function () {
     try { const g = G();
       const su = document.getElementById(id === 'chess' ? 'setup' : id + 'Setup');

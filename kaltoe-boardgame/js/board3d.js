@@ -46,7 +46,8 @@ function _reviveBoard(){
   if(!inst)return;
   try{
     _sharedRenderer();
-    inst.activate();                       // 새 캔버스를 같은 자리에 다시 붙이고 크기를 맞춘다
+    if(typeof inst.activate==='function')inst.activate(); // 새 캔버스를 같은 자리에 다시 붙이고 크기를 맞춘다
+    else if(typeof inst.setActive==='function')inst.setActive(true);   // activate 를 내보내지 않는 인스턴스(원카드) 대비
     if(inst._onRestore)inst._onRestore();  // 씬의 GPU 자원은 새 렌더러가 처음 그릴 때 다시 올라간다
     _invalidate(3);_wakeRender();
   }catch(e){
@@ -416,15 +417,20 @@ function makeBoard3D(opts){
   function zoom(d){cam.rad=Math.max(CAMRAD*0.55,Math.min(CAMRAD*2.0,cam.rad+d));}
   function resetView(){cam.theta=DEF.theta;cam.phi=DEF.phi;cam.rad=DEF.rad;view2D=false;}
   let view2D=false, smPhi, smTheta;
+  let flip180=false;   // 테이블탑 2인 대전: 반대편에 앉은 사람 쪽으로 판을 180° 돌려 보여 준다 (카메라만 돌리므로 픽킹·시점 맞춤은 그대로)
+  function setFlip(v){flip180=!!v;_invalidate(3);}
   function toggle2D(){view2D=!view2D;return view2D;}
   const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
   let smRad;
   function updateCam(now){
-    const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = view2D?0:cam.theta;
+    const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = (view2D?0:cam.theta)+(flip180?Math.PI:0);
     smPhi = smPhi===undefined?cam.phi:smPhi+(tgtPhi-smPhi)*0.15;
     smTheta = smTheta===undefined?cam.theta:smTheta+(tgtTheta-smTheta)*0.15;
-    const _asp=camera.aspect, _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2.28/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
-    let phi=Math.max(0.0001,smPhi-(_fit-1)*0.16), theta=smTheta, rad=cam.rad*_fit;
+    const _asp=camera.aspect;
+    let _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2.28/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
+    // opts.fitWhole: 세로 화면에서도 판 전체(모서리까지)가 화면 안에 들어오게 기본 거리를 넓힌다 (오셀로처럼 모서리가 중요한 판)
+    if(opts.fitWhole&&_asp<1.25){const _need=(Math.max(COLS,ROWS)*0.5+0.95)/(CAMRAD*Math.tan(FOV*Math.PI/360)*_asp);_fit=Math.max(_fit,Math.min(4.6,_need));}
+    let phi=Math.max(0.0001,smPhi-(_fit-1)*(opts.fitWhole?0.22:0.16)), theta=smTheta, rad=cam.rad*_fit;
     if(scene.fog&&scene.fog.__fit!==_fit){scene.fog.__fit=_fit;const _sp=Math.max(COLS,ROWS);scene.fog.near=_sp*1.9*_fit;scene.fog.far=_sp*4.2*_fit;}
     // cinematic intro sweep: swing in from a low, wide angle
     const k=ease((now-introT0)/1700);
@@ -436,7 +442,8 @@ function makeBoard3D(opts){
     const _H2=(ROWS+1.6)/0.8, _need=Math.max(_H2,(COLS+1.6)/Math.max(.3,camera.aspect))/2/Math.tan(FOV*Math.PI/360);
     const _tr=view2D?_need*(cam.rad/CAMRAD):rad; smRad=smRad===undefined?_tr:smRad+(_tr-smRad)*0.15; if(view2D)rad=smRad; else if(Math.abs(smRad-rad)>0.01){rad=smRad;}
     const framing = (view2D? _H2*0.1 : ROWS*0.06);
-    let tx=cam.tgt.x, ty=cam.tgt.y, tz=cam.tgt.z-framing;
+    // 화면 위 안내를 피하려고 판을 시야 앞쪽(카메라 반대 방향)으로 살짝 밀어 둔다 — 180° 회전해도 같은 쪽으로 밀린다
+    let tx=cam.tgt.x-framing*Math.sin(theta), ty=cam.tgt.y, tz=cam.tgt.z-framing*Math.cos(theta);
     if(shakeAmp>0.0005){tx+=(Math.random()-.5)*shakeAmp;ty+=(Math.random()-.5)*shakeAmp*.6;tz+=(Math.random()-.5)*shakeAmp;shakeAmp*=0.86;}
     camera.position.set(tx+rad*Math.sin(phi)*Math.sin(theta),ty+rad*Math.cos(phi),tz+rad*Math.sin(phi)*Math.cos(theta));
     camera.up.set(0,1,0);camera.lookAt(tx,ty,tz);
@@ -507,6 +514,25 @@ function makeBoard3D(opts){
     shake(soft?0.03:0.16);
   }
   function shake(a){shakeAmp=Math.max(shakeAmp,a);_invalidate(2);}
+  // ---------- Phase 3 board feel: 착수 파동(zing) · 마지막 수 강조(emphasis) · 스파크 ----------
+  // 착지 순간의 링보다 조금 더 넓고 두 번 번지는 파동 + 작은 스파크로 "딱" 하는 손맛을 보강한다.
+  function sparkBurst(x,z,color,n,power){
+    if(!_dustGeo){_dustGeo=new THREE.IcosahedronGeometry(0.03,0);_keep.add(_dustGeo);}
+    const now=performance.now();power=power||1;
+    for(let i=0,_n=window.GQ?GQ.n(n||8):(n||8);i<_n;i++){const a=Math.random()*Math.PI*2,sp=_rnd(.015,.042)*power;
+      const m=new THREE.Mesh(_dustGeo,new THREE.MeshBasicMaterial({color:_lin(color||0xffe2a0).multiplyScalar(1.9),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+      m.material.userData._lin=1;m.position.set(x,TOPY+0.16,z);fxGroup.add(m);
+      parts.push({m,t0:now,dur:_rnd(360,600),vx:Math.cos(a)*sp,vy:_rnd(.02,.06)*power,vz:Math.sin(a)*sp,rx:0,rz:0});}
+  }
+  function zing(x,z,color,power){power=power===undefined?1:power;color=color||0xffe2a0;_invalidate(2);
+    const c=(typeof color==='number')?color:0xffe2a0;
+    ringFx(x,z,c,0.3,1.9+0.8*power,560*Math.min(1.35,0.85+power*0.3),0.88);
+    setTimeout(()=>{ringFx(x,z,0xffffff,0.25,1.15+0.55*power,430,0.5);},60);
+    sparkBurst(x,z,c,Math.round(10+8*power),power);
+    if(power>0.85)shake(0.025+0.06*Math.min(1,power-0.85));}
+  function emphasis(x,z,color){color=color||0x3a86ff;_invalidate(2);
+    glowRing(x,z,color,{size:1.55,a:.5,pulse:true});
+    glowRing(x,z,color,{disc:true,size:.36,y:TOPY+0.21,a:.95,k:2.2,pulse:false});}
   // ---------- piece bookkeeping: animate only what actually changed between draws ----------
   // 돌처럼 같은 지오메트리·재질을 쓰는 조각은 InstancedMesh 한 덩어리로 묶는다 (흑 1 + 백 1 draw call).
   // 애니메이션(떨어짐·호)은 실제 메시 대신 "프록시"(위치·크기만 가진 가벼운 객체)를 움직여 인스턴스 행렬에 옮긴다.
@@ -692,6 +718,44 @@ function makeBoard3D(opts){
   }
   function deactivate(){ if(_activeInst===api)_activeInst=null; }
 
+  // ---------- 키보드·게임패드 커서 (2026-12-22): 방향키·십자키로 칸 이동, Enter·Space·A로 두기 ----------
+  // 화면 기준 방향: 판을 돌려 봐도 '위'는 언제나 화면 위쪽 칸이에요. 마우스·터치를 쓰면 커서는 사라져요.
+  let kr=-1,kc=-1,kOn=false;
+  function _kShow(){
+    if(!hoverMesh||!inited)return;
+    if(kr<0){kr=Math.floor((ROWS-1)/2);kc=Math.floor((COLS-1)/2);}
+    const {x,z}=toXZ(kr,kc);hoverMesh.position.x=x;hoverMesh.position.z=z;hoverMesh.userData.on=1;kOn=true;_invalidate(3);_wakeRender();
+  }
+  function _kMove(up,right){
+    if(!kOn&&kr>=0){_kShow();return;}
+    if(kr<0){_kShow();return;}
+    const th=view2D?0:Math.round((smTheta===undefined?cam.theta:smTheta)/(Math.PI/2))*(Math.PI/2);
+    const s=Math.sin(th),c=Math.cos(th);
+    const dc=Math.round(up*(-s)+right*c), dr=Math.round(up*(-c)+right*(-s));
+    kr=Math.max(0,Math.min(ROWS-1,kr+dr));kc=Math.max(0,Math.min(COLS-1,kc+dc));_kShow();
+  }
+  function _kPick(){ if(!kOn||kr<0)return false; opts.onPick(kr,kc); _invalidate(3); return true; }
+  function _kLive(){ return _activeInst===api&&inited&&mount&&mount.offsetParent!==null&&!document.hidden; }
+  if(!window.__kbBoardKeys){
+    window.__kbBoardKeys=1;
+    window.addEventListener('keydown',function(e){
+      const b=window.__kbBoard; if(!b||!b.live())return;
+      const t=e.target; if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      const k=e.key;
+      if(k==='ArrowUp'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowRight'){
+        b.move(k==='ArrowUp'?1:k==='ArrowDown'?-1:0,k==='ArrowRight'?1:k==='ArrowLeft'?-1:0);e.preventDefault();return;
+      }
+      if((k==='Enter'||k===' '||k==='NumpadEnter')&&!e.defaultPrevented){
+        const ae=document.activeElement;if(ae&&ae!==document.body&&ae.closest&&ae.closest('button,a,summary'))return;
+        if(b.pick())e.preventDefault();
+      }
+    });
+    window.addEventListener('pointermove',function(e){ const b=window.__kbBoard; if(b&&e.pointerType&&e.isTrusted)b.hide(); },{passive:true});
+  }
+  function _kHide(){ if(kOn){kOn=false;} }
+  const _kb={live:_kLive,move:_kMove,pick:_kPick,hide:_kHide,get on(){return kOn;}};
+
   const api={
     init, activate, deactivate, toXZ, _pbr:true, _exposure:0.9,
     _tick, _frameState, _dragRotate, _pickAt, _hover, _zoom:zoom, _onRestore:()=>{_invalidate(2);if(opts.onRestore)opts.onRestore();},
@@ -700,7 +764,8 @@ function makeBoard3D(opts){
     get pieceGroup(){return pieceGroup;},
     get markGroup(){return markGroup;},
     get THREE(){return THREE;},
-    zoom:(d)=>{zoom(d);_invalidate(2);}, resetView:()=>{resetView();_invalidate(2);}, toggle2D:()=>{toggle2D();_invalidate(2);},
+    zoom:(d)=>{zoom(d);_invalidate(2);}, resetView:()=>{resetView();_invalidate(2);}, toggle2D:()=>{toggle2D();_invalidate(2);return view2D;},
+    setFlip, isFlip(){return flip180;},
     is2D(){return view2D;},
     canRotate(){return !view2D;},
     setActive(v){ v?activate():deactivate(); },
@@ -710,9 +775,12 @@ function makeBoard3D(opts){
     dispose(){ if(_activeInst===api)_activeInst=null; if(scene){disposeChildren(pieceGroup);disposeChildren(markGroup);disposeChildren(boardGroup);_releaseInst();} _invalidate(2);},
     ready(){return inited;},
     // v1 visual helpers
-    TOPY, beginPieces, addPiece, endPieces, glowRing, dust, shatter, shake,
-    intro(){introT0=performance.now();_invalidate(2);}, celebrate(){celebT0=performance.now();_invalidate(2);}
+    TOPY, beginPieces, addPiece, endPieces, glowRing, dust, shatter, shake, zing, emphasis, sparkBurst,
+    intro(){introT0=performance.now();_invalidate(2);}, celebrate(){celebT0=performance.now();_invalidate(2);},
+    keyCursor:_kb
   };
+  // 마지막으로 만든(=지금 화면의) 판이 키보드·패드 커서를 받아요. 판마다 _kLive()가 활성 여부를 다시 확인해요.
+  window.__kbBoard={live:()=>_kb.live(),move:(u,r)=>_kb.move(u,r),pick:()=>_kb.pick(),hide:()=>_kb.hide(),get on(){return _kb.on;}};
   return api;
 }
 /* One canvas per material. Near-white maps are multiplied by the piece colour so

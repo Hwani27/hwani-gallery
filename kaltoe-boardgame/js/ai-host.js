@@ -292,7 +292,202 @@ function JanggiWorker(self){
     try{result=d.type==='legal'?{moves:legalList(d)}:think(d);}catch(err){result={error:String(err&&err.message||err)};}
     self.postMessage({id:d.id,result});};
 }
+/* ===== Othello engine (runs inside the worker) — greedy · weight table · alpha-beta + mobility/stability ===== */
+// Self-contained. 8×8, 1 = black, 2 = white. Move = cell index r*8+c.
+// strength 1~3: 탐욕+랜덤 / 4~7: 가중치 표+얕은 알파베타(노이즈) / 8~10: 미니맥스 알파베타 + 모빌리티·안정돌·전선 평가.
+function OthelloWorker(self){
+  const B=new Int8Array(64);
+  const DIR=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const W=[
+    [120,-20,20,5,5,20,-20,120],
+    [-20,-40,-5,-5,-5,-5,-40,-20],
+    [20,-5,15,3,3,15,-5,20],
+    [5,-5,3,3,3,3,-5,5],
+    [5,-5,3,3,3,3,-5,5],
+    [20,-5,15,3,3,15,-5,20],
+    [-20,-40,-5,-5,-5,-5,-40,-20],
+    [120,-20,20,5,5,20,-20,120]
+  ];
+  const INF=1e9;
+  const FSTK=new Int32Array(64*32), FN=new Int32Array(64);
+  const ST=new Uint8Array(64);
+  // (r,c)에 col을 두면 뒤집히는 돌 수 (보드 변경 없음)
+  function flipCount(p,col){
+    if(B[p])return 0;
+    const r=p>>3,c=p&7,opp=3-col;let total=0;
+    for(let d=0;d<8;d++){const dr=DIR[d][0],dc=DIR[d][1];let rr=r+dr,cc=c+dc,n=0;
+      while(rr>=0&&rr<8&&cc>=0&&cc<8&&B[rr*8+cc]===opp){rr+=dr;cc+=dc;n++;}
+      if(n&&rr>=0&&rr<8&&cc>=0&&cc<8&&B[rr*8+cc]===col)total+=n;
+    }
+    return total;
+  }
+  function hasMove(col){
+    for(let p=0;p<64;p++)if(!B[p]&&flipCount(p,col)>0)return true;
+    return false;
+  }
+  function mobCount(col){
+    let n=0;for(let p=0;p<64;p++)if(!B[p]&&flipCount(p,col)>0)n++;
+    return n;
+  }
+  function legalMoves(col){
+    const out=[];for(let p=0;p<64;p++)if(!B[p]&&flipCount(p,col)>0)out.push(p);
+    return out;
+  }
+  // ply 슬롯에 뒤집힘 목록을 저장하며 착수
+  function put(p,col,ply){
+    const r=p>>3,c=p&7,opp=3-col,base=ply*32;let n=0;
+    for(let d=0;d<8;d++){const dr=DIR[d][0],dc=DIR[d][1];let rr=r+dr,cc=c+dc,cnt=0;
+      while(rr>=0&&rr<8&&cc>=0&&cc<8&&B[rr*8+cc]===opp){rr+=dr;cc+=dc;cnt++;}
+      if(cnt&&rr>=0&&rr<8&&cc>=0&&cc<8&&B[rr*8+cc]===col){rr=r+dr;cc=c+dc;for(let k=0;k<cnt;k++){FSTK[base+n++]=rr*8+cc;rr+=dr;cc+=dc;}}
+    }
+    B[p]=col;for(let i=0;i<n;i++)B[FSTK[base+i]]=col;
+    FN[ply]=n;return n;
+  }
+  function take(p,ply){
+    const col=B[p],base=ply*32,n=FN[ply],opp=3-col;
+    B[p]=0;for(let i=0;i<n;i++)B[FSTK[base+i]]=opp;
+  }
+  // 모서리에서 시작해 변을 따라 이어진 같은 색 돌 = 안정돌(가장 확실한 것만 셈)
+  function stability(col){
+    ST.fill(0);let n=0;const corners=[0,7,56,63];
+    for(let ci=0;ci<4;ci++){const p=corners[ci];if(B[p]!==col)continue;
+      const r=p>>3,c=p&7;
+      let cc=c;const hd=c===0?1:-1;
+      while(cc>=0&&cc<8&&B[r*8+cc]===col){const q=r*8+cc;if(!ST[q]){ST[q]=1;n++;}cc+=hd;}
+      let rr=r;const vd=r===0?1:-1;
+      while(rr>=0&&rr<8&&B[rr*8+c]===col){const q=rr*8+c;if(!ST[q]){ST[q]=1;n++;}rr+=vd;}
+    }
+    return n;
+  }
+  // 빈 칸과 맞닿은 내 돌(전선)이 적을수록 좋다
+  function frontier(col){
+    let n=0;for(let p=0;p<64;p++){if(B[p]!==col)continue;const r=p>>3,c=p&7;
+      for(let d=0;d<8;d++){const rr=r+DIR[d][0],cc=c+DIR[d][1];
+        if(rr>=0&&rr<8&&cc>=0&&cc<8&&!B[rr*8+cc]){n++;break;}}
+    }
+    return n;
+  }
+  function evaluate(me){
+    const opp=3-me;let pos=0,diff=0,empty=0;
+    for(let p=0;p<64;p++){const v=B[p];if(!v){empty++;continue;}const w=W[p>>3][p&7];
+      if(v===me){pos+=w;diff++;}else{pos-=w;diff--;}}
+    if(empty===0)return diff>0?100000+diff:diff<0?-100000+diff:0;
+    const mm=mobCount(me),om=mobCount(opp);
+    const mob=(mm-om)*8+(mm===0?-80:0)+(om===0?80:0);
+    const st=(stability(me)-stability(opp))*10;
+    const fr=frontier(opp)-frontier(me);
+    if(empty<=10)return diff*45+pos*0.5+mob*2+st*4;
+    if(empty<=22)return diff*14+pos*0.8+mob*5+st*8+fr*2;
+    return pos*0.9+mob*8+st*8+fr*3-diff*2;
+  }
+  function terminal(col){
+    let d=0;for(let p=0;p<64;p++){if(B[p]===col)d++;else if(B[p])d--;}
+    return d*1000+(d>0?8000:d<0?-8000:0);
+  }
+  let nodes=0,deadline=0,stopped=false;
+  function negamax(col,depth,a,b,ply){
+    if((++nodes&511)===0&&Date.now()>deadline)stopped=true;
+    if(stopped)return 0;
+    const moves=legalMoves(col);
+    if(!moves.length){
+      if(!hasMove(3-col))return terminal(col);
+      return -negamax(3-col,depth,-b,-a,ply+1);        // 둘 곳이 없어 한 번 쉼
+    }
+    if(depth<=0)return evaluate(col);
+    if(moves.length>1)moves.sort((x,y)=>W[y>>3][y&7]-W[x>>3][x&7]);
+    let best=-INF;
+    for(let i=0;i<moves.length;i++){const p=moves[i];
+      put(p,col,ply);
+      const v=-negamax(3-col,depth-1,-b,-a,ply+1);
+      take(p,ply);
+      if(v>best)best=v;
+      if(v>a)a=v;
+      if(a>=b)break;
+    }
+    return best;
+  }
+  function think(d){
+    B.set(d.board);const me=d.toPlay,opp=3-me;
+    const s=Math.max(1,Math.min(10,d.strength||5));
+    const moves=legalMoves(me);
+    if(!moves.length)return {move:-1,why:'pass'};
+    if(moves.length===1)return {move:moves[0],strength:s,why:'only'};
+    const t0=Date.now();const cap=d.inThread?Math.min(d.ms||500,650):(d.ms||600);
+    deadline=t0+cap;nodes=0;stopped=false;
+    // ---- 1~3단계: 탐욕 + 랜덤 혼합 ----
+    if(s<=3){
+      const noise=[0,110,70,35][s];
+      const scored=[];
+      for(const p of moves){
+        const n=put(p,me,0);
+        let sc=W[p>>3][p&7]+n*2;
+        if(s>=2)sc-=mobCount(opp)*6;
+        if(s>=3)sc+=mobCount(me)*3;
+        take(p,0);
+        scored.push([p,sc+Math.random()*noise]);
+      }
+      scored.sort((x,y)=>y[1]-x[1]);
+      let pick=scored[0][0];
+      if(s===1&&Math.random()<0.5)pick=moves[(Math.random()*moves.length)|0];
+      return {move:pick,strength:s,why:'greedy'};
+    }
+    // ---- 4~7단계: 가중치 표 + 얕은 알파베타, 노이즈로 실수 섞기 ----
+    if(s<=7){
+      const maxDepth=s<=5?2:3;
+      let ordered=moves.slice().sort((x,y)=>W[y>>3][y&7]-W[x>>3][x&7]);
+      let bestMove=ordered[0],bestVals=new Map(),done=0;
+      for(let depth=1;depth<=maxDepth;depth++){
+        const vals=new Map();let a=-INF,cand=ordered[0],cs=-INF;
+        for(const p of ordered){
+          put(p,me,0);
+          const v=-negamax(opp,depth-1,-INF,-a,1);
+          take(p,0);
+          if(stopped)break;
+          vals.set(p,v);if(v>cs){cs=v;cand=p;}if(v>a)a=v;
+        }
+        if(stopped&&depth>1)break;
+        bestMove=cand;bestVals=vals;done=depth;
+        ordered=ordered.slice().sort((x,y)=>(vals.get(y)??-INF)-(vals.get(x)??-INF));
+        if(Date.now()-t0>(deadline-t0)*0.5)break;
+      }
+      const noise=[,0,0,0,150,80,35,14][s];
+      if(noise>0&&!stopped&&bestVals.size>1){
+        const arr=[...bestVals.entries()].map(([p,v])=>({p,v})).sort((x,y)=>y.v-x.v);
+        const top=arr[0].v;const band=arr.filter(x=>top-x.v<=Math.max(noise*0.8,30));
+        let pick=band[0],pv=-1e9;
+        for(const x of band){const v=x.v+Math.random()*noise;if(v>pv){pv=v;pick=x;}}
+        bestMove=pick.p;
+      }
+      return {move:bestMove,depth:done,strength:s,nodes,why:'weighted'};
+    }
+    // ---- 8~10단계: 반복 심화 알파베타 + 모빌리티·안정돌·전선 평가 ----
+    const maxDepth=d.depth||(s===8?5:s===9?6:8);
+    let ordered=moves.slice().sort((x,y)=>W[y>>3][y&7]-W[x>>3][x&7]);
+    let bestMove=ordered[0],bestScore=0,done=0;
+    for(let depth=1;depth<=maxDepth;depth++){
+      const vals=new Map();let a=-INF,cand=ordered[0],cs=-INF;
+      for(const p of ordered){
+        put(p,me,0);
+        const v=-negamax(opp,depth-1,-INF,-a,1);
+        take(p,0);
+        if(stopped)break;
+        vals.set(p,v);if(v>cs){cs=v;cand=p;}if(v>a)a=v;
+      }
+      if(stopped&&depth>1)break;
+      bestMove=cand;bestScore=cs;done=depth;
+      ordered=ordered.slice().sort((x,y)=>(vals.get(y)??-INF)-(vals.get(x)??-INF));
+      if(Math.abs(cs)>50000)break;
+      if(Date.now()-t0>(deadline-t0)*0.45)break;
+    }
+    return {move:bestMove,score:bestScore,depth:done,strength:s,nodes,why:'search'};
+  }
+  function evalOnly(d){B.set(d.board);return {score:evaluate(d.toPlay||1)};}
+  self.onmessage=(e)=>{const d=e.data;let result;
+    try{result=d.type==='eval'?evalOnly(d):think(d);}catch(err){result={error:String(err&&err.message||err)};}
+    self.postMessage({id:d.id,result});};
+}
 // one worker per game, created on first use
-let _omokAI=null,_janggiAI=null;
+let _omokAI=null,_janggiAI=null,_othelloAI=null;
 const OmokAI={run:(t,p)=>(_omokAI||(_omokAI=makeAIWorker(OmokWorker))).run(t,p)};
 const JanggiAI={run:(t,p)=>(_janggiAI||(_janggiAI=makeAIWorker(JanggiWorker))).run(t,p)};
+const OthelloAI={run:(t,p)=>(_othelloAI||(_othelloAI=makeAIWorker(OthelloWorker))).run(t,p)};

@@ -214,7 +214,7 @@ const Store=(()=>{
 
 /* ===== Leaderboard (launcher) ===== */
 const Leaderboard=(()=>{
-  const ICON={chess:'♛',omok:'⚫',janggi:'將',baduk:'◍',uno:'🃏'};
+  const ICON={chess:'♛',omok:'⚫',othello:'⚪',janggi:'將',baduk:'◍',uno:'🃏'};
   let unsub=null,rows=[];
   async function render(){
     const list=document.getElementById('lbList');if(!list)return;

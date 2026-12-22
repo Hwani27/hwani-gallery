@@ -219,8 +219,8 @@ const Janggi=(function(){
         color:p.c==='b'?0xc0553a:0x2f7a8a,ghost:()=>jPiece(T,p),ao:p.t==='K'?1.04:0.94});
     }
     g3d.endPieces();
-    // last-move squares + arrow
-    if(lastMove){markSquare(lastMove[0],lastMove[1],0x3a86ff);markSquare(lastMove[2],lastMove[3],0x3a86ff);arrow3d(lastMove,0x3a86ff);}
+    // last-move squares + arrow + emphasis ring
+    if(lastMove){markSquare(lastMove[0],lastMove[1],0x3a86ff);markSquare(lastMove[2],lastMove[3],0x3a86ff);if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[2],lastMove[3]);g3d.emphasis(x,z,0x3a86ff);}arrow3d(lastMove,0x3a86ff);}
     // hint
     if(hintMove){markSquare(hintMove[0],hintMove[1],0x2fd94a);arrow3d(hintMove,0x2fd94a);}
     if(badMove){markSquare(badMove[0],badMove[1],0xe23b3b);arrow3d(badMove,0xe23b3b);}
@@ -333,6 +333,7 @@ const Janggi=(function(){
     document.getElementById('janggiStageEnd').style.display='none';
     banner('기권 — 항복했어요');
     try{SFX.lose();}catch(e){}
+    try{window.Feel&&Feel.end(false);}catch(e){}
     emit({result:mode==='pvp'?'pvp':'lose',resign:true});
     if(mode==='arcade'){lastCleared=false;setTimeout(showStageEnd,700);}
     try{window.Resume&&Resume.clear();}catch(e){}
@@ -374,6 +375,20 @@ const Janggi=(function(){
     if(mode==='mail'&&!replaying){mail.locked=true;status();try{mail.hook&&mail.hook({moves:exportMoves(),over:false});}catch(e){}return;}
     if(replaying)return;
     if(inCheck(board,turn)){status('장군!');SFX.check();}else status();
+    // Phase 3: 착수·잡기 파동 + 연속 콤보 + 장군/위협 리액션
+    try{
+      const movedCol=turn==='r'?'b':'r';
+      if(g3d){const {x,z}=g3d.toXZ(rr,cc);if(g3d.zing)g3d.zing(x,z,movedCol==='r'?0xffe2a0:0xbfe0ff,wasCapture?1.05:0.82);}
+      if(window.Feel){
+        const checked=inCheck(board,turn);
+        Feel.update({plies:history.length,crisis:vsCPU()&&turn==='r'&&checked});
+        if(wasCapture){ if(movedCol==='r'&&vsCPU())Feel.combo('capture'); else if(movedCol==='b'&&vsCPU())Feel.threat('위협!'); }
+        if(checked){
+          if(turn==='r'&&vsCPU()){Feel.threat('위협!');window.Characters&&Characters.react&&Characters.react('clutch');}
+          else if(turn==='b'&&vsCPU()){Feel.threat('승부처!');Feel.combo('good');window.Characters&&Characters.react&&Characters.react('shock');}
+        }
+      }
+    }catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}
     if(!over&&vsCPU()&&turn==='b'){if(quickSkipTake())return;setTimeout(cpuTurn,mode==='puzzle'?450:300);}
   }
@@ -389,10 +404,11 @@ const Janggi=(function(){
     if(mode==='puzzle'){status('문제 종료');endPuzzle(loser==='b');return;}
     if(mode==='mail'){const won=loser!==mail.color;
       if(!replaying){emit({result:won?'win':'lose'});try{mail.hook&&mail.hook({moves:exportMoves(),over:true,won});}catch(e){}}
-      banner((loser==='r'?'한':'초')+' 승리! 🏆');if(!replaying){won?SFX.win():SFX.lose();}return;}
+      banner((loser==='r'?'한':'초')+' 승리! 🏆');if(!replaying){won?SFX.win():SFX.lose();}try{window.Feel&&Feel.end(won);}catch(e){}return;}
     emit({result:mode==='pvp'?'pvp':(loser==='b'?'win':'lose')});
     // loser = side with no moves. 'r' = 초 (you), 'b' = 한 (CPU)
     const humanWon = (loser==='b'); // 한 can't move → you (초) won
+    try{window.Feel&&Feel.end(mode==='pvp'?false:humanWon);}catch(e){}
     if(mode==='arcade'){
       lastCleared=humanWon;
       if(humanWon){
@@ -433,7 +449,7 @@ const Janggi=(function(){
     if(turn==='b'){turn='r';sel=null;legal=[];draw();status();quickPassBanner();return true;}
     quickSkipArm=true;return true;
   }
-  function openSetup(){document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';openStages();}
+  function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('janggiSetup').classList.remove('hidden');document.getElementById('janggiDiff').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';openStages();}
   function chooseCPU(){document.getElementById('janggiDiff').classList.remove('hidden');}
   function openStages(){
     document.getElementById('janggiDiff').classList.add('hidden');
@@ -460,6 +476,7 @@ const Janggi=(function(){
   }
   function start(m,lv){if(!g3d)setupCanvas();mode=m;level=lv||2;board=fresh();turn='r';history=[];mlog=[];badMove=null;review=null;if(m!=='puzzle')puzzle=null;if(m!=='mail')mail=null;over=false;sel=null;legal=[];lastMove=null;hintMove=null;hideBanner();
     document.getElementById('janggiSetup').classList.add('hidden');document.getElementById('janggiStageEnd').style.display='none';draw();status();
+    try{window.Feel&&Feel.start(m, window.Characters?Characters.strength():0);}catch(e){}
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}}
   function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle'){startPuzzle(puzzle.code,puzzle.limit,puzzle.onEnd);return;} if(mode==='arcade')startStage(stage); else start(mode,level);}
@@ -503,7 +520,7 @@ const Janggi=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintMove=null;badMove=null;review=null;draw();}
   function markHint(w){if(w<0)return;hintMove=[((w&127)/9)|0,(w&127)%9,((w>>7)/9)|0,(w>>7)%9];draw();}
-  return {markHint,startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,quickPass,
+  return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,quickPass,startCpu:(lv)=>start('cpu',lv),
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn==='b')return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;click(r,c);},
     board:()=>board&&ENCB(board),
     onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),ensure,openSetup,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("janggi2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("janggi2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v)};

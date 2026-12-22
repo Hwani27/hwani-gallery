@@ -4,7 +4,7 @@
    leaderboard gets the rating. Board/stone themes unlock as you climb. */
 const Progress = (function () {
   const ID = window.GAME_ID;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
   const T = () => window.Toss || null;
   const START = 1000;
   const oppRating = s => 650 + s * 130;                                   // CPU strength 1..10 → 780..1950
@@ -146,19 +146,56 @@ const Progress = (function () {
     baduk: ['돌로 집(빈 땅)을 더 많이 둘러싸면 이겨요', '숨 쉴 곳(활로)이 모두 막힌 돌은 따내져요', '처음엔 9줄 바둑판으로 시작해요'],
     chess: ['상대 킹을 체크메이트하면 이겨요', '말을 누르면 갈 수 있는 칸이 표시돼요', '막히면 💡힌트 — 첫 판은 무제한이에요'],
     uno: ['같은 부서(색)나 같은 숫자 카드를 내요', '손패를 먼저 다 내면 칼퇴 — 한 장 남으면 [칼퇴!], 안 외치면 야근!', '🏖️반차 ↩️반려 📎+2 🌙+4 특수 카드로 상대를 괴롭혀요'],
+    othello: ['돌을 뒤집어 끝에 더 많은 돌을 차지하면 이겨요', '흑과 백 사이에 상대 돌을 끼워 두면 그 줄이 모두 뒤집혀요', '모서리를 잡으면 돌이 뒤집히지 않는 안정돌! 둘 곳이 없으면 한 번 쉬어요'],
   }[ID] || [];
+  // ---- 첫 방문 안내: 별도 환영 시트 + 모드 선택 대신, 모드 화면 맨 위 카드 하나로 통합 ----
+  //  스토리(프롤로그)는 그대로 보여 주고, 카드의 「바로 한 판」을 누르면 모드 화면을 거치지 않고 바로 대국이 시작된다.
+  const QUICKP = () => !!(window.KALTOE_QUICK_LV || /[?&]quick=\d/.test(location.search));
+  const FIRSTP = () => /[?&]first=1\b/.test(location.search);
+  function needsWelcome() { const s = p(); return !s.onboarded && !(Meta.data.finished > 0) && !QUICKP(); }
+  function finishOnboard() { const s = p(); s.onboarded = true; Meta.save(); }
+  function startFirstMatch() {
+    finishOnboard(); try { Meta.renderHub(); } catch (e) {}
+    try { G.start('cpu', 11); } catch (e) {}
+    setTimeout(() => Meta.toast('💡 막히면 힌트를 눌러 보세요 — 첫 판은 무제한', 3200), 1200);
+  }
+  function onboardLearn() {
+    finishOnboard(); try { Meta.renderHub(); } catch (e) {}
+    try {
+      if (ID === 'uno' && typeof UnoTutorial !== 'undefined') UnoTutorial.open();
+      else if (ID === 'janggi' && typeof JanggiTutorial !== 'undefined') JanggiTutorial.open();
+      else if (ID === 'chess') { const c = document.querySelector('#modeCards [data-mode="training"]'); if (c) c.click(); }
+    } catch (e) {}
+  }
+  function welcomeHTML() {
+    if (!needsWelcome()) return '';
+    const rules = RULES.map(x => `<li>${x}</li>`).join('');
+    let more = '';
+    if (ID === 'uno') more = '<button type="button" class="tg-f1-mini" data-first="learn">📖 규칙 배우기</button>';
+    else if (ID === 'janggi') more = '<button type="button" class="tg-f1-mini" data-first="learn">🐴 장기 배우기</button>';
+    else if (ID === 'chess') more = '<button type="button" class="tg-f1-mini" data-first="learn">🎓 트레이닝으로 배우기</button>';
+    return `<div class="tg-f1-head"><span class="tg-f1-ic">${{ omok: '⚫', othello: '⚪', janggi: '將', baduk: '◍', chess: '♛', uno: '🃏' }[ID] || '🎮'}</span><span class="tg-f1-t"><b>환영해요!</b><em>${Meta.NAME} 시작하기</em></span></div>` +
+      `<ul class="tg-f1-rules">${rules}</ul>` +
+      `<div class="tg-f1-act"><button type="button" class="tg-f1-go" data-first="go">▶ 바로 한 판 (쉬운 상대)</button>${more}</div>` +
+      `<button type="button" class="tg-f1-later" data-first="hide">둘러볼게요</button>`;
+  }
+  function onboardAct(k) {
+    if (k === 'go') startFirstMatch();
+    else if (k === 'hide') { finishOnboard(); try { Meta.renderHub(); } catch (e) {} }
+    else if (k === 'learn') onboardLearn();
+  }
+  window.KaltoeOnboard = { html: welcomeHTML, act: onboardAct, needs: needsWelcome };
   function onboarding() {
-    if (window.KALTOE_QUICK_LV || /[?&]quick=\d/.test(location.search)) return;   // 휴게실 빠른 한판: 첫 안내 없이 바로 대국
-    const s = p(); if (s.onboarded || Meta.data.finished > 0) return;
-    s.onboarded = true; Meta.save();
-    const acts = [{ label: '바로 한 판 (쉬운 상대)', fn: () => { G.start('cpu', 11); setTimeout(() => Meta.toast('💡 막히면 힌트를 눌러 보세요 — 첫 판은 무제한', 3200), 1200); } }];
-    if (ID === 'uno') acts.push({ label: '규칙 배우기', fn: () => { try { UnoTutorial.open(); } catch (e) {} } });
-    if (ID === 'janggi') acts.push({ label: '장기 배우기', fn: () => { try { JanggiTutorial.open(); } catch (e) { Meta.toast('설정의 "장기 배우기"를 눌러 보세요'); } } });
-    if (ID === 'chess') acts.push({ label: '트레이닝으로 배우기', fn: () => { const c = document.querySelector('#modeCards [data-mode="training"]'); if (c) c.click(); } });
-    acts.push({ label: '둘러볼게요' });
-    const showWelcome = () => Meta.modal({ icon: { omok: '⚫', janggi: '將', baduk: '◍', chess: '♛', uno: '🃏' }[ID], kicker: '환영해요!', title: Meta.NAME + ' 시작하기', sub: RULES.map(x => '· ' + x).join('\n'), actions: acts });
-    const waitScene = () => { const sc = document.getElementById('tgScene'); if (sc && sc.classList.contains('show')) { setTimeout(waitScene, 400); return; } showWelcome(); };
-    setTimeout(waitScene, 700);
+    if (QUICKP()) return;
+    if (!FIRSTP()) return;                       // 보통 길: 모드 화면의 첫 방문 카드가 안내를 맡는다
+    // 홈의 「처음이라면 · 한 판」 동선: 프롤로그(있으면)를 보고 난 뒤 바로 쉬운 상대와 한 판
+    let n = 0;
+    const waitFirst = () => {
+      const sc = document.getElementById('tgScene');
+      if (sc && sc.classList.contains('show')) { if (n++ < 1200) return setTimeout(waitFirst, 250); }
+      startFirstMatch();
+    };
+    setTimeout(waitFirst, 900);
   }
 
   // ---- hub card ----
@@ -185,7 +222,7 @@ const Progress = (function () {
   window.UIX_SIDE_NAMES = g => {
     const r = prevNames && prevNames(g); if (r) return r;
     if (g !== ID) return null; const st = G.state(); if (st.mode !== 'cpu' || !(st.level > 10)) return null;
-    const S = { omok: ['흑', '백'], janggi: ['초', '한'], baduk: ['흑', '백'], chess: ['은색', '검은색'] }[ID];
+    const S = { omok: ['흑', '백'], othello: ['흑', '백'], janggi: ['초', '한'], baduk: ['흑', '백'], chess: ['은색', '검은색'] }[ID];
     if (!S) return null;   // 원카드는 자리 이름(잼 캐릭터)을 따로 쓴다
     return [['나', S[0]], ['CPU ' + (st.level - 10) + '단계', S[1]]];
   };

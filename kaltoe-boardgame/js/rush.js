@@ -3,7 +3,7 @@
    A run can be continued once with a rewarded ad (+1 목숨). Best score is kept per game. */
 const Rush = (function () {
   const ID = window.GAME_ID, K = window.PuzzleKit;
-  const G = { omok: () => Omok, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
+  const G = { omok: () => Omok, othello: () => Othello, janggi: () => Janggi, baduk: () => Baduk, chess: () => ChessApp, uno: () => Uno }[ID]();
   if (!K || !K.P.length) return null;
   const DUR = 180, LIVES = 3;
   let run = null, hud = null, timer = 0;

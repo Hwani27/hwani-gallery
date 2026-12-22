@@ -66,6 +66,128 @@
     document.body.classList.add('leaving');
     setTimeout(() => { location.href = './' + id + '/index.html' + (q || ''); }, 120);
   }
+  // ===== 내 책상 꾸미기 · 도감 (Phase 2) =====
+  const DESK = () => (window.Cast3D && Cast3D.DESK) || [];
+  function deskOf(w) {
+    w.growth = w.growth || {};
+    const d = w.growth.desk = w.growth.desk || {};
+    d.owned = d.owned || {}; d.placed = d.placed || {};
+    return d;
+  }
+  function placedIds(w) { const d = deskOf(w); return Object.keys(d.placed).filter(k => d.placed[k]); }
+  function ownedIds(w) { const d = deskOf(w); return Object.keys(d.owned).filter(k => DESK().some(it => it.id === k)); }
+  function paintLinks(w) {
+    if (window.Cast3D && Cast3D.setDesk) Cast3D.setDesk(placedIds(w));
+    const de = $('#hDeskCount'); if (de) de.textContent = ownedIds(w).length + '/' + DESK().length;
+    const ce = $('#hColCount');
+    if (ce && window.Collection) { try { ce.textContent = Collection.model(w).clearedCount + '/10'; } catch (e) {} }
+  }
+  function fallbackCopy(t) {
+    try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
+  }
+  function shareText(text) {
+    const done = ok => { if (window.Collection && Collection.toast) Collection.toast(ok ? '복사했어요' : '표창장을 자랑해 보세요'); };
+    try {
+      if (navigator.share) { navigator.share({ text }).then(() => {}, () => {}); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => done(true), () => done(fallbackCopy(text))); return; }
+    } catch (e) {}
+    done(fallbackCopy(text));
+  }
+  function openCollectionHome() {
+    get('app_wallet').then(w => {
+      if (!window.Collection) return;
+      Collection.open({ wallet: w || { points: 0, games: {} }, onShare: shareText, toast: msg => { if (Collection.toast) Collection.toast(msg); } });
+    });
+  }
+  let dk = null, dkNoteT = 0;
+  function dkNote(msg) {
+    if (!dk) return;
+    const n = dk.ov.querySelector('#dkNote'); if (!n) return;
+    n.textContent = msg; n.classList.add('show');
+    clearTimeout(dkNoteT); dkNoteT = setTimeout(() => n.classList.remove('show'), 2200);
+  }
+  function closeDesk() {
+    if (!dk) return;
+    const o = dk; dk = null;
+    try { const cv = o.ov.querySelector('canvas.dk-cv'); if (cv && window.Cast3D) Cast3D.clear(cv); } catch (e) {}
+    o.ov.classList.remove('show');
+    setTimeout(() => { if (o.ov.parentNode) o.ov.parentNode.removeChild(o.ov); }, 220);
+  }
+  function paintDesk(fresh) {
+    if (!dk) return;
+    const { ov, w } = dk, d = deskOf(w);
+    const coins = ov.querySelector('#dkCoins'); if (coins) coins.textContent = (w.points || 0).toLocaleString();
+    const cn = $('#hCoins'); if (cn) cn.textContent = (w.points || 0).toLocaleString();
+    const grid = ov.querySelector('#dkGrid');
+    grid.innerHTML = DESK().map(it => {
+      const owned = !!d.owned[it.id], on = owned && !!d.placed[it.id];
+      return `<div class="dk-item${owned ? ' own' : ''}${on ? ' on' : ''}" data-id="${it.id}">` +
+        `<span class="dk-ic">${it.ic}</span><span class="dk-t"><b>${it.name}</b><small>${it.desc}</small></span>` +
+        (owned ? `<button type="button" class="dk-b${on ? ' on' : ''}" data-dk="toggle" data-id="${it.id}">${on ? '✓ 배치 중' : '배치하기'}</button>`
+               : `<button type="button" class="dk-b buy" data-dk="buy" data-id="${it.id}">🪙 ${it.price.toLocaleString()} · 구매</button>`) + '</div>';
+    }).join('');
+    const info = ov.querySelector('#dkInfo');
+    const placed = placedIds(w);
+    if (info) info.textContent = placed.length ? placed.length + '종 배치 중' : '아직 텅 빈 책상이에요';
+    paintLinks(w);
+    const cv = ov.querySelector('canvas.dk-cv');
+    if (cv && window.Cast3D) {
+      const rank = Math.max(1, ((w.growth && w.growth.career) || 0) || 1);
+      try { Cast3D.show(cv, { rank: rank, office: true, decor: placed, room: 'day', zoom: 1.22 }); } catch (e) { console.warn('[desk]', e); }
+    }
+  }
+  function persistDesk(note) {
+    if (!dk) return Promise.resolve();
+    const w = dk.w;
+    return set('app_wallet', w).then(() => { paintDesk(); if (note) dkNote(note); });
+  }
+  function buyDesk(id) {
+    if (!dk) return;
+    const it = DESK().find(x => x.id === id); if (!it) return;
+    const d = deskOf(dk.w);
+    if (d.owned[id]) return;
+    if ((dk.w.points || 0) < it.price) { dkNote('🪙 코인이 부족해요 (보유 ' + (Number(dk.w.points) || 0).toLocaleString() + ')'); return; }
+    dk.w.points -= it.price; d.owned[id] = Date.now(); d.placed[id] = 1;
+    const t = T(); if (t) { try { t.haptic && t.haptic('success'); t.log && t.log('desk_buy', { id: id, price: it.price }); } catch (e) {} }
+    persistDesk(it.ic + ' ' + it.name + ' 구매 완료! 책상에 자리를 잡았어요');
+  }
+  function toggleDesk(id) {
+    if (!dk) return;
+    const it = DESK().find(x => x.id === id); if (!it) return;
+    const d = deskOf(dk.w); if (!d.owned[id]) return;
+    if (d.placed[id]) delete d.placed[id]; else d.placed[id] = 1;
+    const t = T(); if (t) { try { t.haptic && t.haptic('tickWeak'); t.log && t.log('desk_toggle', { id: id, on: !!d.placed[id] }); } catch (e) {} }
+    persistDesk(it.ic + ' ' + it.name + (d.placed[id] ? ' · 책상에 배치했어요' : ' · 책상에서 치웠어요'));
+  }
+  function openDesk() {
+    get('app_wallet').then(w0 => {
+      const w = w0 || { points: 0, games: {} };
+      deskOf(w);
+      closeDesk();
+      const ov = document.createElement('div'); ov.className = 'dk-ov'; ov.id = 'dkOverlay';
+      ov.innerHTML =
+        '<div class="dk-box" role="dialog" aria-modal="true" aria-label="내 책상 꾸미기">' +
+          '<div class="dk-head"><b>🪑 내 책상 꾸미기</b><span class="dk-coin">🪙 <b id="dkCoins">0</b></span><button type="button" class="dk-x" aria-label="닫기">✕</button></div>' +
+          '<div class="dk-stage"><canvas class="dk-cv" id="dkCv" width="360" height="240" aria-hidden="true"></canvas><span class="dk-badge" id="dkInfo"></span></div>' +
+          '<p class="dk-hint">소품을 사면 3D 책상에 바로 배치돼요 · 사원증과 사무실 로비에도 함께 보여요</p>' +
+          '<div class="dk-grid" id="dkGrid"></div>' +
+          '<div class="dk-note" id="dkNote"></div>' +
+          '<button type="button" class="dk-close">닫기</button>' +
+        '</div>';
+      document.body.appendChild(ov);
+      dk = { ov, w };
+      ov.addEventListener('click', e => {
+        if (e.target === ov || (e.target.closest && e.target.closest('.dk-x,.dk-close'))) { closeDesk(); return; }
+        const b = e.target.closest && e.target.closest('[data-dk]'); if (!b) return;
+        if (b.dataset.dk === 'buy') buyDesk(b.dataset.id); else if (b.dataset.dk === 'toggle') toggleDesk(b.dataset.id);
+      });
+      paintDesk(true);
+      requestAnimationFrame(() => ov.classList.add('show'));
+    });
+  }
+  const deskBtn = $('#hDeskBtn'); if (deskBtn) deskBtn.onclick = openDesk;
+  const colBtn = $('#hColBtn'); if (colBtn) colBtn.onclick = openCollectionHome;
+
   async function render() {
     const w = (await get('app_wallet')) || { points: 0, games: {} };
     const games = w.games || {};
@@ -73,8 +195,11 @@
     const checked = att.last === kst();
     const gr = w.growth || {}, TITLES = ['인턴', '사원', '주임', '대리', '과장', '차장', '부장', '이사', '상무', '전무', '사장'];
     const cv = gr.career || 0, cards = Object.keys(gr.cards || {}).length;
-    $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '<span class="row">승진 도전 ' + (cv + 1) + '단계</span><span class="row">깨면 ' + TITLES[cv + 1] + ' 승진</span>' : (gr.title === '명예 회장' ? '<span class="row">모든 게임의 잼사장을</span><span class="row">이겼어요</span>' : '<span class="row">다른 게임의 잼사장도</span><span class="row">이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/4)</span>')}</em></span><span class="cd">${cards}/10</span>`;
-    if (window.Cast3D) Cast3D.draw2d($('#hId canvas'), Math.max(1, cv || 1));
+    const pz = gr.puzzle || {}, pzN = pz.n || 0, pzTitle = pz.title || '', pzBadges = Object.keys(pz.badges || {}).length;
+    const pzRow = pzN ? '<span class="row">🔥 퍼즐 ' + pzN + '일 연속' + (pzTitle ? ' · ' + pzTitle : '') + '</span>' : (pzBadges ? '<span class="row">🎖 배지 ' + pzBadges + '개</span>' : '');
+    $('#hId').innerHTML = `<canvas class="ph cast-id" width="44" height="56" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증</small><b>${(gr.nick || '신입').replace(/[<>&]/g, '')} · ${(gr.title || TITLES[cv]).replace(/[<>&]/g, '')}</b><em>${cv < 10 ? '<span class="row">승진 도전 ' + (cv + 1) + '단계</span><span class="row">깨면 ' + TITLES[cv + 1] + ' 승진</span>' : (gr.title === '명예 회장' ? '<span class="row">모든 게임의 잼사장을</span><span class="row">이겼어요</span>' : '<span class="row">다른 게임의 잼사장도</span><span class="row">이겨 보세요 (' + ['omok', 'janggi', 'baduk', 'chess', 'uno', 'othello'].filter(id => (gr.story && gr.story.boss || {})[id]).length + '/6)</span>')}${pzRow}</em></span><span class="cd">${cards}/10</span>`;
+    if (window.Cast3D) Cast3D.draw2d($('#hId canvas'), Math.max(1, cv || 1), { decor: placedIds(w) });
+    paintLinks(w);
     const bar = $('#hBar'); if (bar) bar.style.width = Math.max(4, Math.min(100, cv * 10)) + '%';
     const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
     $('#hKal').hidden = true; void h;  // 칼퇴 타임 안내는 제목 아래 시계(#hClock)가 맡는다 $('#hKal').innerHTML = h === 18 ? '🏃 <b>칼퇴 타임</b> · 19시까지 모든 코인 2배!' : '⏰ 18시부터 <b>칼퇴 타임</b> · 코인 2배';
@@ -122,7 +247,7 @@
       cont.hidden = false; cont.onclick = () => go(last.id, 'continue');
     } else {
       cont.innerHTML = `<span class="ci">🎲</span><span class="ct"><small>처음이라면</small><b>오목부터 한 판</b><em>규칙이 가장 쉬워요</em></span><span class="cg">▶</span>`;
-      cont.hidden = false; cont.onclick = () => go('omok', 'first');
+      cont.hidden = false; cont.onclick = () => go('omok', 'first', '?first=1');
     }
     $('#hGrid').innerHTML = GAMES.map(g => {
       const s = games[g.id];
@@ -157,6 +282,7 @@
     const t = e.target, typing = !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
     if (typing) return;
     if (e.key === 'Escape' || e.key === 'Esc') {
+      if (dk) { closeDesk(); return; }
       const sc = document.getElementById('hScore'); if (sc) { const b = sc.querySelector('button'); if (b) b.click(); return; }
       if (window.Quick && Quick.closeTop && Quick.closeTop()) return;
       if (window.SettingsUI && SettingsUI.isOpen && SettingsUI.isOpen()) { SettingsUI.close(); return; }

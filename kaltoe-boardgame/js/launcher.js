@@ -5,6 +5,7 @@ function setGameActive(g){
   try{Baduk.setActive&&Baduk.setActive(g==='baduk');}catch(e){}
   try{Uno.setActive&&Uno.setActive(g==='uno');}catch(e){}
   try{ChessApp.setActive&&ChessApp.setActive(g==='chess');}catch(e){}
+  try{Othello.setActive&&Othello.setActive(g==='othello');}catch(e){}
   try{BlockAction.setActive&&BlockAction.setActive(g==='blockaction');}catch(e){}
 }
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
@@ -17,6 +18,7 @@ function openGame(g){
   if(g==='janggi')Janggi.ensure();
   if(g==='baduk')Baduk.ensure();
   if(g==='uno')Uno.ensure();
+  if(g==='othello')Othello.ensure();
   if(g==='chess'&&!chessBooted){chessBooted=true;ChessApp.boot();}
   if(g==='blockaction') BlockAction.ensure();
   if(g==='blockfps' && window.BlockFPS) window.BlockFPS.ensure();
