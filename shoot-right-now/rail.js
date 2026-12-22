@@ -329,6 +329,23 @@
     } catch (e) {}
   }
   try { applyBtnSz(); } catch (e) {}
+  /* (v137) left-hand mode: reload / grenade / weapon-swap move to the left edge (pause menu) */
+  function lefty() { try { return localStorage.getItem("srn_lefty") === "1"; } catch (e) { return false; } }
+  function applyLefty() {
+    try {
+      if (!document.getElementById("srnLeftyCss")) {
+        const st = document.createElement("style"); st.id = "srnLeftyCss";
+        const L = "max(14px,env(safe-area-inset-left,0px),var(--native-inset-left,0px))";
+        st.textContent = "html.srn-lefty #railReload{right:auto;left:" + L + "}" +
+          "html.srn-lefty #railNade{right:auto;left:calc(" + L + " + 74px)}" +
+          "html.srn-lefty #railSwap{right:auto;left:calc(" + L + " + 148px)}" +
+          "html.srn-lefty .railSwapTip{right:auto;left:calc(" + L + " + 148px)}";
+        document.head.appendChild(st);
+      }
+      document.documentElement.classList.toggle("srn-lefty", lefty());
+    } catch (e) {}
+  }
+  try { applyLefty(); } catch (e) {}
   function fxSoft() { try { return localStorage.getItem("srn_fxsoft") === "1"; } catch (e) { return false; } }
   function flashScreen(a, col) {
     if (fxSoft()) a = a * 0.45;
@@ -12676,6 +12693,7 @@
     /* (v119) screen-shake switch: some players (and motion-sensitive ones)
        prefer the picture still; the same preference also follows the OS
        reduced-motion setting until the player picks a side */
+    const lfLabel = () => "✋ " + (lefty() ? (ko ? "왼손 조작 켜짐" : "LEFT-HAND ON") : (ko ? "왼손 조작 꺼짐" : "LEFT-HAND OFF"));
     const szLabel = () => "🔘 " + ({ m: ko ? "버튼 크기 보통" : "BUTTONS NORMAL", l: ko ? "버튼 크게" : "BUTTONS LARGE", s: ko ? "버튼 작게" : "BUTTONS SMALL" })[btnSz()];
     const subLabel = () => "💬 " + (bigSub() ? (ko ? "자막 크게" : "SUBTITLES LARGE") : (ko ? "자막 보통" : "SUBTITLES NORMAL"));
     const fxLabel = () => "✨ " + (fxSoft() ? (ko ? "번쩍임·피격 효과 약하게" : "FLASH FX SOFT") : (ko ? "번쩍임·피격 효과 보통" : "FLASH FX NORMAL"));
@@ -12700,7 +12718,8 @@
       '<button data-a="shake" type="button">' + shkLabel() + "</button>" +
       '<button data-a="fxsoft" type="button">' + fxLabel() + "</button>" +
       '<button data-a="bigsub" type="button">' + subLabel() + "</button>" +
-      '<button data-a="btnsz" type="button">' + szLabel() + "</button></div>" +
+      '<button data-a="btnsz" type="button">' + szLabel() + "</button>" +
+      '<button data-a="lefty" type="button">' + lfLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -12723,6 +12742,7 @@
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
+      else if (a === "lefty") { try { localStorage.setItem("srn_lefty", lefty() ? "0" : "1"); } catch (err) {} applyLefty(); b.textContent = lfLabel(); }
       else if (a === "btnsz") { try { localStorage.setItem("srn_btnsz", BTN_SZ[(BTN_SZ.indexOf(btnSz()) + 1) % 3]); } catch (err) {} applyBtnSz(); b.textContent = szLabel(); }
       else if (a === "bigsub") { try { localStorage.setItem("srn_bigsub", bigSub() ? "0" : "1"); } catch (err) {} applyBigSub(); b.textContent = subLabel(); }
       else if (a === "fxsoft") { try { localStorage.setItem("srn_fxsoft", fxSoft() ? "0" : "1"); } catch (err) {} b.textContent = fxLabel(); }
