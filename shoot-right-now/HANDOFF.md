@@ -4,6 +4,11 @@
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
+## v140 변경 요약 (2026-12-23, 메모리 측정 훅)
+
+- engine.js: `window.__srnMem()` → 지금 GPU(geometries·textures·programs·draw calls·삼각형)·장면 오브젝트 수·JS 힙(MB, 크롬만). 스테이지 시작 때마다 `window.__srnMemLog`(최근 12개)에 남겨 스테이지 전환 누수를 비교.
+- 스크립트 ?v=140, sw.js CACHE → srn-v140.
+
 ## v139 변경 요약 (2026-12-23, 효과음 동시 재생 상한)
 
 - gun-sfx.js: 한 번 울리는 효과음(shot·hit·kill·crit·boom·zap·ting·counter·hurt·grunt)을 종류마다 90ms 안 2~4번, 모두 합쳐 120ms 안 14번까지만 시작. 넘치는 소리는 버려요(연쇄 폭발·떼거리 명중 때 지지직·프레임 튐 방지). `GunSFX.voiceStats().dropped` 로 버린 수 확인.

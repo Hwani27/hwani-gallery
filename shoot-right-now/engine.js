@@ -672,6 +672,7 @@
   }
 
   function play(stageId) {
+    try { const m = memProbe(); m.stage = stageId; window.__srnMemLog.push(m); if (window.__srnMemLog.length > 12) window.__srnMemLog.shift(); } catch (e) {}
     unlock();
     TitleBg.hide();
     if (titleEl) titleEl.classList.remove("show");
@@ -714,6 +715,27 @@
     } catch (e) { return null; }
   }
 
+  /* (v140) memory probe: one call shows what the GPU and JS heap hold right
+     now, so a long session or a stage switch can be checked for leaks.
+     window.__srnMem() → { geometries, textures, programs, calls, triangles,
+     sceneObjects, heapMB (Chrome only), at }. Also kept as a short history
+     (last 12, one per stage start) in window.__srnMemLog. */
+  function memProbe() {
+    const out = { at: Math.round(performance.now() / 1000) };
+    try {
+      const i = renderer && renderer.info;
+      if (i) {
+        out.geometries = i.memory.geometries; out.textures = i.memory.textures;
+        out.programs = i.programs ? i.programs.length : 0;
+        out.calls = i.render.calls; out.triangles = i.render.triangles;
+      }
+      let n = 0; if (scene) scene.traverse(() => { n++; }); out.sceneObjects = n;
+      const pm = performance.memory; if (pm) out.heapMB = Math.round(pm.usedJSHeapSize / 1048576);
+    } catch (e) { out.err = String(e && e.message || e); }
+    return out;
+  }
+  window.__srnMem = memProbe;
+  window.__srnMemLog = [];
   window.MG = {
     get state() { return state.mode; },
     ctx: ctx,
