@@ -937,3 +937,14 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 /* 테마 미리 보기 (2026-12-23) */
 .tg-art{flex:none;width:66px;height:48px;border-radius:9px;box-shadow:0 0 0 1px rgba(240,207,122,.35),0 3px 8px rgba(0,0,0,.35)}
 .tg-row.dim .tg-art{opacity:.9}
+/* ===== PC 넓은 화면: 판은 가운데, 상대·나 정보는 왼쪽, 도구는 오른쪽 (2026-12-23) =====
+   위아래에서 판을 덮던 막대를 양옆 빈자리로 옮긴다. 체스는 왼쪽에 기보 패널이, 원카드는 손패가 있어 그대로 둔다. */
+@media (min-width:1180px) and (min-height:600px) and (orientation:landscape){
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-match{top:auto;bottom:calc(50% + 6px);left:calc(24px + var(--ux-sl));transform:none;width:clamp(210px,17vw,300px);grid-template-columns:1fr;gap:10px}
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-vs{display:none}
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-p.b{order:-1;flex-direction:row;text-align:left}
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-status{top:calc(50% + 12px);bottom:auto;left:calc(24px + var(--ux-sl));transform:none;width:clamp(210px,17vw,300px);max-width:none;justify-content:flex-start;flex-wrap:wrap}
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-status>*{white-space:normal;word-break:keep-all;border-radius:16px}
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-dock{left:auto;right:calc(24px + var(--ux-sr));bottom:calc(24px + var(--ux-sb));transform:none;flex-direction:column}
+  html:not(.tt-on) body:not(.tt-on) :is(#omok,#othello,#janggi,#baduk) .uix-dock .uix-sep{width:auto;height:1px;margin:4px 8px}
+}
