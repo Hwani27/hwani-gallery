@@ -929,6 +929,16 @@
   .mStoryBtn{margin:8px 0 0;border-radius:16px;border:1px solid rgba(232,208,138,.22);background:linear-gradient(90deg,rgba(44,38,20,.7),rgba(10,14,10,.72));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .mHallRow .mStoryBtn{flex:1;margin:0}
   .mHallRow{margin:8px 0 0}
+  .mTri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
+  .mTri button{min-height:60px;padding:8px 4px;border:1px solid rgba(232,208,138,.22);border-radius:16px;background:rgba(255,255,255,.05);color:#f2ecd0;font:800 12.5px/1.25 inherit;font-family:inherit;cursor:pointer;word-break:keep-all;touch-action:manipulation}
+  .mTri button span{display:block;margin-bottom:4px;font-size:19px;line-height:1}
+  .mTri button:active{transform:scale(.97)}
+  #mgModal .mpV{display:block;width:100%;max-width:330px;max-height:56vh;margin:4px auto 0;touch-action:manipulation}
+  #mgModal .mpS{cursor:pointer;outline:none}
+  #mgModal .mpS.on circle:last-child,#mgModal .mpS:focus-visible circle:last-child{stroke:#fff;stroke-width:2.4}
+  #mgModal .mpP{transform-box:fill-box;transform-origin:center;animation:mpPulse 1.4s ease-out infinite}
+  @keyframes mpPulse{from{transform:scale(.8);opacity:1}to{transform:scale(1.9);opacity:0}}
+  @media (prefers-reduced-motion:reduce){#mgModal .mpP{animation:none}}
   .mDaily{border-radius:18px;border-color:rgba(255,150,70,.42);background:linear-gradient(135deg,rgba(255,120,40,.14),rgba(12,18,14,.66));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   .mMis{border-radius:16px;border-color:rgba(232,208,138,.16);background:rgba(10,16,13,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .mCard{border-radius:18px;border:1px solid rgba(232,208,138,.16);background:linear-gradient(90deg,var(--c) 0,rgba(12,18,15,.82) 58%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.36)}
@@ -1075,6 +1085,119 @@
         m.remove();
         if (!(window.MGStoryPlay && window.MGStoryPlay(k, id))) toast(ko ? "지금은 재생할 수 없어요" : "Can't play that right now");
       }));
+    });
+  }
+  /* (v154) three doors that give nothing and take nothing: fight a boss you
+     have beaten again, see the war on a map, listen to the soundtrack */
+  function openBosses() {
+    const clr = (id) => !!(D.best[id] && D.best[id].stars > 0) || !!D.end;
+    const n = STAGES.filter((s) => clr(s.id)).length;
+    let html = '<h3>⚔ ' + (ko ? "보스 재도전" : "Boss rematch") + '</h3><p class="mSelNote">' +
+      (ko ? "이긴 작전의 보스와 바로 다시 싸워요. 목숨이 떨어져도 계속하고, 보상과 기록은 남지 않아요." : "Go straight back to a boss you have beaten. You cannot lose here, and no rewards or records are kept.") + "</p>";
+    if (!n) html += '<p class="mSelNote">' + (ko ? "작전을 하나 클리어하면 첫 보스가 열려요." : "Clear one mission to open the first boss.") + "</p>";
+    [1, 2, 3].forEach((c) => {
+      html += '<div class="stCh">' + (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) + "</div>";
+      STAGES.filter((s) => s.ch === c).forEach((s) => {
+        const ok = clr(s.id);
+        html += '<div class="stRow"><span class="n"><i>' + s.lab + "</i>" + (ok ? (ko ? s.boss : s.bossEn) : "???") + ' <small style="color:#a9b098">' + (ko ? s.ko : s.en) + "</small></span>" +
+          '<button type="button" data-boss="' + s.id + '"' + (ok ? "" : " disabled") + ">" + (ok ? (ko ? "도전" : "Fight") : "🔒") + "</button></div>";
+      });
+    });
+    modal(html + '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => {
+      m.querySelector("[data-x]").addEventListener("click", close);
+      m.querySelectorAll("[data-boss]").forEach((b) => b.addEventListener("click", () => {
+        if (b.disabled || !(window.MG && window.MG.playBoss)) return;
+        m.remove(); chArm(false);
+        window.MG.playBoss(+b.getAttribute("data-boss"));
+      }));
+    });
+  }
+  const OST = [
+    ["title", "황혼의 거리", "Dusk Street", "타이틀", "Title"], ["fall", "불타는 새벽", "Burning Dawn", "서울 함락 · 기지 방어", "Fall of Seoul · Base defense"],
+    ["retreat", "남으로 가는 길", "The Road South", "대전 · 대구", "Daejeon · Daegu"], ["heritage", "천년의 돌담", "Thousand-Year Walls", "경주 · 수원", "Gyeongju · Suwon"],
+    ["perimeter", "마지막 방어선", "The Last Perimeter", "강릉 · 울산 · 부산", "Gangneung · Ulsan · Busan"], ["landing", "새벽 상륙", "Landing at First Light", "인천 · 한강 · 흥남 · 원산", "Incheon · Han River · Heungnam · Wonsan"],
+    ["seoul", "되찾은 거리", "Streets Retaken", "서울 수복 · 광주 · 철원", "Retake Seoul · Gwangju · Cheorwon"], ["dmz", "철책 너머", "Beyond the Wire", "판문점 · 개성 · 남포", "Panmunjom · Kaesong · Nampo"],
+    ["summit", "회담장 앞", "Before the Halls", "평화의 집 · 의정부", "Peace House · Uijeongbu"], ["pyongyang", "눈보라 광장", "Blizzard Square", "평양 · 신의주", "Pyongyang · Sinuiju"], ["paektu", "천지", "Heaven Lake", "백두산", "Paektu"]
+  ];
+  let ostNow = "", ostBoss = false;
+  function openOst() {
+    const S = window.GunSFX || {}, have = S.songs ? S.songs() : [];
+    const list = OST.filter((o) => have.indexOf(o[0]) >= 0);
+    ostNow = ""; ostBoss = false;
+    const html = '<h3>🎵 ' + (ko ? "사운드트랙 듣기" : "Soundtrack") + '</h3><p class="mSelNote" id="ostNote">' + (ko ? "곡을 누르면 바로 들려요. ‘보스전’을 켜면 보스가 나올 때의 빠른 편곡이에요." : "Tap a track to play it. “Boss” is the faster arrangement you hear in a boss fight.") + "</p>" +
+      list.map((o) => '<div class="stRow"><span class="n">' + (ko ? o[1] : o[2]) + ' <small style="color:#a9b098">' + (ko ? o[3] : o[4]) + "</small></span>" +
+        (o[0] === "title" ? "" : '<button type="button" data-ost="' + o[0] + '" data-b="1">' + (ko ? "보스전" : "Boss") + "</button>") +
+        '<button type="button" data-ost="' + o[0] + '" data-b="0">▶</button></div>').join("") +
+      '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>";
+    modal(html, (m, close) => {
+      const paint = () => m.querySelectorAll("[data-ost]").forEach((b) => {
+        const on = b.getAttribute("data-ost") === ostNow && (b.getAttribute("data-b") === "1") === ostBoss, bs = b.getAttribute("data-b") === "1";
+        b.textContent = on ? "■" : bs ? (ko ? "보스전" : "Boss") : "▶";
+        b.setAttribute("aria-label", (on ? (ko ? "멈춤" : "Stop") : (ko ? "재생" : "Play")));
+        b.style.background = on ? "#c9b871" : ""; b.style.color = on ? "#1a1d10" : "";
+      });
+      m.querySelector("[data-x]").addEventListener("click", close);
+      m.querySelectorAll("[data-ost]").forEach((b) => b.addEventListener("click", () => {
+        if (window.__mgSound === false) { toast(ko ? "소리가 꺼져 있어요. 메뉴의 ‘소리’를 켜 주세요." : "Sound is off. Turn it on in the menu.", 2400); return; }
+        const k = b.getAttribute("data-ost"), bs = b.getAttribute("data-b") === "1";
+        try {
+          if (k === ostNow && bs === ostBoss) { ostNow = ""; S.bgm(false); }
+          else { ostNow = k; ostBoss = bs; S.song(k); S.bgm(true, bs); }
+        } catch (e) {}
+        paint();
+      }));
+      /* the title theme comes back however the page is closed */
+      const mo = new MutationObserver(() => { if (m.isConnected) return; mo.disconnect(); ostNow = ""; try { if (window.MG && window.MG.state === "title" && S.menu) S.menu(true); } catch (e) {} });
+      mo.observe(document.body, { childList: true });
+    });
+  }
+  /* the peninsula as a few straight strokes, [longitude, latitude] */
+  const KOREA = [124.3,39.93,124.9,40.45,125.6,40.8,126.1,41.05,126.6,41.6,126.9,41.78,127.3,41.5,128.1,41.38,128.2,41.65,128.07,42,128.9,42.03,129.3,42.35,129.75,42.45,130,42.96,130.35,42.7,130.7,42.3,130.4,42.2,129.85,41.8,129.7,41.2,129.2,40.67,128.6,40.3,128.2,40.02,127.65,39.8,127.5,39.55,127.42,39.2,127.8,39.08,128.35,38.65,128.62,38.2,128.92,37.78,129.25,37.3,129.42,36.95,129.4,36.45,129.56,36.05,129.45,35.5,129.2,35.15,128.8,35.05,128.6,34.8,128.05,34.9,127.75,34.65,127.4,34.5,126.9,34.4,126.5,34.3,126.3,34.75,126.45,35.1,126.35,35.5,126.6,35.95,126.5,36.3,126.15,36.75,126.6,37,126.6,37.4,126.5,37.75,125.7,37.75,125.3,37.7,124.75,38.1,125.15,38.55,125.2,39.15,125.4,39.55,124.9,39.65];
+  /* where each mission is fought; a small nudge where several share a city */
+  const SPOT = { 6: [126.86, 37.62], 7: [127.38, 36.35], 8: [128.55, 35.92], 9: [126.85, 35.16], 10: [129.05, 35.98], 21: [128.85, 37.72], 17: [129.36, 35.55], 11: [129.0, 35.12], 12: [126.42, 37.36], 14: [126.9, 37.33], 1: [127.2, 37.52],
+    18: [127.12, 37.87], 16: [127.14, 37.13], 22: [127.4, 38.23], 2: [126.72, 37.98], 3: [126.95, 38.13], 13: [126.4, 38.12], 20: [125.3, 38.7], 4: [125.78, 39.05], 15: [127.6, 39.83], 19: [127.35, 39.22], 23: [124.5, 40.08], 5: [128.05, 41.85] };
+  const mX = (lo) => +((lo - 123.9) * 36.2).toFixed(1), mY = (la) => +((43.2 - la) * 46).toFixed(1);
+  function openMap() {
+    const clr = (id) => !!(D.best[id] && D.best[id].stars > 0), cl = STAGES.filter((s) => clr(s.id)).length;
+    const next = STAGES.find((s) => unlocked(s.id) && !clr(s.id)) || STAGES[STAGES.length - 1];
+    const all = cl >= STAGES.length;
+    let path = "", pts = [];
+    for (let i = 0; i < KOREA.length; i += 2) path += (i ? "L" : "M") + mX(KOREA[i]) + " " + mY(KOREA[i + 1]);
+    path += "Z";
+    /* everything north of the front is theirs, everything south of it ours */
+    const front = all ? 44 : SPOT[next.id][1] + (next.ch === 1 ? 0.1 : -0.1);
+    const fy = mY(Math.min(43.2, front));
+    const line = (ch) => STAGES.filter((s) => s.ch === ch).map((s) => mX(SPOT[s.id][0]) + "," + mY(SPOT[s.id][1])).join(" ");
+    let g = "";
+    STAGES.forEach((s) => {
+      const x = mX(SPOT[s.id][0]), y = mY(SPOT[s.id][1]), c = clr(s.id), nx = s.id === next.id && !all, op = unlocked(s.id);
+      g += '<g class="mpS" data-map="' + s.id + '" tabindex="0" role="button" aria-label="' + s.lab + " " + (ko ? s.ko : s.en) + '"><circle cx="' + x + '" cy="' + y + '" r="13" fill="transparent"/>' +
+        (nx ? '<circle class="mpP" cx="' + x + '" cy="' + y + '" r="7.5" fill="none" stroke="#ffd54a" stroke-width="1.6"/>' : "") +
+        '<circle cx="' + x + '" cy="' + y + '" r="' + (nx ? 5.4 : 4.4) + '" fill="' + (c ? "#7fd069" : nx ? "#ffd54a" : op ? "#e8d08a" : "#5a5f50") + '" stroke="#10140b" stroke-width="1.3"/></g>';
+    });
+    const html = '<h3>🗺 ' + (ko ? "전황 지도" : "War map") + '</h3><p class="mSelNote">' + (ko ? "되찾은 곳 " + cl + "/" + STAGES.length + (all ? " · 전 지역 탈환!" : " · 다음은 " + next.lab + " " + next.ko) : "Taken " + cl + "/" + STAGES.length + (all ? " · the whole map is ours!" : " · next " + next.lab + " " + next.en)) + "</p>" +
+      '<svg class="mpV" viewBox="0 0 292 434" role="group" aria-label="' + (ko ? "전황 지도" : "War map") + '"><defs><clipPath id="mpC"><path d="' + path + '"/></clipPath></defs>' +
+      '<g clip-path="url(#mpC)"><rect width="292" height="434" fill="#37602f"/><rect width="292" height="' + fy + '" fill="#6e2c22"/>' +
+      '<path d="M0 ' + fy + "H292" + '" stroke="#ffe08a" stroke-width="2.4" stroke-dasharray="6 4"/></g>' +
+      '<path d="' + path + '" fill="none" stroke="#d9cf9f" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<ellipse cx="' + mX(126.55) + '" cy="' + mY(34.05) + '" rx="11" ry="4.6" fill="#37602f" stroke="#d9cf9f" stroke-width="1.2"/><circle cx="' + mX(130.87) + '" cy="' + mY(37.5) + '" r="2.4" fill="#37602f" stroke="#d9cf9f"/><circle cx="' + mX(131.8) + '" cy="' + mY(37.24) + '" r="1.7" fill="#37602f" stroke="#d9cf9f"/>' +
+      [[1, "#ff8a6a"], [2, "#8fd0ff"], [3, "#ffe08a"]].map((q) => '<polyline points="' + line(q[0]) + '" fill="none" stroke="' + q[1] + '" stroke-width="1" stroke-opacity=".5" stroke-dasharray="3 3"/>').join("") + g + "</svg>" +
+      '<div class="stRow big" id="mpInfo"></div><div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>";
+    modal(html, (m, close) => {
+      m.querySelector("[data-x]").addEventListener("click", close);
+      const box = m.querySelector("#mpInfo");
+      const pick = (id) => {
+        const s = STAGES.find((q) => q.id === id), op = unlocked(id), b = D.best[id];
+        m.querySelectorAll(".mpS").forEach((e) => e.classList.toggle("on", +e.getAttribute("data-map") === id));
+        box.innerHTML = '<span class="n"><i>' + s.lab + "</i>" + (ko ? s.ko : s.en) + ' <small style="color:#a9b098">' + (ko ? s.sub : s.subEn) + (b && b.stars ? " · ★" + b.stars : "") + '</small></span><button type="button"' + (op ? "" : " disabled") + ">" + (op ? (ko ? "출격" : "Deploy") : "🔒") + "</button>";
+        box.querySelector("button").addEventListener("click", () => { if (!op) return; m.remove(); chArm(false); if (window.MG) window.MG.play(id); });
+      };
+      m.querySelectorAll(".mpS").forEach((e) => {
+        const f = (ev) => { ev.preventDefault(); pick(+e.getAttribute("data-map")); };
+        e.addEventListener("click", f);
+        e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") f(ev); });
+      });
+      pick(next.id);
     });
   }
   const attDone = () => D.att.last === kst();
@@ -1335,7 +1458,10 @@
           (ko ? "훈장실 · 전적" : "Medals & records") + "</b><small>" + (ko ? "S랭크 " + sNN + "/" + rr.length + " · 클리어 " + clN + "/" + rr.length : "S ranks " + sNN + "/" + rr.length + " · cleared " + clN + "/" + rr.length) + "</small></span></button>";
         if (D.end) h += '<button class="mStoryBtn mGoldBtn' + (D.goldOn ? " on" : "") + '" id="mgGold" type="button"><span>🔫</span><span><b>' + (ko ? "황금 총기" : "Golden gun") + "</b><small>" +
           (D.goldOn ? (ko ? "켜짐 · 재장전 −28%" : "ON · reload −28%") : (ko ? "꺼짐 · 눌러서 켜기" : "OFF · tap to enable")) + "</small></span></button>";
-        return h + "</div>";
+        return h + '</div><div class="mTri">' +
+          '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
+          '<button id="mgMap" type="button"><span>🗺</span>' + (ko ? "전황 지도" : "War map") + "</button>" +
+          '<button id="mgOst" type="button"><span>🎵</span>' + (ko ? "사운드트랙" : "Soundtrack") + "</button></div>";
       })() +
       (() => {
         const c = dailyCh(), s = STAGES.find((x) => x.id === c.stage) || STAGES[0], m = chMod(c.mod);
@@ -1399,6 +1525,7 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
+    [["mgBoss", openBosses], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
     const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
     const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();

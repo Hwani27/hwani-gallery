@@ -1480,6 +1480,9 @@
     loop,
     stopLoops,
     song,
+    /* (v154) the soundtrack page: what there is to play */
+    songs: () => Object.keys(SONGS),
+    songBpm: (k) => (SONGS[k] ? SONGS[k].bpm : 0),
     menu,
     bgmLevel,
     reload,

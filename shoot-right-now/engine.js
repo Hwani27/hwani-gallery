@@ -830,11 +830,13 @@
   window.MG = {
     get state() { return state.mode; },
     ctx: ctx,
-    play: play,
-    playStage: play,
+    play: function (id) { window.__bossRun = 0; play(id); },
+    playStage: function (id) { window.__bossRun = 0; play(id); },
+    /* (v154) a boss met again, alone: practice rules, nothing recorded */
+    playBoss: function (id) { window.__bossRun = +id || 0; play(+id || 6); },
     /* (v85) 기지 방어 작전 — the endless base defence is not a mission id, it is
        a stage built beside the campaign (rail.js setStage("sv")) */
-    playSurvival: function () { play("sv"); },
+    playSurvival: function () { window.__bossRun = 0; play("sv"); },
     playAgain: function () { play(window.RAIL && window.RAIL.stage ? window.RAIL.stage : 1); },
     toTitle: toTitle,
     snap: snap
