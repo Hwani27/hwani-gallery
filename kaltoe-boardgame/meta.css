@@ -904,3 +904,8 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .ye-bars i.hi{background:#f0cf7a}
 .ye-bars em{font-style:normal;font-size:11px;font-weight:800;color:#f3ead6}
 .ye-bars small{font-size:11px;color:#c9bda0;margin-top:3px}
+/* 세로 화면: 제목을 뒤로·설정 단추 줄로 올려 사무실의 잼부장 얼굴을 가리지 않게 */
+@media (max-aspect-ratio:1/1){
+  html:not(.platform-toss) .tg-top.tg-lift .tg-head{margin-top:-56px}
+  html:not(.platform-toss) .tg-top.tg-lift .tg-gap{height:calc(clamp(110px,24vh,240px) + 56px)}
+}
