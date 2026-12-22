@@ -525,11 +525,11 @@
     var shop = workshop(T);
     shop.own(bgTex); if (envTex) shop.own(envTex); shop.own(shadowBin(dir));
     var officeRig = null;
-    if (opts.office !== false) officeRig = buildOffice(shop, T, scene, opts.rank, opts.room, decorList(opts));
+    if (opts.office !== false) officeRig = buildOffice(shop, T, scene, opts.rank, opts.room, decorList(opts), !!opts.front);
     var plain = !!opts.plain;
     shop.usePattern(plain ? 0 : (L.pat || 1), plain ? {} : hairMap(L));
     var rig = buildBody(shop, L, plain, opts.rank || 1);
-    var baseY = opts.office === false ? 0 : (L.kid ? 0.048 : 0.115);
+    var baseY = opts.office === false ? 0 : (L.kid ? (opts.front ? 0.66 : 0.048) : 0.115);   // 꼬마는 책상 뒤에서 발판에 올라선다
     rig.root.position.y = baseY;
     scene.add(rig.root);
     try { var bb = new T.Box3().setFromObject(rig.root); if (isFinite(bb.max.y) && bb.max.y > 0.3) { headTop = bb.max.y; fit(); } } catch (e) {}
@@ -562,7 +562,7 @@
       if (!alive || jobs.get(canvas) !== token) return;
       var clock = (Date.now() - t0) / 1000;
       var walk = opts.walk ? Math.min(1, clock / 1.5) : 1;
-      rig.root.position.z = opts.walk ? 1.6 * (1 - walk) : 0;
+      rig.root.position.z = opts.walk ? 1.6 * (1 - walk) : opts.front ? -0.34 : 0;
       var hip = rig.hipY == null ? 0.76 : rig.hipY;
       var kid = !!L.kid;
       var rankN = opts.rank || 1;
@@ -1090,11 +1090,12 @@
     return tex;
   }
 
-  function buildOffice(shop, T, scene, rank, room, decor) {
+  function buildOffice(shop, T, scene, rank, room, decor, front, duo) {
     shop.usePattern(0, {});
     decor = decor || [];
+    var roof = room === 'roof';
     var has = function (id) { return decor.indexOf(id) >= 0; };
-    var g = new T.Group();
+    var g = new T.Group(), q = g;
     // 창밖은 장면의 장소(room)로만 정한다. 직급과 상관없이 아침 로비는 낮, 야근 장면은 밤이다.
     var mode = room === 'night' ? 'night' : room === 'roof' ? 'dusk' : 'day';
     var wt = wallTex(T, roomColor(rank, room)), vt = viewTex(T, mode);
@@ -1106,144 +1107,193 @@
       wall.position.set(0, 1.5, -1.0); wall.receiveShadow = true; g.add(wall);
       shop.own(wall.geometry); shop.own(wall.material);
     }
-    var view = new T.Mesh(new T.PlaneGeometry(room === 'roof' ? 6.0 : 0.86, room === 'roof' ? 2.6 : 0.46), new T.MeshBasicMaterial({ map: vt }));
-    if (room === 'roof') view.position.set(0, 1.2, -1.6); else view.position.set(0.7, 1.35, -0.808);
+    var view = new T.Mesh(new T.PlaneGeometry(roof ? 6.6 : 0.86, roof ? 3.3 : 0.46), new T.MeshBasicMaterial({ map: vt }));
+    if (roof) view.position.set(0, 1.5, -1.6); else view.position.set(0.7, 1.35, -0.808);
     g.add(view); shop.own(view.geometry); shop.own(view.material);
     shop.box(g, 3.6, 0.08, 3.6, 0x3a3228, 0, 0, 0.8);                        // 바닥 (카메라가 물러서도 끝이 안 보이게)
     var floorMesh = g.children[g.children.length - 1];
-    shop.box(g, 1.7, 0.025, 1.25, 0x27435f, 0, 0.045, 0.25);                  // 러그
-    shop.box(g, 1.5, 0.028, 1.05, 0x2f5073, 0, 0.048, 0.25);
-    shop.box(g, 1.3, 0.08, 0.62, 0x6b5340, 0, 0.72, -0.55);                   // 책상
-    shop.box(g, 0.07, 0.68, 0.07, 0x4a3b30, -0.58, 0.36, -0.55);
-    shop.box(g, 0.07, 0.68, 0.07, 0x4a3b30, 0.58, 0.36, -0.55);
-    shop.box(g, 1.15, 0.56, 0.06, 0x4a3b30, 0, 1.06, -0.91);                  // 파티션
-    shop.box(g, 0.44, 0.30, 0.04, 0x14181f, -0.28, 1.02, -0.72);              // 모니터
-    shop.box(g, 0.38, 0.24, 0.045, 0x9fd0e8, -0.28, 1.02, -0.695);            // 화면 빛
-    shop.box(g, 0.34, 0.025, 0.13, 0x2a2e36, -0.28, 0.775, -0.48);            // 키보드
-    shop.box(g, 0.09, 0.12, 0.09, 0xd9473a, 0.34, 0.82, -0.52);               // 머그컵
-    shop.box(g, 0.30, 0.04, 0.22, 0xf4f1ea, 0.30, 0.78, -0.38);               // 서류
-    shop.box(g, 0.46, 0.7, 0.46, 0x2a241c, -0.98, 0.40, -0.15);               // 캐비닛
-    shop.box(g, 1.1, 0.70, 0.06, 0xc9d4e0, 0.7, 1.35, -0.9);                  // 창틀
-    shop.box(g, 1.16, 0.05, 0.12, 0xdfe6ee, 0.7, 0.99, -0.86);                // 창턱
-    shop.box(g, 0.05, 0.46, 0.045, 0xc9d4e0, 0.7, 1.35, -0.825);
-    shop.box(g, 0.22, 0.26, 0.22, 0x9a5a3a, 1.05, 0.17, -0.35);               // 화분
-    shop.sphere(g, 0.21, 0x3e7d4a, 1.05, 0.48, -0.35);
-    shop.sphere(g, 0.15, 0x4c9459, 0.92, 0.60, -0.30);
+    /* 책상 꾸미기 화면(front)에서는 책상을 앞으로 당기고 사람을 뒤에 세운다. 소품이 사람에게 가려지지 않는다. */
+    var SPOT = { desk: [0, 0, 0.62], cab: [-0.32, 0, -0.2], monitor: [-0.12, 0, 0.66], lamp: [-0.25, 0, 0.62], coffee: [-0.32, 0, -0.2], plush: [0.24, 0, 0.5],
+      trophy: [-0.32, 0, -0.2], aquarium: [0.36, 0, -0.2], calendar: [-0.07, 0, 0.92], record: [0.0, 0, 0.7], heater: [-0.2, 0, 0.12], bulbs: [0, -0.68, 1.27], plant: [0.42, 0, -0.3], cactus: [0.12, 0, 0], frame: [-0.06, 0.1, 0] };
+    /* 두 사람 장면에서는 오른쪽 사람이 창문을 가리므로 창문을 왼쪽 위로, 액자를 오른쪽으로 옮긴다 */
+    var DUO = { win: [-1.72, 0, 0], cactus: [-1.72, 0, 0], frame: [1.98, 0, 0] };
+    function part(id) {
+      var p = new T.Group(), o = front ? SPOT[id] : duo ? DUO[id] : null;
+      if (o) p.position.set(o[0], o[1], o[2]);
+      g.add(p); return p;
+    }
+    if (!roof) {
+      shop.box(g, 1.7, 0.025, 1.25, 0x27435f, 0, 0.045, 0.25);                // 러그
+      shop.box(g, 1.5, 0.028, 1.05, 0x2f5073, 0, 0.048, 0.25);
+      q = part('desk');
+      var dw = front ? 1.78 : 1.3, lx = dw / 2 - 0.07;
+      shop.box(q, dw, 0.08, 0.62, 0x6b5340, 0, 0.72, -0.55);                   // 책상
+      shop.box(q, 0.07, 0.68, 0.07, 0x4a3b30, -lx, 0.36, -0.55);
+      shop.box(q, 0.07, 0.68, 0.07, 0x4a3b30, lx, 0.36, -0.55);
+      if (front) {
+        shop.box(q, dw - 0.1, 0.5, 0.04, 0x5a4636, 0, 0.44, -0.30);           // 책상 앞판
+        shop.box(q, dw - 0.34, 0.34, 0.02, 0x6b5340, 0, 0.44, -0.275);
+      } else shop.box(q, 1.15, 0.56, 0.06, 0x4a3b30, 0, 1.06, -0.91);         // 파티션
+      if (!(front && has('monitor'))) {
+        shop.box(q, 0.44, 0.30, 0.04, 0x14181f, -0.28, 1.02, -0.72);          // 모니터
+        shop.box(q, 0.38, 0.24, 0.045, 0x9fd0e8, -0.28, 1.02, -0.695);        // 화면 빛
+      }
+      if (front) { shop.box(q, 0.05, 0.12, 0.05, 0x14181f, -0.36, 0.82, -0.70); shop.box(q, 0.22, 0.02, 0.14, 0x14181f, -0.36, 0.77, -0.68); }
+      shop.box(q, 0.34, 0.025, 0.13, 0x2a2e36, -0.28, 0.775, -0.48);          // 키보드
+      shop.box(q, 0.09, 0.12, 0.09, 0xd9473a, front ? 0.33 : 0.34, 0.82, front ? -0.4 : -0.52); // 머그컵
+      shop.box(q, 0.30, 0.04, 0.22, 0xf4f1ea, front ? 0.56 : 0.30, 0.78, front ? -0.34 : -0.38); // 서류
+      q = part('cab');
+      shop.box(q, 0.46, 0.7, 0.46, 0x2a241c, -0.98, 0.40, -0.15);             // 캐비닛
+      q = part('win'); if (duo) view.position.x -= 1.72;
+      shop.box(q, 1.1, 0.70, 0.06, 0xc9d4e0, 0.7, 1.35, -0.9);                // 창틀
+      shop.box(q, 1.16, 0.05, 0.12, 0xdfe6ee, 0.7, 0.99, -0.86);              // 창턱
+      shop.box(q, 0.05, 0.46, 0.045, 0xc9d4e0, 0.7, 1.35, -0.825);
+      q = part('plant');
+      shop.box(q, 0.22, 0.26, 0.22, 0x9a5a3a, 1.05, 0.17, -0.35);             // 화분
+      shop.sphere(q, 0.21, 0x3e7d4a, 1.05, 0.48, -0.35);
+      shop.sphere(q, 0.15, 0x4c9459, 0.92, 0.60, -0.30);
+    } else {                                                                   // 옥상: 책상 대신 난간, 벤치, 실외기
+      shop.box(g, 7.2, 0.34, 0.14, 0x6f6a72, 0, 0.21, -0.92);
+      shop.box(g, 7.2, 0.05, 0.2, 0x8b8590, 0, 0.40, -0.92);
+      for (var ri = -15; ri <= 15; ri++) shop.box(g, 0.03, 0.5, 0.03, 0x8d95a3, ri * 0.24, 0.66, -0.92);
+      shop.box(g, 7.2, 0.045, 0.06, 0xb4bccb, 0, 0.92, -0.92);
+      shop.box(g, 0.95, 0.06, 0.32, 0x8a5f3c, 0.98, 0.38, -0.42);             // 벤치
+      shop.box(g, 0.95, 0.14, 0.05, 0x8a5f3c, 0.98, 0.62, -0.6);
+      [0.62, 1.34].forEach(function (bx) { shop.box(g, 0.06, 0.34, 0.28, 0x2f333c, bx, 0.2, -0.42); shop.box(g, 0.05, 0.3, 0.04, 0x2f333c, bx, 0.52, -0.58); });
+      shop.box(g, 0.6, 0.5, 0.34, 0xb9c0ca, -1.06, 0.29, -0.5);               // 실외기
+      shop.box(g, 0.4, 0.4, 0.02, 0x59606c, -1.12, 0.29, -0.32);
+      for (var fi = 0; fi < 5; fi++) shop.box(g, 0.42, 0.018, 0.02, 0xd5dae2, -1.12, 0.14 + fi * 0.075, -0.305);
+      shop.box(g, 0.07, 0.1, 0.07, 0xf4f1ea, 0.8, 0.46, -0.4);                // 종이컵
+    }
 
     // ---------- 책상 꾸미기 소품 (배치한 것만) ----------
     var lampLight = null;
     if (has('monitor')) {                                                      // 울트라와이드 모니터 (기존 모니터 앞에 펼침)
-      shop.box(g, 0.76, 0.34, 0.05, 0x0f1218, -0.28, 1.02, -0.64);
-      shop.box(g, 0.70, 0.27, 0.02, 0x7fd0ee, -0.28, 1.02, -0.612);
-      shop.box(g, 0.22, 0.22, 0.022, 0xb7e6f5, -0.43, 1.03, -0.600);
-      shop.box(g, 0.30, 0.10, 0.022, 0x3f7f9c, -0.12, 0.975, -0.600);
-      shop.box(g, 0.12, 0.22, 0.022, 0xf0cf7a, 0.01, 1.03, -0.600);
-      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.43, 0.90, -0.598);
-      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.57, 0.90, -0.598);
-      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.29, 0.90, -0.598);
-      shop.decal(g, 0.12, 0.02, 0.02, 0xe7f6fb, -0.15, 0.90, -0.598);
+      q = part('monitor');
+      shop.box(q, 0.76, 0.34, 0.05, 0x0f1218, -0.28, 1.02, -0.64);
+      shop.box(q, 0.70, 0.27, 0.02, 0x7fd0ee, -0.28, 1.02, -0.612);
+      shop.box(q, 0.22, 0.22, 0.022, 0xb7e6f5, -0.43, 1.03, -0.600);
+      shop.box(q, 0.30, 0.10, 0.022, 0x3f7f9c, -0.12, 0.975, -0.600);
+      shop.box(q, 0.12, 0.22, 0.022, 0xf0cf7a, 0.01, 1.03, -0.600);
+      shop.decal(q, 0.12, 0.02, 0.02, 0xe7f6fb, -0.43, 0.90, -0.598);
+      shop.decal(q, 0.12, 0.02, 0.02, 0xe7f6fb, -0.57, 0.90, -0.598);
+      shop.decal(q, 0.12, 0.02, 0.02, 0xe7f6fb, -0.29, 0.90, -0.598);
+      shop.decal(q, 0.12, 0.02, 0.02, 0xe7f6fb, -0.15, 0.90, -0.598);
     }
     if (has('cactus')) {                                                       // 선인장
-      shop.box(g, 0.11, 0.10, 0.11, 0xb5653a, 0.98, 1.065, -0.82);
-      shop.box(g, 0.12, 0.025, 0.12, 0x8f4d2c, 0.98, 1.12, -0.82);
-      shop.box(g, 0.065, 0.17, 0.065, 0x3e8a4c, 0.98, 1.21, -0.82);
-      shop.box(g, 0.075, 0.045, 0.055, 0x4c9a59, 0.955, 1.235, -0.82);
-      shop.box(g, 0.04, 0.075, 0.045, 0x3e8a4c, 0.935, 1.26, -0.82);
-      shop.box(g, 0.075, 0.04, 0.055, 0x4c9a59, 1.01, 1.195, -0.82);
-      shop.box(g, 0.04, 0.065, 0.045, 0x3e8a4c, 1.03, 1.213, -0.82);
-      shop.sphere(g, 0.018, 0xd9473a, 0.98, 1.31, -0.82);
+      q = part('cactus');
+      shop.box(q, 0.11, 0.10, 0.11, 0xb5653a, 0.98, 1.065, -0.82);
+      shop.box(q, 0.12, 0.025, 0.12, 0x8f4d2c, 0.98, 1.12, -0.82);
+      shop.box(q, 0.065, 0.17, 0.065, 0x3e8a4c, 0.98, 1.21, -0.82);
+      shop.box(q, 0.075, 0.045, 0.055, 0x4c9a59, 0.955, 1.235, -0.82);
+      shop.box(q, 0.04, 0.075, 0.045, 0x3e8a4c, 0.935, 1.26, -0.82);
+      shop.box(q, 0.075, 0.04, 0.055, 0x4c9a59, 1.01, 1.195, -0.82);
+      shop.box(q, 0.04, 0.065, 0.045, 0x3e8a4c, 1.03, 1.213, -0.82);
+      shop.sphere(q, 0.018, 0xd9473a, 0.98, 1.31, -0.82);
     }
     if (has('lamp')) {                                                         // 무드등
-      shop.box(g, 0.13, 0.035, 0.13, 0x3a3f4a, -0.57, 0.785, -0.74);
-      shop.box(g, 0.03, 0.30, 0.03, 0x525866, -0.57, 0.94, -0.74);
-      shop.box(g, 0.20, 0.10, 0.16, 0xffcf7a, -0.57, 1.09, -0.70);
-      shop.box(g, 0.22, 0.035, 0.18, 0xffe2a3, -0.57, 1.15, -0.70);
+      q = part('lamp');
+      shop.box(q, 0.13, 0.035, 0.13, 0x3a3f4a, -0.57, 0.785, -0.74);
+      shop.box(q, 0.03, 0.30, 0.03, 0x525866, -0.57, 0.94, -0.74);
+      shop.box(q, 0.20, 0.10, 0.16, 0xffcf7a, -0.57, 1.09, -0.70);
+      shop.box(q, 0.22, 0.035, 0.18, 0xffe2a3, -0.57, 1.15, -0.70);
       lampLight = new T.PointLight(0xffb066, 0.6, 1.9, 1.7);
-      lampLight.position.set(-0.48, 1.04, -0.46); scene.add(lampLight);
+      lampLight.position.set(front ? -0.73 : -0.48, 1.04, front ? 0.16 : -0.46); scene.add(lampLight);
     }
     if (has('coffee')) {                                                       // 커피머신 (캐비닛 위)
-      shop.box(g, 0.28, 0.34, 0.24, 0x2c2f36, -1.07, 0.92, -0.22);
-      shop.box(g, 0.30, 0.045, 0.26, 0xc7ccd4, -1.07, 1.11, -0.22);
-      shop.box(g, 0.12, 0.12, 0.08, 0x4a4f5a, -1.07, 0.93, -0.085);
-      shop.box(g, 0.07, 0.085, 0.07, 0xf4f1ea, -1.07, 0.835, -0.07);           // 컵
-      shop.box(g, 0.075, 0.02, 0.075, 0x6b3a1e, -1.07, 0.875, -0.07);           // 커피
-      shop.sphere(g, 0.02, 0xff6a4e, -0.985, 1.045, -0.095);                    // 표시등
-      shop.sphere(g, 0.02, 0x4cff8a, -0.935, 1.045, -0.095);
+      q = part('coffee');
+      shop.box(q, 0.28, 0.34, 0.24, 0x2c2f36, -1.07, 0.92, -0.22);
+      shop.box(q, 0.30, 0.045, 0.26, 0xc7ccd4, -1.07, 1.11, -0.22);
+      shop.box(q, 0.12, 0.12, 0.08, 0x4a4f5a, -1.07, 0.93, -0.085);
+      shop.box(q, 0.07, 0.085, 0.07, 0xf4f1ea, -1.07, 0.835, -0.07);           // 컵
+      shop.box(q, 0.075, 0.02, 0.075, 0x6b3a1e, -1.07, 0.875, -0.07);           // 커피
+      shop.sphere(q, 0.02, 0xff6a4e, -0.985, 1.045, -0.095);                    // 표시등
+      shop.sphere(q, 0.02, 0x4cff8a, -0.935, 1.045, -0.095);
     }
     if (has('plush')) {                                                        // 잼꼬마 인형 (책상 앞 오른쪽)
-      shop.sphere(g, 0.095, 0xffc53a, 0.56, 0.855, -0.30);
-      shop.sphere(g, 0.088, 0xffc53a, 0.56, 1.00, -0.30);
-      shop.box(g, 0.20, 0.10, 0.19, 0xffd24a, 0.56, 1.075, -0.30);            // 모자
-      shop.box(g, 0.11, 0.025, 0.06, 0xffd24a, 0.56, 1.045, -0.205);           // 모자 쨍
-      shop.decal(g, 0.03, 0.035, 0.03, 0x24201c, 0.525, 1.005, -0.217);        // 눈
-      shop.decal(g, 0.03, 0.035, 0.03, 0x24201c, 0.595, 1.005, -0.217);
-      shop.decal(g, 0.06, 0.02, 0.03, 0xff8fa3, 0.505, 0.965, -0.225);         // 볼
-      shop.decal(g, 0.06, 0.02, 0.03, 0xff8fa3, 0.615, 0.965, -0.225);
-      shop.box(g, 0.075, 0.035, 0.03, 0x8d5b4a, 0.56, 0.948, -0.220);          // 입
+      q = part('plush');
+      shop.sphere(q, 0.095, 0xffc53a, 0.56, 0.855, -0.30);
+      shop.sphere(q, 0.088, 0xffc53a, 0.56, 1.00, -0.30);
+      shop.box(q, 0.20, 0.10, 0.19, 0xffd24a, 0.56, 1.075, -0.30);            // 모자
+      shop.box(q, 0.11, 0.025, 0.06, 0xffd24a, 0.56, 1.045, -0.205);           // 모자 쨍
+      shop.decal(q, 0.03, 0.035, 0.03, 0x24201c, 0.525, 1.005, -0.217);        // 눈
+      shop.decal(q, 0.03, 0.035, 0.03, 0x24201c, 0.595, 1.005, -0.217);
+      shop.decal(q, 0.06, 0.02, 0.03, 0xff8fa3, 0.505, 0.965, -0.225);         // 볼
+      shop.decal(q, 0.06, 0.02, 0.03, 0xff8fa3, 0.615, 0.965, -0.225);
+      shop.box(q, 0.075, 0.035, 0.03, 0x8d5b4a, 0.56, 0.948, -0.220);          // 입
     }
     if (has('trophy')) {                                                       // 승진 트로피 (캐비닛 앞쪽)
-      shop.box(g, 0.17, 0.05, 0.17, 0x3a2a1c, -0.83, 0.775, -0.04);
-      shop.box(g, 0.06, 0.12, 0.06, 0xd6a440, -0.83, 0.86, -0.04);
-      shop.box(g, 0.20, 0.20, 0.20, 0xf0c94a, -0.83, 1.015, -0.04);
-      shop.box(g, 0.04, 0.11, 0.04, 0xf0c94a, -0.95, 1.00, -0.04);
-      shop.box(g, 0.04, 0.11, 0.04, 0xf0c94a, -0.71, 1.00, -0.04);
-      shop.box(g, 0.045, 0.03, 0.04, 0xf0c94a, -0.935, 1.055, -0.04);
-      shop.box(g, 0.045, 0.03, 0.04, 0xf0c94a, -0.725, 1.055, -0.04);
-      shop.decal(g, 0.07, 0.07, 0.035, 0xfff2c4, -0.83, 1.02, 0.064);          // 별 반짝
-      shop.decal(g, 0.14, 0.035, 0.03, 0x6b4a1a, -0.83, 0.80, 0.046);
+      q = part('trophy');
+      shop.box(q, 0.17, 0.05, 0.17, 0x3a2a1c, -0.83, 0.775, -0.04);
+      shop.box(q, 0.06, 0.12, 0.06, 0xd6a440, -0.83, 0.86, -0.04);
+      shop.box(q, 0.20, 0.20, 0.20, 0xf0c94a, -0.83, 1.015, -0.04);
+      shop.box(q, 0.04, 0.11, 0.04, 0xf0c94a, -0.95, 1.00, -0.04);
+      shop.box(q, 0.04, 0.11, 0.04, 0xf0c94a, -0.71, 1.00, -0.04);
+      shop.box(q, 0.045, 0.03, 0.04, 0xf0c94a, -0.935, 1.055, -0.04);
+      shop.box(q, 0.045, 0.03, 0.04, 0xf0c94a, -0.725, 1.055, -0.04);
+      shop.decal(q, 0.07, 0.07, 0.035, 0xfff2c4, -0.83, 1.02, 0.064);          // 별 반짝
+      shop.decal(q, 0.14, 0.035, 0.03, 0x6b4a1a, -0.83, 0.80, 0.046);
     }
     if (has('frame')) {                                                        // 표창장 액자 (벽)
-      shop.box(g, 0.34, 0.44, 0.05, 0x8a6a3a, -0.82, 1.58, -0.965);
-      shop.box(g, 0.27, 0.36, 0.02, 0xf7f1e3, -0.82, 1.58, -0.932);
-      shop.box(g, 0.18, 0.025, 0.02, 0xb6c2d1, -0.82, 1.67, -0.920);
-      shop.box(g, 0.18, 0.025, 0.02, 0xb6c2d1, -0.82, 1.64, -0.920);
-      shop.box(g, 0.13, 0.025, 0.02, 0xb6c2d1, -0.845, 1.61, -0.920);
-      shop.box(g, 0.10, 0.10, 0.03, 0xd9473a, -0.82, 1.50, -0.924);           // 붉은 직인
-      shop.box(g, 0.06, 0.015, 0.02, 0xf0cf7a, -0.82, 1.76, -0.920);           // 리본
+      q = part('frame');
+      shop.box(q, 0.34, 0.44, 0.05, 0x8a6a3a, -0.82, 1.58, -0.965);
+      shop.box(q, 0.27, 0.36, 0.02, 0xf7f1e3, -0.82, 1.58, -0.932);
+      shop.box(q, 0.18, 0.025, 0.02, 0xb6c2d1, -0.82, 1.67, -0.920);
+      shop.box(q, 0.18, 0.025, 0.02, 0xb6c2d1, -0.82, 1.64, -0.920);
+      shop.box(q, 0.13, 0.025, 0.02, 0xb6c2d1, -0.845, 1.61, -0.920);
+      shop.box(q, 0.10, 0.10, 0.03, 0xd9473a, -0.82, 1.50, -0.924);           // 붉은 직인
+      shop.box(q, 0.06, 0.015, 0.02, 0xf0cf7a, -0.82, 1.76, -0.920);           // 리본
     }
     if (has('aquarium')) {                                                     // 수족관 (오른쪽 진열장)
-      shop.box(g, 0.46, 0.56, 0.38, 0x3a2e24, 0.92, 0.28, 0.15);              // 진열장
-      shop.box(g, 0.50, 0.04, 0.42, 0x5a4634, 0.92, 0.575, 0.15);
-      var tank = new T.Mesh(new T.BoxGeometry(0.44, 0.34, 0.36), new T.MeshStandardMaterial({ color: 0x7fd8ef, transparent: true, opacity: 0.58, roughness: 0.18, metalness: 0.05, envMapIntensity: 0.8 }));
-      tank.position.set(0.92, 0.78, 0.15); g.add(tank); shop.own(tank.geometry); shop.own(tank.material);
-      shop.box(g, 0.46, 0.035, 0.38, 0x20242c, 0.92, 0.965, 0.15);
-      shop.box(g, 0.46, 0.035, 0.38, 0x20242c, 0.92, 0.595, 0.15);
-      shop.box(g, 0.05, 0.34, 0.20, 0x20242c, 0.72, 0.78, 0.15);
-      shop.box(g, 0.05, 0.34, 0.20, 0x20242c, 1.12, 0.78, 0.15);
-      shop.box(g, 0.10, 0.05, 0.04, 0xff9a4e, 0.86, 0.82, 0.28);              // 열대어
-      shop.box(g, 0.04, 0.05, 0.03, 0xff9a4e, 0.80, 0.82, 0.28);
-      shop.box(g, 0.08, 0.04, 0.04, 0xffd24a, 1.00, 0.72, 0.26);
-      shop.box(g, 0.05, 0.16, 0.05, 0x3e8a4c, 0.80, 0.67, 0.26);              // 수초
-      shop.box(g, 0.05, 0.12, 0.05, 0x4c9a59, 1.05, 0.65, 0.24);
-      shop.sphere(g, 0.022, 0xffffff, 0.88, 0.90, 0.27); shop.sphere(g, 0.018, 0xffffff, 0.98, 0.86, 0.25);
+      q = part('aquarium');
+      shop.box(q, 0.46, 0.56, 0.38, 0x3a2e24, 0.92, 0.28, 0.15);              // 진열장
+      shop.box(q, 0.50, 0.04, 0.42, 0x5a4634, 0.92, 0.575, 0.15);
+      var tank = new T.Mesh(new T.BoxGeometry(0.44, 0.34, 0.36), new T.MeshStandardMaterial({ color: 0x8fe0f4, transparent: true, opacity: 0.2, roughness: 0.18, metalness: 0.05, envMapIntensity: 0.8 }));
+      tank.position.set(0.92, 0.78, 0.15); q.add(tank); shop.own(tank.geometry); shop.own(tank.material);
+      shop.box(q, 0.46, 0.035, 0.38, 0x20242c, 0.92, 0.965, 0.15);
+      shop.box(q, 0.46, 0.035, 0.38, 0x20242c, 0.92, 0.595, 0.15);
+      shop.box(q, 0.05, 0.34, 0.20, 0x20242c, 0.72, 0.78, 0.15);
+      shop.box(q, 0.05, 0.34, 0.20, 0x20242c, 1.12, 0.78, 0.15);
+      shop.box(q, 0.43, 0.3, 0.02, 0x2f8fc4, 0.92, 0.77, -0.01);              // 물빛 뒷면
+      shop.box(q, 0.42, 0.035, 0.3, 0xe2cb95, 0.92, 0.63, 0.15);              // 모래
+      shop.box(q, 0.10, 0.05, 0.04, 0xff7a2e, 0.86, 0.82, 0.28);              // 열대어
+      shop.box(q, 0.04, 0.05, 0.03, 0xff9a4e, 0.80, 0.82, 0.28);
+      shop.box(q, 0.08, 0.04, 0.04, 0xffd24a, 1.00, 0.72, 0.26);
+      shop.box(q, 0.05, 0.16, 0.05, 0x3e8a4c, 0.80, 0.67, 0.26);              // 수초
+      shop.box(q, 0.05, 0.12, 0.05, 0x4c9a59, 1.05, 0.65, 0.24);
+      shop.sphere(q, 0.022, 0xffffff, 0.88, 0.90, 0.27); shop.sphere(q, 0.018, 0xffffff, 0.98, 0.86, 0.25);
     }
     if (has('calendar')) {                                                     // 탁상 달력 (책상 안쪽)
-      shop.box(g, 0.20, 0.17, 0.035, 0xf7f1e3, 0.22, 0.85, -0.74);
-      shop.box(g, 0.20, 0.045, 0.04, 0xd9473a, 0.22, 0.925, -0.738);
-      shop.box(g, 0.20, 0.02, 0.09, 0x4a3b30, 0.22, 0.77, -0.74);
-      for (var ci = 0; ci < 6; ci++) shop.decal(g, 0.03, 0.025, 0.02, ci === 5 ? 0xd9473a : 0xb6a98c, 0.165 + (ci % 3) * 0.055, 0.875 - Math.floor(ci / 3) * 0.045, -0.716);
+      q = part('calendar');
+      shop.box(q, 0.20, 0.17, 0.035, 0xf7f1e3, 0.22, 0.85, -0.74);
+      shop.box(q, 0.20, 0.045, 0.04, 0xd9473a, 0.22, 0.925, -0.738);
+      shop.box(q, 0.20, 0.02, 0.09, 0x4a3b30, 0.22, 0.77, -0.74);
+      for (var ci = 0; ci < 6; ci++) shop.decal(q, 0.03, 0.025, 0.02, ci === 5 ? 0xd9473a : 0xb6a98c, 0.165 + (ci % 3) * 0.055, 0.875 - Math.floor(ci / 3) * 0.045, -0.716);
     }
     if (has('record')) {                                                       // 레코드플레이어 (책상 안쪽 오른쪽)
-      shop.box(g, 0.24, 0.07, 0.20, 0x7a4a2a, 0.51, 0.795, -0.73);
-      shop.box(g, 0.25, 0.015, 0.21, 0xa86a3e, 0.51, 0.835, -0.73);
+      q = part('record');
+      shop.box(q, 0.24, 0.07, 0.20, 0x7a4a2a, 0.51, 0.795, -0.73);
+      shop.box(q, 0.25, 0.015, 0.21, 0xa86a3e, 0.51, 0.835, -0.73);
       var disc = new T.Mesh(new T.CylinderGeometry(0.082, 0.082, 0.012, 20), new T.MeshStandardMaterial({ color: 0x16171a, roughness: 0.35 }));
-      disc.position.set(0.49, 0.85, -0.73); g.add(disc); shop.own(disc.geometry); shop.own(disc.material);
-      shop.box(g, 0.035, 0.008, 0.035, 0xd9473a, 0.49, 0.859, -0.73);
-      shop.box(g, 0.012, 0.012, 0.13, 0xc7ccd4, 0.60, 0.862, -0.71);
+      disc.position.set(0.49, 0.85, -0.73); q.add(disc); shop.own(disc.geometry); shop.own(disc.material);
+      shop.box(q, 0.035, 0.008, 0.035, 0xd9473a, 0.49, 0.859, -0.73);
+      shop.box(q, 0.012, 0.012, 0.13, 0xc7ccd4, 0.60, 0.862, -0.71);
     }
     if (has('heater')) {                                                       // 미니 난로 (왼쪽 바닥)
-      shop.box(g, 0.30, 0.32, 0.14, 0x3a3f4a, -0.98, 0.22, 0.32);
-      shop.box(g, 0.34, 0.035, 0.18, 0x24272e, -0.98, 0.065, 0.32);
-      shop.box(g, 0.23, 0.20, 0.02, 0xff7a34, -0.98, 0.23, 0.392);
-      shop.decal(g, 0.23, 0.02, 0.02, 0xffd27a, -0.98, 0.27, 0.402);
-      shop.decal(g, 0.23, 0.02, 0.02, 0xffd27a, -0.98, 0.20, 0.402);
+      q = part('heater');
+      shop.box(q, 0.30, 0.32, 0.14, 0x3a3f4a, -0.98, 0.22, 0.32);
+      shop.box(q, 0.34, 0.035, 0.18, 0x24272e, -0.98, 0.065, 0.32);
+      shop.box(q, 0.23, 0.20, 0.02, 0xff7a34, -0.98, 0.23, 0.392);
+      shop.decal(q, 0.23, 0.02, 0.02, 0xffd27a, -0.98, 0.27, 0.402);
+      shop.decal(q, 0.23, 0.02, 0.02, 0xffd27a, -0.98, 0.20, 0.402);
     }
     if (has('bulbs')) {                                                        // 꼬마전구 (파티션 위)
+      q = part('bulbs');
       [0xff6a4e, 0xffd24a, 0x6fd38a, 0x7fb8ff, 0xff8fc0, 0xffd24a, 0x6fd38a, 0xff6a4e].forEach(function (cc, bi) {
         var bx = -0.52 + bi * 0.149, by = 1.315 - (bi % 2) * 0.03;
-        shop.box(g, 0.012, 0.03, 0.012, 0x24272e, bx, by + 0.03, -0.855); shop.sphere(g, 0.024, cc, bx, by, -0.855);
+        shop.box(q, 0.012, 0.03, 0.012, 0x24272e, bx, by + 0.03, -0.855); shop.sphere(q, 0.024, cc, bx, by, -0.855);
       });
-      shop.box(g, 1.10, 0.01, 0.012, 0x24272e, 0, 1.345, -0.86);
+      shop.box(q, 1.10, 0.01, 0.012, 0x24272e, 0, 1.345, -0.86);
     }
     scene.add(g);
     return { wall: wall, floor: floorMesh, tex: wt, lamp: lampLight };
@@ -1349,9 +1399,9 @@
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var loop = opts.motion !== false && !lowEnd();
     var shopO = workshop(T); shopO.own(bgTex); if (envTex) shopO.own(envTex); shopO.own(shadowBin(dir));
-    var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts)) : null;
+    var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts), false, true) : null;
     function frameDuo() {
-      var top = 2.2, y0 = -0.12, mid = (y0 + top + 0.1) / 2;
+      var top = 2.36, y0 = -0.12, mid = (y0 + top + 0.1) / 2;
       var fov = 28, t = Math.tan(fov * Math.PI / 360), asp = camera.aspect || 1;
       var dist = Math.max(((top + 0.1) - y0) * 1.04 / 2 / t, 0.97 / (t * asp));
       dist = Math.min(dist, 6.8);
