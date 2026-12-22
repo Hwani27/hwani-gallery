@@ -4575,10 +4575,20 @@
       S = new T.Scene();
       S.add(new T.HemisphereLight(0xe8eeff, 0x5a4a3a, 0.9));
       const d = new T.DirectionalLight(0xfff0dc, 1.2); d.position.set(2, 4, 5); S.add(d);
+      /* (v155) a cool light from behind the shoulder and a soft fill, so the
+         uniform's own colours are what the depot shows */
+      const bk = new T.DirectionalLight(0xbfd4ff, 0.85); bk.position.set(-3.2, 3.4, -4); S.add(bk);
+      const fl = new T.DirectionalLight(0xffe2c4, 0.28); fl.position.set(-4, 1.2, 4); S.add(fl);
       C = new T.PerspectiveCamera(24, 240 / 300, 0.1, 50);
       pxCount++;
       window.__avatarCtx = pxCount;
       return true;
+    }
+    /* the street's blue-green friend glow would dye the cloth here */
+    function shootIt() {
+      const k0 = RIM_ALLY.k.value;
+      RIM_ALLY.k.value = 0;
+      try { R.render(S, C); } finally { RIM_ALLY.k.value = k0; }
     }
     function grab() {
       renders++;
@@ -4615,7 +4625,7 @@
           if (pose === "cheer") { g.userData.armL.rotation.set(-2.9, 0, -0.2); g.userData.armR.rotation.set(-0.5, 0, 0.3); if (g.userData.rifle) g.userData.rifle.visible = false; }
           S.add(g);
           C.position.set(0, 1.12, 4.9); C.lookAt(0, 0.93, 0);
-          R.render(S, C);
+          shootIt();
           S.remove(g);
           const src = grab();
           if (src) cache[key] = src;
@@ -4651,7 +4661,7 @@
           S.add(g);
           const dist = hs * 4.6;
           C.position.set(0, hc.y + hs * 0.05, hc.z + dist); C.lookAt(0, hc.y - hs * 0.28, hc.z);
-          R.render(S, C);
+          shootIt();
           S.remove(g);
           const src = grab();
           if (!src) return null;
@@ -5741,8 +5751,8 @@
       b.hp--;
       if (b.hp > 0) {
         const sp0 = screenOf(at, ctx.camera);
-        const hard = kd === "barricade" || kd === "roadsign" || kd === "bladesign";
-        impactBurst(ctx.scene, at, hard ? "metal" : (kd === "crate" || kd === "woodbox") ? "wood" : "concrete");
+        const hard = (kd === "barricade" && !b.wood) || kd === "roadsign" || kd === "bladesign";
+        impactBurst(ctx.scene, at, hard ? "metal" : (kd === "crate" || kd === "woodbox" || b.wood) ? "wood" : "concrete");
         hitMark("block", sp0.x, sp0.y, false, (isKO() ? (hard ? "철제 " : "목재 ") : (hard ? "STEEL " : "WOOD ")) + b.hp);
         if (b.mesh && kd === "crate") b.mesh.rotation.z = (Math.random() - 0.5) * 0.05;
         try { gun("clank"); } catch (e) {}
@@ -5814,8 +5824,8 @@
         if (m.parent) m.parent.remove(m);
         m.visible = false; m.userData.broken = 1;
       }
-      propDebris(ctx.scene, at.x, Math.max(0.45, at.y), at.z, "barricade", 26, 1.2);
-      impactBurst(ctx.scene, at, "metal");
+      propDebris(ctx.scene, at.x, Math.max(0.45, at.y), at.z, b.wood ? "wood" : "barricade", 26, 1.2);
+      impactBurst(ctx.scene, at, b.wood ? "wood" : "metal");
       gun("clank");
       if (linked.length) say("바리케이드 파괴! 적이 드러났다", "Barricade destroyed — they're in the open", 2000);
       try { if (coverRoot) rebuildWallBoxes(); } catch (e) {}
@@ -8274,6 +8284,131 @@
       refl.position.set(i * (L / 3.4), 0.97, 0);
       g.add(refl);
     }
+    g.position.set(x, 0, z);
+    return g;
+  }
+
+  /* (v155) what the men dig in behind belongs to the place: bags in the
+     fields and on the wire, cut logs in the mountains, granite courses by the
+     old walls, sheet steel in the yards and docks, slab concrete up north.
+     The city keeps its road barriers. All stand as tall as the barrier did. */
+  const COVER_KIT = { 2: "bags", 3: "bags", 22: "bags", 21: "bags", 19: "bags", 18: "logs", 5: "logs", 10: "stone", 16: "stone", 12: "steel", 13: "steel", 15: "steel", 17: "steel", 4: "slab", 20: "slab", 23: "slab" };
+  const coverKit = () => COVER_KIT[stageId] || "";
+  const KITG = {};
+  function kitGeo(kind, L, build) {
+    const k = kind + L.toFixed(2);
+    if (KITG[k]) return KITG[k];
+    const list = [], R = rng(((L * 100) | 0) + kind.length * 17);
+    build((ge, x, y, z, ry, rz) => {
+      const o = ge.index ? ge.toNonIndexed() : ge;
+      if (rz) o.rotateZ(rz);
+      if (ry) o.rotateY(ry);
+      o.translate(x, y, z);
+      list.push(o);
+    }, R);
+    const g = mergeGeos(list);
+    /* box-project the uvs so every piece shows its texture at one scale */
+    const pos = g.attributes.position, nrm = g.attributes.normal, uv = g.attributes.uv, us = kind === "stone" ? 0.3 : 0.9;
+    if (uv) for (let i = 0; i < pos.count; i++) {
+      const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i)), nz = Math.abs(nrm.getZ(i));
+      if (nz >= nx && nz >= ny) uv.setXY(i, pos.getX(i) * us, pos.getY(i) * us);
+      else if (ny >= nx) uv.setXY(i, pos.getX(i) * us, pos.getZ(i) * us);
+      else uv.setXY(i, pos.getZ(i) * us, pos.getY(i) * us);
+    }
+    return (KITG[k] = g);
+  }
+  /* one filled bag: a box whose corners have sagged in */
+  function bagGeo(w, h, d) {
+    const b = new T.BoxGeometry(w, h, d, 2, 2, 2), P = b.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const ex = Math.abs(P.getX(i)) > w * 0.4 ? 1 : 0, ey = Math.abs(P.getY(i)) > h * 0.4 ? 1 : 0, ez = Math.abs(P.getZ(i)) > d * 0.4 ? 1 : 0;
+      const n = ex + ey + ez, k = n === 3 ? 0.8 : n === 2 ? 0.92 : 1;
+      P.setXYZ(i, P.getX(i) * (ex ? k : 1), P.getY(i) * (ey ? k : 1), P.getZ(i) * (ez ? k : 1));
+    }
+    const o = b.toNonIndexed();
+    o.computeVertexNormals();
+    return o;
+  }
+  /* rust on the docks and at the mill, blue paint in the Kaesong yards */
+  function sheetMat() {
+    const k = stageId === 13 ? "sheetBlue" : "sheetRust";
+    return SOL[k] || (SOL[k] = new T.MeshStandardMaterial({ color: new T.Color(stageId === 13 ? 0x3f6f96 : 0x8a4a30).convertSRGBToLinear(), roughness: 0.74, metalness: 0.12, envMapIntensity: 0.18 }));
+  }
+  function makeWall(x, z, len) {
+    const kit = coverKit();
+    if (!kit) return makeJersey(x, z, len);
+    makeSol();
+    const g = new T.Group(), L = Math.max(1.2, len || 2.2);
+    const add = (ge, mat, name) => { const m = new T.Mesh(ge, mat); m.castShadow = true; m.receiveShadow = true; m.name = name; g.add(m); return m; };
+    if (kit === "bags") {
+      add(kitGeo("bags", L, (put, R) => {
+        for (let r = 0; r < 4; r++) {
+          const n = Math.max(2, Math.round(L / 0.54)), w = L / n, off = r % 2 ? w / 2 : 0;
+          for (let i = 0; i < n - (r % 2); i++) put(bagGeo(w * 1.02, 0.27, r < 2 ? 0.52 : 0.42), -L / 2 + w / 2 + i * w + off, 0.13 + r * 0.243, (R() - 0.5) * 0.05, (R() - 0.5) * 0.16, (R() - 0.5) * 0.05);
+          if (r % 2) [-1, 1].forEach((q) => put(bagGeo(w * 0.52, 0.27, r < 2 ? 0.52 : 0.42), q * (L / 2 - w / 4), 0.13 + r * 0.243, 0, 0, 0));
+        }
+      }), SOL.sand, "bags");
+    } else if (kit === "logs") {
+      add(kitGeo("logs", L, (put, R) => {
+        for (let r = 0; r < 4; r++) {
+          const ge = new T.CylinderGeometry(0.125, 0.135, L * (0.94 + R() * 0.1), 7);
+          ge.rotateZ(Math.PI / 2);
+          put(ge, (R() - 0.5) * 0.08, 0.13 + r * 0.24, (R() - 0.5) * 0.04, 0, (R() - 0.5) * 0.015);
+        }
+      }), SOL.woodDark, "wood-logs");
+      add(kitGeo("stakes", L, (put) => {
+        [-1, 1].forEach((q) => [-1, 1].forEach((d) => put(new T.BoxGeometry(0.1, 1.0, 0.08), q * L * 0.34, 0.5, d * 0.17, 0, q * 0.03)));
+      }), SOL.wood, "wood-stakes");
+    } else if (kit === "stone") {
+      add(kitGeo("stone", L, (put, R) => {
+        put(new T.BoxGeometry(L - 0.06, 0.93, 0.34), 0, 0.47, 0, 0, 0);
+        for (let r = 0; r < 3; r++) {
+          let cx = -L / 2;
+          while (cx < L / 2 - 0.05) {
+            let w = 0.42 + R() * 0.36;
+            if (L / 2 - cx - w < 0.3) w = L / 2 - cx;
+            put(new T.BoxGeometry(w - 0.03, 0.31, 0.5 - r * 0.05 + R() * 0.05), cx + w / 2, 0.16 + r * 0.325, 0, 0, 0);
+            cx += w;
+          }
+        }
+      }), SOL.stone, "stone-wall");
+    } else if (kit === "steel") {
+      add(kitGeo("steel", L, (put) => {
+        const n = Math.max(6, Math.round(L / 0.2)), w = L / n;
+        for (let i = 0; i < n; i++) put(new T.BoxGeometry(w * 1.02, 0.92, 0.07), -L / 2 + w / 2 + i * w, 0.48, i % 2 ? 0.05 : -0.02, 0, 0);
+      }), sheetMat(), "steel-pile");
+      add(kitGeo("steelcap", L, (put) => {
+        put(new T.BoxGeometry(L + 0.06, 0.09, 0.2), 0, 0.96, 0.015, 0, 0);
+        [-1, 0, 1].forEach((q) => { put(new T.BoxGeometry(0.1, 0.94, 0.16), q * (L / 2 - 0.05), 0.47, -0.08, 0, 0); put(new T.BoxGeometry(0.14, 0.08, 0.72), q * (L / 2 - 0.05), 0.04, -0.12, 0, 0); });
+      }), SOL.metalDark, "steel-cap");
+      add(kitGeo("steelstripe", L, (put) => { put(new T.BoxGeometry(L * 0.96, 0.1, 0.02), 0, 0.72, 0.1, 0, 0); }), SOL.strapY, "steel-stripe");
+    } else {
+      add(kitGeo("slab", L, (put, R) => {
+        const n = Math.max(2, Math.round(L / 0.72)), w = L / n;
+        for (let i = 0; i < n; i++) put(new T.BoxGeometry(w - 0.05, 0.94 + R() * 0.05, 0.4), -L / 2 + w / 2 + i * w, 0.48, (R() - 0.5) * 0.05, 0, 0);
+        put(new T.BoxGeometry(L + 0.05, 0.16, 0.6), 0, 0.08, 0, 0, 0);
+        put(new T.BoxGeometry(L - 0.08, 0.9, 0.3), 0, 0.47, 0, 0, 0);   /* no daylight through the joints */
+      }), SOL.concLight, "slab");
+      add(kitGeo("slabred", L, (put) => { put(new T.BoxGeometry(L * 0.99, 0.11, 0.47), 0, 0.72, 0, 0, 0); }), SOL.red, "slab-band");
+      if (stageId === 4) add(kitGeo("slabsnow", L, (put, R) => {
+        const n = Math.max(2, Math.round(L / 0.72)), w = L / n;
+        for (let i = 0; i < n; i++) put(new T.BoxGeometry(w - 0.02, 0.06 + R() * 0.04, 0.46), -L / 2 + w / 2 + i * w, 1.0, 0, 0, 0);
+      }), SOL.paintWhite, "slab-snow");
+    }
+    g.position.set(x, 0, z);
+    return g;
+  }
+
+  /* the shootable one: off the streets it is a plank rail on crossed legs,
+     not a police barrier */
+  function makePlankRail(x, z, len) {
+    makeSol();
+    const g = new T.Group(), L = Math.max(1.2, len || 1.9);
+    [-1, 1].forEach((q) => {
+      [-1, 1].forEach((d) => { const leg = part(g, 0.1, 1.12, 0.1, (q * L) / 2.4, 0.5, d * 0.16, SOL.woodDark); leg.rotation.x = d * -0.42; });
+      part(g, 0.5, 0.22, 0.4, (q * L) / 2.4, 0.13, 0.2, SOL.sand);
+    });
+    [0.36, 0.64, 0.92].forEach((y, i) => { const b = part(g, L * (i === 1 ? 1.04 : 0.98), 0.2, 0.07, 0, y, 0.03 + i * 0.005, i === 1 ? SOL.woodDark : SOL.wood); b.rotation.z = (i - 1) * 0.018; b.name = "wood-rail"; });
     g.position.set(x, 0, z);
     return g;
   }
@@ -12748,22 +12883,22 @@
     const wide = Math.min(1.5, (p.scale || 1.28) / 1.28);
     let g = null;
     switch (p.cover) {
-      case "sandbag": g = makeJersey(cx, cz, 2.2 * wide); break;
-      case "crate": g = makeBarricade(cx, cz, 1.9 * wide); break;
+      case "sandbag": g = makeWall(cx, cz, 2.2 * wide); break;
+      case "crate": g = /bags|logs|stone/.test(coverKit()) ? makePlankRail(cx, cz, 1.9 * wide) : makeBarricade(cx, cz, 1.9 * wide); break;
       case "crates": g = makeConcreteStack(cx, cz, 1.15 * wide); break;
-      case "barrier": g = makeJersey(cx, cz, 1.7 * wide); break;
+      case "barrier": g = makeWall(cx, cz, 1.7 * wide); break;
       case "bunker": {
         g = new T.Group();
-        g.add(makeJersey(0, 0, 3.2 * wide));
+        g.add(makeWall(0, 0, 3.2 * wide));
         g.add(makeConcreteStack(1.05, 0.18, 1.0 * wide));
-        const extra = makeJersey(-1.2, 0.05, 1.2);
+        const extra = makeWall(-1.2, 0.05, 1.2);
         extra.rotation.y = 0.08;
         g.add(extra);
         g.position.set(cx, baseY, cz);
         break;
       }
       case "door": g = makeSiteWall(cx, cz, 2.6 * wide, 1.45); break;
-      case "truckbed": g = makeJersey(cx, cz, 1.9 * wide); break;
+      case "truckbed": g = makeWall(cx, cz, 1.9 * wide); break;
       case "heavy": {
         g = new T.Group();
         part(g, 2.7, 1.0, 0.56, 0, 0.5, 0, SOL.barrier);
@@ -12777,7 +12912,7 @@
         break;
       }
       case "rail": return null;
-      default: g = makeJersey(cx, cz, 2.2 * wide); break;
+      default: g = makeWall(cx, cz, 2.2 * wide); break;
     }
     if (!g) return null;
     g.position.y = baseY;
@@ -12793,7 +12928,7 @@
     /* (v118) the police barricade cover is shootable: three rounds bring it
        down and the man behind it loses his cover (sandbags / concrete stay) */
     if (p.cover === "crate") {
-      try { addBreakable(g, "barricade", { pts: 150, hp: 3, zone: coverTarget }); } catch (e) { window.__covBreakErr = String(e && e.stack || e); }
+      try { addBreakable(g, "barricade", { pts: 150, hp: 3, zone: coverTarget, wood: /bags|logs|stone/.test(coverKit()) }); } catch (e) { window.__covBreakErr = String(e && e.stack || e); }
     }
     return g;
   }
@@ -19875,6 +20010,14 @@
       lean: (Math.random() * 2 - 1) * 0.2,
       yaw0: (p.mesh && p.mesh.rotation.y) || 0
     };
+    /* (v155) 정예: the men beside him see it and get down before the next round */
+    if (diffKey === "hard" && p.role !== "boss") posts.forEach((q) => {
+      if (q === p || !q.mesh || q.air || q.drone || q.runner || q.commander || q.role === "boss" || q.role === "hostage" || q.role === "shield" || !q.e || q.e.alive === false) return;
+      if (q.burstN > 0 || (q.state !== "peek" && q.state !== "fire") || Math.random() > 0.55) return;
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 5) return;
+      q.state = "duck"; q.stateT = 0.24;
+      window.__eliteDucks = (window.__eliteDucks || 0) + 1;
+    });
     grunt(true);
     deathFace(p);
     p.e.x = p.x;
@@ -20006,7 +20149,7 @@
     try { gun("ting"); } catch (e) {}
     haptic("hit");
     /* 판이 버티는 만큼만 막는다 — 여섯 발이면 떨어져 나간다 */
-    p.shieldHp = (p.shieldHp || 0) - 1;
+    p.shieldHp = (p.shieldHp || 0) - (weapon === "shotgun" && Math.hypot(at.x - ctx.camera.position.x, at.z - ctx.camera.position.z) < 13 ? 2 : 1);
     if (p.shieldHp <= 0) dropShield(ctx, p);
     if (p.e._tag) { p.e._tag.classList.remove("shieldHit"); void p.e._tag.offsetWidth; p.e._tag.classList.add("shieldHit"); }
     return true;
@@ -21023,6 +21166,59 @@
     if (any) shotsHit = Math.min(shotsFired, shotsHit + 1);
   }
 
+  /* (v155) each gun has a job the others do badly.
+     AR      pins: rounds near a man hold his aim back, hit or miss.
+     SHOTGUN breaks in: up close it shoves everyone round the man it hits and
+             takes a shield off in one or two shells; armour shrugs it off.
+     RPG     armour and clusters. PISTOL never runs out, and pays for heads. */
+  const _rv = new T.Vector3();
+  const ROLE_HINT = {
+    smg: ["소총 · 제압: 스치기만 해도 적의 조준이 늦어진다", "Rifle: rounds passing close hold their aim back"],
+    shotgun: ["샷건 · 돌파: 가까울수록 강하고 방패를 날린다. 장갑엔 약하다", "Shotgun: strong up close, throws shields off, weak on armor"],
+    rpg: ["RPG · 폭파: 장갑차와 뭉친 적에게 써라", "RPG: save it for armor and bunched-up enemies"]
+  };
+  const roleTold = {};
+  function roleHint(w) {
+    if (!ROLE_HINT[w] || roleTold[w] || BOSSRUN) return;
+    roleTold[w] = 1;
+    try { radio(ROLE_HINT[w][KO ? 0 : 1], 3000); } catch (e) {}
+  }
+  function pinBy(ctx) {
+    const cx = aimN.x, cy = aimN.y, asp = innerWidth / Math.max(1, innerHeight);
+    let n = 0;
+    posts.forEach((p) => {
+      if (!p || !p.mesh || p.air || p.drone || p.role === "boss" || p.role === "hostage" || p.commander || !p.e || p.e.alive === false) return;
+      if ((p.state !== "fire" && p.state !== "peek") || p.burstN > 0) return;
+      _rv.set(p.mesh.position.x, (p.y || 0.3) + 1.1, p.mesh.position.z).project(ctx.camera);
+      if (_rv.z > 1 || Math.hypot((_rv.x - cx) * asp, _rv.y - cy) > 0.6) return;
+      /* capped: he is held, never frozen, so one rifle cannot switch a street off */
+      if ((p.pinned || 0) >= 1.2) return;
+      const add = 0.13;
+      p.aim = Math.min(p.aimMax, p.aim + add); p.stateT += add; p.pinned = (p.pinned || 0) + add; n++;
+      /* say it once a peek, over the man it holds */
+      if (p.pinned >= 0.5 && p.pinSaid !== (p.pinN || 0)) {
+        p.pinSaid = p.pinN || 0;
+        try { floatTxt((_rv.x * 0.5 + 0.5) * innerWidth, (-_rv.y * 0.5 + 0.5) * innerHeight - 26, KO ? "제압" : "PINNED", ""); } catch (e) {}
+      }
+    });
+    if (n) window.__pins = (window.__pins || 0) + n;
+  }
+  /* the shell's shove: everyone within arm's reach of the man it caught */
+  function shoveBy(ctx, at) {
+    const c = ctx.camera.position;
+    if (Math.hypot(at.x - c.x, at.z - c.z) > 13) return;
+    let n = 0;
+    posts.forEach((p) => {
+      if (!p || !p.mesh || p.air || p.drone || p.role === "boss" || p.role === "hostage" || p.commander || !p.e || p.e.alive === false) return;
+      if (Math.hypot(p.mesh.position.x - at.x, p.mesh.position.z - at.z) > 2.6) return;
+      p.stunT = Math.max(p.stunT || 0, 0.5); p.stunMax = 0.5; p.stunSide = p.stunSide || 0.8;
+      p.knock = 0.2;
+      if (p.state === "fire") { p.aim = p.aimMax; p.burstN = 0; p.warnOn = 0; p.warnT = 0; }
+      n++;
+    });
+    if (n) window.__shoves = (window.__shoves || 0) + n;
+  }
+
   /* ---------------- shooting ---------------- */
 
   function fire(ctx) {
@@ -21105,19 +21301,22 @@
       /* a spread of pellets around the crosshair; each can hit its own man.
          It counts once toward accuracy, and only an all-miss breaks a combo */
       const ax = aimN.x, ay = aimN.y, h0 = shotsHit;
-      let any = false;
+      let any = false, manAt = null;
       for (let i = 0; i < W.pellets; i++) {
         const a = (i / W.pellets) * Math.PI * 2 + Math.random() * 0.6, r = i === 0 ? 0 : W.spread * (0.45 + Math.random() * 0.55);
         aimN = { x: ax + Math.cos(a) * r, y: ay + Math.sin(a) * r * (innerWidth / Math.max(1, innerHeight)) };
         shootRay(ctx, i > 0);
         if (window.__lastShot && window.__lastShot.sort !== "miss") any = true;
+        if (!manAt && window.__lastShot && window.__lastShot.at) manAt = window.__lastShot.at;
       }
+      if (manAt) { try { shoveBy(ctx, manAt); } catch (e) { window.__shoveErr = String(e); } }
       aimN = { x: ax, y: ay };
       shotsHit = h0 + (any ? 1 : 0);
       if (!any) combo = 0;
       shake = Math.max(shake, 0.5);
     } else {
       shootRay(ctx, false);
+      if (weapon === "smg") { try { pinBy(ctx); } catch (e) { window.__pinErr = String(e); } }
     }
     if (weapon !== "pistol" && feverT <= 0 && wAmmo <= 0) setWeapon("pistol");
     window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades };
@@ -21435,7 +21634,7 @@
       }
       return;
     }
-    window.__lastShot = { sort: hit.sort, role: (hit.extra && hit.extra.role) || null };
+    window.__lastShot = { sort: hit.sort, role: (hit.extra && hit.extra.role) || null, at: hit.sort === "foe" ? hit.at : null };
     /* a canopy above his head takes the round first: the chute tears and he
        drops; the airframe and the armour take their own damage table */
     if (hit.extra && hit.extra.air === "para" && hit.extra.chuteOn && hit.at.y > hit.extra.y + 1.55) {
@@ -21477,7 +21676,7 @@
       item.taken = true;
       if (item.mesh) item.mesh.visible = false;
       if (hit.sort === "grenade") { grenades = Math.min(5, grenades + 2); addPts(ctx, 100); }
-      else { setWeapon(hit.sort); addPts(ctx, 150); }
+      else { setWeapon(hit.sort); addPts(ctx, 150); roleHint(hit.sort); }
       const lab = hit.sort === "grenade" ? "GRENADE +2" : hit.sort === "smg" ? "AR!" : hit.sort === "rpg" ? "RPG!" : "SHOTGUN!";
       hitMark("pickup", window.__lastHitPx.x, window.__lastHitPx.y, false, lab);
       gun("reload");
@@ -22083,7 +22282,10 @@
       p.expose = Math.max(0, p.expose - dt / 0.3);
       if (p.stateT <= 0) {
         p.state = "hidden";
+        p.pinned = 0; p.pinN = (p.pinN || 0) + 1;
         p.stateT = p.hideMin + Math.random() * 0.45;   /* (v119) 짧은 재정비 */
+        /* (v155) 정예: back up sooner */
+        if (diffKey === "hard") p.stateT *= 0.72;
         if (p.e._tag) p.e._tag.style.display = "none";
         p.peekDir = Math.random() < 0.5 ? -1 : 1;
         // the commander bounds between heavy barriers between peeks

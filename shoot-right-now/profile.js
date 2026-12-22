@@ -930,7 +930,7 @@
   .mHallRow .mStoryBtn{flex:1;margin:0}
   .mHallRow{margin:8px 0 0}
   .mTri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
-  .mTri button{min-height:60px;padding:8px 4px;border:1px solid rgba(232,208,138,.22);border-radius:16px;background:rgba(255,255,255,.05);color:#f2ecd0;font:800 12.5px/1.25 inherit;font-family:inherit;cursor:pointer;word-break:keep-all;touch-action:manipulation}
+  .mTri button{min-height:60px;padding:8px 4px;border:1px solid rgba(232,208,138,.22);border-radius:16px;background:rgba(255,255,255,.05);color:#f2ecd0;font-family:inherit;font-weight:800;font-size:12.5px;line-height:1.25;cursor:pointer;word-break:keep-all;touch-action:manipulation}
   .mTri button span{display:block;margin-bottom:4px;font-size:19px;line-height:1}
   .mTri button:active{transform:scale(.97)}
   #mgModal .mpV{display:block;width:100%;max-width:330px;max-height:56vh;margin:4px auto 0;touch-action:manipulation}
