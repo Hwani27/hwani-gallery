@@ -116,6 +116,8 @@ function makeStudioEnv(renderer,o){
   pm.dispose();
   return env;
 }
+/* 메모리 측정(판 전환 누수 점검): window.__b3dMem() → 지금 GPU 지오메트리·텍스처 수 */
+window.__b3dMem=function(){return _R?{geo:_R.info.memory.geometries,tex:_R.info.memory.textures,progs:_R.info.programs?_R.info.programs.length:0}:null;};
 function _sharedRenderer(){
   if(_R)return _R;
   _R=new THREE.WebGLRenderer({antialias:true});
