@@ -1572,6 +1572,8 @@ dict: {
 "▶ 자동": "▶ Auto",
 "⏸ 멈춤": "⏸ Pause",
 "볼 수 있는 기보가 없어요": "No moves to show",
-"몇 번째 수": "Move number"
+"몇 번째 수": "Move number",
+/* 31차: 화면 낭독기 */
+"빈칸": "empty"
 }
 };
