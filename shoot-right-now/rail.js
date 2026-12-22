@@ -692,6 +692,8 @@
       @keyframes railShield{50%{opacity:.35}}
       #railResult .ftip{margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(255,120,100,.1);border:1px solid rgba(255,140,120,.28);color:#f1e4dc;font-size:13px;line-height:1.45;text-align:left}
       #railResult .ftip b{color:#ffd54a;margin-right:4px}
+      #railResult .hg{background:rgba(232,208,138,.07);border-color:rgba(232,208,138,.24)}
+      #railResult .hg.ok{background:rgba(127,208,105,.14);border-color:rgba(127,208,105,.5)}
       #railCont{position:fixed;inset:0;z-index:52;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(60,0,0,.55),rgba(0,0,0,.82));
         color:#fff;font-family:Pretendard,system-ui,sans-serif;text-align:center;padding:20px}
       #railCont .cc{width:min(420px,100%)}
@@ -5499,13 +5501,16 @@
   function makeBarrel(x, z, y) {
     makeSol();
     const g = new T.Group();
-    const c = new T.Mesh(new T.CylinderGeometry(0.33, 0.36, 0.92, 12, 1), SOL.drumOrange);
+    /* (v156) no roadworks in a field or on a mountain: there it is the red
+       fuel drum, the same "shoot me" everyone already knows */
+    const fuel = !!coverKit();
+    const c = new T.Mesh(new T.CylinderGeometry(0.33, 0.36, 0.92, 12, 1), fuel ? SOL.red : SOL.drumOrange);
     c.position.y = 0.46;
     c.castShadow = true;
     c.receiveShadow = true;
     g.add(c);
     [0.28, 0.66].forEach((yy) => {
-      const r = new T.Mesh(new T.CylinderGeometry(0.345, 0.352, 0.13, 12, 1), SOL.paintWhite);
+      const r = new T.Mesh(new T.CylinderGeometry(fuel ? 0.362 : 0.345, fuel ? 0.368 : 0.352, 0.13, 12, 1), fuel ? SOL.strapY : SOL.paintWhite);
       r.position.y = yy;
       g.add(r);
     });
@@ -5764,7 +5769,7 @@
     brokenN++; brokenPts += b.pts;
     addPts(ctx, b.pts);
     const sp = screenOf(at, ctx.camera);
-    const lbl = kd === "glass" ? "GLASS +" : kd === "crate" ? "COVER +" : kd === "barricade" ? "BARRICADE +" : kd === "woodbox" ? "CRATE +" : "SIGN +";
+    const lbl = kd === "glass" ? "GLASS +" : kd === "crate" ? "COVER +" : kd === "barricade" ? "BARRICADE +" : kd === "woodbox" ? "CRATE +" : kd === "smash" ? b.lbl : "SIGN +";
     hitMark("pickup", sp.x, sp.y, false, lbl + b.pts);
     if (kd === "crate") {
       if (b.mesh) { b.mesh.visible = false; b.mesh.userData.broken = 1; }
@@ -5855,6 +5860,14 @@
       propDebris(ctx.scene, at.x, at.y, at.z, "blade", 18, 1.05);
       impactBurst(ctx.scene, at, "metal");
       gun("clank");
+    } else if (kd === "smash") {
+      const m = b.mesh, base = m ? m.position : at;
+      if (m) { if (m.parent) m.parent.remove(m); m.visible = false; m.userData.broken = 1; }
+      propDebris(ctx.scene, base.x, 0.9, base.z, b.deb, 24, 1.15);
+      if (b.deb === "vend") { propDebris(ctx.scene, base.x, 1.2, base.z, "glass", 12, 1); gun("glass"); }
+      else if (b.deb === "water") { for (let i = 1; i < 5; i++) setTimeout(() => { if (active && !ended) propDebris(ctx.scene, base.x, 0.5, base.z, "water", 12, 1.7); }, i * 130); gun("clank"); }
+      else gun(b.deb === "jar" ? "glass" : "clank");
+      impactBurst(ctx.scene, at, b.deb === "vend" || b.deb === "water" ? "metal" : "concrete");
     } else {
       /* tear the sign off into world space and let it fall */
       const m = b.mesh;
@@ -13668,6 +13681,7 @@
     if (LOAD && LOAD.start) setWeapon(LOAD.start, LOAD.start === "smg" ? 90 : LOAD.start === "rpg" ? 4 : 16);
     combo = 0; bestCombo = 0; shotsFired = 0; shotsHit = 0; hostageHits = 0; civPenalty = 0;
     hitTaken = 0;
+    hgCtr0 = window.__counters || 0; hgSpec = 0;
     MS.kills = 0; MS.heads = 0; MS.bikes = 0; MS.nades = 0;
     lastShot = 0; reloading = false; reloadK = 0; recoil = 0; hitStop = 0; shake = 0; camKick = 0; camKickSide = 0;
     bShake = 0; bShakeAmp = 0; bShakeT = 0; bShakeDur = 0;
@@ -19003,6 +19017,12 @@
       let n = 0; try { n = +(localStorage.getItem("srn_ftip") || 0); localStorage.setItem("srn_ftip", String(n + 1)); } catch (e) {}
       failTip = "<p class=ftip><b>" + (ko ? "다음엔 이렇게" : "Next time") + "</b> " + T[n % T.length] + "</p>";
     }
+    let hgHtml = "";
+    if (cleared && !SURV && !BOSSRUN) try {
+      const hg = hiddenGoal(acc);
+      if (hg) hgHtml = "<p class=\"ftip hg" + (hg.ok ? " ok" : "") + "\"><b>" + (hg.ok ? (ko ? "🏅 숨은 목표 달성" : "🏅 Hidden goal met") : (ko ? "숨은 목표" : "Hidden goal")) + "</b> " + hg.txt + (hg.prog ? " · " + (ko ? "이번 판 " : "this run ") + hg.prog : "") + "</p>";
+      window.__hg = hg;
+    } catch (e) { window.__hgErr = String(e && e.stack || e); }
     const box = document.createElement("div");
     box.id = "railResult";
     box.className = "show";
@@ -19051,7 +19071,7 @@
       "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
-      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +
+      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + hgHtml + rankHtml +
       "<div class=btns>" + adB + chB + nextB + "<button" + (nextB ? "" : " class=primary") + " data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
       "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
       "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
@@ -19449,7 +19469,11 @@
     barricade: [0xd8d2c4, 0xc23a2a, 0x5a626a, 0x8a7a5a, 0x2a2e34],
     road: [0x2f6a4a, 0xd6dde2, 0x5e666e, 0x384048],
     blade: [0xf08a24, 0x5b2a8f, 0x2a6ab8, 0x5a626a, 0xe8e2d4],
-    glass: [0xcfe8f4, 0xa9cfe2, 0xffffff, 0x7fa9c0]
+    glass: [0xcfe8f4, 0xa9cfe2, 0xffffff, 0x7fa9c0],
+    vend: [0xc8352c, 0xe8e4d8, 0x2a6ab8, 0xf0c040, 0x3aa060, 0x2a2e34],
+    jar: [0x5a3420, 0x74452a, 0x3f2415, 0x8a5a38],
+    plant: [0x4f7a34, 0x6a9a44, 0xe07a9a, 0x5a4430, 0xb8b4aa],
+    water: [0xd8f0fa, 0xa8d8ee, 0xffffff, 0x8cc4e0]
   };
   function propDebris(scene, x, y, z, kind, n, power) {
     const k = power || 1;
@@ -21219,6 +21243,30 @@
     if (n) window.__shoves = (window.__shoves || 0) + n;
   }
 
+  /* (v156) one quiet goal per mission. Nobody is told while the mission runs;
+     the result card says what it was and how far this run got. It pays nothing
+     and is not saved: it is a reason to go again. */
+  const HGOAL = {
+    6: ["brk", 6], 7: ["head", 6], 8: ["combo", 12], 9: ["ctr", 4], 10: ["acc", 60], 21: ["head", 8], 17: ["drum", 5], 11: ["combo", 16],
+    12: ["drum", 5], 14: ["ctr", 5], 1: ["brk", 12], 18: ["head", 8], 16: ["acc", 65], 22: ["hurt", 2],
+    2: ["hurt", 2], 3: ["pistol", 0], 13: ["brk", 5], 20: ["head", 9], 4: ["head", 10], 15: ["drum", 6], 19: ["ctr", 6], 23: ["pistol", 0], 5: ["combo", 20]
+  };
+  let hgCtr0 = 0, hgSpec = 0;
+  function hiddenGoal(acc) {
+    const G = HGOAL[stageId];
+    if (!G) return null;
+    const n = G[1], k = G[0];
+    const drums = ((dress && dress.barrels) || []).concat((dress && dress.blasts) || []).filter((o) => o && o.dead).length;
+    const have = k === "brk" ? brokenN : k === "head" ? MS.heads : k === "combo" ? bestCombo : k === "ctr" ? (window.__counters || 0) - hgCtr0 : k === "acc" ? Math.round(acc * 100) : k === "drum" ? drums : k === "hurt" ? hitTaken : hgSpec;
+    const ok = k === "hurt" || k === "pistol" ? have <= n : have >= n;
+    const T = {
+      brk: ["간판·유리·상자를 " + n + "개 부수기", "Break " + n + " signs, windows or props"], head: ["헤드샷 " + n + "번", n + " headshots"], combo: ["콤보 " + n + " 달성", "A combo of " + n],
+      ctr: ["쏘기 직전의 적을 " + n + "번 막기", "Stop " + n + " enemies just as they fire"], acc: ["명중률 " + n + "% 넘기", n + "% accuracy"], drum: ["드럼통·연료·차량 " + n + "개 터뜨리기", "Blow up " + n + " drums, tanks or cars"],
+      hurt: ["두 번 이하로 맞고 끝내기", "Take two hits or fewer"], pistol: ["권총만으로 끝내기", "Pistol only"]
+    }[k][KO ? 0 : 1];
+    return { ok: ok, txt: T, prog: ok ? "" : k === "pistol" ? "" : k === "acc" ? have + "%" : k === "hurt" ? (KO ? have + "번 맞음" : have + " hits") : have + "/" + n };
+  }
+
   /* ---------------- shooting ---------------- */
 
   function fire(ctx) {
@@ -21246,6 +21294,7 @@
       if (feverT <= 0) wAmmo--;
     }
     lastShot = now;
+    if (weapon !== "pistol") hgSpec++;
     shotsFired++;
     recoil = W.kick * partRecoilK();
     /* (v118) a sharp 0.05 s camera kick on every shot (stronger with the
@@ -28014,13 +28063,14 @@
   /* fire and smoke for a burning city: flicker cones and a slow column */
   function addFire(S, list, x, y, z, s) {
     const g = new T.Group();
-    const f1 = new T.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false });
-    const f2 = new T.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
-    for (let k = 0; k < 4; k++) {
-      const c = new T.Mesh(new T.ConeGeometry(0.5 * s, 1.6 * s, 6), k % 2 ? f2 : f1);
-      c.position.set((k - 1.5) * 0.45 * s, 0.8 * s, ((k * 7) % 3 - 1) * 0.3 * s);
-      g.add(c);
-    }
+    /* (v156) flames in blocks: they lift off the base, cool from pale yellow
+       to red and shrink away. One draw a fire where the cones took four. */
+    if (!FLAME_G) { FLAME_G = new T.BoxGeometry(1, 1, 1); FLAME_M = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); }
+    const fl = new T.InstancedMesh(FLAME_G, FLAME_M, FLAME_N);
+    fl.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    fl.frustumCulled = false;
+    fl.userData.keep = 1; fl.userData.anim = 1;
+    g.add(fl);
     /* (v38) smoke: small block puffs, each with its own material so it can
        thin out as it climbs — dark and dense at the fire, gone at the top —
        instead of a stack of big grey cubes standing in the sky */
@@ -28035,7 +28085,29 @@
     g.position.set(x, y, z);
     g.traverse((o) => { o.userData.noBlock = 1; });
     S.add(g);
-    list.push({ g: g, smk: smk, t: Math.random() * 10, s: s });
+    const f = { g: g, smk: smk, fl: fl, t: Math.random() * 10, s: s };
+    paintFlames(f);
+    list.push(f);
+  }
+  const FLAME_N = 18;
+  let FLAME_G = null, FLAME_M = null;
+  const _flM = new T.Matrix4(), _flP = new T.Vector3(), _flQ = new T.Quaternion(), _flS = new T.Vector3(), _flE = new T.Euler(), _flC = new T.Color();
+  const FLAME_C = [0xfff0b0, 0xffc83c, 0xff8a1e, 0xe2461a, 0x7a2416].map((h) => new T.Color(h));
+  function paintFlames(f) {
+    const s = f.s;
+    for (let i = 0; i < FLAME_N; i++) {
+      const u = (f.t * (0.95 + (i % 4) * 0.13) + i * 0.618) % 1, a = i * 2.4, core = i % 3 ? 1 : 0.35;
+      const rad = 0.72 * s * core * (1 - u * 0.75);
+      const k = (i % 3 ? 0.46 : 0.62) * s * (1 - u) * (0.75 + 0.25 * Math.sin(f.t * 11 + i * 1.7)) * Math.min(1, u * 7 + 0.35);
+      _flP.set(Math.cos(a) * rad + Math.sin(f.t * 3 + i) * 0.08 * s * u, 0.12 * s + u * (i % 3 ? 1.5 : 2.2) * s, Math.sin(a) * rad * 0.7);
+      _flQ.setFromEuler(_flE.set(f.t * 0.8 + i, f.t * 1.3 + i * 2, 0));
+      _flS.set(k, k * 1.15, k);
+      f.fl.setMatrixAt(i, _flM.compose(_flP, _flQ, _flS));
+      const q = Math.min(3.999, u * 4 + (i % 3 ? 0.5 : 0)), n = q | 0;
+      f.fl.setColorAt(i, _flC.copy(FLAME_C[n]).lerp(FLAME_C[n + 1], q - n));
+    }
+    f.fl.instanceMatrix.needsUpdate = true;
+    if (f.fl.instanceColor) f.fl.instanceColor.needsUpdate = true;
   }
   function stepFires(dt) {
     if (!dress || !dress.fires) return;
@@ -28070,9 +28142,7 @@
     }
     dress.fires.forEach((f) => {
       f.t += dt;
-      f.g.children.forEach((c, i) => {
-        if (c.geometry.type === "ConeGeometry") { const k = 0.75 + 0.35 * Math.sin(f.t * 13 + i * 2.1) + 0.15 * Math.sin(f.t * 31 + i); c.scale.set(1, k, 1); }
-      });
+      paintFlames(f);
       const H = 9.6 * f.s;
       f.smk.forEach((p, i) => {
         const y = ((f.t * 1.1 + i * 1.2 * f.s) % H);
@@ -30585,6 +30655,89 @@
         if (put(kind, qx, qz, sgn > 0 ? -Math.PI / 2 : Math.PI / 2, 1 + (i % 3))) { placed++; firstX = qx; firstZ = qz; }
       }
     });
+    try { addSmashProps(ctx, inBossArena); } catch (e) { window.__smashErr = String(e && e.stack || e); }
+  }
+
+  /* (v156) things that break, for every place: vending machines, hydrants and
+     planters in town, onggi jars by the old walls, wooden boxes elsewhere.
+     Each is one mesh with its colours in the vertices, so all of them share
+     one material and one draw apiece. */
+  let SMASHM = null;
+  const SMASHG = {};
+  function smashGeo(kind) {
+    if (SMASHG[kind]) return SMASHG[kind];
+    const list = [], cols = [];
+    const put = (ge, x, y, z, hex, rx) => { const o = ge.index ? ge.toNonIndexed() : ge; if (rx) o.rotateX(rx); o.translate(x, y, z); o.deleteAttribute("uv"); list.push(o); cols.push(new T.Color(hex).convertSRGBToLinear()); };
+    const box = (w, h, d, x, y, z, hex) => put(new T.BoxGeometry(w, h, d), x, y, z, hex);
+    if (kind === "vend") {
+      box(0.96, 1.72, 0.66, 0, 0.92, 0, 0xc8352c); box(1.0, 0.08, 0.7, 0, 0.04, 0, 0x2a2e34);
+      box(0.7, 0.86, 0.03, -0.08, 1.22, 0.335, 0x1b2a36);
+      const cc = [0xe8e4d8, 0x2a6ab8, 0xf0c040, 0x3aa060, 0xe07a2a, 0xd84a6a];
+      for (let q = 0; q < 3; q++) for (let i = 0; i < 6; i++) box(0.075, 0.17, 0.04, -0.36 + i * 0.112, 0.95 + q * 0.27, 0.36, cc[(i * 5 + q * 2) % 6]);
+      box(0.7, 0.04, 0.05, -0.08, 0.8, 0.35, 0xe8e4d8);
+      box(0.1, 0.34, 0.03, 0.38, 1.2, 0.335, 0xe8e4d8); box(0.6, 0.2, 0.03, -0.05, 0.42, 0.335, 0x15181b);
+      box(0.96, 0.14, 0.03, 0, 1.72, 0.335, 0xf4efe2);
+    } else if (kind === "hydrant") {
+      const c = (a, b, h, n) => new T.CylinderGeometry(a, b, h, n || 10);
+      put(c(0.2, 0.24, 0.1), 0, 0.05, 0, 0x9a2018); put(c(0.15, 0.17, 0.62), 0, 0.4, 0, 0xc8281e); put(c(0.19, 0.19, 0.07), 0, 0.72, 0, 0x9a2018);
+      put(c(0.07, 0.17, 0.16), 0, 0.83, 0, 0xc8281e); put(c(0.04, 0.05, 0.08, 6), 0, 0.94, 0, 0xe8c040);
+      const arm = c(0.075, 0.075, 0.5, 8); arm.rotateZ(Math.PI / 2); put(arm, 0, 0.52, 0, 0xe8c040);
+      put(c(0.09, 0.09, 0.14, 8), 0, 0.5, 0.18, 0xe8c040, Math.PI / 2);
+    } else if (kind === "planter") {
+      box(1.2, 0.5, 0.62, 0, 0.25, 0, 0xb8b4aa); box(1.26, 0.08, 0.68, 0, 0.5, 0, 0xcac6bc); box(1.06, 0.06, 0.5, 0, 0.54, 0, 0x4a3626);
+      const R = rng(41);
+      for (let i = 0; i < 6; i++) box(0.26 + R() * 0.12, 0.24 + R() * 0.2, 0.3, -0.42 + i * 0.17, 0.68 + R() * 0.06, (R() - 0.5) * 0.14, i % 2 ? 0x4f7a34 : 0x648f3e);
+      for (let i = 0; i < 9; i++) box(0.08, 0.08, 0.08, -0.46 + i * 0.115, 0.86 + R() * 0.12, (R() - 0.5) * 0.28, i % 3 ? 0xe07a9a : 0xf4e06a);
+    } else {
+      /* a jar stand: three glazed onggi, lids on */
+      const jar = (x, z, k) => {
+        const pts = [[0.0, 0], [0.2, 0], [0.3, 0.2], [0.34, 0.42], [0.3, 0.64], [0.21, 0.76], [0.24, 0.8]].map((q) => new T.Vector2(q[0] * k, q[1] * k));
+        put(new T.LatheGeometry(pts, 10), x, 0.04, z, 0x5e3620);
+        put(new T.CylinderGeometry(0.27 * k, 0.29 * k, 0.06 * k, 10), x, 0.04 + 0.83 * k, z, 0x432616); put(new T.CylinderGeometry(0.07 * k, 0.09 * k, 0.06 * k, 8), x, 0.04 + 0.89 * k, z, 0x432616);
+      };
+      box(1.3, 0.06, 0.95, 0, 0.03, 0, 0x8d877a); jar(-0.34, -0.12, 1.05); jar(0.34, -0.16, 0.86); jar(0.06, 0.24, 0.66);
+    }
+    list.forEach((g) => { if (!g.attributes.normal) g.computeVertexNormals(); });
+    const g = mergeGeos(list), col = new Float32Array(g.attributes.position.count * 3);
+    let w = 0;
+    list.forEach((o, i) => { for (let k = 0; k < o.attributes.position.count; k++) { col[w++] = cols[i].r; col[w++] = cols[i].g; col[w++] = cols[i].b; } });
+    g.setAttribute("color", new T.BufferAttribute(col, 3));
+    return (SMASHG[kind] = g);
+  }
+  const SMASH = { vend: { deb: "vend", pts: 150, hp: 2, lbl: "VENDING +" }, hydrant: { deb: "water", pts: 120, hp: 1, lbl: "HYDRANT +" }, planter: { deb: "plant", pts: 80, hp: 1, lbl: "PLANTER +" }, jars: { deb: "jar", pts: 120, hp: 1, lbl: "JARS +" } };
+  function addSmashProps(ctx, inArena) {
+    if (SURV || !dress || !dress.root) return;
+    const kit = coverKit(), set = !kit ? ["vend", "planter", "hydrant"] : kit === "stone" ? ["jars", "wood", "jars"] : kit === "slab" ? ["wood", "planter", "wood"] : ["wood"];
+    let n = 0;
+    const taken = [];
+    waves.forEach((w, i) => {
+      if (!w || !w.hold) return;
+      let placed = 0;
+      const sgn = i % 2 ? 1 : -1;
+      const cand = [[5.4, 9.4], [-5.4, 9.4], [6.4, 7.8], [-6.4, 7.8], [4.4, 12.4], [-4.4, 12.4], [7.2, 11.2], [-7.2, 11.2]];
+      for (let k = 0; k < cand.length && placed < 2; k++) {
+        const q = waveXY(w, cand[k][0] * sgn, cand[k][1]);
+        if (inArena(q.x, q.z) || insideWall(q.x, q.z, 0.85) || nearDrum(q.x, q.z, 1.7)) continue;
+        if ((dress.blasts || []).some((o) => o && !o.dead && Math.hypot(o.x - q.x, o.z - q.z) < 2.6)) continue;
+        if (pickups.some((o) => o.mesh && Math.hypot(o.mesh.position.x - q.x, o.mesh.position.z - q.z) < 1.5)) continue;
+        if (taken.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 2.4)) continue;
+        if (waves.some((v) => v && v.hold && Math.hypot(v.hold.x - q.x, v.hold.z - q.z) < 4)) continue;   /* never in the camera's way */
+        const kind = set[(i + placed) % set.length];
+        let g;
+        if (kind === "wood") { g = makeCrate(q.x, q.z, 0.8); mergePropGroup(g); dress.root.add(g); addBreakable(g, "woodbox", { pts: 100, hp: 2 }); }
+        else {
+          if (!SMASHM) SMASHM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.06, envMapIntensity: 0.18 });
+          g = new T.Mesh(smashGeo(kind), SMASHM);
+          g.castShadow = true; g.receiveShadow = true;
+          g.position.set(q.x, 0.3, q.z);
+          g.rotation.y = Math.atan2(w.hold.x - q.x, w.hold.z - q.z);   /* its face to the player */
+          dress.root.add(g);
+          addBreakable(g, "smash", SMASH[kind]);
+        }
+        taken.push(q); placed++; n++;
+      }
+    });
+    window.__smashProps = n;
   }
 
   /* (v109) R2/R3 — weld the meshes of a small prop group into one mesh per
