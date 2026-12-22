@@ -1879,6 +1879,7 @@
           else if (cfg.set === "concrete" || cfg.set === "wall") { m.roughness = Math.min(1, Math.max(0.6, m.roughness || 0.9)); m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.35); }
           else { m.roughness = Math.min(1, Math.max(0.55, m.roughness || 0.9)); m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.25); }
         }
+        else if (dt && cfg.set === "asphalt" && m.roughnessMap) { m.roughnessMap = null; m.roughness = 0.86; }
         m.needsUpdate = true;
         m.__ph = cfg.set;
         n++;
@@ -6035,6 +6036,62 @@
     qc.ready = true; qc.dark = di; qc.soft = si; qc.vehicles = CS_VEH.length; qc.max = CS_MAX; qc.softMax = CS_SOFT_N;
   }
 
+  /* (v152) FOOTPRINTS. On the snow stage whoever walks leaves a trail: blue-grey
+     dents in the fresh snow, darker ones in the trodden road. Two instanced draws
+     that reuse the contact shadows' texture and program; the oldest print is
+     overwritten, so the count never grows. */
+  let FP = null;
+  const FP_MAX = 150;
+  function footPut(x, z, dx, dz, side) {
+    const road = Math.abs(x) < 8.4 && z < 40, k = road ? 1 : 0, im = FP.im[k], l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    _csP.set(x + dz * 0.13 * side, road ? 0.302 : 0.262, z - dx * 0.13 * side);
+    _csS.set(0.2, 1, 0.42);
+    _csQ.setFromAxisAngle(_csV.set(0, 1, 0), Math.atan2(dx, dz) + side * 0.12);
+    _csM.compose(_csP, _csQ, _csS);
+    im.setMatrixAt(FP.n[k]++ % FP_MAX, _csM);
+    im.instanceMatrix.needsUpdate = true;
+  }
+  function stepFootprints(ctx) {
+    if (!STAGE || STAGE.dress !== "pyongyang" || !CS_GEO || !CS_DARK) { if (FP) { FP.g.parent && FP.g.parent.remove(FP.g); FP = null; } return; }
+    if (!FP || FP.root !== dress) {
+      if (FP && FP.g.parent) FP.g.parent.remove(FP.g);
+      const ft = ctex("bootPrint", 32, 64, (g, w, h) => {
+        g.clearRect(0, 0, w, h); g.fillStyle = "#fff";
+        g.fillRect(7, 5, 18, 32); g.fillRect(9, 43, 14, 15);
+        g.clearRect(7, 13, 18, 2); g.clearRect(7, 21, 18, 2); g.clearRect(7, 29, 18, 2);
+      }, { smooth: true });
+      const mk = (col, op) => {
+        const m = CS_DARK.material.clone(); m.map = ft; m.color.setHex(col); m.opacity = op;
+        const im = new T.InstancedMesh(CS_GEO, m, FP_MAX);
+        im.frustumCulled = false; im.renderOrder = 1; im.userData.noBlock = 1; im.raycast = () => {};
+        for (let i = 0; i < FP_MAX; i++) im.setMatrixAt(i, _csZ);
+        return im;
+      };
+      FP = { g: new T.Group(), im: [mk(0x8296b0, 0.75), mk(0x5e6f86, 0.72)], n: [0, 0], root: dress, who: new WeakMap() };
+      FP.g.userData.noBlock = 1; FP.g.add(FP.im[0], FP.im[1]);
+      /* those who came through before us */
+      const R = rng(404);
+      for (let t = 0; t < 8; t++) {
+        let x = (R() - 0.5) * 13, z = -70 + t * 13 + R() * 6, a = (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 1.5;
+        for (let i = 0; i < 15; i++) { a += (R() - 0.5) * 0.16; x += Math.sin(a) * 0.62; z += Math.cos(a) * 0.62; footPut(x, z, Math.sin(a), Math.cos(a), i % 2 ? 1 : -1); }
+      }
+    }
+    if (!FP.g.parent) ctx.scene.add(FP.g);
+    const walk = (key, q) => {
+      if (q.y > 0.9) return;
+      const w = FP.who.get(key);
+      if (!w) { FP.who.set(key, { x: q.x, z: q.z, s: 1 }); return; }
+      const dx = q.x - w.x, dz = q.z - w.z, d = dx * dx + dz * dz;
+      if (d < 0.34) return;
+      if (d < 4) footPut(q.x, q.z, dx, dz, w.s = -w.s);
+      w.x = q.x; w.z = q.z;
+    };
+    for (let i = 0; i < posts.length; i++) { const p = posts[i]; if (p && p.mesh && p.e && p.e.alive !== false && !p.air && p.mesh.visible) walk(p, p.mesh.position); }
+    const a = dress && dress.ally;
+    if (a && a.visible !== false) walk(a, a.position);
+  }
+
   function streetFront(S, opt) {
     const o = opt || {};
     const len = o.len, k = o.k || 0;
@@ -6927,6 +6984,43 @@
     }, { smooth: true });
     return _skyGlowTex;
   }
+  /* (v152) WINDOW LIGHTS. After dark every block stood black. The facade tile
+     holds six windows; the shader hashes the window it is painting and lights
+     some of them, a few cool like a TV, most warm, each at its own strength.
+     No light, no texture, no draw: only the facade programs of a dark stage
+     change, and they compile during the load like the rest. */
+  const WINLIT = { rain: [0.3, 0.75], night: [0.34, 0.9], dusk: [0.16, 0.5], war: [0.1, 0.55] };
+  function windowLights(S, name) {
+    const W = WINLIT[name];
+    if (!S || !SOL.facA) return 0;
+    const imgs = [SOL.facA, SOL.facB, SOL.facC].map((m) => m && m.map && m.map.image);
+    let n = 0;
+    S.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (!m.map || imgs.indexOf(m.map.image) < 0) return;
+        if (m.userData.winU) { m.userData.winU.value.set(W ? W[0] : 0, W ? W[1] : 0, m.userData.winU.value.z); n++; return; }
+        if (!W || m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) return;
+        const u = m.userData.winU = { value: new T.Vector3(W[0], W[1], (n * 7.31) % 50) };
+        m.onBeforeCompile = (sh) => {
+          sh.uniforms.uWin = u;
+          sh.fragmentShader = "uniform vec3 uWin;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", [
+            "#include <emissivemap_fragment>",
+            "{ vec2 wc = vUv * vec2(3.0, 2.0), wi = floor(wc), wf = fract(wc);",
+            "  float wh = fract(sin(dot(wi + uWin.z, vec2(12.9898, 78.233))) * 43758.5453), wt = fract(wh * 57.31);",
+            "  float wm = step(0.085, wf.x) * step(wf.x, 0.915) * step(0.30, wf.y) * step(wf.y, 0.905) * (1.0 - step(0.482, wf.x) * step(wf.x, 0.502));",
+            "  vec3 wcol = wt > 0.84 ? vec3(0.42, 0.62, 0.95) : mix(vec3(1.0, 0.56, 0.2), vec3(1.0, 0.8, 0.46), wt);",
+            "  totalEmissiveRadiance += wcol * wm * step(wh, uWin.x) * uWin.y * (0.35 + 0.65 * fract(wh * 131.7)) * (0.55 + 0.45 * wf.y); }"
+          ].join("\n"));
+        };
+        m.customProgramCacheKey = () => "facWin1";
+        m.needsUpdate = true;
+        n++;
+      });
+    });
+    window.__winLit = { mood: name, mats: n };
+    return n;
+  }
   function applyMood(ctx, S, sky, clouds, name) {
     clearWeather(ctx);
     window.__mood = name;
@@ -6934,12 +7028,13 @@
     /* the lamp pools only read when the sun is low or the city is burning */
     const lit = name === "war" || name === "dusk" || name === "night" || name === "rain";
     for (let i = 0; i < lampPools.length; i++) { const m = lampPools[i] && lampPools[i].material; if (m) m.opacity = lit ? 0.8 : 0; }
+    try { windowLights(S, name); } catch (e) { window.__winErr = String(e && e.stack || e); }
     if (ctx && ctx.renderer) { window.__mgRenderer = ctx.renderer; if (SCENE) SCENE.__renderer = ctx.renderer; }
     if (name === "day" || !MOODS[name]) { window.__mgSun = null; if (ctx && ctx.renderer) window.__baseExposure = ctx.renderer.toneMappingExposure;
       try { buildSceneEnv(ctx, "day"); if (ctx.scene && window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) {}
       return; }
     const M = MOODS[name];
-    const tex = ctex("skyMood-" + name, 256, 256, (g, w, h) => {
+    const tex = ctex("skyMood2-" + name, 256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h * 0.62);
       M.sky.forEach((c, i) => gr.addColorStop(i / (M.sky.length - 1), c));
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -6948,7 +7043,8 @@
       const R = rng(57);
       for (let c = 0; c < 10; c++) {
         const cx = R() * w, cy = h * (0.18 + R() * 0.36), ss = 5 + R() * 9;
-        g.fillStyle = "rgba(255,210,170,.55)";
+        /* (v152) only a low sun paints them orange; night, rain and snow keep their own grey */
+        g.fillStyle = M.sunDisc ? "rgba(255,210,170,.55)" : name === "night" ? "rgba(74,96,134,.22)" : name === "rain" ? "rgba(128,142,156,.26)" : "rgba(226,232,238,.4)";
         for (let i = 0; i < 5; i++) g.fillRect(cx + (R() - 0.5) * ss * 4, cy + (R() - 0.5) * ss * 0.6, ss * (1.4 + R() * 2), ss * 0.3);
       }
     }, { smooth: true });
@@ -11047,6 +11143,13 @@
           const nm = m.clone();
           if (tint && nm.color) nm.color.multiply(new T.Color(tint));
           nm.envMapIntensity = 0.7;
+          /* (v152) the model comes as pure metal under a very fine normal map:
+             at street distance every pixel mirrored another bit of sky and the
+             towers read as black and white static. Mostly paint and glass now,
+             with the relief turned down. */
+          if (nm.metalness > 0.3) nm.metalness = 0.3;
+          nm.roughness = Math.max(nm.roughness || 0, 0.62);
+          if (nm.normalScale) nm.normalScale.multiplyScalar(0.3);
           return nm;
         };
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
@@ -13829,25 +13932,34 @@
     try { if (window.MGAvatar && window.MGAvatar.prewarm) window.MGAvatar.prewarm(); } catch (e) {}
   }
 
+  /* (v152) the effects' materials were compiled in an empty scene and thrown
+     away at once, which threw their programs away too (and they were not the
+     street's programs anyway: the light counts are part of the key), so the
+     first blast of a stage still compiled two or three shaders mid-fight.
+     The kit now sits under the ground of the real scene while it loads, is
+     drawn once with everything else, and then only keeps its programs alive. */
+  let FX_KIT = null;
   function prewarmFx(ctx) {
     try {
-      if (!ctx.renderer || !ctx.renderer.compile) return;
-      if (!SMOKE_GEO) SMOKE_GEO = new T.SphereGeometry(1, 6, 5);
-      const kit = new T.Group();
-      kit.add(new T.Mesh(new T.RingGeometry(0.55, 1.0, 8), new T.MeshBasicMaterial({ color: 0xd9c3a2, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide })));
-      const bm = fxBallMats();
-      kit.add(new T.Mesh(fxUnitBox(), bm[0].clone()));
-      kit.add(new T.Mesh(fxUnitBox(), bm[1].clone()));
-      kit.add(new T.Mesh(fxUnitBox(), fxSparkMats()[0]));
-      kit.add(new T.Mesh(SMOKE_GEO, new T.MeshBasicMaterial({ color: 0x3a3630, transparent: true, opacity: 0.5, depthWrite: false })));
-      kit.add(new T.Mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ color: 0x101008, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })));
-      const tmp = new T.Scene();
-      tmp.fog = ctx.scene.fog || null;
-      tmp.add(kit);
-      ctx.renderer.compile(tmp, ctx.camera);
-      kit.traverse((o) => { if (o.material && o.material.dispose) o.material.dispose(); });
+      if (!ctx.renderer || !ctx.scene) return;
+      if (!FX_KIT) {
+        const kit = FX_KIT = new T.Group();
+        const add = (g, m) => { const o = new T.Mesh(g, m); o.userData.noBlock = 1; o.raycast = () => {}; kit.add(o); };
+        const B = (o) => new T.MeshBasicMaterial(Object.assign({ transparent: true, opacity: 0.5, depthWrite: false }, o));
+        add(new T.RingGeometry(0.55, 1.0, 8), B({ color: 0xd9c3a2, side: T.DoubleSide }));
+        add(new T.RingGeometry(0.55, 1.0, 8), B({ color: 0xffd9a0, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false }));
+        add(fxPuffGeo(), puffMat(0x3a3630, 0.5));
+        add(fireBall().geometry, puffMat(0xffffff, 1));
+        add(fxUnitBox(), fxSparkMats()[0]);
+        add(fxSphereGeo(), B({ color: 0x3a3630 }));
+        add(new T.PlaneGeometry(3.4, 3.4), B({ map: boomScorchTex(), polygonOffset: true, polygonOffsetFactor: -2 }));
+        kit.name = "fxKit"; kit.userData.noBlock = 1;
+        kit.position.y = -40; kit.scale.setScalar(0.05);
+      }
+      if (FX_KIT.parent !== ctx.scene) ctx.scene.add(FX_KIT);
+      FX_KIT.visible = true;   /* until settle() (or the one warm frame below) has drawn it */
       window.__fxWarm = 1;
-    } catch (e) { window.__fxWarmErr = String(e && e.message || e); }
+    } catch (e) { window.__fxWarmErr = String(e && e.stack || e); }
   }
   /* (v115) FOG CULL. Past fog.far a fogged surface is pure fog colour — it
      draws, at full cost, something nobody can tell from the fog. Every few
@@ -14110,6 +14222,7 @@
        screen-output programs, but mid draws the scene into a render
        target and the shadow pass uses depth materials (see warmRenderStage) */
     try { warmRenderStage(ctx); } catch (e) {}
+    if (FX_KIT) FX_KIT.visible = false;
     return true;
   }
   /* (v151) the stage is on screen from here: clock, HUD, story and music */
@@ -14207,6 +14320,7 @@
     FC.hold = false;
     window.__settleWarm = [all.length, pick.length, tx.length];
     for (let i = 0; i < 3; i++) { safe("step", step); safe("draw", draw); yield 0.9 + i * 0.03; }
+    if (FX_KIT) FX_KIT.visible = false;
     window.__settled = { stage: stageId, at: Math.round(performance.now()), prog: (R.info.programs || []).length };
   }
 
@@ -20575,16 +20689,9 @@
       sparks.push(m);
     }
     for (let i = 0; i < 7 && fxRoom(smokes, FX_CAP.smokes); i++) {
-      const m = new T.Mesh(
-        new T.SphereGeometry(0.16 + Math.random() * 0.18, 6, 5),
-        new T.MeshBasicMaterial({ color: 0x3a3630, transparent: true, opacity: 0.55, depthWrite: false })
-      );
-      m.position.set(px + (Math.random() - 0.5) * 0.5, py + (Math.random() - 0.5) * 0.5, pz + (Math.random() - 0.5) * 0.4);
-      m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.8, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 0.5);
-      m.userData.life = 1.1 + Math.random() * 0.8;
-      m.userData.smoke = 1;
-      ctx.scene.add(m);
-      smokes.push(m);
+      smokePuff(ctx, px + (Math.random() - 0.5) * 0.7, py + (Math.random() - 0.5) * 0.5, pz + (Math.random() - 0.5) * 0.6,
+        0.3 + Math.random() * 0.22, 0x3a3630, 0.52, 1.0 + Math.random() * 0.7,
+        (Math.random() - 0.5) * 2.2, 1.0 + Math.random() * 1.1, (Math.random() - 0.5) * 1.6);
     }
     /* a drum going off throws its lid and gives the street a column */
     try { smokeColumn(ctx, px, py - 0.2, pz, 0.9); } catch (e) {}
@@ -22652,7 +22759,7 @@
         /* the ranges take the air's colour: blue-green by day, the dusk's
            orange, near-black at night */
         o.userData.fogHex = ctx.scene.fog.color.getHex();
-        o.material.color.setHex(0xe6eff7).convertSRGBToLinear().lerp(ctx.scene.fog.color, 0.42);
+        o.material.color.setHex(0xe6eff7).convertSRGBToLinear().lerp(ctx.scene.fog.color, 0.42 + 0.5 * (1 - Math.min(1, (() => { const f = ctx.scene.fog.color; return f.r * 0.21 + f.g * 0.72 + f.b * 0.07; })() / 0.26)));   /* (v152) a night range stood there in noon blue */
       }
       o.scale.setScalar(k);
       if (o.parent) { _skyV.set(cam.position.x, 0, cam.position.z); o.parent.worldToLocal(_skyV); o.position.x = _skyV.x; o.position.z = _skyV.z; }
@@ -23273,24 +23380,13 @@
       }
     }
     window.__shellLive = shells.length;
-    for (let i = smokes.length - 1; i >= 0; i--) {
-      const s = smokes[i];
-      s.userData.life -= dt;
-      s.position.add(s.userData.v);
-      if (s.userData.smoke && s.scale) s.scale.multiplyScalar(1 + dt * 0.85);
-      s.material.opacity = Math.max(0, Math.min(0.6, s.userData.life * 0.7));
-      if (s.userData.life <= 0) {
-        if (s.parent) s.parent.remove(s);
-        if (!s.userData.fxGeoShared && s.geometry) s.geometry.dispose();
-        if (!s.userData.fxMatShared && s.material) s.material.dispose();
-        smokes.splice(i, 1);
-      }
-    }
+    stepSmokes(dt);
     stepChunks(dt);
     stepWeather(ctx, dt);
     stepFallers(dt);
     stepHelmets(dt);
     stepContactShadows(ctx);
+    try { stepFootprints(ctx); } catch (e) { window.__footErr = String(e && e.stack || e); }
     stepCrashed(ctx, dt);
     if (debris.length) stepDebris(dt);
     if (dress && dress.fires && dress.fires.length) stepFires(dt);
@@ -24055,12 +24151,15 @@
     SOL.whiteP = ph({ color: 0xe8e6dc, shininess: 30, specular: new T.Color(0x555048) });
     SOL.stoneP = surf(blockTex("stone2", "#c3bcac", "#5e584c", ["#ddd6c5", "#aca492", "#948c7c"], 15), 2, 2, { shine: 6, spec: 0x22221e, bump: bumpNoise("stBump", 128, 17, 0.7), bumpScale: 0.14 });
     SOL.steelP = ph({ color: 0x8b939c, shininess: 70, specular: new T.Color(0xcfd6dc), bumpMap: bumpNoise("mtBump", 128, 23, 0.5), bumpScale: 0.03 });
-    SOL.camoP = ph({ color: 0x4a5730, shininess: 8, specular: new T.Color(0x24261c), map: ctex("helipaint", 128, 128, (g, w, h) => {
+    /* (v152) the tint multiplied an already dark olive map by dark olive again, so
+       every armoured boss was a black box against the light. The map holds the paint;
+       the tint only warms it. */
+    SOL.camoP = ph({ color: 0xdfe2cc, shininess: 8, specular: new T.Color(0x3a3c2c), emissive: new T.Color(0x0d1007), map: ctex("helipaint", 128, 128, (g, w, h) => {
       const R = rng(93);
-      g.fillStyle = "#4a5730";
+      g.fillStyle = "#606e40";
       g.fillRect(0, 0, w, h);
       for (let i = 0; i < 90; i++) {
-        g.fillStyle = i % 3 ? "#3b4626" : "#59683a";
+        g.fillStyle = i % 3 ? "#475431" : "#78864f";
         g.fillRect(R() * w, R() * h, 10 + R() * 22, 8 + R() * 16);
       }
     }) });
@@ -25373,6 +25472,29 @@
     plaza.rotation.x = -Math.PI / 2; plaza.position.set(12, 0.275, 62); plaza.receiveShadow = true;
     plaza.userData.ground = 1; plaza.userData.gdust = "concrete";
     S.add(plaza);
+    /* (v152) the snow stage had a bare summer road. A trodden cover lies on it
+       now: thick at the kerbs and along the middle, worn through to the asphalt
+       where the trucks run. One transparent plane. */
+    {
+      const ct = ctex("roadSnow", 256, 512, (g, w, h) => {
+        const r = rng(83), im = g.createImageData(w, h), cell = 4, cw = w / cell, chh = h / cell;
+        for (let cy = 0; cy < chh; cy++) for (let cx = 0; cx < cw; cx++) {
+          const u = (cx + 0.5) / cw * 17 - 8.5, a = Math.abs(u);
+          const rut = Math.max(Math.exp(-Math.pow((a - 1.5) / 0.42, 2)), Math.exp(-Math.pow((a - 3.9) / 0.42, 2)), 0.7 * Math.exp(-Math.pow((a - 5.6) / 0.4, 2)));
+          const wob = Math.sin(cy / chh * 6.283 * 2 + u) * 0.07 + Math.sin(cy / chh * 6.283 * 5 + u * 2.3) * 0.05;
+          let al = (0.6 + Math.pow(a / 8.5, 3) * 0.4) * (1 - rut * 0.9) + wob + (r() - 0.5) * 0.22;
+          al = Math.max(0, Math.min(0.97, al));
+          const v = 226 + r() * 26;
+          for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) { const o = ((cy * cell + y) * w + cx * cell + x) * 4; im.data[o] = v - 6; im.data[o + 1] = v - 1; im.data[o + 2] = Math.min(255, v + 5); im.data[o + 3] = al * 255; }
+        }
+        g.putImageData(im, 0, 0);
+      }).clone();
+      ct.needsUpdate = true; ct.wrapS = ct.wrapT = T.RepeatWrapping; ct.repeat.set(1, 4);
+      const cov = new T.Mesh(new T.PlaneGeometry(17, 120), new T.MeshStandardMaterial({ map: ct, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      cov.rotation.x = -Math.PI / 2; cov.position.set(0, 0.294, -20); cov.receiveShadow = true;
+      cov.userData.noBlock = 1; cov.userData.keep = 1;
+      S.add(cov);
+    }
     /* centre line and lane marks under the slush */
     for (let z = -76; z < 36; z += 6) { const m = new T.Mesh(new T.PlaneGeometry(0.2, 3), SOL.paintWhite); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.29, z); S.add(m); }
     /* ---- the avenue: apartment slabs both sides, snow on every roof ---- */
@@ -28826,20 +28948,79 @@
     placeTag(p, ctx, prog, p.live !== false && p.gunnerAlive);
   }
 
-  function smokeAt(ctx, x, y, z, col) {
-    if (!fxRoom(smokes, FX_CAP.smokes)) return;
-    /* (v47) one sphere for every puff, scaled: a crash used to allocate a
-       new geometry per puff (sixteen a second) and hitch the frame */
-    if (!SMOKE_GEO) SMOKE_GEO = new T.SphereGeometry(1, 6, 5);
-    const r = 0.16 + Math.random() * 0.12;
-    const m = new T.Mesh(SMOKE_GEO, new T.MeshBasicMaterial({ color: col || 0x3a3630, transparent: true, opacity: 0.5, depthWrite: false }));
-    m.scale.setScalar(r);
+  /* (v152) SMOKE. The pool used to add the whole velocity every FRAME, so a
+     puff written as "0.8 m/s upward" left at 48 m/s and every blast, wreck and
+     drum lost its smoke within a few frames (and faster still at 120 Hz).
+     Velocities are metres per second now; the two kinds that were tuned per
+     frame (ground dust, muzzle smoke) keep their look through a x60. */
+  function stepSmokes(dt) {
+    for (let i = smokes.length - 1; i >= 0; i--) {
+      const s = smokes[i], u = s.userData;
+      u.life -= dt;
+      s.position.addScaledVector(u.v, u.gdust || u.muzzle ? dt * 60 : dt);
+      if (u.puff) {
+        u.v.multiplyScalar(Math.max(0, 1 - dt * 0.75));
+        s.rotation.y += dt * u.spin;
+        s.scale.multiplyScalar(1 + dt * 0.62);
+        s.material.opacity = Math.max(0, Math.min(u.op, u.life * u.op * 1.5));
+      } else {
+        if (u.smoke && s.scale) s.scale.multiplyScalar(1 + dt * 0.85);
+        s.material.opacity = Math.max(0, Math.min(0.6, u.life * 0.7));
+      }
+      if (u.life <= 0) {
+        if (s.parent) s.parent.remove(s);
+        if (!u.fxGeoShared && s.geometry) s.geometry.dispose();
+        if (!u.fxMatShared && s.material) s.material.dispose();
+        smokes.splice(i, 1);
+      }
+    }
+  }
+  /* one billow = five lumps in a single geometry, lit from above in its vertex
+     colours: it reads as a round cloud and still costs one draw */
+  let PUFF_GEO = null;
+  function fxPuffGeo() {
+    if (PUFF_GEO) return PUFF_GEO;
+    const L = [[0, 0, 0, 0.72], [0.52, 0.16, 0.1, 0.5], [-0.46, 0.08, 0.26, 0.54], [0.06, 0.46, -0.24, 0.52], [-0.1, -0.2, -0.5, 0.46]];
+    const pos = [], col = [];
+    L.forEach((l) => {
+      const g = new T.SphereGeometry(l[3], 7, 5).toNonIndexed(), P = g.attributes.position, N = g.attributes.normal;
+      for (let i = 0; i < P.count; i++) {
+        const y = P.getY(i) + l[1];
+        pos.push(P.getX(i) + l[0], y, P.getZ(i) + l[2]);
+        const k = Math.max(0.5, Math.min(1.3, 0.86 + N.getY(i) * 0.3 + y * 0.16));
+        col.push(k, k, k);
+      }
+      g.dispose();
+    });
+    PUFF_GEO = new T.BufferGeometry();
+    PUFF_GEO.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    PUFF_GEO.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    PUFF_GEO.computeBoundingSphere();
+    return PUFF_GEO;
+  }
+  function puffMat(col, op) { return new T.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: op, depthWrite: false }); }
+  function smokePuff(ctx, x, y, z, r, col, op, life, vx, vy, vz) {
+    if (!fxRoom(smokes, FX_CAP.smokes)) return null;
+    const m = new T.Mesh(fxPuffGeo(), puffMat(col, op)), u = m.userData;
+    m.scale.set(r, r * (0.85 + Math.random() * 0.25), r);
     m.position.set(x, y, z);
-    m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.5, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 0.5);
-    m.userData.life = 0.9 + Math.random() * 0.7;
-    m.userData.smoke = 1;
+    m.rotation.set(0, Math.random() * 6.28, 0);
+    u.v = new T.Vector3(vx, vy, vz);
+    u.life = life; u.op = op; u.puff = 1; u.smoke = 1; u.fxGeoShared = 1; u.noBlock = 1;
+    u.spin = (Math.random() - 0.5) * 0.8;
     ctx.scene.add(m);
     smokes.push(m);
+    return m;
+  }
+  function smokeAt(ctx, x, y, z, col) {
+    if (col > 0x808000) {
+      /* pale = dust, spray, steam: thin and low, so a truck's trail never hides the man behind it */
+      smokePuff(ctx, x, y, z, 0.16 + Math.random() * 0.12, col, 0.24, 0.6 + Math.random() * 0.5,
+        (Math.random() - 0.5) * 0.8, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 0.8);
+      return;
+    }
+    smokePuff(ctx, x, y, z, 0.2 + Math.random() * 0.14, col || 0x3a3630, 0.5, 0.9 + Math.random() * 0.7,
+      (Math.random() - 0.5) * 0.7, 0.7 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7);
   }
 
   /* (v46) explosions light the street: one pooled point light that pops
@@ -28871,15 +29052,8 @@
   /* (v47) the effect pools share their geometry and their plain materials:
      a gunship going down fires off three blasts plus a smoke column, and the
      allocations, not the pixels, were what cost the frame */
-  let SMOKE_GEO = null, FX_UNIT_BOX = null, FX_BALL_MATS = null, FX_SPARK_MATS = null;
+  let FX_UNIT_BOX = null, FX_SPARK_MATS = null;
   function fxUnitBox() { if (!FX_UNIT_BOX) FX_UNIT_BOX = new T.BoxGeometry(1, 1, 1); return FX_UNIT_BOX; }
-  function fxBallMats() {
-    if (!FX_BALL_MATS) FX_BALL_MATS = [
-      new T.MeshBasicMaterial({ color: 0xfff6e2, transparent: true, opacity: 1, depthWrite: false }),
-      new T.MeshBasicMaterial({ color: 0xffa838, transparent: true, opacity: 1, depthWrite: false })
-    ];
-    return FX_BALL_MATS;
-  }
   function fxSparkMats() {
     if (!FX_SPARK_MATS) FX_SPARK_MATS = [
       new T.MeshBasicMaterial({ color: 0xffa12a }),
@@ -28901,16 +29075,12 @@
         if (fxRoom(smokes, FX_CAP.smokes)) {
           c.n++;
           const k = c.n / cap;
-          if (!SMOKE_GEO) SMOKE_GEO = new T.SphereGeometry(1, 6, 5);
-          const m = new T.Mesh(SMOKE_GEO,
-            new T.MeshBasicMaterial({ color: k < 0.3 ? 0x6e6153 : 0x453f38, transparent: true, opacity: 0.58 - k * 0.2, depthWrite: false }));
-          m.scale.setScalar((0.2 + k * 0.42) * c.s);
-          m.position.set(c.x + (Math.random() - 0.5) * 0.6 * c.s, c.y + 0.5 + c.t * 1.25, c.z + (Math.random() - 0.5) * 0.6 * c.s);
-          m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.32, 0.8 + Math.random() * 0.5, (Math.random() - 0.5) * 0.32);
-          m.userData.life = 1.4 + Math.random() * 0.7;
-          m.userData.smoke = 1;
-          ctx.scene.add(m);
-          smokes.push(m);
+          /* thick and warm at the foot, pale and thin at the top; it leans
+             with the wind and clears head height quickly, so it dresses the
+             blast without hiding whoever steps out behind it */
+          smokePuff(ctx, c.x + (Math.random() - 0.5) * 0.7 * c.s, c.y + 0.5 + c.t * 0.5, c.z + (Math.random() - 0.5) * 0.7 * c.s,
+            (0.42 + k * 0.3) * c.s, k < 0.3 ? 0x352c25 : k < 0.7 ? 0x2c2825 : 0x46423e, 0.56 - k * 0.2, 1.5 + Math.random() * 0.8,
+            0.35 + (Math.random() - 0.5) * 0.5, 1.9 + Math.random() * 0.8, (Math.random() - 0.5) * 0.5);
         }
         c.next = 0.08 + c.t * 0.06;
       }
@@ -29114,27 +29284,7 @@
     } catch (e) { window.__ringErr = String(e && e.stack || e); }
   }
   let scorchTex = null;
-  function boomFx(ctx, x, y, z) {
-    const gy = 0.33;
-    const ring = new T.Mesh(_ringGeo || (_ringGeo = new T.RingGeometry(0.55, 1.0, 40)), new T.MeshBasicMaterial({ color: 0xd9c3a2, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(x, gy + 0.02, z);
-    ctx.scene.add(ring);
-    FXL.push({ m: ring, t: 0, dur: 0.55, kind: "ring" });
-    /* a cluster of blocks: white-yellow core, orange shell, then soot */
-    const ball = new T.Group();
-    ball.position.set(x, Math.max(gy + 0.6, y), z);
-    const mats = fxBallMats().map((m) => m.clone());
-    for (let i = 0; i < 14; i++) {
-      const c = new T.Mesh(fxUnitBox(), i < 4 ? mats[0] : mats[1]);
-      const a = Math.random() * 6.28, e = Math.random() * 1.2, r = i < 4 ? 0.2 : 0.5 + Math.random() * 0.6;
-      c.userData.d = new T.Vector3(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r + 0.2, Math.sin(a) * Math.cos(e) * r);
-      c.userData.core = i < 4;
-      c.userData.s0 = (i < 4 ? 0.9 : 0.55) + Math.random() * 0.4;
-      c.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-      ball.add(c);
-    }
-    ctx.scene.add(ball);
-    FXL.push({ m: ball, t: 0, dur: 1.3, kind: "ball" });
+  function boomScorchTex() {
     if (!scorchTex) scorchTex = ctex("scorch", 128, 128, (g, w, h) => {
       const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
       gr.addColorStop(0, "rgba(10,8,6,.92)"); gr.addColorStop(0.55, "rgba(20,16,12,.6)"); gr.addColorStop(1, "rgba(20,16,12,0)");
@@ -29142,8 +29292,84 @@
       const r = rng(13);
       for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(0,0,0," + r() * 0.5 + ")"; g.fillRect(w / 2 + (r() - 0.5) * w * 0.9, h / 2 + (r() - 0.5) * h * 0.9, 6, 6); }
     }, { smooth: true });
+    return scorchTex;
+  }
+  /* (v152) the fireball was fourteen meshes sharing two materials, so the whole
+     shell changed colour at once and read as one flat red blob. Now it is one
+     mesh of 24 blocks (one draw instead of fourteen): every block cools at its
+     own pace, is shaded per face, and shrinks away as soot. */
+  const FB_N = 24, FB_POOL = [], FB_STOPS = [
+    [0, 2.4, 2.1, 1.5], [0.12, 2.1, 1.35, 0.42], [0.32, 1.7, 0.62, 0.09], [0.54, 0.8, 0.15, 0.03], [0.72, 0.09, 0.055, 0.04], [1, 0.035, 0.032, 0.03]];
+  let FB_BOX = null;
+  const _fbE = new T.Euler(), _fbQ = new T.Quaternion(), _fbV = new T.Vector3();
+  function fireBall() {
+    let b = null;
+    for (let i = 0; i < FB_POOL.length && !b; i++) if (!FB_POOL[i].parent) b = FB_POOL[i];
+    if (!b) {
+      if (!FB_BOX) FB_BOX = new T.BoxGeometry(1, 1, 1);
+      const n = FB_BOX.attributes.position.count, g = new T.BufferGeometry(), idx = [];
+      g.setAttribute("position", new T.BufferAttribute(new Float32Array(FB_N * n * 3), 3).setUsage(T.DynamicDrawUsage));
+      g.setAttribute("color", new T.BufferAttribute(new Float32Array(FB_N * n * 3), 3).setUsage(T.DynamicDrawUsage));
+      for (let i = 0; i < FB_N; i++) for (let k = 0; k < FB_BOX.index.count; k++) idx.push(i * n + FB_BOX.index.getX(k));
+      g.setIndex(idx);
+      g.boundingSphere = new T.Sphere(new T.Vector3(), 6);
+      b = new T.Mesh(g, puffMat(0xffffff, 1));
+      b.userData.noBlock = 1;
+      b.userData.fxShared = 1;
+      b.renderOrder = 2;   /* the flash burns through its own smoke */
+      b.raycast = () => {};
+      if (FB_POOL.length < 10) FB_POOL.push(b);
+    }
+    b.userData.cubes = [];
+    for (let i = 0; i < FB_N; i++) {
+      const core = i < 7, a = Math.random() * 6.28, e = Math.random() * 1.25 - 0.1, r = core ? 0.12 + Math.random() * 0.2 : 0.42 + Math.random() * 0.62;
+      b.userData.cubes.push({
+        x: Math.cos(a) * Math.cos(e) * r, y: Math.sin(e) * r + 0.15, z: Math.sin(a) * Math.cos(e) * r,
+        s: core ? 0.85 + Math.random() * 0.45 : 0.42 + Math.random() * 0.5,
+        cool: core ? 0.85 + Math.random() * 0.25 : 1.05 + Math.random() * 0.75,
+        rx: Math.random() * 3, ry: Math.random() * 3, w: (Math.random() - 0.5) * 3
+      });
+    }
+    paintFireBall(b, 0);
+    return b;
+  }
+  function paintFireBall(b, k) {
+    const P = b.geometry.attributes.position, C = b.geometry.attributes.color, B = FB_BOX.attributes.position, N = FB_BOX.attributes.normal, n = B.count;
+    const grow = 0.6 + (1 - Math.exp(-k * 6)) * 2.1 + k * 0.6;
+    for (let i = 0; i < FB_N; i++) {
+      const c = b.userData.cubes[i], h = Math.min(1, k * c.cool);
+      let q = 1;
+      while (q < FB_STOPS.length - 1 && h > FB_STOPS[q][0]) q++;
+      const A = FB_STOPS[q - 1], Z = FB_STOPS[q], m = Math.max(0, Math.min(1, (h - A[0]) / (Z[0] - A[0])));
+      const cr = A[1] + (Z[1] - A[1]) * m, cg = A[2] + (Z[2] - A[2]) * m, cb = A[3] + (Z[3] - A[3]) * m;
+      const out = Math.max(0, Math.min(1, (1 - Math.max(h, k)) / 0.34));
+      const s = c.s * (0.6 + (1 - Math.exp(-k * 7)) * 0.9) * out;
+      _fbQ.setFromEuler(_fbE.set(c.rx + k * c.w, c.ry + k * c.w, 0));
+      for (let v = 0; v < n; v++) {
+        const o = i * n + v;
+        _fbV.set(N.getX(v), N.getY(v), N.getZ(v)).applyQuaternion(_fbQ);
+        /* soot takes the daylight on its top faces, fire glows from inside */
+        const sh = 0.82 + _fbV.y * 0.26 + _fbV.x * 0.08;
+        _fbV.set(B.getX(v) * s, B.getY(v) * s, B.getZ(v) * s).applyQuaternion(_fbQ);
+        P.setXYZ(o, _fbV.x + c.x * grow, _fbV.y + c.y * grow, _fbV.z + c.z * grow);
+        C.setXYZ(o, cr * sh, cg * sh, cb * sh);
+      }
+    }
+    P.needsUpdate = true; C.needsUpdate = true;
+  }
+  function boomFx(ctx, x, y, z) {
+    const gy = 0.33;
+    const ring = new T.Mesh(_ringGeo || (_ringGeo = new T.RingGeometry(0.55, 1.0, 40)), new T.MeshBasicMaterial({ color: 0xd9c3a2, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(x, gy + 0.02, z);
+    ctx.scene.add(ring);
+    FXL.push({ m: ring, t: 0, dur: 0.55, kind: "ring" });
+    /* a cluster of blocks: white-hot core, orange shell, then soot */
+    const ball = fireBall();
+    ball.position.set(x, Math.max(gy + 0.6, y), z);
+    ctx.scene.add(ball);
+    FXL.push({ m: ball, t: 0, dur: 1.15, kind: "ball" });
     if (y < 2.5) {
-      const sc = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const sc = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ map: boomScorchTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
       sc.rotation.x = -Math.PI / 2; sc.rotation.z = Math.random() * 6; sc.position.set(x, gy + 0.03, z);
       ctx.scene.add(sc);
       SCORCH.push(sc);
@@ -29157,19 +29383,8 @@
       const k = Math.min(1, f.t / f.dur);
       if (f.kind === "ring") { f.m.scale.setScalar(1 + k * 7.5); f.m.material.opacity = 0.55 * (1 - k) * (1 - k); }
       else if (f.kind === "ball") {
-        f.m.position.y += dt * (1.8 - k);
-        const grow = 0.75 + Math.sqrt(k) * 3.6;
-        f.m.children.forEach((c) => {
-          const u = c.userData;
-          c.position.copy(u.d).multiplyScalar(grow);
-          c.scale.setScalar(u.s0 * (0.7 + Math.sqrt(k) * 1.5));
-          /* white-hot -> yellow -> orange -> red -> soot, the core lags */
-          const kk = Math.min(1, k * (u.core ? 1.15 : 1.5));
-          const col = kk < 0.12 ? [1, 0.97, 0.82] : kk < 0.3 ? [1, 0.8, 0.3] : kk < 0.5 ? [1, 0.5, 0.12] : kk < 0.72 ? [0.75, 0.2, 0.05] : [0.12, 0.1, 0.09];
-          c.material.color.setRGB(col[0], col[1], col[2]).convertSRGBToLinear();
-          c.material.opacity = kk < 0.7 ? 1 : Math.max(0, 1 - (kk - 0.7) / 0.3) * 0.8;
-          c.rotation.x += dt * 1.5;
-        });
+        f.m.position.y += dt * (1.9 - k);
+        paintFireBall(f.m, k);
       }
       if (k >= 1) { f.m.parent && f.m.parent.remove(f.m); FXL.splice(i, 1); }
     }
@@ -31209,14 +31424,7 @@
         if (FXL.length) stepFxl(d);
         if (columns.length) stepColumns(ctx, d);
         stepChunks(d);
-        for (let i = smokes.length - 1; i >= 0; i--) {
-          const s = smokes[i];
-          s.userData.life -= d;
-          s.position.add(s.userData.v);
-          if (s.userData.smoke && s.scale) s.scale.multiplyScalar(1 + d * 0.85);
-          s.material.opacity = Math.max(0, Math.min(0.6, s.userData.life * 0.7));
-          if (s.userData.life <= 0) { s.parent && s.parent.remove(s); smokes.splice(i, 1); }
-        }
+        stepSmokes(d);
         for (let i = sparks.length - 1; i >= 0; i--) {
           const s = sparks[i];
           s.userData.life -= d;
