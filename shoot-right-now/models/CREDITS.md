@@ -12,6 +12,7 @@
 | military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (`ext/` 파일을 못 읽을 때 폴백) | Kazuma · Quaternius | CC0 1.0 |
 | 고층 건물 2종 (`ext/`, v92·v99 동봉) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
 | 폭발 차량 2종 `ext/suv.glb` · `ext/cybertruck.glb` (`ext/`, v110 동봉) | 별자국(`byeoljaguk/models/car/suv.glb` · `byeoljaguk/models/truck/cybertruck.glb`)과 같은 출처의 차량 모델. SUV 35,368 tris(WebP 텍스처 3장) · Cybertruck 19,268 tris. 별자국에 있는 Draco 압축본을 압축만 풀어(텍스처·재질 그대로) 옮겼다 — 별자국 `CREDITS.md`의 "Surface vehicle model: CT Mobolaji, via poly.pizza, CC BY 4.0" | CT Mobolaji, via poly.pizza | CC BY 4.0 |
+| 나무·바위·덤불 10종 `ext/nature_*.glb` (`ext/`, v141 동봉) | [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) — Pine Tree 1(1,920 tris) · Pine Tree 2(1,692) · Pine Tree Snow 1(1,920) · Common Tree 1(2,888) · Common Tree Autumn 1(2,888) · Rock 1(70) · Rock Moss 4(128) · Rock Snow 4(188) · Bush 1(364) · Bush 2(268). 공식 배포처(itch.io `150+ LowPoly Nature Models`)의 OBJ/MTL을 변환해 GLB로 동봉 (텍스처 없음, 정점 y=0 접지, MTL Kd 색 그대로). 10종 합계 680,832 B | Quaternius (quaternius.com) | CC0 1.0 |
 
 v110부터 폭발 차량 SUV·Cybertruck 2종(별자국과 같은 출처, CC BY 4.0)이
 `models/ext/`에 함께 동봉된다.
@@ -21,6 +22,15 @@ v99부터 헬기·소총·건물 모듈 9종·고층 2종(13개)은 출처에서
 헬기·소총은 실존 브랜드·로고·군 마킹이 없는 오리지널 디자인이라고 출처 페이지에
 명시돼 있고, AI 보조 제작으로 표기돼 있다. Mint 고층 모델 역시 AI 생성 후 CC0로
 공개된 것이라고 출처 페이지에 명시돼 있다.
+
+v141부터 Quaternius Ultimate Nature Pack(CC0 1.0)의 나무·바위·덤불 10종이
+`models/ext/nature_*.glb`로 동봉된다. 출처는 [quaternius.com/packs/ultimatenature.html](https://quaternius.com/packs/ultimatenature.html)
+및 공식 배포본(itch.io `150+ LowPoly Nature Models`, 150모델 Blend/FBX/OBJ, CC0)이며,
+OBJ/MTL을 텍스처 없는 경량 GLB로 변환해 넣었다(소스 OBJ의 정점 y최솟값을 0으로
+맞춰 지면 접지, 재질 색은 MTL Kd 그대로, 틴트만 엔진에서 조정).
+원본 저작권 표시는 각 GLB `asset.copyright`에도 복사돼 있고,
+파일을 못 읽으면 나무·바위는 생략되고 기존 복셀 나무 코드로 폴백한다(소스는 `tools/` 및
+이 프로젝트의 변환 스크립트).
 
 ## 텍스처 (v66)
 
