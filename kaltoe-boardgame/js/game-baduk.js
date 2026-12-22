@@ -290,7 +290,7 @@ const Baduk=(function(){
       g3d.addPiece(r+','+c+(black?'b':'w'),stone,{order:_o++,color:black?0x2a2a2e:0xeeeae0,ghost:()=>_goStone(T,black)});
     }
     g3d.endPieces({emptyIsCapture:true,soft:true});
-    if(lastMove){if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);g3d.emphasis(x,z,acol('last',0x3a86ff));}else ring(T,lastMove[0],lastMove[1],acol('last',0x3a86ff));}
+    if(lastMove){if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);g3d.emphasis(x,z,acol('last',0x3a86ff),true);}else ring(T,lastMove[0],lastMove[1],acol('last',0x3a86ff));}
     if(hintMove)ring(T,hintMove.r,hintMove.c,acol('hint',0x2fd94a));
     if(badMove)ring(T,badMove.r,badMove.c,acol('bad',0xe23b3b));
     if(puzzle&&puzzle.life&&!over&&puzzle.life.g===1&&board[(puzzle.t/N)|0][puzzle.t%N]===1){const t=puzzle.t;   // 살려야 할 흑돌은 초록
