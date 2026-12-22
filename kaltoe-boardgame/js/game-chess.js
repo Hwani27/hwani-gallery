@@ -1877,7 +1877,7 @@ document.getElementById("menuBtn").onclick=()=>{
 document.getElementById("undoBtn").onclick=()=>{
   document.getElementById("stageEnd").style.display="none";
   if(mode==="training"){ if(trainPuzzle)newTrainingGame(trainPuzzle); return; }
-  if(promoPending||!history.length||review)return;
+  if(promoPending||!history||!history.length||review)return;
   if(mode==="mail"){if(!mail.locked||gameOver)return;restoreHistory(history.pop());mlog.pop();turn=mail.color;mail.locked=false;sel=null;legal=[];
     try{mail.hook&&mail.hook({moves:mlog.slice(),over:false,undo:true});}catch(e){}
     syncPieces();refreshHighlights();updateHUD();renderSidePanels();hideMsg();return;}
