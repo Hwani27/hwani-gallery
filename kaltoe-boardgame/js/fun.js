@@ -34,13 +34,14 @@ const Fun = (function () {
     const no = 'JAM-' + (Meta.dayNumber() % 10000) + '-' + String(o.rankIdx).padStart(2, '0');
     el.innerHTML = `<div class="tg-ntc"><div class="tg-ntc-paper">
       <div class="tg-ntc-h"><small>보드게임 주식회사</small><b>인 사 발 령</b><span>문서번호 ${no}</span></div>
+      <div class="tg-ntc-up"><canvas class="cast-id" width="60" height="75" aria-hidden="true"></canvas><div><small>승진</small><p>${o.rankIdx > 0 ? `<s>${TITLES[o.rankIdx - 1]}</s><i aria-hidden="true">→</i>` : ''}<b class="tg-ntc-rank">${o.title}</b></p></div></div>
       <table><tr><th>성명</th><td><input id="tgNick" maxlength="10" value="${esc(g.nick || '')}" placeholder="이름을 적어 주세요"></td></tr>
-      <tr><th>발령</th><td><b class="tg-ntc-rank">${o.title}</b> 승진</td></tr>
       <tr><th>사유</th><td>${esc(o.reason)}</td></tr><tr><th>일자</th><td>${today}</td></tr></table>
       <p class="tg-ntc-body">위 사람을 ${o.title}${/[가-힣]/.test(o.title) && (o.title.charCodeAt(o.title.length - 1) - 0xac00) % 28 > 0 && (o.title.charCodeAt(o.title.length - 1) - 0xac00) % 28 !== 8 ? '으로' : '로'} 발령함.<br>앞으로도 칼퇴하며 승승장구하기 바랍니다.</p>
       <div class="tg-ntc-sign">보드게임 주식회사 대표이사 <b>잼사장</b><i class="tg-seal">잼<br>사장</i></div></div>
       <div class="tg-ntc-act"><button type="button" class="pri" data-n="share">📣 자랑하기</button><button type="button" data-n="card">🏅 명패 카드</button><button type="button" data-n="close">닫기</button></div></div>`;
     el.classList.add('show'); requestAnimationFrame(() => el.classList.add('stamp'));
+    if (window.Cast3D) { try { Cast3D.draw2d(el.querySelector('canvas'), Math.max(1, Math.min(10, o.rankIdx || 1))); } catch (err) {} }
     if (typeof SFX !== 'undefined' && SFX.levelup) setTimeout(() => SFX.levelup(), 650);
     const t = T(); if (t) t.haptic('success');
     const saveNick = () => { const v = (el.querySelector('#tgNick').value || '').trim(); if (v !== (g.nick || '')) { g.nick = v; Meta.save(); } };
