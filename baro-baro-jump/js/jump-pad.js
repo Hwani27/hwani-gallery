@@ -49,3 +49,5 @@
     }
   });
 })();
+
+if (window.PadKit) PadKit.awake(function () { try { return window.__baApp && window.__baApp.state() === "play"; } catch (e) { return false; } });

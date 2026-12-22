@@ -95,3 +95,5 @@
   addEventListener("gamepaddisconnected", function () { document.documentElement.classList.remove("pad-play"); });
   addEventListener("touchstart", function () { document.documentElement.classList.remove("pad-play"); }, { passive: true, capture: true });
 })();
+
+if (window.PadKit) PadKit.awake(function () { return !!(window.RAIL && window.RAIL.active); });

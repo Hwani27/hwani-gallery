@@ -169,5 +169,18 @@
     if (readPad() && !raf) raf = requestAnimationFrame(frame);
   }
 
-  window.PadKit = { start: start, rumble: rumble, toast: toast, key: key, press: press, get connected() { return connected; }, DEAD: DEAD };
+  /* ---- 화면 꺼짐 방지: 대국·플레이 중에만 켜 두고, 메뉴·백그라운드에서는 풀어요 ---- */
+  var lock = null;
+  function awake(fn) {
+    if (!("wakeLock" in navigator)) return;
+    setInterval(function () {
+      var want = false;
+      try { want = !document.hidden && !!fn(); } catch (e) {}
+      if (want && !lock) {
+        navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }).catch(function () {});
+      } else if (!want && lock) { try { lock.release(); } catch (e) {} lock = null; }
+    }, 2000);
+  }
+
+  window.PadKit = { awake: awake, start: start, rumble: rumble, toast: toast, key: key, press: press, get connected() { return connected; }, DEAD: DEAD };
 })();
