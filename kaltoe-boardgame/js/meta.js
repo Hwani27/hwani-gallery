@@ -397,13 +397,14 @@ const Meta = (function () {
     });
   }
   // ---- 회사 생활: 메뉴 목록(menuMode)으로 바뀌며 갈 곳이 없어진 출석·사원증·상자·러시·초대·업적·테마·코인·코드 입력을 한 곳에 ----
-  const LIFE = ['chest', 'attend', 'career', 'rush', 'invite'];
+  const LIFE = ['chest', 'attend', 'league', 'career', 'rush', 'invite'];
   const LIFE_MORE = [['collection', '📚 도감'], ['ach', '🏅 업적'], ['theme', '🎨 테마'], ['coins', '🪙 코인'], ['code', '⌨️ 코드 입력']];
   function lifeSide() {
     const cp = d.chest && d.chest.pending;
     if (cp > 0) return '상자 ' + cp + '개';
     const att = d.growth && d.growth.att;
     if (isOpen('attend') && !(att && att.last === kstKey())) return '출석 전';
+    try { if (window.League && League.state().g) return '리그 ' + League.rank() + '위'; } catch (e) {}
     return '출석 · 사원증';
   }
   function lifeSheet() {

@@ -909,3 +909,16 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
   html:not(.platform-toss) .tg-top.tg-lift .tg-head{margin-top:-56px}
   html:not(.platform-toss) .tg-top.tg-lift .tg-gap{height:calc(clamp(110px,24vh,240px) + 56px)}
 }
+/* 사내 주간 리그 */
+.lg-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.lg-top div{padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.05);text-align:center}
+.lg-top small{display:block;font-size:12px;color:#d8cbb0}.lg-top b{display:block;margin-top:2px;font-size:20px;font-weight:900;color:#ffe39a}.lg-top b.lg-left{font-size:14px;line-height:28px;white-space:nowrap}
+.lg-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.lg-list li{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid transparent}
+.lg-list li i{flex:0 0 26px;font-style:normal;font-weight:900;font-size:15px;text-align:center;color:#c9bda0}
+.lg-list li.top i{color:#ffd978;font-size:18px}
+.lg-list li canvas{width:30px;height:36px;border-radius:8px;background:rgba(0,0,0,.25)}
+.lg-list li b{flex:1;min-width:0;font-size:14.5px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-list li em{font-style:normal;font-weight:900;font-size:14px;color:#f3ead6}
+.lg-list li.me{background:rgba(240,207,122,.16);border-color:rgba(240,207,122,.65)}.lg-list li.me b,.lg-list li.me em{color:#ffe39a}
+.lg-row .tg-d-ic{background:linear-gradient(180deg,#d9c6ff,#8f6fe0)!important}
