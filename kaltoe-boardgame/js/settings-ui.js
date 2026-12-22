@@ -255,7 +255,7 @@
     if (window.Haptics && Haptics.setSoft && vibSupported()) box.appendChild(switchRow('🪶', '진동 약하게', '진동을 짧고 가볍게', function () { return Haptics.isSoft(); }, function (v) { Haptics.setSoft(v); }, !vibOn()));
     box.appendChild(el('div', 'su-sec', '접근성'));
     box.appendChild(fsRow());
-    box.appendChild(switchRow('🎨', '색약 친화 마커', '힌트·마지막 수를 색과 모양으로 함께 표시', function () { return a11yGet('cb'); }, function (v) { a11ySet('cb', v); }));
+    box.appendChild(switchRow('🎨', '색약 친화 마커', '힌트·마지막 수·장기 말을 색과 모양으로 함께 표시', function () { return a11yGet('cb'); }, function (v) { a11ySet('cb', v); }));
     box.appendChild(switchRow('🔳', '고대비 보드', '판과 돌의 명암 대비를 높여요', function () { return a11yGet('hc'); }, function (v) { a11ySet('hc', v); }));
     box.appendChild(switchRow('🎞️', '모션 줄이기', '화면 흔들림·전환 애니메이션을 줄여요', function () { return a11yGet('motion'); }, function (v) { a11ySet('motion', v); }));
     if (window.I18N) box.appendChild(linkRow('🌐', '언어 · Language', langLabel(), function () { langModal(); }));

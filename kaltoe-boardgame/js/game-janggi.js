@@ -157,27 +157,37 @@ const Janggi=(function(){
   }
   // octagonal lacquered wood pieces with an engraved, ink-filled character (cached per type)
   const _jg={};let _jWood=null,_jgLv=null;
+  const jCb=()=>!!(window.A11y&&A11y.cb&&A11y.cb());
+  const jLv=()=>_gqLv()+(jCb()?'+cb':'');
+  try{window.addEventListener('a11y-change',e=>{if(e.detail&&e.detail.key==='cb')draw();});}catch(e){}
   function jFace(ch,col,S){
-    const red=col==='b', ink=red?'#a8231a':'#12566a';
+    // 색약 친화가 켜져 있으면 색 말고 무늬로도 편을 가른다: 한(漢)은 굵은 두 줄 테두리, 초(楚)는 점선 테두리와 네 귀 점
+    const cb=jCb(), red=col==='b', ink=cb?(red?'#5a0f0a':'#0b63a8'):red?'#a8231a':'#12566a';
+    const rim=g=>{
+      if(!cb){g.lineWidth=S*0.03;oct(g,S*0.44);g.stroke();return;}
+      if(red){g.lineWidth=S*0.05;oct(g,S*0.43);g.stroke();g.lineWidth=S*0.018;oct(g,S*0.375);g.stroke();return;}
+      g.lineWidth=S*0.035;g.setLineDash([S*0.055,S*0.045]);oct(g,S*0.44);g.stroke();g.setLineDash([]);
+      g.fillStyle=g.strokeStyle;for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;g.beginPath();g.arc(S/2+Math.cos(a)*S*0.36,S/2+Math.sin(a)*S*0.36,S*0.032,0,7);g.fill();}
+    };
     const oct=(g,r)=>{g.beginPath();for(let k=0;k<8;k++){const a=Math.PI/8+k*Math.PI/4;const X=S/2+Math.cos(a)*r,Y=S/2+Math.sin(a)*r;k?g.lineTo(X,Y):g.moveTo(X,Y);}g.closePath();};
     const font='900 '+Math.floor(S*0.56)+'px "Malgun Gothic","Noto Serif CJK KR","Noto Sans CJK KR",serif';
     const map=_cvTex(S,S,g=>{
       const gr=g.createRadialGradient(S*.42,S*.38,S*.05,S/2,S/2,S*.6);gr.addColorStop(0,'#e6c896');gr.addColorStop(1,'#c49a5e');g.fillStyle=gr;g.fillRect(0,0,S,S);
       for(let i=0;i<70;i++){g.strokeStyle='rgba(140,90,40,'+_rnd(.04,.14)+')';g.lineWidth=_rnd(.5,2);const y=Math.random()*S;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(S*.3,y+_rnd(-6,6),S*.7,y+_rnd(-6,6),S,y+_rnd(-4,4));g.stroke();}
-      g.strokeStyle=ink;g.lineWidth=S*0.03;oct(g,S*0.44);g.stroke();
+      g.strokeStyle=ink;rim(g);
       g.textAlign='center';g.textBaseline='middle';g.font=font;
       g.fillStyle='rgba(60,30,10,.55)';g.fillText(ch,S/2-2,S/2-1);      // engraved wall (shadow side)
       g.fillStyle='rgba(255,240,210,.6)';g.fillText(ch,S/2+2.5,S/2+4);  // lit wall
       g.fillStyle=ink;g.fillText(ch,S/2,S/2+1.5);
     });
     const bump=_cvTex(S,S,g=>{g.fillStyle='#fff';g.fillRect(0,0,S,S);g.filter='blur(1.5px)';
-      g.strokeStyle='#202020';g.lineWidth=S*0.03;oct(g,S*0.44);g.stroke();
+      g.strokeStyle='#202020';rim(g);
       g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillStyle='#000';g.fillText(ch,S/2,S/2+1.5);},false);
     return {map,bump};
   }
   function jPiece(T,p){
     const key=p.t+p.c;
-    if(_jgLv!==_gqLv()){for(const k in _jg)delete _jg[k];_jgLv=_gqLv();}   // 화질을 바꾸면 재질을 다시 만든다
+    if(_jgLv!==jLv()){for(const k in _jg)delete _jg[k];_jgLv=jLv();}   // 화질을 바꾸면 재질을 다시 만든다
     if(!_jg[key]){
       const big=p.t==='K', small=p.t==='A'||p.t==='P';
       const rad=big?0.5:small?0.38:0.44, bev=0.04, dep=0.13;
@@ -186,7 +196,7 @@ const Janggi=(function(){
       const geo=new T.ExtrudeGeometry(sh,{depth:dep,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3});
       geo.rotateX(-Math.PI/2);geo.translate(0,bev,0);
       if(!_jWood){_jWood=_woodMaps(256,'#d8b27a','rgba(150,96,44,1)','rgba(246,222,176,1)',{lines:90,wavy:3});}
-      const team=p.c==='b'?0xb84a32:0x2a6d7d;
+      const team=jCb()?(p.c==='b'?0x4a1712:0x5cb8e6):p.c==='b'?0xb84a32:0x2a6d7d;
       const cap=_pbrMat(T,{color:0xffffff,map:_jWood.map,roughness:.4,clearcoat:.8,clearcoatRoughness:.2,envMapIntensity:.8});
       const grain=window.MatTex&&!MatTex.flat()?MatTex.wood():null;
       const side=_pbrMat(T,{color:_lin(team),map:grain?grain.map:null,bumpMap:grain?grain.bump:null,bumpScale:0.02,roughness:.34,clearcoat:.85,clearcoatRoughness:.18,envMapIntensity:.9});
