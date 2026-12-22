@@ -987,8 +987,36 @@ function refreshHighlights(){
   if(!gameOver&&inCheck(board,turn)){
     const k=findKing(board,turn);if(k)tints.push([k[0],k[1],0xb5423a,0.55]);
   }
+  if(kbOn&&kbR>=0){tints.push([kbR,kbC,0x35c7ff,0.72]);highlightGroup.add(makeGlow(kbR,kbC,0x8fe3ff));}
   if(tints.length)tintBatch(tints);
 }
+/* ---- 키보드·게임패드 칸 커서 (다른 판은 board3d.js 가 맡고, 체스는 3D 장면이 따로라 여기서) ----
+   방향키로 칸을 옮기고 Enter·Space 로 고르기·두기. 화면에서 보이는 방향을 따른다. */
+let kbR=-1,kbC=-1,kbOn=false;
+function kbLive(){const el=renderer&&renderer.domElement;return !!(chessActive&&scene&&board&&el&&el.offsetParent!==null&&!document.hidden&&(document.getElementById("setup")||{style:{}}).style.display==="none");}
+function kbMove(up,right){
+  if(kbR<0){kbR=6;kbC=4;}
+  else if(kbOn){
+    const th=Math.round(((view2D?0:camState.theta)+(ttFlip?Math.PI:0))/(Math.PI/2))*(Math.PI/2),s=Math.sin(th),c=Math.cos(th);
+    kbC=Math.max(0,Math.min(7,kbC+Math.round(up*(-s)+right*c)));kbR=Math.max(0,Math.min(7,kbR+Math.round(up*(-c)+right*(-s))));
+  }
+  kbOn=true;refreshHighlights();
+}
+function kbPick(){if(!kbOn||kbR<0)return false;userPick(kbR,kbC);return true;}
+function kbHide(){if(kbOn){kbOn=false;refreshHighlights();}}
+window.__kbBoard={live:kbLive,move:kbMove,pick:kbPick,hide:kbHide,get on(){return kbOn;},get at(){return kbOn&&kbR>=0?[kbR,kbC]:null;}};
+if(!window.__kbBoardKeys){
+  window.__kbBoardKeys=1;
+  window.addEventListener("keydown",e=>{
+    const b=window.__kbBoard;if(!b||!b.live()||e.ctrlKey||e.metaKey||e.altKey)return;
+    const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
+    const k=e.key;
+    if(/^Arrow(Up|Down|Left|Right)$/.test(k)){b.move(k==="ArrowUp"?1:k==="ArrowDown"?-1:0,k==="ArrowRight"?1:k==="ArrowLeft"?-1:0);e.preventDefault();return;}
+    if((k==="Enter"||k===" ")&&!e.defaultPrevented){const ae=document.activeElement;if(ae&&ae!==document.body&&ae.closest&&ae.closest("button,a,summary"))return;if(b.pick())e.preventDefault();}
+  });
+  window.addEventListener("pointermove",e=>{const b=window.__kbBoard;if(b&&e.pointerType&&e.isTrusted)b.hide();},{passive:true});
+}
+function userPick(r,c){if(gameOver||promoPending||review)return;if(vsCPU()&&turn==="b")return;if(mode==="mail"&&(turn!==mail.color||mail.locked))return;handleSquare(r,c);}
 // 칸 위에 얹는 반투명 색판 — 여러 칸을 메시 하나로 모아 그린다 (예전엔 칸 메시의 material.color 를 바꿨다)
 function tintBatch(list){
   const pos=[],col=[],idx=[];const c3=new THREE.Color();let vi=0;const h=0.47;
@@ -1927,7 +1955,7 @@ return { markHint, hint:showHint, flip:setFlip, boot, setActive:(v)=>{chessActiv
   openSetup, start, startStage, restart, startPuzzle, startMail, reviewData, showReview, endReview, resumeState, resume, resign, quickPass,
   exportMoves:()=>mlog.slice(), onEnd:(f)=>{endHook=f;},
   state:()=>({mode,level:difficulty,stage:currentStage,over:gameOver,turn,plies:moveNumber,mail:mail&&{color:mail.color,locked:mail.locked},setupOpen:document.getElementById("setup").style.display!=="none"}),
-  pick:(r,c)=>{if(gameOver||promoPending||review)return;if(vsCPU()&&turn==="b")return;if(mode==="mail"&&(turn!==mail.color||mail.locked))return;handleSquare(r,c);},
+  pick:userPick,
   engineState:()=>engineInput(board,turn) };
 
 })();

@@ -768,7 +768,7 @@ function makeBoard3D(opts){
     window.addEventListener('pointermove',function(e){ const b=window.__kbBoard; if(b&&e.pointerType&&e.isTrusted)b.hide(); },{passive:true});
   }
   function _kHide(){ if(kOn){kOn=false;} }
-  const _kb={live:_kLive,move:_kMove,pick:_kPick,hide:_kHide,get on(){return kOn;}};
+  const _kb={live:_kLive,move:_kMove,pick:_kPick,hide:_kHide,get on(){return kOn;},get at(){return kOn&&kr>=0?[kr,kc]:null;}};
 
   const api={
     init, activate, deactivate, toXZ, _pbr:true, _exposure:0.9,
@@ -794,7 +794,7 @@ function makeBoard3D(opts){
     keyCursor:_kb
   };
   // 마지막으로 만든(=지금 화면의) 판이 키보드·패드 커서를 받아요. 판마다 _kLive()가 활성 여부를 다시 확인해요.
-  window.__kbBoard={live:()=>_kb.live(),move:(u,r)=>_kb.move(u,r),pick:()=>_kb.pick(),hide:()=>_kb.hide(),get on(){return _kb.on;}};
+  window.__kbBoard={live:()=>_kb.live(),move:(u,r)=>_kb.move(u,r),pick:()=>_kb.pick(),hide:()=>_kb.hide(),get on(){return _kb.on;},get at(){return _kb.at;}};
   return api;
 }
 /* One canvas per material. Near-white maps are multiplied by the piece colour so
