@@ -168,6 +168,17 @@ const KOR={
 const VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
 const CHESS_PUZZLES = [{"id":1,"level":1,"title":"백랭크 메이트","cat":"메이트 패턴","desc":"룩이 8랭크로 내려가면 폰에 갇힌 흑 킹은 도망갈 곳이 없어요.","goal":"mate","pieces":[[7,0,"r","w"],[7,6,"k","w"],[6,5,"p","w"],[6,6,"p","w"],[6,7,"p","w"],[0,6,"k","b"],[1,5,"p","b"],[1,6,"p","b"],[1,7,"p","b"]],"solution":[[7,0,0,0]]},{"id":2,"level":1,"title":"나이트 포크","cat":"포크","desc":"나이트가 체크를 걸면서 동시에 룩도 노려요. 킹이 피하면 룩을 잡습니다.","goal":"check","pieces":[[3,1,"n","w"],[7,7,"k","w"],[0,4,"k","b"],[0,0,"r","b"],[1,5,"p","b"],[1,6,"p","b"],[1,7,"p","b"]],"solution":[[3,1,1,2]]},{"id":3,"level":2,"title":"절대 핀 활용","cat":"핀","desc":"나이트는 킹에 묶여 있어서 비숍을 잡아도 반격할 수 없어요.","goal":"material","pieces":[[5,5,"n","w"],[7,7,"k","w"],[3,1,"b","w"],[0,4,"k","b"],[2,2,"n","b"],[1,3,"p","b"]],"solution":[[3,1,2,2]]},{"id":4,"level":2,"title":"스큐어","cat":"스큐어","desc":"체크를 피해 킹이 움직이면 뒤에 있던 퀸이 룩에게 잡혀요.","goal":"check","pieces":[[7,7,"r","w"],[7,6,"k","w"],[0,4,"k","b"],[0,0,"q","b"]],"solution":[[7,7,0,7]]},{"id":5,"level":3,"title":"디스커버드 어택","cat":"디스커버드","desc":"비숍이 비켜서면 뒤에 있던 룩의 체크가 드러나고, 비숍은 퀸도 노려요.","goal":"check","pieces":[[7,3,"r","w"],[7,6,"k","w"],[4,3,"b","w"],[0,3,"k","b"],[0,7,"q","b"]],"solution":[[4,3,1,6]]},{"id":6,"level":3,"title":"퀸 더블어택","cat":"더블어택","desc":"퀸이 체크를 걸면서 동시에 룩을 잡아요.","goal":"material","pieces":[[3,7,"q","w"],[7,6,"k","w"],[0,4,"k","b"],[3,4,"r","b"],[1,5,"p","b"],[1,6,"p","b"],[1,7,"p","b"]],"solution":[[3,7,3,4]]},{"id":7,"level":4,"title":"래더 메이트","cat":"메이트 패턴","desc":"두 룩이 사다리처럼 계단식으로 킹을 몰아 외곽으로 체크메이트해요.","goal":"mate","pieces":[[1,3,"r","w"],[7,7,"r","w"],[7,6,"k","w"],[0,0,"k","b"]],"solution":[[7,7,0,7]]},{"id":8,"level":5,"title":"스매더드 메이트","cat":"메이트 패턴","desc":"자기 기물에 둘러싸여 질식한 킹은 나이트 체크를 피할 곳이 없어요.","goal":"mate","pieces":[[7,6,"k","w"],[3,6,"n","w"],[0,7,"k","b"],[0,6,"r","b"],[1,6,"p","b"],[1,7,"p","b"]],"solution":[[3,6,1,5]]},{"id":9,"level":5,"title":"애너스타샤 메이트","cat":"메이트 패턴","desc":"나이트가 g8·g6 도주로를 막고, 룩이 h파일을 따라 외통을 냅니다.","goal":"mate","pieces":[[7,6,"k","w"],[1,4,"n","w"],[5,0,"r","w"],[1,7,"k","b"],[1,6,"p","b"]],"solution":[[5,0,5,7]]},{"id":10,"level":4,"title":"윈드밀 (디스커버드체크)","cat":"디스커버드","desc":"비숍이 옮겨가며 뒤의 룩 체크를 드러내고, 동시에 퀸도 잡아냅니다.","goal":"material","pieces":[[7,0,"k","w"],[7,6,"r","w"],[4,6,"b","w"],[0,6,"k","b"],[1,7,"p","b"],[1,5,"p","b"],[1,3,"q","b"]],"solution":[[4,6,1,3]]},{"id":11,"level":6,"title":"엑스레이 어택","cat":"엑스레이","desc":"앞 룩이 나이트를 잡아도 뒤 룩이 같은 줄에서 지원하고 있어 안전해요.","goal":"material","pieces":[[7,3,"r","w"],[4,3,"r","w"],[7,6,"k","w"],[0,3,"k","b"],[2,3,"n","b"],[0,4,"q","b"]],"solution":[[4,3,2,3]]},{"id":12,"level":7,"title":"데코이 (유인)","cat":"데코이","desc":"룩을 미끼로 희생해 흑 룩을 b7로 유인한 뒤, 나이트가 킹과 룩을 포크로 노려요.","goal":"check","pieces":[[7,1,"r","w"],[4,2,"n","w"],[7,7,"k","w"],[0,4,"k","b"],[0,1,"r","b"],[1,1,"p","b"],[1,5,"p","b"],[1,6,"p","b"],[1,7,"p","b"]],"solution":[[7,1,1,1],[0,1,1,1],[4,2,2,3]]},{"id":13,"level":8,"title":"디플렉션 (전환)","cat":"디플렉션","desc":"룩을 희생해 킹을 f8로 끌어낸 뒤, 나이트가 체크를 걸며 퀸도 노려요.","goal":"check","pieces":[[7,5,"r","w"],[3,7,"q","w"],[7,1,"k","w"],[3,2,"n","w"],[0,6,"k","b"],[0,5,"r","b"],[1,6,"p","b"],[1,7,"p","b"],[0,3,"q","b"]],"solution":[[7,5,0,5],[0,6,0,5],[3,2,2,4]]}];
 
+// 오프닝 배우기 — 처음 자리에서 시작해 한 수씩 까닭을 읽으며 따라 둔다. 처음 깰 때까지는 둘 곳도 표시한다
+CHESS_PUZZLES.push(
+{"id":101,"level":1,"title":"이탈리안 게임","cat":"오프닝","desc":"비숍으로 f7을 노리며 킹까지 안전하게 숨겼어요. 처음 배우기 좋은 오프닝이에요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","나이트를 꺼내며 가운데를 노려요","비숍을 c4로 보내 킹 옆 f7을 노려요","c3 폰으로 가운데를 받쳐 주세요","d3 폰으로 e4를 단단히 지켜요","캐슬링! 킹을 오른쪽으로 두 칸 옮겨 숨겨요"],"solution":[[6,4,4,4],[1,4,3,4],[7,6,5,5],[0,1,2,2],[7,5,4,2],[0,5,3,2],[6,2,5,2],[0,6,2,5],[6,3,5,3],[1,3,2,3],[7,4,7,6]]},
+{"id":102,"level":2,"title":"루이 로페즈","cat":"오프닝","desc":"나이트를 오래 압박하는 오프닝이에요. 세계 대회에서도 가장 많이 두는 수 가운데 하나예요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","나이트를 꺼내며 가운데를 노려요","비숍을 b5로 보내 나이트를 압박해요","비숍을 a4로 물려 압박을 이어 가요","캐슬링! 킹을 오른쪽으로 두 칸 옮겨 숨겨요"],"solution":[[6,4,4,4],[1,4,3,4],[7,6,5,5],[0,1,2,2],[7,5,3,1],[1,0,2,0],[3,1,4,0],[0,6,2,5],[7,4,7,6]]},
+{"id":103,"level":2,"title":"스카치 게임","cat":"오프닝","desc":"가운데를 일찍 열어 말들이 시원하게 움직여요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","나이트를 꺼내며 가운데를 노려요","d4로 가운데를 바로 열어요","나이트로 폰을 되찾아요","다른 나이트도 꺼내 e4를 지켜요"],"solution":[[6,4,4,4],[1,4,3,4],[7,6,5,5],[0,1,2,2],[6,3,4,3],[3,4,4,3],[5,5,4,3],[0,6,2,5],[7,1,5,2]]},
+{"id":104,"level":2,"title":"퀸스 갬빗","cat":"오프닝","desc":"옆 폰으로 상대의 가운데 폰을 흔드는 오프닝이에요.","open":true,"tips":["퀸 앞 폰을 두 칸 보내 가운데를 차지해요","c4 폰으로 d5를 옆에서 흔들어요","나이트를 하나 더 꺼내 d5를 노려요","비숍을 g5로 보내 나이트를 묶어요","e3 폰으로 가운데를 받치고 비숍 길을 열어요"],"solution":[[6,3,4,3],[1,3,3,3],[6,2,4,2],[1,4,2,4],[7,1,5,2],[0,6,2,5],[7,2,3,6],[0,5,1,4],[6,4,5,4]]},
+{"id":105,"level":1,"title":"런던 시스템","cat":"오프닝","desc":"상대가 어떻게 두어도 비슷하게 짤 수 있어 외우기 쉬워요.","open":true,"tips":["퀸 앞 폰을 두 칸 보내 가운데를 차지해요","비숍을 폰 밖 f4로 먼저 꺼내요","e3 폰으로 가운데를 받치고 비숍 길을 열어요","나이트를 꺼내며 가운데를 노려요","비숍을 g3로 물려 좋은 대각선을 지켜요"],"solution":[[6,3,4,3],[1,3,3,3],[7,2,4,5],[0,6,2,5],[6,4,5,4],[1,4,2,4],[7,6,5,5],[0,5,2,3],[4,5,5,6]]},
+{"id":106,"level":3,"title":"시칠리안 상대하기","cat":"오프닝","desc":"흑이 c5로 버티면 가운데를 열어 말을 먼저 꺼내요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","나이트를 꺼내며 가운데를 노려요","d4로 가운데를 바로 열어요","나이트로 폰을 되찾아요","다른 나이트도 꺼내 e4를 지켜요"],"solution":[[6,4,4,4],[1,2,3,2],[7,6,5,5],[1,3,2,3],[6,3,4,3],[3,2,4,3],[5,5,4,3],[0,6,2,5],[7,1,5,2]]},
+{"id":107,"level":3,"title":"프렌치 상대하기","cat":"오프닝","desc":"폰을 앞으로 밀어 자리를 넓히고 뒤에서 받쳐 줬어요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","퀸 앞 폰도 두 칸, 폰 두 개를 나란히 세워요","폰을 e5로 한 칸 더 밀어 자리를 넓혀요","c3 폰으로 가운데를 받쳐 주세요","나이트를 꺼내며 가운데를 노려요"],"solution":[[6,4,4,4],[1,4,2,4],[6,3,4,3],[1,3,3,3],[4,4,3,4],[1,2,3,2],[6,2,5,2],[0,1,2,2],[7,6,5,5]]},
+{"id":108,"level":3,"title":"카로칸 상대하기","cat":"오프닝","desc":"나이트로 폰을 되찾고 상대 비숍까지 쫓았어요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","퀸 앞 폰도 두 칸, 폰 두 개를 나란히 세워요","다른 나이트도 꺼내 e4를 지켜요","나이트로 폰을 되찾아요","나이트를 g3로 옮기며 비숍을 쫓아요"],"solution":[[6,4,4,4],[1,2,2,2],[6,3,4,3],[1,3,3,3],[7,1,5,2],[3,3,4,4],[5,2,4,4],[0,2,3,5],[4,4,5,6]]}
+);
 const startRows=[
   ["r","n","b","q","k","b","n","r"],
   ["p","p","p","p","p","p","p","p"],
@@ -354,16 +365,22 @@ function newGame(){
   try{window.Resume&&Resume.touch();}catch(e){}
 }
 function boardFromPuzzle(puzzle){
+  if(puzzle.open)return freshBoard();
   const b=Array.from({length:8},()=>Array(8).fill(null)); b.ep=null;
   puzzle.pieces.forEach(([r,c,t,col])=>{ b[r][c]={t,c:col,moved:true}; });
   return b;
+}
+function trainAsk(first){   // 이번에 둘 수를 묻는다. 오프닝은 까닭을 알려 주고, 아직 못 깬 것은 둘 곳도 보여 준다
+  const p=trainPuzzle,tip=p.tips&&p.tips[trainStep>>1];
+  if(tip&&!trainCleared[p.id]){hintSquares=p.solution[trainStep];refreshHighlights();}
+  showMsg("🎓 "+p.title+" — "+(tip||(first?"정답 수를 찾아보세요":"다음 수를 찾아보세요")));
 }
 function newTrainingGame(puzzle){
   trainPuzzle=puzzle; trainStep=0;
   board=boardFromPuzzle(puzzle); turn="w"; sel=null; legal=[]; history=[]; gameOver=false; promoPending=null;
   moveLog=[]; captured={w:[],b:[]}; lastMove=null; moveNumber=0; hintSquares=null; halfmoveClock=0;
   buildPieces(); refreshHighlights(); updateHUD(); renderSidePanels();
-  showMsg("🎓 "+puzzle.title+" — 정답 수를 찾아보세요");
+  trainAsk(true);
 }
 
 // ---------- Three.js scene ----------
@@ -1168,7 +1185,7 @@ function trainAttempt(r,c,rr,cc){
     sel=null;legal=[];refreshHighlights();
     showMsg("❌ 다른 수를 찾아보세요");
     Sound.capture ? Sound.move() : null;
-    setTimeout(()=>{ if(mode==="training"&&!gameOver) showMsg("🎓 "+trainPuzzle.title+" — 정답 수를 찾아보세요"); },1200);
+    setTimeout(()=>{ if(mode==="training"&&!gameOver) trainAsk(true); },1200);
     return;
   }
   // correct: play it for real
@@ -1187,7 +1204,7 @@ function trainAttempt(r,c,rr,cc){
   }
   lastMove=[r,c,rr,cc];
   moveLog.push(notation(p,r,c,rr,cc,info));
-  sel=null;legal=[];turn="b";
+  sel=null;legal=[];turn="b";hintSquares=null;
   trainStep++;
   syncPieces();refreshHighlights();updateHUD();renderSidePanels();
 
@@ -1224,7 +1241,7 @@ function trainAttempt(r,c,rr,cc){
       // the scripted sequence is complete purely from black's reply (shouldn't normally happen, but guard anyway)
       trainFinish(true);
     } else {
-      showMsg("🎓 "+trainPuzzle.title+" — 다음 수를 찾아보세요");
+      trainAsk(false);
     }
   },650);
 }
@@ -1509,7 +1526,7 @@ async function showHint(){
     refreshHighlights();
     const p=board[best[0]][best[1]];
     showMsg("💡 정답: "+KOR[p.t].ko+" "+sqName(best[0],best[1])+"→"+sqName(best[2],best[3]));
-    setTimeout(()=>{if(!gameOver&&mode==="training")showMsg("🎓 "+trainPuzzle.title+" — 정답 수를 찾아보세요");},2500);
+    setTimeout(()=>{if(!gameOver&&mode==="training")trainAsk(true);},2500);
     return;
   }
   if(vsCPU()&&turn==="b")return;
