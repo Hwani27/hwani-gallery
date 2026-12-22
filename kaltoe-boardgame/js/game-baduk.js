@@ -564,9 +564,9 @@ const Baduk=(function(){
     try{window.Resume&&Resume.clear();}catch(e){}
     document.getElementById('badukStatus').textContent='기권 — 항복';
   }
-  function showReview(i,best,played){
+  function showReview(i,best,played,withLast){
     if(!review)review={board,lastMove,deadMarks};
-    const h=history[i];if(!h)return;board=clone(h.board);lastMove=null;deadMarks=null;
+    const h=history[i];if(!h)return;board=clone(h.board);lastMove=withLast?h.last||null:null;deadMarks=null;
     hintMove=best>=0?{r:(best/N)|0,c:best%N}:null;badMove=played>=0?{r:(played/N)|0,c:played%N}:null;draw();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;deadMarks=review.deadMarks;hintMove=null;badMove=null;review=null;draw();}

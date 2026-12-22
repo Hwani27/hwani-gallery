@@ -1858,9 +1858,9 @@ function reviewData(){
   const me=mode==="mail"?mail.color:"w";
   return {game:"chess",me,mode,moves:mlog.map((m,i)=>{const b=history[i].board,side=i%2===0?"w":"b";return Object.assign(engineInput(b,side),{played:m,mine:side===me});})};
 }
-function showReview(i,best,played){
+function showReview(i,best,played,withLast){
   if(!review)review={board,lastMove};
-  const h=history[i];if(!h)return;board=clone(h.board);lastMove=null;sel=null;legal=[];
+  const h=history[i];if(!h)return;board=clone(h.board);lastMove=withLast?h.lastMove||null:null;sel=null;legal=[];
   hintSquares=best>=0?decodeMove(best).slice(0,4):null;badSquares=played>=0?decodeMove(played).slice(0,4):null;
   syncPieces();refreshHighlights();
 }

@@ -1565,6 +1565,13 @@ dict: {
 "잼사장 이기기": "Beat the Jam CEO",
 "이백승 클럽": "200-Win Club",
 "CPU를 200번 이기기": "Beat the CPU 200 times",
-"🏅 업적 {0}개 달성 (+{1} 코인)": "🏅 {0} achievements unlocked (+{1} coins)"
+"🏅 업적 {0}개 달성 (+{1} 코인)": "🏅 {0} achievements unlocked (+{1} coins)",
+/* 30차: 기보 보기 */
+"기보 보기": "Move history",
+"기보 보기 · {0} / {1}수": "Move history · {0} / {1}",
+"▶ 자동": "▶ Auto",
+"⏸ 멈춤": "⏸ Pause",
+"볼 수 있는 기보가 없어요": "No moves to show",
+"몇 번째 수": "Move number"
 }
 };

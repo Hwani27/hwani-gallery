@@ -522,9 +522,9 @@ const Janggi=(function(){
     const me=mode==='mail'?mail.color:'r';
     return {game:'janggi',me,mode,moves:mlog.map((m,i)=>{const side=i%2===0?'r':'b';return {board:ENCB(history[i]),side:side==='r'?0:8,played:toW(m),mine:side===me};})};
   }
-  function showReview(i,best,played){
+  function showReview(i,best,played,withLast){
     if(!review)review={board,lastMove};
-    const h=history[i];if(!h)return;board=clone(h);sel=null;legal=[];lastMove=null;
+    const h=history[i];if(!h)return;board=clone(h);sel=null;legal=[];lastMove=withLast&&i>0&&Array.isArray(mlog[i-1])?mlog[i-1].slice():null;
     const dec=w=>w<0?null:[((w&127)/9)|0,(w&127)%9,((w>>7)/9)|0,(w>>7)%9];
     hintMove=dec(best);badMove=dec(played);draw();
   }
