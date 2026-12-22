@@ -380,6 +380,8 @@
     "#baSelect .p2-tot b{color:#ffd54a;font-size:15px;}",
     "#baSelect .p2-tot small{opacity:.7;font-size:11.5px;}",
     "#baSelect .p2-tot .p2-tot-md{color:#ffe7b0;}",
+    "#baSelect .p2-tot .p2-tot-nx{flex-basis:100%;font-size:12px;color:#d9f2ff;opacity:.9;}",
+    ".p2-rw{margin:6px auto 2px;padding:6px 12px;border-radius:12px;background:rgba(255,214,90,.16);color:#ffe7a0;font:800 13px/1.35 system-ui,sans-serif;text-align:center;max-width:92%;}",
     /* 스테이지 카드의 스타 코인 ★☆☆ + 메달 */
     ".ba-card .p2-sc{display:flex;align-items:center;gap:2px;margin-top:4px;font-size:15px;line-height:1;}",
     ".ba-card .p2-sc .p2-c{font-style:normal;color:rgba(255,255,255,.26);}",
@@ -666,6 +668,36 @@
   }
 
   /* ---- 클리어 정산 ------------------------------------------------------------ */
+  /* ---- 스타 코인 모음 보상 (v6.9.18): 모은 개수에 따라 상점 코인 ---------------------- */
+  var SC_RW = [[10, 150], [25, 300], [45, 500], [70, 800], [87, 1500]];
+  function scGot(save) {
+    var n = 0, B = (save && save.best) || {};
+    for (var k in B) if (B[k]) n += pop3(B[k].sc | 0);
+    return n;
+  }
+  function scClaim(save) {
+    var out = [];
+    try {
+      var got = scGot(save);
+      if (!Array.isArray(save.p2rw)) save.p2rw = [];
+      for (var i = 0; i < SC_RW.length; i++) {
+        var need = SC_RW[i][0], coin = SC_RW[i][1];
+        if (got >= need && save.p2rw.indexOf(need) < 0) {
+          save.p2rw.push(need);
+          if (!save.shop || typeof save.shop !== "object") save.shop = { v: 2, w: 100, inv: {}, welcome: 1 };
+          save.shop.w = Math.min(999999, Math.floor(+save.shop.w || 0) + coin);
+          out.push([need, coin]);
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+  function scNext(save) {
+    var got = scGot(save), c = (save && save.p2rw) || [];
+    for (var i = 0; i < SC_RW.length; i++) if (c.indexOf(SC_RW[i][0]) < 0) return { need: SC_RW[i][0], coin: SC_RW[i][1], left: Math.max(0, SC_RW[i][0] - got) };
+    return null;
+  }
+
   function onFinish(def, G, save, L) {
     try {
       if (!def || !G || !save) return;
@@ -679,7 +711,7 @@
       if (S.stageId === id) b.sc = ((b.sc | 0) | S.mask) & 7;
       var bestM = Math.max(prev, m);
       b.medal = bestM;
-      G.p2 = { medal: m, bestMedal: bestM, prevMedal: prev, newMedal: m > prev && m > 0, goals: goals, time: time, scMask: b.sc | 0 };
+      G.p2 = { medal: m, bestMedal: bestM, prevMedal: prev, newMedal: m > prev && m > 0, goals: goals, time: time, scMask: b.sc | 0, rw: scClaim(save) };
       S.medalSnap = bestM;
     } catch (e) {}
   }
@@ -755,6 +787,12 @@
 
       var nb = box.querySelector(".nb");
       if (nb) box.insertBefore(res, nb); else box.appendChild(res);
+      if (p2 && p2.rw && p2.rw.length) {
+        var rw = document.createElement("div");
+        rw.className = "p2-rw";
+        rw.textContent = p2.rw.map(function (r) { return EN ? "\ud83c\udf1f " + r[0] + " Star Coins reward: +" + r[1] + " coins" : "\ud83c\udf1f \uc2a4\ud0c0 \ucf54\uc778 " + r[0] + "\uac1c \ubcf4\uc0c1: \ucf54\uc778 +" + r[1]; }).join("  \u00b7  ");
+        res.parentNode.insertBefore(rw, res.nextSibling);
+      }
 
       // 순차 점등: 메달 → 스타 코인 3개 (별 3개는 results53 이 1.15·1.53·1.91초에 켠다)
       var t0 = performance.now();
@@ -804,6 +842,13 @@
       var bsp = document.createElement("span"); bsp.className = "p2-tot-md";
       bsp.textContent = "\ud83e\udd47 " + md[3] + " \u00b7 \ud83e\udd48 " + md[2] + " \u00b7 \ud83e\udd49 " + md[1];
       head.appendChild(a); head.appendChild(bsp);
+      // 이미 모아 둔 사람도 선택 화면에서 바로 받아요(다음 저장 때 함께 저장돼요).
+      var now = scClaim(save);
+      var nx = scNext(save);
+      var nxe = document.createElement("span"); nxe.className = "p2-tot-nx";
+      nxe.textContent = nx ? (EN ? "Next reward: " + nx.need + " \u2192 +" + nx.coin + " coins (" + nx.left + " to go)" : "\ub2e4\uc74c \ubcf4\uc0c1: " + nx.need + "\uac1c \u2192 \ucf54\uc778 +" + nx.coin + " (" + nx.left + "\uac1c \ub0a8\uc74c)") : (EN ? "All Star Coin rewards claimed!" : "\uc2a4\ud0c0 \ucf54\uc778 \ubcf4\uc0c1\uc744 \ubaa8\ub450 \ubc1b\uc558\uc5b4\uc694!");
+      if (now.length) nxe.textContent = now.map(function (r) { return EN ? "\ud83c\udf1f " + r[0] + " Star Coins: +" + r[1] + " coins!" : "\ud83c\udf1f \uc2a4\ud0c0 \ucf54\uc778 " + r[0] + "\uac1c \ubcf4\uc0c1 +" + r[1] + "!"; }).join(" ") + "  " + nxe.textContent;
+      head.appendChild(nxe);
 
       var cards = grid.children;
       for (var j = 0; j < STAGES.length && j < cards.length; j++) {
