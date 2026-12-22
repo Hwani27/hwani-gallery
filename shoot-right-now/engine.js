@@ -781,6 +781,7 @@
   function toTitle() {
     state.mode = "title";
     try { window.RAIL && window.RAIL.pause(); } catch (e) {}
+    try { window.RAIL && window.RAIL.sideLeave && window.RAIL.sideLeave(); } catch (e) {}
     /* (v106) put the last battlefield away so the title diorama takes the
        canvas back instead of a frozen street showing through the glass */
     try { window.RAIL && window.RAIL.menuClear && window.RAIL.menuClear(); } catch (e) {}
@@ -839,6 +840,8 @@
     playSurvival: function () { window.__bossRun = 0; play("sv"); },
     /* (v157) 사격장: a stage built beside the campaign, like the base defence */
     playRange: function (gun) { window.__bossRun = 0; window.__rangeGun = gun || "pistol"; play("rg"); },
+    /* (v159) 저격 작전 */
+    playSniper: function () { window.__bossRun = 0; play("sn"); },
     playAgain: function () { play(window.RAIL && window.RAIL.stage ? window.RAIL.stage : 1); },
     toTitle: toTitle,
     snap: snap

@@ -693,6 +693,20 @@
       @keyframes railShield{50%{opacity:.35}}
       #railResult .ftip{margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(255,120,100,.1);border:1px solid rgba(255,140,120,.28);color:#f1e4dc;font-size:13px;line-height:1.45;text-align:left}
       #railResult .ftip b{color:#ffd54a;margin-right:4px}
+      #railGlass{position:fixed;inset:0;z-index:39;pointer-events:none;opacity:0;transition:opacity .12s;background:radial-gradient(circle at 50% 50%,transparent 43.5vmin,rgba(2,4,3,.82) 45vmin,#020403 47vmin)}
+      body.railGlassOn #railGlass{opacity:1}body.railGlassOn #railX,body.railSnipe #railKeys{visibility:hidden}
+      #railGlass svg{position:absolute;left:50%;top:50%;width:92vmin;height:92vmin;transform:translate(-50%,-50%)}
+      #railGlass b{position:absolute;left:calc(50% + 9vmin);top:calc(50% + 11vmin);font:900 13px/1 ui-monospace,monospace;color:#ffe08a;text-shadow:0 1px 2px #000,0 0 6px #000}
+      @media (orientation:landscape){body.railSnipe #railRadio{left:calc(max(14px,var(--sal)) + var(--hudgap,0px));right:auto;width:min(25vw,320px);top:calc(max(10px,var(--sat)) + 78px);bottom:auto}}
+      @media (orientation:landscape) and (min-width:1100px){body.railSnipe #railRadio{top:calc(max(10px,var(--sat)) + 118px)}}
+      #railSnBtns{position:fixed;z-index:48;right:max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)) + 84px);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:12px;translate:calc(var(--hudgap,0px) * -1) 0}
+      html.srn-lefty #railSnBtns{right:auto;left:max(14px,env(safe-area-inset-left,0px));align-items:flex-start;translate:var(--hudgap,0px) 0}
+      #railSnBtns button{position:relative;width:64px;height:64px;border-radius:50%;border:2px solid rgba(150,200,220,.55);background:radial-gradient(circle at 35% 28%,rgba(58,84,92,.95),rgba(12,22,24,.95));padding:0;touch-action:none;cursor:pointer}
+      #railSnBtns [data-s=fire]{width:78px;height:78px;border-color:#ffcf6a;background:radial-gradient(circle at 35% 28%,rgba(150,74,34,.96),rgba(48,16,8,.96));display:none}
+      body.railGlassOn #railSnBtns [data-s=fire]{display:block}
+      #railSnBtns svg{width:32px;height:32px;pointer-events:none;transform:translateY(-5px)}#railSnBtns i{position:absolute;left:0;right:0;bottom:9px;font:800 9px/1 Pretendard,system-ui,sans-serif;color:#ecdfb4;text-align:center;pointer-events:none}
+      #railSnBtns button:active{transform:scale(.93)}
+      @media (orientation:landscape) and (max-height:520px){#railSnBtns{flex-direction:row;align-items:flex-end;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 8px);right:calc(max(14px,env(safe-area-inset-right,0px)) + 76px)}html.srn-lefty #railSnBtns{left:calc(max(14px,env(safe-area-inset-left,0px)) + 76px)}}
       body.railSide #railSwap,body.railSide #railNade{display:none!important}
       #railCount{position:fixed;left:50%;top:34%;z-index:60;transform:translate(-50%,-50%);pointer-events:none;opacity:0;color:#fff6d8;font:900 clamp(56px,14vw,108px)/1 Pretendard,system-ui,sans-serif;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 26px rgba(255,190,70,.55);white-space:nowrap}
       #railCount.go{font-size:clamp(30px,8vw,58px);color:#ffd54a}
@@ -1194,7 +1208,7 @@
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
             SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
-            SIDE ? RG.hit * 1000 + RG.shown + RG.streak / 1000 : 0, SURV ? survUpN : 0, turretG ? 1 : 0, swapSig(), hudInsets().l, hudInsets().r].join("|");
+            SIDE ? RG.hit * 1000 + RG.shown + RG.streak / 1000 + SN.got * 7 + SN.need * 77 + SN.lives * 777 : 0, SURV ? survUpN : 0, turretG ? 1 : 0, swapSig(), hudInsets().l, hudInsets().r].join("|");
   }
 
   function drawHud() {
@@ -1258,19 +1272,20 @@
     const scoreH = Math.round((rowTop - y0) + (1 + rowsExtra) * gk + pad + 1 * k);
     hPanel(g, mL, y0, LW, scoreH, Math.round(11 * k));
     hText(g, "SCORE", mL + pad, labelBase, 9.5 * k, 800, "#e2cd8c");
-    hText(g, SIDE ? (ko ? "연속 " : "STREAK ") + RG.streak : (ko ? "목숨 " : "LIVES ") + "×" + lives, mL + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
+    hText(g, SIDE === "range" ? (ko ? "연속 " : "STREAK ") + RG.streak : SIDE ? (ko ? "기회 ×" : "LIVES ×") + Math.max(0, SN.lives) : (ko ? "목숨 " : "LIVES ") + "×" + lives, mL + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
     {
       const scv0 = Math.round(hud._score || 0);
       hText(g, (scv0 < 0 ? "-" : "") + String(Math.abs(scv0)).padStart(7, "0"), mL + pad, scoreBase, 19 * k, 800, "#f6fbff", "left", true, "rgba(110,190,255,.38)");
       let ry = rowTop;
       /* HP */
-      const hk = SIDE ? (RG.shown ? RG.hit / RG.shown : 1) : Math.max(0, Math.min(1, hp / Math.max(1, HPMAX)));
+      const sideN = SIDE === "snipe" ? [SN.got, SN.need || 1] : [RG.hit, RG.shown];
+      const hk = SIDE ? (sideN[1] ? sideN[0] / sideN[1] : 1) : Math.max(0, Math.min(1, hp / Math.max(1, HPMAX)));
       const hbx = mL + pad + 19 * k, hvx = mL + LW - pad;
       hText(g, SIDE ? (ko ? "표적" : "HIT") : "HP", mL + pad, ry + 9 * k, (SIDE ? 8 : 9) * k, 800, "#ffb3a3");
       hBar(g, hbx, ry + 1.5 * k, Math.max(24 * k, hvx - 26 * k - hbx), 8 * k, hk,
         hk > 0.5 ? "#ff9a7c" : hk > 0.25 ? "#ffb85c" : "#ff7a6a",
         hk > 0.5 ? "#e8452c" : hk > 0.25 ? "#f08a1e" : "#d92a1e");
-      hText(g, SIDE ? RG.hit + "/" + RG.shown : String(Math.max(0, Math.round(hp))), hvx, ry + 9 * k, 9.5 * k, 800, hk <= 0.25 ? "#ff9a8a" : "#f6fbff", "right", true);
+      hText(g, SIDE ? sideN[0] + "/" + sideN[1] : String(Math.max(0, Math.round(hp))), hvx, ry + 9 * k, 9.5 * k, 800, hk <= 0.25 ? "#ff9a8a" : "#f6fbff", "right", true);
       ry += gk;
       if (hasShield) {
         const ak = Math.max(0, Math.min(1, armor / 60));
@@ -1399,9 +1414,9 @@
       }
       hPanel(g, lx, lyTop, lw, loadH, Math.round(11 * k));
       const inPad = Math.round(7 * k);
-      const wLabel = weapon === "pistol" ? "BULLET" : ((WEAPONS[weapon] && WEAPONS[weapon].label) || "AMMO");
+      const wLabel = SIDE === "snipe" ? "SNIPER" : weapon === "pistol" ? "BULLET" : ((WEAPONS[weapon] && WEAPONS[weapon].label) || "AMMO");
       const ammoN = weapon === "pistol" ? bullets : Math.max(0, wAmmo);
-      const lowAmmo = weapon === "pistol" && !reloading && bullets <= 5;
+      const lowAmmo = weapon === "pistol" && !reloading && bullets <= (SIDE === "snipe" ? 1 : 5);
       hText(g, wLabel, lx + inPad, lyTop + inPad + 7 * k, 9 * k, 800, "#e2cd8c");
       const credTxt = practice ? (ko ? "연습" : "PRACTICE") : continues ? (ko ? "이어하기 " : "CONT ") + continues : (DIFF.en || "NORMAL");
       if (reloading) hText(g, ko ? "재장전…" : "RELOAD…", lx + lw - inPad, lyTop + inPad + 7 * k, 8 * k, 800, "#ffd36a", "right");
@@ -1410,7 +1425,7 @@
       if (weapon === "pistol") {
         const px0 = lx + lw - inPad - 27 * k, py0 = lyTop + inPad + 16 * k;
         for (let i = 0; i < 3; i++) {
-          const on = bullets > i * 7;
+          const on = bullets > i * (SIDE === "snipe" ? 2 : 7);
           const bxp = px0 + i * 9 * k;
           g.fillStyle = on ? "#f0cf7c" : "rgba(255,255,255,.16)";
           hRound(g, bxp, py0, 5 * k, 11 * k, 2 * k); g.fill();
@@ -7112,7 +7127,7 @@
       disc.userData.noBlock = 1;
       S.add(disc);
     }
-    if (M.wx) startWeather(ctx, M.wx);
+    if (M.wx && SIDE !== "snipe") startWeather(ctx, M.wx);   /* drifting motes would pass for a sniper's glint */
     /* (v83) sky light: a wide halo around the sun, or a moon with its own halo
        when the sky has no sun. Three additive quads at the far plane: no lights,
        no geometry churn, and the bloom pass makes it read as a real source. */
@@ -10219,7 +10234,7 @@
      Practice rules throughout: nobody is hurt, no ads, nothing is recorded
      and no item is spent. The best score only lives as long as the page.
      ============================================================ */
-  const SIDE_IDS = { rg: "range" };
+  const SIDE_IDS = { rg: "range", sn: "snipe" };
   let SIDE = null;          /* "range" while such a stage is up */
   const RG = { on: false, t: 0, cd: 0, list: [], up: 0, shown: 0, hit: 0, head: 0, civ: 0, react: 0, streak: 0, best: 0, next: 0, over: false, last: null };
   const RG_TIME = 60, RG_SCALE = 1.25;
@@ -10380,9 +10395,8 @@
       if (q.slide && q.state !== "down") { q.ph += dt * 0.9; q.base.position.x = q.x0 + Math.sin(q.ph) * q.slide; }
     });
   }
-  function rangeEnd(ctx) {
-    if (RG.over) return;
-    RG.over = true; RG.on = false;
+  /* the card both side modes end on: a grade, the numbers, one tip, again */
+  function sideCard(ctx, w, rank, title, cells, tip, more) {
     ended = true; endedAt = performance.now(); active = false; phase = "result"; window.__railPhase = "result";
     try { window.GunSFX.stopLoops && window.GunSFX.stopLoops(); window.GunSFX.bgm(false); } catch (e) {}
     if (pistol) pistol.visible = false;
@@ -10390,45 +10404,565 @@
     if (radioEl) radioEl.classList.remove("show");
     const cd = document.getElementById("railCount"); if (cd) cd.remove();
     const old = document.getElementById("railResult"); if (old) old.remove();
-    const score = Math.max(0, Math.round((ctx.G && ctx.G.score) || 0)), acc = shotsFired ? Math.min(1, shotsHit / shotsFired) : 0;
-    const hk = RG.shown ? RG.hit / RG.shown : 0, rt = RG.hit ? RG.react / RG.hit : 0;
-    const w = window.__rangeGun || "pistol", k = hk * 0.62 + Math.min(1, acc / (w === "smg" ? 0.55 : 0.85)) * 0.38 - RG.civ * 0.06;
-    const rank = k >= 0.86 && !RG.civ ? "S" : k >= 0.72 ? "A" : k >= 0.52 ? "B" : "C";
-    const was = rgBest[w] || 0, nb = score > was;
+    const score = Math.max(0, Math.round((ctx.G && ctx.G.score) || 0)), was = rgBest[w] || 0, nb = score > was, ko = KO;
     if (nb) rgBest[w] = score;
-    window.__range = { score, acc, shown: RG.shown, hit: RG.hit, head: RG.head, civ: RG.civ, react: rt, rank, streak: RG.best };
-    const ko = KO, box = document.createElement("div");
+    const box = document.createElement("div");
     box.id = "railResult"; box.className = "show";
-    const cell = (a, b) => "<p><span>" + a + "</span><b>" + b + "</b></p>";
-    const tip = RG.civ ? (ko ? "파란 표적은 민간인이에요. 색을 보고 쏘세요." : "Blue boards are civilians. Check the color first.")
-      : acc < 0.5 ? (ko ? "한 박자 늦게 쏴 보세요. 조준선이 멈춘 다음 한 발." : "Wait half a beat: let the sight settle, then one round.")
-      : hk < 0.7 ? (ko ? "가까운 표적보다 먼저 사라질 것부터 쏘세요." : "Take the one about to drop first, not the nearest.")
-      : RG.head < RG.hit * 0.3 ? (ko ? "머리는 점수가 2.5배예요. 익숙해지면 위를 노려 보세요." : "Heads pay 2.5 times. Aim higher once it feels easy.")
-      : (ko ? "훌륭해요. 이제 다른 총으로도 해 보세요." : "Sharp. Now try another gun.");
-    const gunB = (id, a, b) => "<button style=\"flex:1 1 80px\" data-act=gun data-gun=" + id + (id === w ? " class=primary" : "") + ">" + (ko ? a : b) + "</button>";
-    box.innerHTML = "<div class=card><h2>" + (ko ? "사격 훈련 끝" : "RANGE COMPLETE") + "</h2><div class=\"rkMiss " + rank + "\"><b>" + rank + "</b> " + (ko ? "등급" : "GRADE") + "</div>" +
-      "<p class=rkNext>" + (was ? (nb ? (ko ? "지난번보다 +" + (score - was).toLocaleString() + "점" : "+" + (score - was).toLocaleString() + " over your last best") : (ko ? "최고 " + was.toLocaleString() + "점까지 " + (was - score).toLocaleString() + "점" : (was - score).toLocaleString() + " short of " + was.toLocaleString())) : (ko ? "이 총의 첫 기록" : "First run with this gun")) + "<br><small>" + (ko ? "사격장 점수는 저장되지 않고, 게임을 끄면 사라져요" : "Range scores are not saved and clear when you close the game") + "</small></p>" +
-      "<div class=grid>" + cell(ko ? "점수" : "SCORE", score.toLocaleString()) + cell(ko ? "표적" : "TARGETS", RG.hit + "/" + RG.shown) + cell(ko ? "명중률" : "ACCURACY", Math.round(acc * 100) + "%") + cell(ko ? "반응" : "REACTION", rt ? rt.toFixed(2) + (ko ? "초" : "s") : "-") + cell(ko ? "머리" : "HEADS", RG.head) + "</div>" +
+    box.innerHTML = "<div class=card><h2>" + title + "</h2><div class=\"rkMiss " + rank + "\"><b>" + rank + "</b> " + (ko ? "등급" : "GRADE") + "</div>" +
+      "<p class=rkNext>" + (was ? (nb ? (ko ? "지난번보다 +" + (score - was).toLocaleString() + "점" : "+" + (score - was).toLocaleString() + " over your last best") : (ko ? "최고 " + was.toLocaleString() + "점까지 " + (was - score).toLocaleString() + "점" : (was - score).toLocaleString() + " short of " + was.toLocaleString())) : (ko ? "첫 기록이에요" : "Your first run")) + "<br><small>" + (ko ? "이 점수는 저장되지 않고, 게임을 끄면 사라져요" : "This score is not saved and clears when you close the game") + "</small></p>" +
+      "<div class=grid>" + [[ko ? "점수" : "SCORE", score.toLocaleString()]].concat(cells).map((c) => "<p><span>" + c[0] + "</span><b>" + c[1] + "</b></p>").join("") + "</div>" +
       "<p class=ftip><b>" + (ko ? "한마디" : "Tip") + "</b> " + tip + "</p>" +
-      "<div class=btns><button class=primary data-act=again>" + (ko ? "다시 하기" : "AGAIN") + "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
-      "<div class=btns>" + gunB("pistol", "권총", "PISTOL") + gunB("smg", "소총", "RIFLE") + gunB("shotgun", "샷건", "SHOTGUN") + "</div></div>";
+      "<div class=btns><button class=primary data-act=again>" + (ko ? "다시 하기" : "AGAIN") + "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + more + "</div>";
     box.addEventListener("click", (e) => {
       const b = e.target && e.target.closest ? e.target.closest("button[data-act]") : null;
       if (!b) return;
       e.preventDefault(); e.stopPropagation();
       const act = b.getAttribute("data-act");
       if (act === "title") window.MG.toTitle();
+      else if (SIDE === "snipe") window.MG.playSniper();
       else window.MG.playRange(act === "gun" ? b.getAttribute("data-gun") : w);
     });
     document.body.appendChild(box);
+    return score;
+  }
+  function rangeEnd(ctx) {
+    if (RG.over) return;
+    RG.over = true; RG.on = false;
+    const acc = shotsFired ? Math.min(1, shotsHit / shotsFired) : 0, ko = KO;
+    const hk = RG.shown ? RG.hit / RG.shown : 0, rt = RG.hit ? RG.react / RG.hit : 0;
+    const w = window.__rangeGun || "pistol", k = hk * 0.62 + Math.min(1, acc / (w === "smg" ? 0.55 : 0.85)) * 0.38 - RG.civ * 0.06;
+    const rank = k >= 0.86 && !RG.civ ? "S" : k >= 0.72 ? "A" : k >= 0.52 ? "B" : "C";
+    const tip = RG.civ ? (ko ? "파란 표적은 민간인이에요. 색을 보고 쏘세요." : "Blue boards are civilians. Check the color first.")
+      : acc < 0.5 ? (ko ? "한 박자 늦게 쏴 보세요. 조준선이 멈춘 다음 한 발." : "Wait half a beat: let the sight settle, then one round.")
+      : hk < 0.7 ? (ko ? "가까운 표적보다 먼저 사라질 것부터 쏘세요." : "Take the one about to drop first, not the nearest.")
+      : RG.head < RG.hit * 0.3 ? (ko ? "머리는 점수가 2.5배예요. 익숙해지면 위를 노려 보세요." : "Heads pay 2.5 times. Aim higher once it feels easy.")
+      : (ko ? "훌륭해요. 이제 다른 총으로도 해 보세요." : "Sharp. Now try another gun.");
+    const gunB = (id, a, b) => "<button style=\"flex:1 1 80px\" data-act=gun data-gun=" + id + (id === w ? " class=primary" : "") + ">" + (ko ? a : b) + "</button>";
+    const score = sideCard(ctx, w, rank, ko ? "사격 훈련 끝" : "RANGE COMPLETE",
+      [[ko ? "표적" : "TARGETS", RG.hit + "/" + RG.shown], [ko ? "명중률" : "ACCURACY", Math.round(acc * 100) + "%"], [ko ? "반응" : "REACTION", rt ? rt.toFixed(2) + (ko ? "초" : "s") : "-"], [ko ? "머리" : "HEADS", RG.head]],
+      tip, "<div class=btns>" + gunB("pistol", "권총", "PISTOL") + gunB("smg", "소총", "RIFLE") + gunB("shotgun", "샷건", "SHOTGUN") + "</div>");
+    window.__range = { score, acc, shown: RG.shown, hit: RG.hit, head: RG.head, civ: RG.civ, react: rt, rank, streak: RG.best };
   }
   function sideReset(ctx) {
     const cd = document.getElementById("railCount"); if (cd) cd.remove();
+    snClear(); SN.on = SN.over = false; snDom();
     if (!SIDE) return;
+    if (SIDE === "snipe") {
+      Object.assign(SN, { phase: -1, t: 0, wait: 0, lives: 3, yaw: 0, pitch: -0.2, zoom: false, zk: 0, bolt: 0, kick: 0, still: 0, shots: 0, hits: 0, heads: 0, civ: 0, done: [], drag: null, mouse: null, seen: 0, ball: null, need: 0, got: 0, far: 0, nextT: 0 });
+      grenades = 0; clipMax = 5; bullets = 5;
+      return;
+    }
     RG.on = false; RG.over = false; RG.cd = 3; RG.called = 0; RG.lv = 0; RG.shown = RG.hit = RG.head = RG.civ = RG.react = RG.streak = RG.best = 0; RG.last = null;
     grenades = 0;
     const w = window.__rangeGun || "pistol";
     if (w !== "pistol" && WEAPONS[w]) setWeapon(w, 999);
+  }
+
+  /* ============================================================
+     (v159) "sn" 저격 작전: one rifle, a hill above a village the enemy holds.
+     Four jobs in a row: the sentries, the officer among civilians, three
+     snipers who look back, the ammunition truck on its way out. The men here
+     are not posts: they walk a line, stand, run or aim, and SN moves them.
+     Same rules as the range: no rewards, no records, nothing saved.
+     ============================================================ */
+  const SN = { on: false, phase: -1, t: 0, wait: 0, lives: 3, men: [], boxes: [], drums: [], truck: null, yaw: 0, pitch: -0.2, zoom: false, zk: 0,
+    bolt: 0, kick: 0, still: 0, shots: 0, hits: 0, heads: 0, civ: 0, done: [], drag: null, ball: null, over: false, need: 0, got: 0, far: 0, hurt: 0, marks: [] };
+  const SN_EYE = [0, 13.2, -1], SN_TIME = 170, SN_SPEED = 620;
+  const SN_JOBS = [
+    { ko: "감시병 4명을 처리하세요", en: "Take out the four sentries", s: "감시병", se: "SENTRIES" },
+    { ko: "붉은 견장의 지휘관을 찾으세요. 민간인이 섞여 있어요", en: "Find the officer with the red epaulettes. Civilians are among them", s: "지휘관", se: "OFFICER" },
+    { ko: "적 저격수 3명! 반짝이는 빛을 먼저 쏘세요", en: "Three enemy snipers! Shoot the glint before it shoots you", s: "저격수", se: "SNIPERS" },
+    { ko: "탄약 트럭이 빠져나가요. 붉은 통을 노리세요", en: "The ammo truck is leaving. Aim for the red drums", s: "트럭", se: "TRUCK" }
+  ];
+  function snipeStage() {
+    return {
+      id: "sn", label: "SNIPER", music: "dmz", clock: SN_TIME, path: [[0, -9], [0, -6], [0, -3], [0, 0]],
+      waves: [{ id: 1, zone: KO ? "저격 작전" : "OVERWATCH", hold: [0, 0], yaw: 0, look: [0, 1, 40], time: 9999, picks: [], members: [] }],
+      boss: { hold: [0, 0.05], look: [0, 1, 40], spots: [], yaw: 0 },
+      dress: "snipe", refugees: false, introDur: 2.4,
+      introCam: [[16, 9, 34, -4, 1.5, 72], [SN_EYE[0], SN_EYE[1], SN_EYE[2], 0, 1.5, 62]], introLines: []
+    };
+  }
+  /* a village house: plaster, a low tiled or tin roof, a door and windows that face the hill */
+  function snHouse(G, x, z, w, d, h, wall, roof, two) {
+    const W = cmat(wall, 0.92, 0), Rf = cmat(roof, 0.7, 0.05), Rd = cmat(0x3d3a36, 0.8, 0), Wd = cmat(0x5a4128, 0.85, 0), Gl = cmat(0x24343c, 0.25, 0.2);
+    const H = two ? h * 2 : h;
+    bx(G, w, H, d, x, 0.3 + H / 2, z, W);
+    bx(G, w + 0.36, 0.4, d + 0.36, x, 0.5, z, cmat(0x7d7668, 0.95, 0));
+    if (two === 2) { bx(G, w + 0.3, 0.25, d + 0.3, x, 0.35 + H, z, Rd); [-1, 1].forEach((q) => bx(G, 0.2, 0.7, d + 0.3, x + q * (w / 2 + 0.05), 0.8 + H, z, W)); bx(G, w + 0.3, 0.7, 0.2, x, 0.8 + H, z + d / 2 + 0.05, W); }
+    else { bx(G, w + 1.6, 0.28, d + 1.6, x, 0.44 + H, z, Rf); bx(G, w + 0.7, 0.42, d * 0.72, x, 0.78 + H, z, Rf); bx(G, w - 0.4, 0.42, d * 0.36, x, 1.18 + H, z, Rf); bx(G, w - 0.2, 0.16, 0.36, x, 1.46 + H, z, Rd); }
+    const f = z - d / 2 - 0.12, n = Math.max(2, Math.floor(w / 2.6));
+    for (let fl = 0; fl < (two ? 2 : 1); fl++) for (let i = 0; i < n; i++) {
+      const px = x - w / 2 + (i + 0.5) * (w / n), y = 0.3 + fl * h;
+      if (!fl && i === (n >> 1)) { bx(G, 1.15, 2.05, 0.1, px, y + 1.05, f, Wd); bx(G, 1.4, 0.14, 0.16, px, y + 2.15, f, Rd); }
+      else { bx(G, 1.25, 1.05, 0.1, px, y + 1.65, f, Wd); bx(G, 1.02, 0.84, 0.12, px, y + 1.65, f - 0.07, Gl); }
+    }
+    SN.boxes.push(new T.Box3(new T.Vector3(x - w / 2, 0, z - d / 2), new T.Vector3(x + w / 2, 0.3 + H + (two === 2 ? 0 : 0.6), z + d / 2)));
+  }
+  function dressSnipe(ctx) {
+    SN.boxes = []; SN.men = []; SN.drums = []; SN.truck = null;
+    const L = sideLand(ctx, "snipe", "dusk"), S = L.S, G = new T.Group();
+    S.add(G);
+    const flat = (x, z, w, d, mat, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y || 0.29, z); m.receiveShadow = true; m.userData.noBlock = 1; m.userData.ground = 1; S.add(m); return m; };
+    const soil = surf(soilTex(), 14, 1.6, { shine: 2, spec: 0x1a160f, color: 0xcfc4a4 });
+    flat(0, 66, 150, 6.4, soil, 0.3);
+    flat(3, 88, 5, 42, surf(soilTex(), 1.4, 9, { shine: 2, spec: 0x1a160f, color: 0xcfc4a4 }), 0.295);
+    flat(-8, 80, 24, 15, surf(soilTex(), 5, 3, { shine: 2, spec: 0x1a160f, color: 0xc4b894 }), 0.292);
+    snHouse(G, -22, 57, 8, 5, 2.9, 0xe6dcc6, 0x3f4a55);
+    snHouse(G, -10.5, 55, 6.6, 4.6, 2.7, 0xd9cdb0, 0x8a4a34);
+    snHouse(G, 13, 56, 8.4, 5, 2.9, 0xe9e2d2, 0x35506a);
+    snHouse(G, 25, 58, 6.4, 5, 2.8, 0xd8c8a8, 0x4b4f52);
+    snHouse(G, -25, 78, 8, 6, 3, 0xdcd2bc, 0x7c4030);
+    snHouse(G, -8, 92, 11, 7, 3.1, 0xcfc8ba, 0x4a4f55, 2);
+    snHouse(G, 13.5, 80, 9, 6, 3.1, 0xe4d8be, 0x3a4450, 1);
+    snHouse(G, 27, 84, 8, 6, 2.9, 0xe2d6ba, 0x8a4a34);
+    snHouse(G, 12, 101, 9, 6, 2.9, 0xd6caae, 0x35506a);
+    /* stone walls, stacked straw, crates by the square */
+    const St = cmat(0x8b8578, 0.95, 0), Str = cmat(0xc9a958, 0.95, 0);
+    [[-16.4, 61.4, 5, 0], [19.4, 61.6, 6, 0], [-19.5, 73, 0, 7], [21, 74, 0, 8], [-1.4, 72.6, 6, 0]].forEach(([x, z, w, d]) => {
+      bx(G, w || 0.5, 1.0, d || 0.5, x, 0.8, z, St);
+      SN.boxes.push(new T.Box3(new T.Vector3(x - (w || 0.5) / 2, 0, z - (d || 0.5) / 2), new T.Vector3(x + (w || 0.5) / 2, 1.3, z + (d || 0.5) / 2)));
+    });
+    [[-29, 66.6 + 4], [30, 72], [-3.4, 98]].forEach(([x, z]) => { bx(G, 2.4, 1.3, 2.4, x, 0.95, z, Str); bx(G, 1.6, 0.7, 1.6, x, 1.9, z, Str); bx(G, 0.7, 0.5, 0.7, x, 2.4, z, Str); });
+    [[-11, 76.4], [-9.9, 76.9], [-10.4, 76.5, 1.0]].forEach(([x, z, y]) => S.add(makeCrate(x, z, 1, y ? 0.3 + y : undefined)));
+    /* an open lookout and the checkpoint on the road */
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bx(G, 0.2, 7.4, 0.2, -15 + a * 1.2, 4, 86 + b * 1.2, SOL.woodDark));
+    bx(G, 3, 0.2, 3, -15, 5.9, 86, SOL.wood); bx(G, 3.2, 0.18, 3.2, -15, 8.5, 86, cmat(0x4b5a3a, 0.8, 0)); bx(G, 3, 0.5, 0.1, -15, 6.5, 84.5, SOL.woodDark);
+    bx(G, 0.3, 1.3, 0.3, 6.6, 0.95, 64, cmat(0xb8312a, 0.7, 0)); bx(G, 0.14, 0.14, 5.4, 6.6, 1.5, 66.4, cmat(0xe8e2d4, 0.7, 0));
+    for (let i = 0; i < 3; i++) bx(G, 0.16, 0.16, 0.7, 6.6, 1.5, 64.9 + i * 1.6, cmat(0xb8312a, 0.7, 0));
+    S.add(makeSandbags(4.4, 62.7, 2.4, 2)); S.add(makeSandbags(-13, 74.4, 3.4, 3));
+    S.add(makeFlag("nk", -12.4, 0.3, 71.4, 2.6, 1.7));
+    /* where you lie: a rock shelf and a row of bags along its lip */
+    bx(G, 9, 11, 7, 0, 5.8, -3.4, cmat(0x6d6a60, 0.96, 0));
+    [-2.2, -1.1, 0, 1.1, 2.2].forEach((x, i) => { const b = bx(G, 1.06, 0.34, 0.6, x, 11.74, 1.75 + (i % 2) * 0.05, SOL.sand); b.rotation.y = (i % 2 ? 1 : -1) * 0.05; });
+    [-2.7, -1.6, -0.5, 0.6, 1.7, 2.8].forEach((x) => bx(G, 1.06, 0.34, 0.6, x, 11.4, 1.8, SOL.sand));
+    bx(G, 8, 1.2, 3, 0, 10.6, 2.0, cmat(0x5f6248, 0.96, 0));
+    /* paddies and vegetable plots step down from the hill to the first houses */
+    [[-26, 24, 18, 13, 0xd2ae52], [-6, 26, 17, 15, 0xb9b85a], [13, 25, 17, 14, 0xd8b45a], [32, 27, 17, 15, 0x9fae58], [-24, 40, 20, 14, 0xa9b257], [-2, 42, 19, 13, 0xd6b158], [20, 41.5, 20, 13, 0xc4a850]].forEach(([x, z, w, d, c], i) => {
+      const t = voxMats().grass.map.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(w / 1.6, d / 5); t.rotation = i % 2 ? 0.02 : 0; t.needsUpdate = true;
+      flat(x, z, w, d, new T.MeshStandardMaterial({ map: t, color: c, roughness: 0.96 }), 0.3 + i * 0.002);
+      const e = cmat(0x6c5a3a, 0.95, 0);
+      bx(G, w + 0.8, 0.34, 0.5, x, 0.4, z - d / 2, e); bx(G, w + 0.8, 0.34, 0.5, x, 0.4, z + d / 2, e); bx(G, 0.5, 0.34, d, x - w / 2, 0.4, z, e); bx(G, 0.5, 0.34, d, x + w / 2, 0.4, z, e);
+    });
+    mergeStatic(G);
+    const V = voxBatch(), R = rng(158);
+    voxHill(V, 0, 158, 340, 90, 44, 411, { cell: 6, base: -4 });
+    voxHill(V, -88, 92, 90, 120, 30, 57, { cell: 6, base: -4 });
+    voxHill(V, 90, 92, 90, 120, 34, 83, { cell: 6, base: -4 });
+    for (let i = 0; i < 96; i++) {
+      const q = i % 2 ? 1 : -1, back = i % 5 < 2, x = back ? ((i * 0.618) % 1 - 0.5) * 92 : q * (36 + R() * 20), z = back ? 108 + R() * 8 : 40 + R() * 66, h = 5.5 + R() * 5;
+      if (i % 3) voxPine(V, x, 0.25, z, h, i + 1); else voxTree(V, x, 0.25, z, h * 0.6, i + 9, { rx: 2.1, ry: 1.7, cube: 0.6 });
+    }
+    [[-31, 61], [31, 71], [-17, 96], [6.4, 106]].forEach(([x, z], i) => voxTree(V, x, 0.25, z, 4.4, i + 90, { rx: 1.9, ry: 1.5, cube: 0.6 }));
+    return L.done(V);
+  }
+  /* ---- the men ---- */
+  function snMan(kind, x, y, z, o) {
+    const role = kind === "civ" ? "hostage" : kind === "boss" ? "boss" : kind === "sniper" ? "sniper" : "weak";
+    const m = makeSoldier(role);
+    m.position.set(x, y, z);
+    if (kind === "boss") {
+      const red = new T.MeshBasicMaterial({ color: 0xe0281c }), b = m.userData.body || m;
+      const hh = new T.Box3().setFromObject(m), top = hh.max.y - y;
+      [-1, 1].forEach((q) => { const e = new T.Mesh(new T.BoxGeometry(0.2, 0.07, 0.24), red); e.position.set(q * 0.27, top * 0.66, 0); b.add(e); });
+      const c = new T.Mesh(new T.BoxGeometry(0.4, 0.12, 0.42), red); c.position.set(0, top * 0.985, 0); b.add(c);
+    }
+    CTX.scene.add(m);
+    m.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(m);
+    const f = Object.assign({ kind, m, x, y, z, yaw: Math.PI, alive: true, dieT: 0, top: Math.max(1.2, Math.min(2.6, bb.max.y - y)), path: null, pi: 0, sp: 0, ph: Math.random() * 6, hold: 0, glint: null, aimT: 0 }, o || {});
+    f.p = { mesh: m, body: m.userData.body || m, x, y, z, e: { alive: true }, role, expose: 1, hideFrac: 1, headTop: f.top, peekDir: 0, breath: Math.random() * 6, bob: Math.random() * 6, knock: 0, recoil: 0, armK: 0, shotT: 0, burstN: 0, aim: 1, aimMax: 1, state: "fire", stateT: 1, stunT: 0, scale: 1, walk: 0 };
+    SN.men.push(f);
+    return f;
+  }
+  function snGlint(f) {
+    const g = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: skyGlowTex(), color: 0xfff0c0, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
+    g.renderOrder = 7; g.userData.noBlock = 1;
+    CTX.scene.add(g); f.glint = g;
+  }
+  /* a small arrow over what the job is about, for the bare eye only: at once
+     for the truck, after a while for a man nobody has found yet */
+  function snMark(ctx) {
+    const late = [7, 5, 1e9, 0][SN.phase], want = SN.on && !SN.wait && SN.zk < 0.4 && SN.t > late, L = SN.marks;
+    const at = !want ? [] : SN.phase === 3 ? (SN.truck && !SN.truck.dead ? [[SN.truck.x, 3.6, 66]] : [])
+      : SN.men.filter((f) => f.alive && !f.gone && (SN.phase === 1 ? f.kind === "boss" : f.kind === "foe")).map((f) => [f.m.position.x, f.y + f.top + 0.5, f.m.position.z]);
+    at.forEach((p, i) => {
+      if (!L[i]) {
+        const t = ctex("snMark", 64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.beginPath(); g.moveTo(8, 12); g.lineTo(56, 12); g.lineTo(32, 54); g.closePath(); g.fillStyle = "#ffcf4a"; g.fill(); g.lineWidth = 7; g.strokeStyle = "#1b1406"; g.stroke(); }, { smooth: true });
+        L[i] = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+        L[i].renderOrder = 8; L[i].userData.noBlock = 1; ctx.scene.add(L[i]);
+      }
+      const m = L[i], d = Math.hypot(p[0], p[2] - SN_EYE[2]);
+      m.visible = true; m.quaternion.copy(ctx.camera.quaternion); m.scale.setScalar(d * 0.024);
+      m.position.set(p[0], p[1] + d * 0.014 + Math.sin(performance.now() / 260) * d * 0.003, p[2]);
+    });
+    for (let i = at.length; i < L.length; i++) L[i].visible = false;
+  }
+  function snDrop(f) {
+    if (f.glint) { f.glint.parent && f.glint.parent.remove(f.glint); f.glint.geometry.dispose(); f.glint.material.dispose(); f.glint = null; }
+  }
+  function snClear() {
+    SN.men.forEach((f) => { snDrop(f); if (f.m.parent) f.m.parent.remove(f.m); disposeGeo(f.m); });
+    SN.men = [];
+    SN.marks.forEach((m) => { if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }); SN.marks = [];
+    if (SN.truck) { if (SN.truck.g.parent) SN.truck.g.parent.remove(SN.truck.g); disposeGeo(SN.truck.g); SN.truck = null; }
+  }
+  const SN_NEST = [[-8.6, 6.75, 90.4], [-15, 6.0, 85.8], [21, 0.3, 86], [-17, 0.3, 80], [9.4, 0.3, 97], [15.6, 7.15, 78.7]];
+  function snStart(n) {
+    SN.phase = n; SN.t = 0; SN.wait = 0; SN.got = 0;
+    const J = SN_JOBS[n];
+    rangeCall((n + 1) + " / 4 " + (KO ? J.s : J.se), "go");
+    radio(KO ? J.ko : J.en, 4200);
+    if (SN.zoom) snZoom(CTX, false);
+    if (n === 0) {
+      SN.need = 4;
+      snMan("foe", -15, 6.0, 85.4, { post: 1 });
+      snMan("foe", 5, 0.3, 64, { post: 1 });
+      snMan("foe", -9, 0.3, 69.2, { path: [[-9, 69.2], [1.4, 69]], sp: 1.1 });
+      snMan("foe", 3.4, 0.3, 90, { path: [[3.4, 92], [3, 74]], sp: 1.0 });
+    } else if (n === 1) {
+      SN.need = 1;
+      const walk = (kind, dx, dz, sp) => snMan(kind, 6 + dx, 0.3, 97 + dz, { path: [[3 + dx, 95 + dz], [3 + dx, 70 + dz * 0.4], [-9 + dx, 69 + dz * 0.3], [-19 + dx, 68.8 + dz * 0.3]], once: 1, sp: sp || 1.25 });
+      walk("foe", -2, 0); walk("civ", 1.9, 2.4); walk("boss", -0.2, 4.6); walk("foe", 2, 7.2); walk("civ", -1.9, 8.6);
+      snMan("civ", 15.6, 0.3, 70.4, { path: [[15.6, 70.4], [24, 70.8]], sp: 0.8 });
+    } else if (n === 2) {
+      SN.need = 3; SN.nest = SN_NEST.slice().sort(() => Math.random() - 0.5);
+      snNext();
+    } else {
+      SN.need = 1;
+      const g = makeArmyTruck(CTX.scene, 44, 66, -Math.PI / 2);
+      [[-0.5, -0.2], [0.5, -0.2], [-0.5, -1.3], [0.5, -1.3], [0, -2.2]].forEach(([x, z]) => { const d = makeRedDrum(0, 0, 0); d.position.set(x, 1.28, z); d.userData.drum = 1; g.add(d); });
+      SN.truck = { g, x: 44, sp: 5.2, dead: 0 };
+      snMan("foe", 40, 0.3, 69.4, { path: [[40, 69.6], [-40, 69.6]], once: 1, sp: 2.6 });
+    }
+  }
+  function snNext() {
+    const q = SN.nest[SN.got % SN.nest.length], f = snMan("sniper", q[0], q[1], q[2], { post: 1, aimT: 9 - SN.got * 0.8 });
+    f.aim0 = f.aimT;
+    snGlint(f);
+    gun("ting");
+  }
+  function snHurt(ctx, f) {
+    SN.lives--; SN.hurt = 1; lives = Math.max(1, SN.lives);
+    try { flashScreen(0.6, "radial-gradient(circle at 50% 50%,rgba(255,60,40,.15),rgba(150,0,0,.75) 85%)"); } catch (e) {}
+    gun("snipe"); haptic("hurt"); shake = Math.max(shake, 1.1);
+    if (SN.lives <= 0) { snEnd(ctx, false); return; }
+    radio(KO ? "맞았어요! 남은 기회 " + SN.lives + "번. 빛나는 곳을 찾으세요" : "You're hit! " + SN.lives + " left. Find the glint", 2600);
+  }
+  /* a man goes down, and what that means for the job in hand */
+  function snFell(ctx, f, head, dist) {
+    f.alive = false; f.dieT = 0; snDrop(f);
+    const sp = screenOf(new T.Vector3(f.m.position.x, f.y + f.top * 0.7, f.m.position.z), ctx.camera);
+    window.__lastHitPx = { x: sp.x, y: sp.y };
+    if (f.kind === "civ") {
+      SN.civ++; combo = 0; addPts(ctx, -800);
+      hitMark("civ", sp.x, sp.y, false, KO ? "민간인!" : "CIVILIAN!"); gun("dry");
+      radio(KO ? "민간인입니다! 확인하고 쏘세요!" : "That was a civilian! Check before you fire!", 2600);
+      return;
+    }
+    SN.hits++; if (head) SN.heads++; SN.far = Math.max(SN.far, dist);
+    combo++; comboPop = 1; bestCombo = Math.max(bestCombo, combo); window.__comboAt = performance.now() / 1000;
+    const pts = Math.round(((f.kind === "boss" ? 1200 : f.kind === "sniper" ? 800 : 300) + (head ? 250 : 0) + dist * 3) / 10) * 10;
+    addPts(ctx, pts);
+    hitMark(head ? "head" : "kill", sp.x, sp.y, head, head ? (KO ? "머리!" : "HEAD!") : null);
+    floatTxt(sp.x + 26, sp.y - 20, "+" + pts, head ? "crit" : "");
+    gun(head ? "crit" : "hit"); haptic(head ? "head" : "kill");
+    const n = SN.phase;
+    if (n === 0) {
+      SN.got++;
+      /* the rest have heard it: the watchers duck about, the walkers run */
+      SN.men.forEach((q) => { if (q.alive && !q.alarm) { q.alarm = 1; if (q.path) q.sp = 2.7; else q.dodge = 1; } });
+    } else if (n === 1) {
+      if (f.kind === "boss") SN.got = 1;
+      SN.men.forEach((q) => { if (q.alive && !q.alarm) { q.alarm = 1; q.sp *= q.kind === "civ" ? 1.7 : q.kind === "boss" ? 1.9 : 1.8; } });
+    } else if (n === 2 && f.kind === "sniper") { SN.got++; SN.nextT = 1.5; }
+    if (SN.got >= SN.need) snJob(true);
+  }
+  function snJob(ok) {
+    if (SN.wait) return;
+    SN.done[SN.phase] = ok; SN.wait = ok ? 2.2 : 2.8;
+    if (ok) { addPts(CTX, 500); rangeCall(KO ? "완료!" : "DONE!", "go"); }
+    else { rangeCall(KO ? "놓쳤어요" : "GOT AWAY", "go"); }
+  }
+  /* ---- one round ---- */
+  function snipeTrigger(ctx) {
+    if (!SN.on || SN.over || pauseOpen) return;
+    if (!SN.zoom) { snZoom(ctx, true); return; }
+    if (SN.zk < 0.7 || SN.bolt > 0 || reloading) return;
+    if (bullets <= 0) { gun("dry"); try { window.RAIL.reload(); } catch (e) {} return; }
+    bullets--; SN.shots++; shotsFired++;
+    SN.bolt = 1.05; SN.still = 0;
+    const cam = ctx.camera, d = new T.Vector3();
+    cam.getWorldDirection(d);
+    SN.ball = { o: cam.position.clone(), d, s: 0 };
+    SN.kick = 1;
+    gun("snipe"); haptic("shot");
+    if (bullets <= 0) setTimeout(() => { if (SIDE === "snipe" && SN.on && !reloading && bullets <= 0) try { window.RAIL.reload(); } catch (e) {} }, 900);
+    else setTimeout(() => { if (SIDE === "snipe" && SN.on) gun("reload"); }, 420);
+  }
+  const _snRay = new T.Ray(), _snV = new T.Vector3();
+  /* the round is a point that travels: what it passes in this frame is what it can hit */
+  function snFly(ctx, dt) {
+    const b = SN.ball; if (!b) return;
+    const a = b.s, z = a + SN_SPEED * dt; b.s = z;
+    let wall = 1e9;
+    _snRay.origin.copy(b.o); _snRay.direction.copy(b.d);
+    for (let i = 0; i < SN.boxes.length; i++) { const h = _snRay.intersectBox(SN.boxes[i], _snV); if (h) wall = Math.min(wall, h.distanceTo(b.o)); }
+    if (b.d.y < -1e-4) wall = Math.min(wall, (0.3 - b.o.y) / b.d.y);
+    let best = null;
+    const slack = aimDev === "mouse" ? 0.04 : 0.12, dd = b.d.x * b.d.x + b.d.z * b.d.z;
+    SN.men.forEach((f) => {
+      if (!f.alive) return;
+      const px = f.m.position.x - b.o.x, pz = f.m.position.z - b.o.z, t = (px * b.d.x + pz * b.d.z) / dd;
+      if (t < a || t > z || t > wall + 0.3) return;
+      const off = Math.hypot(b.d.x * t - px, b.d.z * t - pz), y = b.o.y + b.d.y * t - f.y, k = y / f.top;
+      if (k < -0.02 || k > 1.04) return;
+      const head = k > 0.76;
+      if (off > (head ? 0.27 : 0.36) + slack) return;
+      if (!best || t < best.t) best = { t, f, head };
+    });
+    if (SN.truck && !SN.truck.dead) {
+      const g = SN.truck.g;
+      g.updateMatrixWorld(true);
+      [[0, 1.75, -1.1, 1.25, "drum"], [0, 1.55, 2.0, 0.95, "cab"]].forEach(([x, y, q, r, k]) => {
+        const c = g.localToWorld(new T.Vector3(x, y, q)).sub(b.o), t = c.dot(b.d);
+        if (t < a || t > z || t > wall + 1) return;
+        if (c.addScaledVector(b.d, -t).length() < r + slack && (!best || t < best.t)) best = { t, truck: k };
+      });
+    }
+    if (best) {
+      SN.ball = null;
+      const at = b.o.clone().addScaledVector(b.d, best.t);
+      shotsHit++;
+      if (best.f) snFell(ctx, best.f, best.head, best.t);
+      else snTruckHit(ctx, best.truck, at, best.t);
+      return;
+    }
+    if (z > wall || z > 260) {
+      SN.ball = null; combo = 0;
+      if (wall < 260) try { impactBurst(ctx.scene, b.o.clone().addScaledVector(b.d, wall - 0.1), "stone"); } catch (e) {}
+    }
+  }
+  function snTruckHit(ctx, part, at, dist) {
+    const k = SN.truck; k.dead = part === "drum" ? 2 : 1; k.t = 0;
+    SN.hits++; SN.far = Math.max(SN.far, dist);
+    const pts = part === "drum" ? 1500 : 900, sp = screenOf(at, ctx.camera);
+    addPts(ctx, pts);
+    hitMark("kill", sp.x, sp.y, part === "drum", part === "drum" ? (KO ? "명중!" : "DIRECT HIT!") : (KO ? "운전석!" : "DRIVER!"));
+    floatTxt(sp.x + 26, sp.y - 20, "+" + pts, "crit");
+    if (part === "drum") {
+      boomAt(ctx, k.g.position.x, 1.9, k.g.position.z); gun("boom");
+      const burnt = cmat(0x1f1b18, 0.95, 0);
+      k.g.children.forEach((c) => { if (c.userData.drum) c.visible = false; else if (c.isMesh) c.material = burnt; });
+      SN.men.forEach((f) => { if (f.alive && f.kind !== "civ" && Math.abs(f.m.position.x - k.g.position.x) < 7) { f.alive = false; f.dieT = 0; } });
+    } else gun("clank");
+    SN.got = 1; snJob(true);
+  }
+  /* ---- the glass ---- */
+  function snZoom(ctx, on, keep) {
+    if (on === SN.zoom) return;
+    if (on && keep) SN.still = 0;      /* the button brings the glass back to where it was */
+    else if (on) {
+      const v = new T.Vector3(aimN.x, aimN.y, 0.5).unproject(ctx.camera).sub(ctx.camera.position).normalize();
+      SN.yaw = Math.atan2(v.x, v.z); SN.pitch = Math.asin(v.y); SN.still = 0;
+    }
+    SN.zoom = on; SN.drag = null; SN.seen = 1;
+    gun("ting");
+    snDom();
+  }
+  function snDom() {
+    const rl = document.querySelector("#railReload .lb");
+    if (rl && KO) rl.textContent = SIDE === "snipe" && !SN.over ? "재장전" : "재장전·엄폐";
+    let s = document.getElementById("railGlass");
+    const live = SIDE === "snipe" && !SN.over;
+    if (!live) { if (s) s.remove(); const b = document.getElementById("railSnBtns"); if (b) b.remove(); document.body.classList.remove("railGlassOn", "railSnipe"); return; }
+    document.body.classList.add("railSnipe");
+    if (!s) {
+      s = document.createElement("div"); s.id = "railGlass";
+      s.innerHTML = '<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96" fill="none" stroke="#050806" stroke-width="3"/><path d="M-96 0H-14M14 0H96M0 14V96M0-96V-14" stroke="#0a0f0c" stroke-width="1"/><path d="M-96 0H-52M52 0H96M0 52V96" stroke="#0a0f0c" stroke-width="3"/>' +
+        [1, 2, 3, 4].map((i) => '<path d="M' + i * 9 + '-2V2M-' + i * 9 + '-2V2M-2 ' + i * 9 + 'H2" stroke="#0a0f0c" stroke-width=".9"/>').join("") + '<circle r="1.3" fill="#ff3a24"/></svg><b></b>';
+      document.body.appendChild(s);
+      const b = document.createElement("div"); b.id = "railSnBtns";
+      b.innerHTML = '<button type="button" data-s="zoom"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11" fill="none" stroke="#7fd0ff" stroke-width="2.6"/><path d="M20 5v10M20 25v10M5 20h10M25 20h10" stroke="#e9eef2" stroke-width="2.4" stroke-linecap="round"/></svg><i></i></button>' +
+        '<button type="button" data-s="fire"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 32V15c0-5 3-9 5-10 2 1 5 5 5 10v17z" fill="#f0cf7c"/><path d="M14 28h12v5H14z" fill="#b8862c"/></svg><i>' + (KO ? "발사" : "FIRE") + "</i></button>";
+      const go = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const q = e.target.closest && e.target.closest("button"); if (!q || !window.__railCtx || pauseOpen) return;
+        window.__btnRescueT = performance.now();
+        if (q.getAttribute("data-s") === "zoom") { const seen = SN.seen; if (!SN.zoom && !seen) { aimN.x = 0; aimN.y = 0; } snZoom(window.__railCtx, !SN.zoom, seen); } else snipeTrigger(window.__railCtx);
+      };
+      b.addEventListener("pointerdown", go);
+      ["touchstart", "mousedown", "click"].forEach((k) => b.addEventListener(k, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false }));
+      document.body.appendChild(b);
+    }
+    document.body.classList.toggle("railGlassOn", SN.zoom);
+    const i = document.querySelector("#railSnBtns [data-s=zoom] i"); if (i) i.textContent = SN.zoom ? (KO ? "눈 떼기" : "LOWER") : (KO ? "조준경" : "SCOPE");
+  }
+  const snFov = () => (innerWidth >= innerHeight ? 8.6 : 8.6 * Math.min(1.75, innerHeight / innerWidth));
+  /* a finger or a mouse in the glass drags the sight; a quick tap is the trigger */
+  function snipeDown(e) {
+    if (SIDE !== "snipe") return false;
+    if (e.type !== "pointerdown") return true;
+    if (e.pointerType === "mouse") { if (e.button === 2) { snZoom(window.__railCtx, !SN.zoom); return true; } if (e.button) return true; if (!SN.zoom) pointerFrom(e); snipeTrigger(window.__railCtx); return true; }
+    if (!SN.zoom) { pointerFrom(e); snipeTrigger(window.__railCtx); return true; }
+    SN.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 };
+    return true;
+  }
+  function snipeMove(e) {
+    const mouse = e.pointerType === "mouse", k = (snFov() * Math.PI / 180) / Math.max(200, innerHeight);
+    if (mouse) {
+      const m = SN.mouse || { x: e.clientX, y: e.clientY };
+      SN.yaw -= (e.clientX - m.x) * k * 1.5; SN.pitch -= (e.clientY - m.y) * k * 1.5;
+      SN.still = Math.min(SN.still, 0.5);
+      SN.mouse = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    const d = SN.drag; if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(dx) + Math.abs(dy);
+    /* slow finger: fine; quick finger: sweeps */
+    const g = 1.0 + Math.min(1.6, Math.hypot(dx, dy) / 14);
+    SN.yaw -= dx * k * g; SN.pitch -= dy * k * g;
+    if (Math.hypot(dx, dy) > 1.5) SN.still = Math.min(SN.still, 0.4);
+  }
+  function snipeUp(e) {
+    const d = SN.drag; if (!d || (e && e.pointerId !== d.id)) return;
+    SN.drag = null;
+    if (SIDE === "snipe" && SN.zoom && d.far < 10 && performance.now() - d.t < 260) snipeTrigger(window.__railCtx);
+  }
+  function snipeCam(cam, dt) {
+    if (phase === "intro" || SN.over) return;
+    const now = performance.now() / 1000;
+    SN.zk += ((SN.zoom ? 1 : 0) - SN.zk) * Math.min(1, dt * 11);
+    if (Math.abs(SN.zk - (SN.zoom ? 1 : 0)) < 0.004) SN.zk = SN.zoom ? 1 : 0;
+    if (SN.zoom) {
+      /* a stick or the arrow keys write aimN: read it as a push on the glass */
+      if (aimN.x || aimN.y) { const r = snFov() * Math.PI / 360; if (SN.zk > 0.5) { SN.yaw -= aimN.x * r * (cam.aspect || 1); SN.pitch += aimN.y * r; } aimN.x = 0; aimN.y = 0; }
+      /* the mouse has reached the edge of the window: keep turning */
+      const m = SN.mouse;
+      if (m && aimDev === "mouse") { const e = 0.05, u = m.x / innerWidth, v = m.y / innerHeight, s = dt * 0.12; if (u < e) SN.yaw += s; if (u > 1 - e) SN.yaw -= s; if (v < e) SN.pitch += s; if (v > 1 - e) SN.pitch -= s; }
+    }
+    SN.yaw = Math.max(-0.66, Math.min(0.66, SN.yaw)); SN.pitch = Math.max(-0.27, Math.min(0.1, SN.pitch));
+    SN.still = Math.min(1.4, SN.still + dt);
+    SN.kick = Math.max(0, SN.kick - dt * 2.4);
+    const calm = 1 - 0.78 * Math.min(1, SN.still / 1.1), sw = 0.0021 * calm * SN.zk, kk = SN.kick * SN.kick * 0.016 * SN.zk;
+    const wide = -0.158, yaw = SN.yaw * SN.zk + Math.sin(now * 1.13) * sw, pitch = wide + (SN.pitch - wide) * SN.zk + Math.sin(now * 1.71 + 1) * sw * 0.8 + kk;
+    const jx = cam.position.x, jz = cam.position.z;
+    cam.position.set(SN_EYE[0] + Math.max(-0.2, Math.min(0.2, jx)) * (1 - SN.zk), SN_EYE[1] + Math.sin(now * 0.9) * 0.012, SN_EYE[2]);
+    cam.lookAt(cam.position.x + Math.sin(yaw) * Math.cos(pitch), cam.position.y + Math.sin(pitch), cam.position.z + Math.cos(yaw) * Math.cos(pitch));
+    const f0 = aimFov() * (innerWidth >= innerHeight ? 0.72 : 0.92);
+    cam.near = 0.6;   /* nothing is held up close here, and far roofs need the depth */
+    cam.fov = f0 + (snFov() - f0) * SN.zk;
+    if (pistol) pistol.visible = false;
+    const lab = SN.zoom && document.querySelector("#railGlass b");
+    if (lab) {
+      let man = 0, off = 0.02;
+      SN.men.forEach((f) => { if (!f.alive || f.gone) return; const x = f.m.position.x - SN_EYE[0], z = f.m.position.z - SN_EYE[2], l = Math.hypot(x, z), a = Math.hypot(Math.atan2(x, z) - yaw, Math.atan2(f.y + f.top * 0.6 - SN_EYE[1], l) - pitch); if (a < off) { off = a; man = l; } });
+      const dist = man || Math.min(260, pitch < -0.02 ? (SN_EYE[1] - 1) / Math.sin(-pitch) : 260), t = dist >= 200 ? "" : Math.round(dist) + "m";
+      if (lab.__t !== t) { lab.__t = t; lab.textContent = t; }
+    }
+  }
+  function snWalk(f, dt) {
+    if (f.hold > 0) { f.hold -= dt; return false; }
+    const q = f.path[f.pi], dx = q[0] - f.x, dz = q[1] - f.z, l = Math.hypot(dx, dz), st = f.sp * dt;
+    if (l <= st + 0.02) {
+      f.x = q[0]; f.z = q[1];
+      if (f.pi + 1 >= f.path.length && f.once) { f.gone = 1; return false; }
+      f.pi = (f.pi + 1) % f.path.length;
+      if (!f.once && !f.alarm) f.hold = 1.4 + Math.random();
+      return true;
+    }
+    f.x += dx / l * st; f.z += dz / l * st; f.ph += st * 3.4;
+    const want = Math.atan2(dx, dz); let d = want - f.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); f.yaw += d * Math.min(1, dt * 7);
+    return true;
+  }
+  function snPose(ctx, f, dt) {
+    const p = f.p, u = f.m.userData, cam = ctx.camera.position;
+    if (!f.alive) {
+      f.dieT += dt;
+      const k = Math.min(1, f.dieT / 0.42), e = k * k;
+      f.m.rotation.order = "YXZ"; f.m.rotation.y = f.yaw; f.m.rotation.x = -Math.PI / 2 * e;
+      f.m.position.y = f.y + 0.16 * e;
+      return;
+    }
+    let mv = false;
+    if (f.path) mv = snWalk(f, dt);
+    if (f.gone) { f.m.visible = false; return; }
+    if (mv) {
+      if (f.kind === "civ") {
+        if (u.legL) u.legL.rotation.x = Math.sin(f.ph) * 0.6;
+        if (u.legR) u.legR.rotation.x = -Math.sin(f.ph) * 0.6;
+        if (u.armL) u.armL.rotation.x = -Math.sin(f.ph) * 0.4;
+        if (u.armR) u.armR.rotation.x = Math.sin(f.ph) * 0.4;
+        if (u.kN) { kApply(u, "walk", f.ph / (Math.PI * 2), K_LEGS, 1); if (f.alarm) kHandsUp(u, f.ph * 0.7, 0.6); }
+      } else { p.walk = f.ph; walkPose(p, dt); }
+    } else if (f.kind !== "civ") {
+      p.x = f.x; p.z = f.z; p.y = f.y; p.breath += dt * 1.6;
+      posePost(p, cam, dt);
+      if (f.post) f.yaw = f.kind === "sniper" || f.alarm ? Math.atan2(cam.x - f.x, cam.z - f.z) : Math.PI + Math.sin(performance.now() / 2600 + f.ph) * 0.9;
+    }
+    const side = f.dodge ? Math.sin(performance.now() / 700 + f.ph) * 0.9 : 0;
+    f.m.position.set(f.x + side, f.y, f.z);
+    f.m.rotation.y = f.yaw;
+  }
+  function stepSnipe(ctx, dt) {
+    if (SN.over) return;
+    if (!SN.on) {
+      SN.on = true; SN.phase = -1; SN.wait = 0.9; t0 = performance.now(); bullets = clipMax;
+      snDom();
+    }
+    grenades = 0; hp = HPMAX;
+    if (SN.bolt > 0) SN.bolt -= dt;
+    snFly(ctx, dt);
+    if (SN.over) return;
+    SN.t += dt;
+    SN.men.forEach((f) => { try { snPose(ctx, f, dt); } catch (e) { window.__snPoseErr = String(e && e.stack || e); } });
+    SN.men = SN.men.filter((f) => { if (f.alive ? !f.gone : f.dieT < 14) return true; snDrop(f); if (f.m.parent) f.m.parent.remove(f.m); disposeGeo(f.m); return false; });
+    const now = performance.now() / 1000;
+    SN.men.forEach((f) => {
+      if (f.kind !== "sniper" || !f.alive) return;
+      f.aimT -= dt;
+      const k = 1 - Math.max(0, f.aimT) / f.aim0, g = f.glint;
+      if (g) {
+        const h = f.y + f.top * 0.86, cam = ctx.camera.position;
+        g.position.set(f.x + (cam.x - f.x) * 0.008, h, f.z + (cam.z - f.z) * 0.008); g.quaternion.copy(ctx.camera.quaternion);
+        const pulse = 0.55 + 0.45 * Math.abs(Math.sin(now * (3 + k * 9)));
+        g.scale.setScalar((2.6 + k * 2.6) * (0.45 + pulse * 0.55) * (1 - SN.zk * 0.82));
+        g.material.opacity = pulse * (1 - SN.zk * 0.35); g.material.color.setHex(k > 0.7 ? 0xff7a50 : 0xfff0c0);
+      }
+      if (f.aimT <= 0) { f.aimT = f.aim0 = 6; snHurt(ctx, f); }
+    });
+    if (SN.over) return;
+    if (SN.nextT > 0) { SN.nextT -= dt; if (SN.nextT <= 0 && SN.phase === 2 && !SN.wait) snNext(); }
+    if (SN.truck) {
+      const k = SN.truck;
+      k.sp = k.dead ? Math.max(0, k.sp - dt * (k.dead === 2 ? 14 : 5)) : 3.9 + Math.min(1.8, SN.t * 0.12);
+      k.x -= k.sp * dt; k.g.position.x = k.x; k.g.position.y = 0.3 + (k.sp > 0.2 ? Math.abs(Math.sin(now * 9)) * 0.03 : 0);
+      if (k.dead === 2) { k.t += dt; k.g.rotation.z = Math.min(0.16, k.t * 0.3); }
+      if (!k.dead && k.x < -42 && !SN.wait) snJob(false);
+    }
+    if (SN.phase === 1 && !SN.wait && SN.men.every((f) => f.kind !== "boss" || (f.alive && f.gone)) && !SN.got) snJob(false);
+    if (SN.wait > 0) { SN.wait -= dt; if (SN.wait <= 0) { SN.wait = 0; if (SN.phase >= 3) { snEnd(ctx, true); return; } SN.men.forEach((f) => { if (f.alive && f.kind !== "civ" && f.path) f.once = 1; }); snStart(SN.phase + 1); } }
+    snMark(ctx);
+    if (clock <= 0) snEnd(ctx, false);
+  }
+  function snEnd(ctx, ok) {
+    if (SN.over) return;
+    SN.over = true; SN.on = false; SN.zoom = false; SN.zk = 0; SN.ball = null; snDom();
+    const n = SN.done.filter(Boolean).length, acc = SN.shots ? Math.min(1, SN.hits / SN.shots) : 0;
+    if (ok) addPts(ctx, Math.round(acc * 100) * 10 + SN.lives * 300);
+    const k = n / 4 * 0.6 + acc * 0.25 + SN.lives / 3 * 0.15 - SN.civ * 0.12;
+    const rank = !ok ? "C" : k >= 0.93 ? "S" : k >= 0.76 ? "A" : k >= 0.55 ? "B" : "C";
+    const w = "sniper", ko = KO;
+    window.__snipe = { ok, done: SN.done.slice(), acc, shots: SN.shots, hits: SN.hits, heads: SN.heads, civ: SN.civ, lives: SN.lives, rank };
+    sideCard(ctx, w, rank, ok ? (ko ? "저격 작전 성공" : "OVERWATCH COMPLETE") : (ko ? "저격 작전 실패" : "OVERWATCH FAILED"),
+      [[ko ? "임무" : "JOBS", n + "/4"], [ko ? "명중률" : "ACCURACY", Math.round(acc * 100) + "%"], [ko ? "머리" : "HEADS", SN.heads], [ko ? "최장" : "LONGEST", Math.round(SN.far) + "m"]],
+      !ok && SN.lives <= 0 ? (ko ? "저격수가 나오면 조준경에서 눈을 떼고 빛부터 찾으세요." : "When snipers appear, lower the scope and look for the glint first.")
+        : !ok ? (ko ? "시간이 모자랐어요. 넓게 보고 위치를 찾은 뒤 조준경을 드세요." : "Out of time. Find them with your bare eye, then raise the scope.")
+        : SN.civ ? (ko ? "두 손이 빈 사람은 민간인이에요. 총과 붉은 견장을 확인하세요." : "Empty hands mean a civilian. Look for the rifle and the red epaulettes.")
+        : acc < 0.6 ? (ko ? "손을 멈추면 흔들림이 잦아들어요. 한 호흡 기다렸다 쏘세요." : "Hold still and the sway settles. Wait one breath, then fire.")
+        : !SN.done[3] ? (ko ? "트럭은 조금 앞을 겨누세요. 탄이 닿는 데 시간이 걸려요." : "Lead the truck a little: the round takes time to arrive.")
+        : (ko ? "훌륭해요. 머리만 노려서 다시 해 보세요." : "Excellent. Try it again with head shots only."), "");
   }
 
   /* the ground both side modes stand on: sky, light, grass, hills, trees */
@@ -10512,7 +11046,7 @@
     if (SIDE) {
       SURV = false;
       stageId = n;
-      STAGE = rangeStage();
+      STAGE = SIDE === "snipe" ? snipeStage() : rangeStage();
       PATH_PTS = STAGE.path; WAVE_DEFS = STAGE.waves; BOSS_DEF = STAGE.boss; CLOCK0 = STAGE.clock;
       curve = null; waves.length = 0; bossPost = null; bossStage = null; pathU = 0; bossU = 0;
       return;
@@ -12813,7 +13347,7 @@
     /* (v141) Quaternius GLB flora per stage: snow on Paektu and Pyongyang, pine and
        oak in the DMZ and at Panmunjom, broadleaf/autumn in Seoul and the cities */
     floraBegin(dk === "dmz" ? "dmz" : dk === "pyongyang" || dk === "paektu" ? "snow" : dk === "summit" ? "summer" : dk === "citygen" ? "city" : "autumn");
-    const out = SIDE ? dressRange(ctx) : STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
+    const out = SIDE === "snipe" ? dressSnipe(ctx) : SIDE ? dressRange(ctx) : STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
       : STAGE && STAGE.dress === "citygen" ? dressCity(ctx)
       : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : dressStage1(ctx);
     try { if (out && out.root) floraFlush(out.root); } catch (e) { window.__floraErr = String(e && e.stack || e); }
@@ -14223,6 +14757,7 @@
         if (!active || ended) return;
         if (pauseOpen || STORY.on) return;
         if (onUi(e.target)) return;
+        if (snipeDown(e)) return;
         if (performance.now() - (window.__btnRescueT || 0) < 400) return;
         if (e.type === "mousedown" && performance.now() - lastTouch < 900) return;
         if (e.pointerType === "touch") lastTouch = performance.now();
@@ -14241,6 +14776,8 @@
       addEventListener("mousedown", shootAt);
       const release = () => { holding = false; };
       addEventListener("pointerup", release);
+      addEventListener("pointerup", snipeUp);
+      addEventListener("pointercancel", () => { SN.drag = null; });
       addEventListener("pointercancel", release);
       addEventListener("blur", release);
       /* a held finger that slides keeps steering the SMG stream */
@@ -14846,7 +15383,9 @@
   }
 
   function pointerFrom(e) {
+    if (SIDE === "snipe" && SN.zoom && active) { snipeMove(e); return; }
     const x = e.clientX, y = e.clientY;
+    if (SIDE === "snipe") SN.mouse = { x, y };
     aimN.x = (x / innerWidth) * 2 - 1;
     aimN.y = -(y / innerHeight) * 2 + 1;
     const xh = document.getElementById("railX");
@@ -17596,6 +18135,7 @@
   function coverDown() { return COVER.k > 0.55; }
   function coverBegin() {
     if (!booted || !active || ended || pauseOpen || STORY.on || finishing) return;
+    if (SIDE === "snipe") { try { window.RAIL.reload(); } catch (e) {} return; }
     coverDom();
     if (COVER.on) return;
     COVER.on = true; COVER.t0 = performance.now();
@@ -21589,6 +22129,7 @@
     if (coverDown()) { if (performance.now() - (window.__coverDryT || 0) > 420) { window.__coverDryT = performance.now(); window.__coverDry = (window.__coverDry || 0) + 1; } return; }
     /* the Stage 2 camera intro has no gun in hand: a click there must not spend a round */
     if (phase === "intro") return;
+    if (SIDE === "snipe") { snipeTrigger(ctx); return; }
     tutEv("fire");
     /* (v52) a round going off is what sends the refugees running */
     civAlarm = 1.2;
@@ -23624,6 +24165,7 @@
     } else if (window.__camKick) window.__camKick = 0;
     cam.near = 0.12;
     cam.fov = aimFov();
+    if (SIDE === "snipe") { try { snipeCam(cam, dtReal); } catch (e) { window.__sideErr = String(e && e.stack || e); } }
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
     if (ctx.player) ctx.player.visible = false;
@@ -23669,7 +24211,7 @@
          clean clear: surviving it used to pay the 500-pt clean bonus and
          delete the enemies left standing. The timeout still ends the wave
          (safety valve for unreachable enemies) but pays nothing. */
-      if (SIDE) { try { stepRange(ctx, dt); } catch (e) { window.__sideErr = String(e && e.stack || e); } }
+      if (SIDE) { try { if (SIDE === "snipe") stepSnipe(ctx, dt); else stepRange(ctx, dt); } catch (e) { window.__sideErr = String(e && e.stack || e); } }
       else if (!falling && left === 0) endWave(ctx);
       else if (!falling && waveT <= 0 && phase !== "boss") {
         waveClean = false;
@@ -23800,7 +24342,7 @@
     window.__recoilModel = { vm: +vmk.toFixed(3), side: +vmKickSide.toFixed(3), n: vmKickN, last: window.__vmKickLast || 0 };
     if (reloadK > 0) reloadK = Math.max(0, reloadK - dt / (0.44 * (PERK.reload || 1) * (GOLD ? GOLD_RELOAD : 1) * upReloadK * partReloadK()));
     if (pistol && pistolBase) {
-      { const want = phase !== "intro" && phase !== "result"; if (pistol.visible !== want) pistol.visible = want; }
+      { const want = phase !== "intro" && phase !== "result" && SIDE !== "snipe"; if (pistol.visible !== want) pistol.visible = want; }
       const asp = innerWidth / Math.max(1, innerHeight);
       const tHalf = Math.tan((cam.fov * Math.PI) / 360) * Math.abs(pistolBase.z);
       const halfW = tHalf * asp;
@@ -24040,7 +24582,7 @@
     if (!ended) { try { stepEnemyShots(ctx, dt); } catch (e) { window.__enemyShotErr = String(e && e.stack || e); } }
     if (rockets.length) { try { stepRockets(ctx, dt); } catch (e) { window.__rocketStepErr = String(e && e.stack || e); } }
     /* the SMG keeps firing while the trigger is held */
-    if (holding && weapon === "smg" && active && !ended && phase !== "intro") fire(ctx);
+    if (holding && weapon === "smg" && SIDE !== "snipe" && active && !ended && phase !== "intro") fire(ctx);
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
       s.userData.life -= dt;
@@ -31693,6 +32235,14 @@
     get staged() { return staged; },
     get posts() { return posts; },
     get stage() { return stageId; },
+    /* (v159) back to the title: take the side modes' own overlays along */
+    sideLeave: () => { SN.over = true; SN.on = false; snDom(); document.body.classList.remove("railSide"); const c = document.getElementById("railCount"); if (c) c.remove(); },
+    /* (v159) the sniper mission, for the checks */
+    sniper: () => ({ on: SN.on, phase: SN.phase, zoom: SN.zoom, zk: SN.zk, yaw: SN.yaw, pitch: SN.pitch, lives: SN.lives, got: SN.got, need: SN.need, bolt: SN.bolt, wait: SN.wait, truck: SN.truck && { x: SN.truck.x, z: 66, dead: SN.truck.dead, sp: SN.truck.sp },
+      men: SN.men.map((f) => ({ kind: f.kind, alive: f.alive, x: f.m.position.x, y: f.y, z: f.m.position.z, top: f.top })) }),
+    snipeAim: (yaw, pitch) => { SN.yaw = yaw; SN.pitch = pitch; SN.still = 1.4; },
+    sniperJob: (n, k) => { SN.men.forEach((f) => { f.gone = 1; }); snStart(n); if (k != null) { snDrop(SN.men[SN.men.length - 1]); SN.men[SN.men.length - 1].gone = 1; SN.nest = SN_NEST.slice(k).concat(SN_NEST); snNext(); } },
+    snipeZoom: (on) => snZoom(window.__railCtx, !!on),
     /* (v157) the range, for the checks */
     rangeTargets: () => RG.list.map((q) => ({ up: q.b.broken ? 0 : q.k, civ: q.isCiv, x: q.base.position.x, y: q.base.position.y, s: RG_SCALE, z: q.z })),
     /* (v85) the base defence's own numbers, for the menu and the checks */
