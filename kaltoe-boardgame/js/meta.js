@@ -482,7 +482,7 @@ const Meta = (function () {
     const tiles = tile('life', '회사 생활', lifeSide()) + tile('records', '전적', myRec ? recLine(myRec) : '기록 없음') + tile('rules', '규칙 배우기', '처음이면 여기부터');
     const on = window.Office && Office.bossOn && Office.bossOn();
     const boss = `<button type="button" class="tg-r tg-boss" data-act="boss"><span class="tg-ri">${IC.boss}</span><span class="tg-rt"><b>부장님 몰래</b><small>${on ? '켜짐 · 엑셀 화면으로 위장' : '켜면 엑셀 화면으로 위장'}</small></span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
-    return (window.KaltoeOnboard && window.KaltoeOnboard.html ? (window.KaltoeOnboard.html() ? '<div class="tg-first">' + window.KaltoeOnboard.html() + '</div>' : '') : '') + goalsHtml() + `<div class="tg-menu">${rows}</div><div class="tg-tiles">${tiles}</div>${boss}`;
+    return '<div class="tg-colL">' + (window.KaltoeOnboard && window.KaltoeOnboard.html ? (window.KaltoeOnboard.html() ? '<div class="tg-first">' + window.KaltoeOnboard.html() + '</div>' : '') : '') + goalsHtml() + `</div><div class="tg-colR"><div class="tg-menu">${rows}</div><div class="tg-tiles">${tiles}</div>${boss}</div>`;
   }
   // 제목 + 사무실이 비치는 빈 자리 + 승진 도전 카드. 단계 칸은 [단계 전체 보기]로 펼친다.
   function topCard(setup) {
