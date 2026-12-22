@@ -22,7 +22,7 @@ const SFX=(()=>{
     s.connect(f).connect(g).connect(c.destination);s.start(t);
   }
   return {
-    resume(){try{ac().resume();}catch(e){}},
+    resume(){try{const c=ac();if(c.state!=='running'&&c.state!=='closed'){const p=c.resume();if(p&&p.catch)p.catch(()=>{});}}catch(e){}},
     suspend(){try{if(ctx)ctx.suspend();}catch(e){}},
     toggle(){on=!on;try{localStorage.setItem('sfx_on',on?'1':'0');}catch(e){}return on;},
     setOn(v){on=!!v;try{localStorage.setItem('sfx_on',on?'1':'0');}catch(e){}return on;},
@@ -50,7 +50,7 @@ const SFX=(()=>{
     wave(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,0.14,"triangle",0.16),i*80));}
   };
 })();
-window.addEventListener('pointerdown',()=>SFX.resume(),{once:true});
+window.addEventListener('pointerdown',()=>{if(!document.hidden)SFX.resume();},{passive:true});
 // Toss game checklist: no sound while the app is in the background (call, app switch, ad)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)SFX.suspend();else SFX.resume();});
 
