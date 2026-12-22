@@ -557,6 +557,16 @@ const Uno=(function(){
   function hideBanner(){document.getElementById('unoWin').style.display='none';}
   function flash(t,ms){if(quiet)return;banner(t);const g=gen;setTimeout(()=>{if(!over&&g===gen)hideBanner();},ms||1700);}
 
+  // '칼퇴!' 외침: 여섯 시 시계와 도장 글자가 짧게 튀어나왔다 사라진다. 누르는 것을 막지 않고, 모션 줄이기면 움직임 없이 보인다
+  function shout(who){
+    if(quiet||replaying||document.hidden)return;
+    const old=document.getElementById('unoShout');if(old)old.remove();
+    const e=document.createElement('div');e.id='unoShout';e.className='uno-shout'+(who?' opp':'');e.setAttribute('aria-hidden','true');
+    e.innerHTML='<i class="ck"><u class="h"></u><u class="m"></u></i><b>칼퇴!</b>';
+    if(who){const w=document.createElement('span');w.textContent=who;e.appendChild(w);}
+    document.body.appendChild(e);setTimeout(()=>e.remove(),who?1100:1300);
+    SX.tone(988,.14,'triangle',.15);setTimeout(()=>SX.tone(1319,.26,'triangle',.15),110);
+  }
   function deal(){ dryPass=0;
     SX.shuffle&&SX.shuffle();
     const deck=shuffle(buildDeck());
@@ -728,7 +738,7 @@ const Uno=(function(){
       if(mode==='puzzle'){ unoCalledBy.add(seat); flash('칼퇴!'); }
       else if(seat===0||mode==='local'||mode==='mail'){ if(seat===0&&!unoCalledBy.has(0))mustCallUno=true; }   // 사람은 직접 [칼퇴!]
       else if(Math.random()<[0,0.35,0.12,0][cpuLevel()]) cpuUncalled.add(seat);   // forgot!
-      else { unoCalledBy.add(seat); flash(seatName(seat)+': 칼퇴!'); SX.pop&&SX.pop(); ev('onecard',{seat}); }
+      else { unoCalledBy.add(seat); flash(seatName(seat)+': 칼퇴!'); shout(seatName(seat)); SX.pop&&SX.pop(); ev('onecard',{seat}); }
       // 상대가 한 장 남았으면 위협 배지 (사람 좌석이 1장이면 콤보 배지)
       if(!quiet&&!replaying&&window.Feel){
         if(seat!==0){ Feel.threat('한 장 남음!'); Feel.update({plies:discardPile.length,total:40,crisis:true}); window.Characters&&Characters.react&&Characters.react('panic'); }
@@ -890,7 +900,7 @@ const Uno=(function(){
       flash('야근! '+iga(caught.map(s=>seatName(s)).join('·'))+' 칼퇴를 안 외쳤어요 — 2장 더',2200); ev('caught',{seats:caught}); draw(); status(); return;
     }
     const n=hands[0].length;
-    if(n===1||(n===2&&turn===0)){ if(unoCalledBy.has(0))return; rec(602); unoCalledBy.add(0); mustCallUno=false; flash('칼퇴! 외쳤어요'); SX.pop&&SX.pop(); ev('called',{}); return; }
+    if(n===1||(n===2&&turn===0)){ if(unoCalledBy.has(0))return; rec(602); unoCalledBy.add(0); mustCallUno=false; flash('칼퇴! 외쳤어요'); shout(); SX.pop&&SX.pop(); try{navigator.vibrate&&navigator.vibrate([18,40,28]);}catch(e){} ev('called',{}); return; }
     flash('칼퇴는 한 장 남았을 때(또는 두 장에서 내기 직전) 외쳐요');
   }
 

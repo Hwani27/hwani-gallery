@@ -48,6 +48,7 @@
     else { if (sfxLv === 0) { sfxLv = 2; try { localStorage.setItem('sfx_vol', '2'); } catch (e) {} } SFX.setOn(true); }
     applyGains(); return SFX.isOn();
   };
+  function wakeAc(c) { if (c && c.state !== 'running' && c.state !== 'closed') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
   function ac() {
     if (ctx) return ctx;
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
@@ -77,7 +78,7 @@
     if (lastAt[name] != null && now - lastAt[name] < 0.03) return true;
     lastAt[name] = now;
     while (live.length >= LIVE_MAX) { const old = live.shift(); try { old.stop(); } catch (e) {} }
-    if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    wakeAc(c);
     const s = c.createBufferSource(); s.buffer = b;
     const o = opt || {};
     if (o.vary) s.playbackRate.value = 1 + (Math.random() - .5) * o.vary;
@@ -103,7 +104,7 @@
   // ---- 스토리 연출용 합성 효과음 (샘플 없이 Web Audio 로 만든다) ----
   function synthTone(freq, at, dur, type, gain, slideTo) {
     const c = ac(); if (!c) return;
-    if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    wakeAc(c);
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
     o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
@@ -190,12 +191,13 @@
   SFX.shuffle = () => play(MAT === 'card' ? 'card_shuffle' : 'tap');
   ['tap', 'solve', 'levelup', 'achieve', 'reward', 'hint', 'pop'].forEach(k => { SFX[k] = () => play(k, k === 'tap' ? { vary: .1 } : null); });
   SFX.suspend = function () { try { ctx && ctx.suspend(); } catch (e) {} return orig.suspend && orig.suspend.apply(SFX, arguments); };
-  SFX.resume = function () { try { ctx && ctx.state === 'suspended' && ctx.resume(); } catch (e) {} return orig.resume && orig.resume.apply(SFX, arguments); };
+  SFX.resume = function () { wakeAc(ctx); return orig.resume && orig.resume.apply(SFX, arguments); };
 
   // a soft tick on every meta-layer button (sheets, cards, modals)
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest('.tg-hub button, .tg-sheet button, .tg-modal button, .tg-rbar button, .tg-row');
     if (b) SFX.tap();
   }, true);
-  window.addEventListener('pointerdown', () => { const c = ac(); if (c && c.state === 'suspended') c.resume(); }, { once: true });
+  // 아이폰은 전화·시리 뒤에 소리가 'interrupted' 로 멈춘 채 남아요. 첫 터치뿐 아니라 누를 때마다 살펴서 다시 켜요.
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (!document.hidden) wakeAc(ac()); }, { passive: true, capture: true }));
 })();
