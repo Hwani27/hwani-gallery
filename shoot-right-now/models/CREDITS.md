@@ -11,10 +11,10 @@
 | 건물 모듈 9종 (`ext/`, v93·v99 동봉) | Battle Royale Town and Airfield 팩 — Shop/Balcony/Window/Boarded/Roller Shutter/Steel Door Wall Bay, Rooftop Water Tank/AHU/Access Hut. 스테이지 1 가까운 건물 3동만 | 3DAssets.dev | CC0 1.0 |
 | military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (`ext/` 파일을 못 읽을 때 폴백) | Kazuma · Quaternius | CC0 1.0 |
 | 고층 건물 2종 (`ext/`, v92·v99 동봉) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
-| 폭발 차량 2종 `ext/suv.glb` · `ext/cybertruck.glb` (`ext/`, v110 동봉) | 별자국(`byeoljaguk/models/car/suv.glb` · `byeoljaguk/models/truck/cybertruck.glb`)과 같은 출처의 차량 모델. SUV 35,368 tris(WebP 텍스처 3장) · Cybertruck 19,268 tris. 별자국에 있는 Draco 압축본을 압축만 풀어(텍스처·재질 그대로) 옮겼다 — 별자국 `CREDITS.md`의 "Surface vehicle model: CT Mobolaji, via poly.pizza, CC BY 4.0" | CT Mobolaji, via poly.pizza | CC BY 4.0 |
+| 폭발 차량 7종 `ext/car_normal1_quaternius.glb` · `ext/car_normal2_quaternius.glb` · `ext/car_cop_quaternius.glb` · `ext/car_suv_quaternius.glb` · `ext/car_sportscar_quaternius.glb` · `ext/car_sportscar2_quaternius.glb` · `ext/car_taxi_quaternius.glb` (`ext/`, v144 동봉) | [Quaternius Cars Pack](https://quaternius.com/packs/cars.html) — [poly.pizza/bundle/FE5IWe6OMk](https://poly.pizza/bundle/FE5IWe6OMk) GLB 번들(7종, 정적 메시, 재질 색만). NormalCar1(파란 세단, 2,954 tris) · NormalCar2(하늘색 소형, 3,124) · Cop(경찰 세단, 3,232) · SUV(3,294) · SportsCar(주황, 3,066) · SportsCar2(흰색, 3,148) · Taxi(3,278). 미리보기의 검은 경찰 SUV는 `Patreon Exclusive` 표시라 **쓰지 않았다**(번들에도 없다) | Quaternius | CC0 1.0 |
 
-v110부터 폭발 차량 SUV·Cybertruck 2종(별자국과 같은 출처, CC BY 4.0)이
-`models/ext/`에 함께 동봉된다.
+v144부터 폭발 차량 7종(Quaternius Cars Pack, CC0 1.0)이 `models/ext/`에 함께 동봉된다.
+(v110~v143의 별자국 같은 출처 SUV·Cybertruck 2종, CC BY 4.0은 v144에서 뺐다.)
 v99부터 헬기·소총·건물 모듈 9종·고층 2종(13개)은 출처에서 받은 원본 GLB를
 `models/ext/`에 동봉해 앱 안에서 읽는다(외부 요청 없음, 받는 방법은 `tools/fetch-ext-models.ps1`).
 파일을 못 읽으면 위 로컬 폴백 모델이나 상자·커튼월 박스가 그대로 보인다.

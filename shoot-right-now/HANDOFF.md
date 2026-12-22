@@ -1,8 +1,20 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v128, 2026-12-22)
+# 지금 바로 쏴! — 공동작업 인수인계 (v144, 2026-12-23)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v144 변경 요약 (2026-12-23, 폭발 차량 Quaternius Cars Pack 교체 · 전조등·경찰 경광등)
+
+- **폭발 차량 7종 교체**: `makeBoomCar`의 차가 `models/ext/suv.glb`·`cybertruck.glb`(별자국과 같은 출처, CC BY 4.0)에서 **Quaternius Cars Pack(CC0 1.0)** GLB 7종으로 바뀌었다 — `car_normal1_quaternius.glb`(파란 세단) · `car_normal2_quaternius.glb`(하늘색 소형) · `car_cop_quaternius.glb`(경찰 세단) · `car_suv_quaternius.glb` · `car_sportscar_quaternius.glb`(주황) · `car_sportscar2_quaternius.glb`(흰색) · `car_taxi_quaternius.glb`. 모두 정적 메시(스킨·애니메이션·텍스처 없음, 재질 색만 — 2,954~3,294 tris, 16만~18만 B)라 별자국의 Draco 압축본과 달리 그대로 동봉했다. 미리보기의 검은 경찰 SUV(`Patreon Exclusive`)는 팩에 없어 쓰지 않았다.
+- **차종 로테이션**: `BOOM_CAR_SPECS`가 배열 7종이 되고, `boomCarSeq`를 `stageId % 7`에서 시작해 배치 순서대로 돌린다(스테이지 1=SUV, 2=택시·스포츠, 3=스포츠·경찰, 4=경찰, 5=소형·쿠페, 7=세단 …). `paint`(1~3)는 GLB가 없을 때의 폴백 상자차 색으로만 남는다.
+- **스케일·정렬**: v110 그대로 — 모델 AABB를 중심·밑면(0)에 맞추고 z 길이를 `len`(4.6 m, 기존 SUV 4.65 m·Cybertruck 4.6 m와 같은 실차 길이)으로 나눠 스케일, 그룹 `y=0.3` 접지. 7종 모두 앞바퀴가 +z라 진행 방향이 기존 모델과 같다(별도 회전 없음). `index.html`·`en.html` 스크립트 **?v=144**, `sw.js` CACHE → `srn-v144`, `models/CREDITS.md`의 별자국 CC BY 4.0 차량 항목을 Quaternius CC0로 교체.
+- **차량 조명 (`boomCarLights` · `stepBoomCarFx(dt, ctx.camera)`)** — 호출은 `frame()`의 `stepBoomLight(dt)` 바로 뒤:
+  - 모든 차: GLB 재질 이름으로 전조등(`Headlights`)·후미등(`TailLights`) 메시를 찾아 **emissive 발광**(전조등 0xffd88a·1.25, 후미등 0xff2a18·0.9) + 정점 평균 중심에 **가산 글로우 판**(`skyGlowTex` 평면, 전조등 좌우 1.05 m·0.6, 후미등 0.7 m·0.5).
+  - 경찰 세단(`car_cop_quaternius.glb`): 지붕 경광등의 왼쪽 `BlueLights`(파랑) · 오른쪽 `TailLights`(빨강) · 가운데 `WhiteLights`(흰색)를 **초당 2.3회 빨강↔파랑 교대 점멸**한다. 재질 `emissiveIntensity`(빨강 0.12+1.3·red, 파랑 0.12+1.5·blue, 흰색 0.08+1.1·pulse) + **NormalBlending 글로우 판** opacity(0.06+0.86·red/blue, 0.04+0.5·pulse) + **`sirenLight` PointLight 1개**(색 0xff2a20↔0x2a58ff, 세기 4.0·pulse, 거리 16·decay 1.6, 경광등 위치).
+  - `sirenLight`는 `boomLight`처럼 `begin()`에서 하나만 만든다(빛 개수가 바뀌면 전 재질 재컴파일). 폭발(`boomDead`)하거나 숨겨지면 intensity 0. 검증 훅: `window.__boomFx`(glow/siren/frames), `window.__boomSiren`(t/red/blue/light/hex).
+  - 글로우 판은 `T.Sprite`가 아니라 `PlaneGeometry` + `MeshBasicMaterial`(빌보드 회전은 `stepBoomCarFx`가 카메라 쿼터니언으로, `boomCarBuild`의 불투명·그림자 순회에서는 `userData.boomGlow`로 제외) — three r128 SpriteMaterial 꼭짓점 셰이더에는 `transformed`가 없는데 `post.js`가 `fog_vertex`를 `transformed` 기반으로 패치해 두어 Sprite는 셰이더 컴파일 오류(콘솔 에러)가 난다. `raycast`를 비워 탄이 글로우 판을 맞히지 않게 했다.
+  - 사운드(사이렌 음)는 넣지 않았다 — 기존 오디오 취향(반복 소음 지양)대로 시각·광원만.
 
 ## v143 변경 요약 (2026-12-23, 랭크 기준 공개)
 
@@ -915,10 +927,10 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 | 영어 페이지 | https://hwani27.github.io/hwani-gallery/shoot-right-now/en.html |
 | 갤러리 카드 | `index.html`의 `shoot-right-now/` 카드 → `thumb.png` |
 | 폴더 | `shoot-right-now/` (완전 독립 빌드) |
-| 현재 버전 | **v122** (그래픽 높음 옵션 제거 — 그래픽 보통·낮음 2단계 · 캐시 버스터 v=124) · **v121** (타격감·연출 고도화 · 엄폐 템포/초반 보스 HP) · **v110** (연쇄 폭발 차량 SUV·Cybertruck GLB 교체 · 베이크로 바퀴만 남던 문제 수정 · 가로 무전창 버튼 겹침 수정) · v109 (성능 R1·R2·R3·R9·R11·R8) · v108 (소총·헬기 투명 파츠) · v107 (BGM 업그레이드 · 인게임 HUD 리뉴얼 · low 밝기 보정) · v106 (타이틀·일시정지 메뉴 리뉴얼 — 라이브 3D 배경 + 글래스 UI) · v105 (그래픽 중간 프리셋 · 높음 허연 화면 수정) · v104 (난이도 글자 가림 수정) · v103 (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
+| 현재 버전 | **v144** (폭발 차량 Quaternius Cars Pack CC0 7종 교체 · 전조등·후미등 발광 · 경찰 경광등 교대 점멸 + PointLight) · **v143** (랭크 기준 공개) · **v122** (그래픽 높음 옵션 제거 — 그래픽 보통·낮음 2단계 · 캐시 버스터 v=124) · **v121** (타격감·연출 고도화 · 엄폐 템포/초반 보스 HP) · **v110** (연쇄 폭발 차량 SUV·Cybertruck GLB 교체 · 베이크로 바퀴만 남던 문제 수정 · 가로 무전창 버튼 겹침 수정) · v109 (성능 R1·R2·R3·R9·R11·R8) · v108 (소총·헬기 투명 파츠) · v107 (BGM 업그레이드 · 인게임 HUD 리뉴얼 · low 밝기 보정) · v106 (타이틀·일시정지 메뉴 리뉴얼 — 라이브 3D 배경 + 글래스 UI) · v105 (그래픽 중간 프리셋 · 높음 허연 화면 수정) · v104 (난이도 글자 가림 수정) · v103 (옛 안드로이드 시스템 바 대비) · v102 (v101 재점검 4건) · v101 (민간인 구분·적중감 + 배너가 팝업 가림 수정) · v100 (검은 화면 수정) · v99 (외부 모델 동봉) · v98 (출시 전 점검 반영) · v97 (방패병·자폭 드론·연쇄 폭발) · v96 (2슬롯 교체) · v95 (엄폐·카운터) · v94 (테스터 피드백) · v93 (건물 파사드 일부) · v92 (고층 모델) · v91 (헬기·소총 모델) · v88 (그래픽·UI 마감) · v87 (깊이 4종) · v85 (기지 방어) |
 | 스테이지 | 캠페인 23개 작전(3장) + 기지 방어 작전(`sv`, 무한 디펜스, v85). `rail.js` `STAGES` + `profile.js` `STAGES`/`SCEN` 표 |
 | 의도된 설계 | 드론은 **날아다니며 사격**한다(고정 포탑 아님, v79). **보스 처치 시 스테이지 종료**는 의도된 규칙이다(v80 확정) — 둘 다 바꾸지 말 것 |
-| 캐시 버스터 | **`?v=124`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail 8개) |
+| 캐시 버스터 | **`?v=144`** (index.html·en.html의 platform·post·story·profile·engine·gun-sfx·ads·rail·pad-kit·shoot-pad·shoot-perf 11개, sw.js CACHE `srn-v144`) |
 
 | 로컬 실행 | 저장소 루트에서 `python3 -m http.server 8133` → `http://127.0.0.1:8133/shoot-right-now/index.html` |
 
