@@ -922,3 +922,4 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .lg-list li em{font-style:normal;font-weight:900;font-size:14px;color:#f3ead6}
 .lg-list li.me{background:rgba(240,207,122,.16);border-color:rgba(240,207,122,.65)}.lg-list li.me b,.lg-list li.me em{color:#ffe39a}
 .lg-row .tg-d-ic{background:linear-gradient(180deg,#d9c6ff,#8f6fe0)!important}
+.tg-idcard .tg-worn{color:#ffe39a!important;font-weight:900}.tg-idcard .tg-worn i{font-style:normal}

@@ -683,6 +683,7 @@ const Meta = (function () {
     // 홈의 출석·사원증 칸에서 들어오면 회사 생활을 바로 연다
     if (/[?&]life=1\b/.test(location.search)) setTimeout(() => { if (menuMode()) lifeSheet(); }, 700);
   }
+  window.addEventListener('kaltoe-title', () => { try { renderHub(); } catch (e) {} });   // 칭호를 달거나 떼면 사원증 줄을 다시 그린다
   return { init, lifeSheet, setDaily, STREAK_BADGES, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, desk: deskState, buyDesk, toggleDesk, openCollection, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, summaryText, copySummary, get data() { return d; }, renderHub, save: () => save() };
 })();
 

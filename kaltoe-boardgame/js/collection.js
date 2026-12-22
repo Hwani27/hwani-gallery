@@ -80,6 +80,21 @@
     var n = w + l + d;
     return s + ' · ' + T('승률 {0}%', n ? Math.round(w / n * 100) : 0);
   }
+  // 칭호 달기 (2026-12-23): 모은 특별 칭호 하나를 골라 홈·모드 화면 사원증과 사원증 그림에 붙인다. 아직 못 모은 칭호는 달 수 없다
+  var WEAR = 'kaltoe_title';
+  function worn(w) {
+    var id = ''; try { id = localStorage.getItem(WEAR) || ''; } catch (e) {}
+    if (!id) return null;
+    var hit = buildModel(w || walletOf({})).specials.filter(function (s) { return s.id === id && s.got; })[0];
+    return hit ? { id: hit.id, ic: hit.ic, name: hit.name } : null;
+  }
+  function wear(id) {
+    var on = ''; try { on = localStorage.getItem(WEAR) || ''; } catch (e) {}
+    var off = on === id;
+    try { if (off) localStorage.removeItem(WEAR); else localStorage.setItem(WEAR, id); } catch (e) {}
+    try { window.dispatchEvent(new Event('kaltoe-title')); } catch (e) {}
+    return !off;
+  }
   function buildModel(w) {
     var g = (w && w.growth) || {};
     var recs = (w && w.records) || {};
@@ -205,6 +220,7 @@
       '.col-chip{font-size:12.5px;font-weight:800;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1c1814;color:#8f826c;display:inline-flex;align-items:center;gap:4px}' +
       '.col-chip.got{color:#ffe39a;border-color:rgba(240,207,122,.5);background:rgba(240,207,122,.12)}' +
       '.col-chip.now{background:linear-gradient(180deg,#ffe39a,#e7bd63);color:#2b1a02;border-color:#f0cf7a}' +
+      '.col-wear{font-family:inherit;min-height:40px;cursor:pointer}' +
       '.col-chip small{font-size:10px;opacity:.8;font-weight:700}' +
       '.col-badges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}' +
       '.col-badge{padding:10px;border-radius:14px;background:#1c1814;border:1px solid rgba(255,255,255,.12)}' +
@@ -292,7 +308,13 @@
     });
     h += '</div>';
     h += '<div class="col-sec">' + esc(T('특별 칭호')) + '<small>' + esc(T('{0} / {1}', m.specials.filter(function (x) { return x.got; }).length, m.specials.length)) + '</small></div><div class="col-chips">';
+    if (m.specials.some(function (x) { return x.got; })) h += '<p class="col-note" style="flex-basis:100%;margin:0 0 2px">' + esc(T('모은 칭호를 누르면 사원증에 달 수 있어요')) + '</p>';
+    var on = worn(walletOf(api)); on = on ? on.id : '';
     m.specials.forEach(function (s) {
+      if (s.got) {
+        h += '<button type="button" class="col-chip got col-wear' + (on === s.id ? ' now' : '') + '" data-wear="' + s.id + '" aria-pressed="' + (on === s.id) + '">' + s.ic + ' ' + esc(T(s.name)) + (on === s.id ? '<small>· ' + esc(T('다는 중')) + '</small>' : '') + '</button>';
+        return;
+      }
       h += '<span class="col-chip' + (s.got ? ' got' : '') + '" title="' + esc(T(s.cond)) + '">' + (s.got ? s.ic : '🔒') + ' ' + esc(T(s.name)) +
         (s.got ? '' : '<small>· ' + esc(T(s.cond)) + '</small>') + '</span>';
     });
@@ -388,6 +410,8 @@
       if (t.closest && t.closest('.col-x')) { close(); return; }
       var tb = t.closest && t.closest('.col-tab');
       if (tb) { curTab = tb.dataset.tab; paint(); logTab(curTab); return; }
+      var wb = t.closest && t.closest('[data-wear]');
+      if (wb) { var isOn = wear(wb.dataset.wear); paint(); toast(T(isOn ? '칭호를 달았어요' : '칭호를 뗐어요')); var nb = root.querySelector('[data-wear="' + wb.dataset.wear + '"]'); if (nb) nb.focus(); return; }
       var sb = t.closest && t.closest('[data-share]');
       if (sb) {
         var cert = curModel && curModel.certs.filter(function (c) { return c.id === sb.dataset.share; })[0];
@@ -411,7 +435,7 @@
   }, true);
 
   window.Collection = {
-    open: open, close: close, isOpen: isOpen, toast: toast, model: function (w) { return buildModel(w || walletOf({})); },
+    open: open, close: close, worn: worn, isOpen: isOpen, toast: toast, model: function (w) { return buildModel(w || walletOf({})); },
     ROSTER: ROSTER, CAREER: CAREER, BADGES: BADGES, SPECIAL: SPECIAL, dayStr: dayStr
   };
 })();

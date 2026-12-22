@@ -91,6 +91,7 @@
     var stage = careerStage();
     var title = o.title || careerTitle();
     var name = nick();
+    var worn = window.Collection && Collection.worn ? Collection.worn() : null;
     var r = rec();
 
     // 배경
@@ -137,7 +138,7 @@
     // 적힌 칸
     var fx = 446, fw = W - 78 - 34 - fx, rowY = py + 92, rowH = 66;
     var rows = [
-      [T('성명'), T(name)],
+      [T('성명'), T(name) + (worn ? '  ' + worn.ic + ' ' + T(worn.name) : '')],
       [T('직급'), T(title)],
       [T('소속'), T('보드게임 주식회사')],
       [T('사번'), serial()],

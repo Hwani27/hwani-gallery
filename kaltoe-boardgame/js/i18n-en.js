@@ -1733,6 +1733,10 @@ dict: {
 "어제는 흰 명패, 오늘은 검은 명패. 인사 이동이 딱 오셀로야": "White nameplate yesterday, black one today. A reshuffle is pure Othello.",
 "(뒤집힌 사람은 괜찮은 거예요?)": "(Are the flipped people okay?)",
 "모서리만 잡으면 안 뒤집혀. 그래서 다들 구석 자리를 노리지": "Take a corner and you can't be flipped. That's why everyone wants the corner desk.",
-"이 게임에서 잼사원 이기기": "Beat Jam Associate in this game"
+"이 게임에서 잼사원 이기기": "Beat Jam Associate in this game",
+"모은 칭호를 누르면 사원증에 달 수 있어요": "Tap a title you've earned to wear it on your ID card",
+"다는 중": "Wearing",
+"칭호를 달았어요": "Title is on your ID card",
+"칭호를 뗐어요": "Title removed"
 }
 };
