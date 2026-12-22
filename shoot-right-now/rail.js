@@ -18244,8 +18244,6 @@
         try { setScope(false); } catch (e) {}
         const nextAct = window.__railPhase;
         try { window.GunSFX && window.GunSFX.bgm(true, nextAct === "boss"); } catch (e) {}
-        /* (v150) 광고가 끝났는데 앱이 아직 화면 뒤에 있으면 그 사이 맞지 않게 일시정지로 받는다 */
-        try { if (document.hidden) openPause(window.__railCtx); } catch (e) {}
       }
     };
   }
