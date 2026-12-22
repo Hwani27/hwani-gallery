@@ -312,6 +312,7 @@
       '<div class="list">' +
       '<a class="row" href="' + PRIVACY + '" target="_blank" rel="noopener"><span>' + (KO ? "개인정보처리방침" : "Privacy policy") + '</span><i>›</i></a>' +
       '<button class="row" type="button" data-a="lic"><span>' + (KO ? "오픈소스 라이선스" : "Open-source licenses") + '</span><i>›</i></button>' +
+      '<button class="row" type="button" data-a="backup"><span>' + (KO ? "기록 백업 · 옮기기" : "Back up & move record") + '</span><i>›</i></button>' +
       '<button class="row danger" type="button" data-a="reset"><span>' + (KO ? "데이터 초기화" : "Reset data") + '</span><i>›</i></button>' +
       "</div>" +
       '<p class="ver">' + (KO ? "지금 바로 쏴!" : "Shoot Right Now") + " · " + VERSION + "</p>" +
@@ -325,6 +326,7 @@
           var a = b.getAttribute("data-a");
           if (a === "lic") showLicenses();
           else if (a === "reset") showReset();
+          else if (a === "backup") { close(); if (window.MGProfile && window.MGProfile.openBackup) window.MGProfile.openBackup(); }
           else close();
         });
       });
@@ -349,7 +351,7 @@
   function showReset() {
     dialog("mgReset",
       '<p class="k">RESET</p><h3>' + (KO ? "데이터를 초기화할까요?" : "Reset all data?") + "</h3>" +
-      '<p class="note">' + (KO ? "작전 기록·별·계급·포인트·보급품·스토리 기록과 소리·진동·그래픽 설정이 모두 처음 상태로 돌아가요. 되돌릴 수 없어요." : "Mission records, stars, rank, points, supplies, story progress and the sound, haptics and graphics settings all go back to the start. This cannot be undone.") + "</p>" +
+      '<p class="note">' + (KO ? "작전 기록·별·계급·포인트·보급품·스토리 기록과 소리·진동·그래픽 설정이 모두 처음 상태로 돌아가요. 되돌릴 수 없으니, 남기고 싶다면 먼저 기록 백업에서 코드를 복사해 두세요." : "Mission records, stars, rank, points, supplies, story progress and the sound, haptics and graphics settings all go back to the start. This cannot be undone, so copy a backup code first if you want to keep them.") + "</p>" +
       '<div class="foot"><button type="button" data-a="cancel" class="primary">' + (KO ? "취소" : "CANCEL") + "</button>" +
       '<button type="button" data-a="reset" class="danger">' + (KO ? "초기화" : "RESET") + "</button></div>",
       function (m, close) {
