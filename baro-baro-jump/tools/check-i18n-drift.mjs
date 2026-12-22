@@ -23,8 +23,19 @@ const gameDir = process.argv[2]
   ? join(resolve(process.argv[2]), "baro-baro-jump")
   : join(here, "..");
 
-const ko = readFileSync(join(gameDir, "index.html"), "utf8");
-const en = readFileSync(join(gameDir, "en.html"), "utf8");
+/* v6.9.68부터 본체 코드는 js/jump-game.{ko,en}.js 에 있다. 비교할 때는 페이지 안에 도로 넣어 함께 본다. */
+function page(name, lang) {
+  const html = readFileSync(join(gameDir, name), "utf8");
+  const tag = new RegExp(`<script src="\\./js/jump-game\\.${lang}\\.js\\?v=[\\d.]+"[^>]*></script>`);
+  if (!tag.test(html)) {
+    console.log(`DRIFT ${name} does not load js/jump-game.${lang}.js`);
+    process.exit(1);
+  }
+  const code = readFileSync(join(gameDir, "js", `jump-game.${lang}.js`), "utf8");
+  return html.replace(tag, () => `<script>${code}</script>`);
+}
+const ko = page("index.html", "ko");
+const en = page("en.html", "en");
 const sw = readFileSync(join(gameDir, "sw.js"), "utf8");
 
 function fingerprint(html) {
@@ -82,6 +93,10 @@ for (const [name, html] of [["ko", ko], ["en", en]]) {
     drift++;
     console.log(`DRIFT ${name} does not load js/jump-visual-polish.js`);
   }
+}
+if (!sw.includes("./js/jump-game.ko.js")) {
+  drift++;
+  console.log("DRIFT sw.js CORE does not precache ./js/jump-game.ko.js");
 }
 if (!sw.includes("./js/jump-visual-polish.js")) {
   drift++;
