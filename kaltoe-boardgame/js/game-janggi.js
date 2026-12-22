@@ -150,7 +150,7 @@ const Janggi=(function(){
     cx.strokeStyle=red?'#8f2418':'#12474e';cx.lineWidth=6;cx.beginPath();cx.arc(S/2,S/2,S*0.44,0,7);cx.stroke();
     cx.lineWidth=2.5;cx.beginPath();cx.arc(S/2,S/2,S*0.38,0,7);cx.stroke();
     // carved character (colored, with light emboss)
-    cx.font='bold '+Math.floor(S*0.56)+'px "Malgun Gothic",serif';cx.textAlign='center';cx.textBaseline='middle';
+    cx.font='bold '+Math.floor(S*0.56)+'px KaltoeHanja,"Malgun Gothic",serif';cx.textAlign='center';cx.textBaseline='middle';
     cx.fillStyle='rgba(255,255,255,.5)';cx.fillText(ch,S/2+1.5,S/2+3.5); // highlight
     cx.fillStyle=red?'#a3271b':'#15525a';cx.fillText(ch,S/2,S/2+1);
     const t=new g3d.THREE.CanvasTexture(cv);texCache[key]=t;return t;
@@ -158,7 +158,9 @@ const Janggi=(function(){
   // octagonal lacquered wood pieces with an engraved, ink-filled character (cached per type)
   const _jg={};let _jWood=null,_jgLv=null;
   const jCb=()=>!!(window.A11y&&A11y.cb&&A11y.cb());
-  const jLv=()=>_gqLv()+(jCb()?'+cb':'');
+  // 말 글씨 글꼴 (2026-12-23): 기기마다 한자 모양과 굵기가 달라지지 않게 장기 글자 10자만 담은 글꼴(3KB)을 함께 싣는다.
+  let _hj=0;try{if(document.fonts&&document.fonts.load)document.fonts.load('900 64px KaltoeHanja','漢楚車包馬象士兵卒').then(l=>{if(!l||!l.length)return;_hj=1;for(const k in texCache)delete texCache[k];if(g3d)draw();}).catch(()=>{});}catch(e){}
+  const jLv=()=>_gqLv()+(jCb()?'+cb':'')+(_hj?'+hj':'');
   try{window.addEventListener('a11y-change',e=>{if(e.detail&&e.detail.key==='cb')draw();});}catch(e){}
   function jFace(ch,col,S){
     // 색약 친화가 켜져 있으면 색 말고 무늬로도 편을 가른다: 한(漢)은 굵은 두 줄 테두리, 초(楚)는 점선 테두리와 네 귀 점
@@ -170,7 +172,7 @@ const Janggi=(function(){
       g.fillStyle=g.strokeStyle;for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;g.beginPath();g.arc(S/2+Math.cos(a)*S*0.36,S/2+Math.sin(a)*S*0.36,S*0.032,0,7);g.fill();}
     };
     const oct=(g,r)=>{g.beginPath();for(let k=0;k<8;k++){const a=Math.PI/8+k*Math.PI/4;const X=S/2+Math.cos(a)*r,Y=S/2+Math.sin(a)*r;k?g.lineTo(X,Y):g.moveTo(X,Y);}g.closePath();};
-    const font='900 '+Math.floor(S*0.56)+'px "Malgun Gothic","Noto Serif CJK KR","Noto Sans CJK KR",serif';
+    const font='900 '+Math.floor(S*0.56)+'px KaltoeHanja,"Malgun Gothic","Noto Serif CJK KR","Noto Sans CJK KR",serif';
     const map=_cvTex(S,S,g=>{
       const gr=g.createRadialGradient(S*.42,S*.38,S*.05,S/2,S/2,S*.6);gr.addColorStop(0,'#e6c896');gr.addColorStop(1,'#c49a5e');g.fillStyle=gr;g.fillRect(0,0,S,S);
       for(let i=0;i<70;i++){g.strokeStyle='rgba(140,90,40,'+_rnd(.04,.14)+')';g.lineWidth=_rnd(.5,2);const y=Math.random()*S;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(S*.3,y+_rnd(-6,6),S*.7,y+_rnd(-6,6),S,y+_rnd(-4,4));g.stroke();}

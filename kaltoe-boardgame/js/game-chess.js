@@ -594,6 +594,11 @@ function colorNameKo(hex){
 function sideName(c){return pieceTheme[c].name||colorNameKo(pieceTheme[c].color);}
 // Korean particle after a name: 이/가, 으로/로
 function josa(word,a,b){const ch=word.charCodeAt(word.length-1)-0xAC00;return word+(ch>=0&&ch<11172&&ch%28!==0?a:b);}
+// 검은 말 윤곽빛 (2026-12-23): 어두운 칸 위에서 검은 말이 판에 묻히지 않게, 카메라에서 돌아서는 가장자리만 은은하게 밝힌다.
+// 메시를 더 그리지 않고 셰이더 두 줄로 처리한다. 흰 말은 어두운 외곽선이 따로 있다.
+function pieceRim(sh){
+  sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\tfloat rimK=1.0-abs(dot(normalize(normal),normalize(vViewPosition)));\n\ttotalEmissiveRadiance+=vec3(0.62,0.55,0.44)*rimK*rimK*rimK*0.55;');
+}
 function pieceMaterial(col){
   const t=pieceTheme[col],c=new THREE.Color(t.color).convertSRGBToLinear(),hsl={};new THREE.Color(t.color).getHSL(hsl);   // picker colors are sRGB
   // 화질 중간·낮음에서는 clearcoat 없는 Standard (기물 32개의 셰이더 비용이 가장 크게 줄어드는 부분)
@@ -611,6 +616,7 @@ function pieceMaterial(col){
     const tx=hsl.l>0.55?MatTex.marble():MatTex.wood();
     mat.map=tx.map;mat.bumpMap=tx.bump;mat.bumpScale=0.012;
   }
+  if(hsl.l<=0.42)mat.onBeforeCompile=pieceRim;
   return mat;
 }
 function accentColor(col){return new THREE.Color(pieceTheme[col].color).convertSRGBToLinear().multiplyScalar(0.42);}
@@ -870,7 +876,7 @@ function triggerCaptureImpact(fr,fc,tr,tc,capType,capCol){
   const ghost=makePieceMesh(capType,capCol);
   if(capCol==="b")ghost.rotation.y=Math.PI;
   ghost.position.set(to.x,0,to.z);
-  ghost.traverse(o=>{ if(o.material){ o.material=o.material.clone(); o.material.transparent=true; } });
+  ghost.traverse(o=>{ if(o.material){ const q=o.material; o.material=q.clone(); if(q.onBeforeCompile===pieceRim)o.material.onBeforeCompile=pieceRim; o.material.transparent=true; } });
   effectGroup.add(ghost);
   const knockDist=1.6+Math.random()*0.5, knockAng=Math.atan2(dirZ,dirX)+(Math.random()*0.6-0.3);
   const kx=Math.cos(knockAng)*knockDist, kz=Math.sin(knockAng)*knockDist;

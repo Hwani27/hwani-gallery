@@ -3,5 +3,6 @@ Fonts in this folder are licensed under the SIL Open Font License 1.1 (https://o
 - Pretendard-*.subset.woff2: Pretendard, Copyright (c) 2021 Kil Hyung-jin
 - KaltoeJP-*.subset.woff2: subset of Pretendard JP, Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard JP (renamed to "Kaltoe JP" because it is a modified subset)
 - KaltoeTC-*.subset.woff2: subset of Noto Sans TC, Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+- KaltoeHanja.woff2: 10-character subset of Noto Serif TC Black, Copyright 2017 Google Inc. / Adobe (SIL OFL 1.1), renamed because it is a modified subset
 
-The Kaltoe* files contain only the Japanese / Traditional Chinese characters the game uses.
+The Kaltoe* files contain only the characters the game uses.
