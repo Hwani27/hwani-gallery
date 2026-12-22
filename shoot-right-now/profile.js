@@ -409,7 +409,9 @@
       const c = dailyCh();
       if (r.chal && c.armed && c.stage === r.stage && r.cleared && !c.done) { c.done = 1; chSave(); D.pts += CH_PTS; D.chest.pending = (D.chest.pending || 0) + 1; chal = { p: CH_PTS, box: 1 }; }
     } catch (e) {}
+    tally(r);
     save();
+    medalNew();
     const r1 = rankIdx(D.xp);
     return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
       rank: rk, end: !!D.end, endNew: endNew };
@@ -447,7 +449,9 @@
     if ((r.heads || 0) > (D.maxHeads || 0)) D.maxHeads = r.heads || 0;
     let misDone = [];
     try { misDone = misAdd({ cleared: false, kills: r.kills, heads: r.heads, bikes: r.bikes, combo: r.combo, acc: r.acc }); } catch (e) {}
+    tally(r);
     save();
+    medalNew();
     const r1 = rankIdx(D.xp);
     return { xp: gain, pts: ptsGain, box: 0, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0,
       perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
@@ -472,11 +476,43 @@
         stars: b.stars || 0, combo: b.combo || 0, acc: b.acc || 0, diff: b.diff || "", order: i };
     });
   }
+  /* (v129) lifetime tallies for the long medals, and a toast the moment one
+     lands. An older save has no medSeen yet: it is filled silently once so
+     medals already earned do not all pop at once. */
+  function tally(r) {
+    if (!D.tot || typeof D.tot !== "object") D.tot = {};
+    ["kills", "heads", "bikes", "broken", "got"].forEach((k) => { const v = Math.max(0, (r && r[k]) | 0); D.tot[k] = (D.tot[k] || 0) + v; });
+  }
+  function medalNew() {
+    try {
+      const got = medals().filter((m) => m.got);
+      if (!Array.isArray(D.medSeen)) { D.medSeen = got.map((m) => m.id); save(); return []; }
+      const fresh = got.filter((m) => D.medSeen.indexOf(m.id) < 0);
+      if (!fresh.length) return [];
+      fresh.forEach((m) => D.medSeen.push(m.id)); save();
+      fresh.forEach((m, i) => setTimeout(() => medalToast(m), 2600 + i * 2200));
+      return fresh;
+    } catch (e) { return []; }
+  }
+  function medalToast(m) {
+    try {
+      const t = document.createElement("div");
+      t.className = "medToast";
+      t.setAttribute("role", "status");
+      t.innerHTML = '<span class="mi">' + m.ic + '</span><span><small>' + (ko ? "새 훈장!" : "NEW MEDAL!") + '</small><b></b><em></em></span>';
+      t.querySelector("b").textContent = ko ? m.ko : m.en;
+      t.querySelector("em").textContent = ko ? m.d : m.dEn;
+      document.body.appendChild(t);
+      requestAnimationFrame(() => t.classList.add("on"));
+      setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 400); }, 3400);
+    } catch (e) {}
+  }
   function medals() {
     const rows = stageRecords();
     const cl = rows.filter((r) => r.stars > 0).length;
     const sN = rows.filter((r) => r.rank === "S").length;
     const chAll = (c) => rows.filter((r) => r.ch === c).every((r) => r.stars > 0);
+    const T = (k) => (D.tot && D.tot[k]) || 0;
     return [
       { id: "clear1", ic: "🎖", got: cl >= 1, ko: "첫 작전", en: "First blood", d: "작전 1개 클리어", dEn: "Clear 1 mission" },
       { id: "ch1", ic: "🌆", got: chAll(1), ko: "1장 남침 완주", en: "Chapter 1 done", d: "1장 작전 전부 클리어", dEn: "Clear all of Ch.1" },
@@ -494,7 +530,22 @@
       { id: "gold", ic: "🔫", got: !!D.end, ko: "황금 총기", en: "Golden gun", d: "엔딩 특전 해금", dEn: "Ending perk unlocked" },
       /* (v85) the base defence's two medals */
       { id: "svIron", ic: "🛡", got: !!D.svIron, ko: "철통 방어", en: "Iron wall", d: "방어벽 피해 없이 기지 방어 WAVE 10", dEn: "Reach wave 10 with the wall untouched" },
-      { id: "svLast", ic: "🏰", got: !!D.svLast, ko: "마지막 보루", en: "Last stand", d: "방어벽이 거의 무너진 체로 WAVE 5 사수", dEn: "Hold to wave 5 with the wall nearly gone" }
+      { id: "svLast", ic: "🏰", got: !!D.svLast, ko: "마지막 보루", en: "Last stand", d: "방어벽이 거의 무너진 체로 WAVE 5 사수", dEn: "Hold to wave 5 with the wall nearly gone" },
+      /* (v129) fourteen more, most of them lifetime totals, to 30 */
+      { id: "k500", ic: "⚔", got: T("kills") >= 500, ko: "전투원", en: "Fighter", d: "누적 처치 500", dEn: "500 enemies in total", p: [T("kills"), 500] },
+      { id: "k2000", ic: "🎗", got: T("kills") >= 2000, ko: "백전노장", en: "Veteran", d: "누적 처치 2000", dEn: "2000 enemies in total", p: [T("kills"), 2000] },
+      { id: "h300", ic: "🔭", got: T("heads") >= 300, ko: "저격 장인", en: "Sharpshooter", d: "누적 헤드샷 300", dEn: "300 headshots in total", p: [T("heads"), 300] },
+      { id: "bike30", ic: "🏍", got: T("bikes") >= 30, ko: "추격 저지", en: "Chase breaker", d: "오토바이 누적 30대 격파", dEn: "Stop 30 bikes in total", p: [T("bikes"), 30] },
+      { id: "brk100", ic: "💥", got: T("broken") >= 100, ko: "파괴왕", en: "Demolisher", d: "소품 누적 100개 부수기", dEn: "Break 100 props in total", p: [T("broken"), 100] },
+      { id: "sup30", ic: "📦", got: T("got") >= 30, ko: "보급 달인", en: "Supply hound", d: "보급품 누적 30개 획득", dEn: "Shoot down 30 supply drops", p: [T("got"), 30] },
+      { id: "plays50", ic: "🗓", got: (D.plays || 0) >= 50, ko: "단골 출격", en: "Regular", d: "작전 50회 출격", dEn: "Deploy 50 times", p: [D.plays || 0, 50] },
+      { id: "st30", ic: "✨", got: starsTotal() >= 30, ko: "별 수집가", en: "Star collector", d: "별 30개", dEn: "Collect 30 stars", p: [starsTotal(), 30] },
+      { id: "stAll", ic: "🌟", got: starsTotal() >= rows.length * 3, ko: "모든 별", en: "Every star", d: "별 " + rows.length * 3 + "개 전부", dEn: "All " + rows.length * 3 + " stars", p: [starsTotal(), rows.length * 3] },
+      { id: "s15", ic: "🏆", got: sN >= 15, ko: "S랭크 15개", en: "15 S ranks", d: "S랭크 15개 달성", dEn: "Earn 15 S ranks", p: [sN, 15] },
+      { id: "combo50", ic: "☄", got: (D.maxCombo || 0) >= 50, ko: "콤보 전설", en: "Combo legend", d: "콤보 50 달성", dEn: "Reach a 50 combo" },
+      { id: "acc85", ic: "🏹", got: (D.maxAcc || 0) >= 85, ko: "신궁", en: "Deadeye", d: "명중률 85%로 클리어", dEn: "Clear at 85% accuracy" },
+      { id: "wave20", ic: "🧱", got: ((D.bestSurvival && D.bestSurvival.wave) || 0) >= 20, ko: "난공불락", en: "Impregnable", d: "기지 방어 WAVE 20", dEn: "Reach wave 20 in base defence" },
+      { id: "general", ic: "⭐", got: rankIdx(D.xp || 0) >= RANKS.length - 1, ko: "대장 진급", en: "General", d: "최고 계급 대장 달성", dEn: "Reach the top rank, General" }
     ];
   }
   function setGold(on) { if (!D.end) return false; D.goldOn = on ? 1 : 0; save(); return true; }
@@ -521,7 +572,7 @@
       html += '<div class="hCh">' + (CHAPTERS[c] ? (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) : "") + '</div>' + rows.filter((r) => r.ch === c).map(row).join("");
     });
     html += '<div class="hCh">' + (ko ? "훈장" : "MEDALS") + '</div><div class="mdG">' + mds.map((m) =>
-      '<div class="md' + (m.got ? " got" : "") + '"><span>' + (m.got ? m.ic : "🔒") + '</span><span><b>' + (ko ? m.ko : m.en) + '</b><small>' + (ko ? m.d : m.dEn) + '</small></span></div>').join("") + '</div>';
+      '<div class="md' + (m.got ? " got" : "") + '"><span>' + (m.got ? m.ic : "🔒") + '</span><span><b>' + (ko ? m.ko : m.en) + '</b><small>' + (ko ? m.d : m.dEn) + (!m.got && m.p ? ' · ' + Math.min(m.p[0], m.p[1]).toLocaleString() + '/' + m.p[1].toLocaleString() : '') + '</small></span></div>').join("") + '</div>';
     if (D.end) {
       html += '<div class="hCh">' + (ko ? "엔딩 특전" : "ENDING PERK") + '</div>' +
         '<div class="stRow big"><span class="n">🔫 ' + (ko ? "황금 총기" : "Golden gun") + ' <small style="color:#a9b098">' +
@@ -667,6 +718,7 @@
   @keyframes mPulse{50%{transform:scale(1.15)}}
   .mShopBtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;border:1px solid rgba(140,200,255,.45);background:linear-gradient(180deg,#244a6a,#14283a);color:#fff;cursor:pointer;font:inherit;touch-action:manipulation;position:relative}
   .mShopBtn b{font-size:14px}.mShopBtn small{font:800 11px/1 ui-monospace,monospace;color:#ffd54a}
+  .medToast{position:fixed;left:50%;top:14px;z-index:9999;transform:translate(-50%,-140%);display:flex;gap:10px;align-items:center;padding:10px 16px 10px 12px;border-radius:14px;background:rgba(24,30,20,.94);border:1px solid #d9b24a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:88vw}.medToast.on{transform:translate(-50%,0)}.medToast .mi{font-size:28px}.medToast small{display:block;color:#f2cf62;font:900 11px/1.2 ui-monospace,monospace;letter-spacing:.08em}.medToast b{display:block;font-size:15px}.medToast em{display:block;font-style:normal;font-size:12px;color:#c9cfb8}
   .mShopBtn .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#e8402a;color:#fff;font:900 11px/20px ui-monospace,monospace;padding:0 5px}
   .mStoryBtn{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(232,200,112,.45);background:linear-gradient(90deg,#2a2412,#14120a);color:#fff;font:inherit;cursor:pointer;text-align:left}
   .mStoryBtn span{font-size:22px}.mStoryBtn b{display:block;font-size:14px}.mStoryBtn small{display:block;font-size:11px;color:#c9b871;margin-top:2px}
