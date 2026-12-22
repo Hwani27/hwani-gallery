@@ -1334,8 +1334,8 @@
   /* (v162) the names brought home so far */
   function openTags() {
     let html = '<h3>🏷 ' + (ko ? "군번줄" : "Dog tags") + '</h3><p class="mSelNote">' +
-      (ko ? "작전마다 한 병사의 군번줄 두 장이 말뚝에 걸려 있어요. 반짝이는 곳을 쏘면 찾을 수 있고, 두 장을 모으면 남긴 말을 읽을 수 있어요. 작전에 실패해도 찾은 것은 남아요." :
-        "In every mission one soldier's two tags hang on a stake. Shoot the glint to bring one home; both together show the words they left. Tags stay found even if the mission fails.") + "</p>" +
+      (ko ? "작전마다 한 병사의 군번줄 두 장이 노란 리본을 묶은 말뚝에 걸려 있어요. 군번줄을 쏘면 찾을 수 있고, 두 장을 모으면 남긴 말을 읽을 수 있어요. 작전에 실패해도 찾은 것은 남아요." :
+        "In every mission one soldier's two tags hang on stakes with a yellow ribbon. Shoot a tag to bring it home; both together show the words they left. Tags stay found even if the mission fails.") + "</p>" +
       '<div class="hSum"><p>' + (ko ? "찾은 군번줄" : "TAGS FOUND") + "<b>" + tagCount() + "/" + STAGES.length * 2 + "</b></p><p>" + (ko ? "집으로 보낸 이름" : "NAMES HOME") + "<b>" + tagPairs() + "/" + STAGES.length + "</b></p></div>";
     [1, 2, 3].forEach((c) => {
       html += '<div class="stCh">' + (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) + "</div>";
