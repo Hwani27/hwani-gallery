@@ -533,6 +533,14 @@
   /* ---- frame loop ---- */
   function tick() {
     requestAnimationFrame(tick);
+    /* (v138) 🔋 30fps battery saver (pause menu): every other display frame
+       is skipped, so a 60 Hz phone draws ~30 times a second. RAIL.frame
+       measures its own dt, so game speed is unchanged. */
+    if (window.__srnSaver) {
+      const tn = performance.now();
+      if (tn - (tick._sv || 0) < 28) return;
+      tick._sv = tn;
+    }
     /* (v107) the title theme starts once gun-sfx.js has loaded (it is
        included after this file); a suspended AudioContext resumes on the
        first tap through gun-sfx's own wake listeners. */
