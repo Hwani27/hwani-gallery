@@ -157,7 +157,9 @@ const Meta = (function () {
     h += '<p class="tg-note"><b>상대별</b></p>';
     h += opps.length ? opps.map(r => `<div class="tg-row"><span class="t"><b>${r.opp}</b><small>${GN[r.game] || r.game} · ${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('')
       : '<p class="tg-note">상대별 기록도 대국하면 쌓여요.</p>';
+    if (window.YearEnd) h = '<button type="button" class="ye-open">🧾 연말 정산 보기</button>' + h;
     box.innerHTML = h;
+    const ye = box.querySelector('.ye-open'); if (ye) ye.onclick = () => YearEnd.open();
     sheet('📊 전적 통계', box);
   }
 
@@ -479,7 +481,7 @@ const Meta = (function () {
     rows += row('collection', '도감', '직급별 상대 · 칭호 · 배지 · 표창장', badge(colCards ? colCards + '/10' : ''));
     const tile = (act, label, sub) => `<button type="button" class="tg-tile" data-act="${act}"><span class="tg-ri">${IC[act]}</span><span class="tg-rt"><b>${label}</b><small>${sub}</small></span></button>`;
     const myRec = d.records && d.records.byGame && d.records.byGame[ID];
-    const tiles = tile('life', '회사 생활', lifeSide()) + tile('records', '전적', myRec ? recLine(myRec) : '기록 없음') + tile('rules', '규칙 배우기', '처음이면 여기부터');
+    const tiles = tile('life', '회사 생활', lifeSide()) + tile('records', '전적', window.YearEnd && YearEnd.season() && myRec ? '연말 정산' : myRec ? recLine(myRec) : '기록 없음') + tile('rules', '규칙 배우기', '처음이면 여기부터');
     const on = window.Office && Office.bossOn && Office.bossOn();
     const boss = `<button type="button" class="tg-r tg-boss" data-act="boss"><span class="tg-ri">${IC.boss}</span><span class="tg-rt"><b>부장님 몰래</b><small>${on ? '켜짐 · 엑셀 화면으로 위장' : '켜면 엑셀 화면으로 위장'}</small></span><i class="tg-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>`;
     return '<div class="tg-colL">' + (window.KaltoeOnboard && window.KaltoeOnboard.html ? (window.KaltoeOnboard.html() ? '<div class="tg-first">' + window.KaltoeOnboard.html() + '</div>' : '') : '') + goalsHtml() + `</div><div class="tg-colR"><div class="tg-menu">${rows}</div><div class="tg-tiles">${tiles}</div>${boss}</div>`;

@@ -883,3 +883,24 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 /* 켜는 순간 단계 목록이 먼저 번쩍 보이던 것: 위쪽 카드가 붙기 전에는 접어 둔다 (안 붙으면 2.5초 뒤 보임) */
 :is(#omokSetup,#othelloSetup,#janggiSetup,#badukSetup,#unoSetup,#chess #setup):not(:has(.tg-top)) .ladder{height:0;overflow:hidden;animation:ladLate 0s 2.5s forwards}
 @keyframes ladLate{to{height:auto;overflow:visible}}
+/* 연말 정산 */
+.ye-open,.ye-share{display:block;width:100%;min-height:48px;margin:0 0 12px;border:1px solid rgba(240,207,122,.5);border-radius:14px;background:rgba(240,207,122,.12);color:#ffe39a;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.ye-share{margin:12px 0 0;background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08;border:0}
+.ye-years{display:flex;gap:6px;margin-bottom:10px}
+.ye-years button{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(255,226,170,.24);background:transparent;color:#f3ead6;font:inherit;font-weight:800;cursor:pointer}
+.ye-years button.on{background:rgba(240,207,122,.2);border-color:#f0cf7a;color:#ffe39a}
+.ye-card{padding:16px;border-radius:18px;text-align:center;background:linear-gradient(140deg,rgba(240,207,122,.2),rgba(0,0,0,.2) 70%);border:1px solid rgba(240,207,122,.45);word-break:keep-all}
+.ye-card small{display:block;font-size:12.5px;font-weight:800;color:#e9d6a6}
+.ye-card b{display:block;margin:4px 0;font-size:24px;font-weight:900;color:#fff5dc}
+.ye-card p{margin:0;font-size:13.5px;line-height:1.5;color:#f1e6cf}
+.ye-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.ye-nums div{padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.05);text-align:center}
+.ye-nums b{display:block;font-size:20px;font-weight:900;color:#ffe39a}
+.ye-nums small{font-size:12px;color:#d8cbb0}
+.tg-row.ye-row{cursor:default;margin-bottom:7px}
+.ye-bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;margin-top:6px}
+.ye-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.ye-bars i{display:block;width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:rgba(240,207,122,.4)}
+.ye-bars i.hi{background:#f0cf7a}
+.ye-bars em{font-style:normal;font-size:11px;font-weight:800;color:#f3ead6}
+.ye-bars small{font-size:11px;color:#c9bda0;margin-top:3px}
