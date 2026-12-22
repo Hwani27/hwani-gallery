@@ -82,6 +82,9 @@ function _texSize(n){
   return Math.pow(2,Math.max(5,Math.floor(Math.log2(want)+1e-6)));
 }
 // clearcoat 재질을 화질에 맞춰 고른다 (높음·울트라: Physical 그대로, 중간·낮음: Standard)
+// 한 번 만든 셰이더는 계속 쓴다 (2026-12-23): 표시·고리·불꽃처럼 잠깐 쓰는 재질을 버릴 때 셰이더까지 지워져
+// 다음 수에 또 컴파일하던 것을 막는다. 렌더러마다 64개까지만 붙잡는다.
+function _keepProgs(R){try{const P=R.info.programs;if(!P||P.length===R.__pk)return;let n=0;P.forEach(p=>{if(p.__k)n++;});P.forEach(p=>{if(!p.__k&&n<64){p.__k=1;p.usedTimes++;n++;}});R.__pk=P.length;}catch(e){}}
 function _pbrMat(T,o){
   const p=o||{};
   if(p.clearcoat===undefined||!_liteShader()){
@@ -171,7 +174,7 @@ function _sharedRenderer(){
     if(!draw&&st.pulse&&(++_idleTick>=6))draw=true;                 // 천천히 깜박이는 표시는 ~10fps로 충분
     if(!draw){S.rests++;return;}
     _lastSig=st.sig;if(_needRender>0)_needRender--;_idleTick=0;S.renders++;
-    _R.render(inst.scene,inst.camera);
+    _R.render(inst.scene,inst.camera);_keepProgs(_R);
   }
   _wake();
   return _R;
