@@ -843,9 +843,9 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 /* Phase 3: AI 캐릭터 감정 이모지 (결정적 수·위기 순간 반응) */
 .tg-bubble .cast-emo{font-style:normal;margin-right:5px;display:inline-block;animation:castEmoPop .55s cubic-bezier(.2,1.6,.4,1)}
 @keyframes castEmoPop{0%{transform:scale(.2) rotate(-25deg);opacity:0}55%{transform:scale(1.25) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
-.tg-goals{padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,214,120,.25);color:#f3ead6}
+.tg-goals{padding:12px 14px;border-radius:18px;background:rgba(16,11,18,.62);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(255,214,120,.25);color:#f3ead6}
 .tg-goals-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.tg-goals-h b{font-size:14px}.tg-goals-h small{font-weight:800;color:#ffd978}
-.tg-goals ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.tg-hub>.tg-goals{margin-bottom:10px}
+.tg-goals ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.tg-hub .tg-goals{margin-bottom:10px}
 .tg-goals li{display:flex;align-items:center;gap:8px;font-size:13px}.tg-goals li i{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,214,120,.55);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:900;color:#2a1d08}
 .tg-goals li.ok i{background:#ffd978;border-color:#ffd978}.tg-goals li.ok span{opacity:.6;text-decoration:line-through}
 .tg-goals li span{flex:1;text-align:left}.tg-goals li em{font-style:normal;font-weight:800;font-size:12px;color:#d8cbb0}
@@ -864,3 +864,22 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .gl-fail{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9200;width:min(340px,86vw);box-sizing:border-box;padding:18px 16px;border-radius:18px;background:#1c1814;border:1px solid rgba(240,207,122,.45);color:#f6eedb;text-align:center;font-size:15px;font-weight:700;line-height:1.5;word-break:keep-all;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .gl-fail b{display:block;margin-bottom:6px;font-size:17px;color:#ffe39a}
 .gl-fail button{margin-top:14px;min-height:46px;padding:0 24px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffe39a,#e7bd63);color:#2b1a02;font:900 15px inherit;font-family:inherit;cursor:pointer}
+/* ================= 넓은 화면 모드 메뉴: 두 단을 묶음으로 (2026-12-23) =================
+   첫 방문 카드·오늘의 목표가 격자 칸 없이 들어가고, 화면보다 길면 줄 높이가 줄어 카드끼리 겹쳤다.
+   왼쪽(제목·첫 방문·목표)과 오른쪽(메뉴·타일·위장)을 묶고, 줄은 내용 높이 그대로 두고 넘치면 스크롤한다. */
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){
+  :is(#omok #omokSetup,#othello #othelloSetup,#janggi #janggiSetup,#baduk #badukSetup,#uno #unoSetup,#chess #setup:not([style*="none"])){
+    grid-template-areas:"top right" "left right" "ladder ladder";grid-template-rows:repeat(3,max-content);align-content:center;align-content:safe center}
+  :is(#omok #omokSetup,#othello #othelloSetup,#janggi #janggiSetup,#baduk #badukSetup,#uno #unoSetup,#chess #setup:not([style*="none"])) .tg-top{align-self:end}
+  :is(#omok #omokSetup,#othello #othelloSetup,#janggi #janggiSetup,#baduk #badukSetup,#uno #unoSetup,#chess #setup:not([style*="none"])) .tg-colL{grid-area:left;width:100%;max-width:clamp(360px,34vw,520px);justify-self:end;align-self:start}
+  :is(#omok #omokSetup,#othello #othelloSetup,#janggi #janggiSetup,#baduk #badukSetup,#uno #unoSetup,#chess #setup:not([style*="none"])) .tg-colR{grid-area:right;width:100%;max-width:clamp(380px,32vw,560px);justify-self:start;align-self:center;display:flex;flex-direction:column;gap:10px}
+  :is(#omok #omokSetup,#othello #othelloSetup,#janggi #janggiSetup,#baduk #badukSetup,#uno #unoSetup,#chess #setup:not([style*="none"])):has(.tg-first) .tg-top .tg-gap{height:12px}
+  .tg-colL>:last-child{margin-bottom:0!important}
+}
+/* 마우스 쓰는 좁은 창에서도 흰 스크롤바 대신 어두운 얇은 스크롤바 */
+@media (pointer:fine){
+  *{scrollbar-width:thin;scrollbar-color:rgba(240,207,122,.32) transparent}
+}
+/* 켜는 순간 단계 목록이 먼저 번쩍 보이던 것: 위쪽 카드가 붙기 전에는 접어 둔다 (안 붙으면 2.5초 뒤 보임) */
+:is(#omokSetup,#othelloSetup,#janggiSetup,#badukSetup,#unoSetup,#chess #setup):not(:has(.tg-top)) .ladder{height:0;overflow:hidden;animation:ladLate 0s 2.5s forwards}
+@keyframes ladLate{to{height:auto;overflow:visible}}

@@ -24,7 +24,7 @@ re: [
   ["(\\d+)수 안에 잡으세요", "Capture in $1 moves"], ["(\\d+)수 안에 잡지 못했어요", "Couldn't capture in $1 moves"], ["(\\d+)수 안에 잡기", "capture in $1"],
   ["(\\d+)수 안에 체크메이트하세요", "Checkmate in $1 moves"], ["(\\d+)수 안에 메이트하지 못했어요", "Couldn't mate in $1 moves"], ["(\\d+)수 안에 메이트", "mate in $1"],
   ["(\\d+)수 만에 이겼어요", "Won in $1 moves"], ["(\\d+)수 만에 잡았어요", "Done in $1 moves"],
-  ["(\\d+)수 남음", "$1 moves left"], ["(\\d+)수 진행", "$1 moves played"], ["(\\d+)판 더 두면 열려요", "unlocks after $1 more games"],
+  ["(\\d+)수 남음", "$1 moves left"], ["(\\d+)수 진행", "$1 moves played"], ["(^|[^\\d])1판 더 두면 열려요", "$1unlocks after 1 more game"], ["(^|[^\\d])1판 더 두면 친구 대국이 열려요", "$1One more game unlocks Friend Match"], ["(\\d+)판 더 두면 열려요", "unlocks after $1 more games"],
   ["(.+)가 목표예요\\.", "Goal: $1."],
   ["🪙 코인이 부족해요 \\(보유 ([\\d,]+)\\)", "🪙 Not enough coins (you have $1)"],
   ["(\\d+)연승으로 ", "with a $1-win streak "],
@@ -633,7 +633,7 @@ dict: {
 "연승으로": "-win streak", "{0} CPU({1})를 {2}이겼어요! 나랑 한 판 할래요?": "{0} I beat the CPU ({1}) {2}! Want to play me?",
 "{0} 스테이지 {1} 클리어! 너도 깰 수 있어?": "{0} Cleared Stage {1}! Think you can?", "{0} 한 판 이겼어요!": "{0} I won a game!",
 "자랑하기": "Brag", "복사했어요. 친구에게 붙여넣기 해보세요": "Copied! Paste it to a friend", "오늘 완료": "Done today", "일": "days", "시작": "Start",
-"· {1}판 더 두면 열려요": "· unlocks after {1} more games", "🏆 순위": "🏆 Ranking", "⌨️ 코드 입력": "⌨️ Enter code", "순위는 토스 앱에서 볼 수 있어요": "Rankings are available in the Toss app",
+"· 1판 더 두면 열려요": "· unlocks after 1 more game", "· {1}판 더 두면 열려요": "· unlocks after {1} more games", "🏆 순위": "🏆 Ranking", "⌨️ 코드 입력": "⌨️ Enter code", "순위는 토스 앱에서 볼 수 있어요": "Rankings are available in the Toss app",
 
 /* ---------- monetize ---------- */
 "힌트": "Hint", "AI 복기": "AI Review", "지금은 광고 보상을 쓸 수 없어요. 잠시 후 다시 시도해 주세요": "Ad rewards aren't available right now. Please try again later",
