@@ -67,9 +67,16 @@
   }
   NAMES.forEach(load);
 
+  /* 동시 재생 상한: 소리는 최대 8개까지 겹치고(넘으면 가장 오래된 것을 끊어요),
+     같은 소리를 30ms 안에 또 내면 한 번으로 쳐요(연쇄 뒤집기·연타에서 소리가 뭉개지지 않게). */
+  const LIVE_MAX = 8, live = [], lastAt = {};
   function play(name, opt) {
     if (!SFX.isOn || !SFX.isOn()) return false;
     const c = ac(), b = buf[name]; if (!c || !b) return false;
+    const now = c.currentTime;
+    if (lastAt[name] != null && now - lastAt[name] < 0.03) return true;
+    lastAt[name] = now;
+    while (live.length >= LIVE_MAX) { const old = live.shift(); try { old.stop(); } catch (e) {} }
     if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
     const s = c.createBufferSource(); s.buffer = b;
     const o = opt || {};
@@ -77,6 +84,7 @@
     if (o.rate) s.playbackRate.value *= o.rate;
     const g = c.createGain(); g.gain.value = (o.gain ?? 1) * (o.vary ? 0.9 + Math.random() * 0.15 : 1);
     s.connect(g); g.connect(master); s.start();
+    live.push(s); s.onended = () => { const i = live.indexOf(s); if (i >= 0) live.splice(i, 1); };
     return true;
   }
   const pick = a => a[(Math.random() * a.length) | 0];
