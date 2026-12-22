@@ -47,7 +47,8 @@
   let flash = null;
   let flashHalo = null;
   let flashStar = null;
-  let flashLight = null;
+  let flashLight = null, flashStand = null;
+  const flashStandIn = () => { if (flashStand) flashStand.visible = !(pistol && pistol.visible); };
   let flashGlow = null; /* (118) soft additive muzzle halo sprite */
   let flashCone = null; /* (119) 3D flame tongue cone at the muzzle */
   let camKick = 0, camKickSide = 0, camKickN = 0; /* (118) 0.05 s camera recoil kick */
@@ -1774,6 +1775,19 @@
     Object.keys(PH_SETS).forEach((set) => {
       const S = PH_SETS[set];
       const put = {};
+      /* (v151) a set goes on when all of its maps have answered. It used to go
+         on as soon as the normal map was in, and a roughness map that came a
+         moment later was dropped: the road then kept the shine of the painted
+         canvas it replaced (pale scribbles), or not, by download order. */
+      let left = Object.keys(kinds).filter((kind) => S[kind]).length;
+      const settle1 = () => {
+        if (--left > 0) return;
+        if (put.n && (put.d || !S.d)) {
+          PH.ready[set] = put;
+          try { phApplyAll(); } catch (e) { window.__phApplyErr = String(e); }
+        }
+        window.__phLoaded = Object.keys(PH.ready).length;
+      };
       Object.keys(kinds).forEach((kind) => {
         if (!S[kind]) return;
         loader.load("textures/" + S.dir + kinds[kind][0], (t) => {
@@ -1786,12 +1800,8 @@
           if (kinds[kind][1]) phSRGB(t); else phData(t);
           put[kind] = t;
           if (kind === "d" && t.image) S.dMean = imgMean(t.image);
-          if (put.n && (put.d || !S.d)) {
-            PH.ready[set] = put;
-            try { phApplyAll(); } catch (e) { window.__phApplyErr = String(e); }
-          }
-          window.__phLoaded = Object.keys(PH.ready).length;
-        }, undefined, () => { window.__phMiss = (window.__phMiss || "") + set + ":" + kind + ";"; });
+          settle1();
+        }, undefined, () => { window.__phMiss = (window.__phMiss || "") + set + ":" + kind + ";"; settle1(); });
       });
     });
   }
@@ -1963,7 +1973,9 @@
     const a = Math.max(1, Math.min(16, MAXANISO));
     Object.keys(MT).forEach((k) => {
       const t = MT[k];
-      if (t && t.isTexture) { t.anisotropy = a; t.needsUpdate = true; }
+      /* (v151) only when the answer changed: this runs at every stage start
+         and used to send every painted texture to the GPU again */
+      if (t && t.isTexture && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
     });
   }
 
@@ -6184,6 +6196,26 @@
       try { geo.computeBoundingSphere(); geo.computeBoundingBox(); } catch (e) {}
     });
   }
+  const bldgUrl = (key) => "models/ext/bldg_" + key + "_" + BLDG_CDN[key] + ".glb";
+  /* (v151) eight of the nine pieces carried their own copy of one and the
+     same 1024 px trim sheet: eight downloads and eight GPU textures of one
+     picture. It is one file now (models/ext/bldg_trim.webp); the materials
+     that wear it are marked trim in the .glb and get the shared texture. */
+  let BLDG_TRIM = null;
+  function bldgTrim(root) {
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (!m || !m.userData || !m.userData.trim || m.map) return;
+        if (!BLDG_TRIM) {
+          BLDG_TRIM = new T.TextureLoader().load("models/ext/bldg_trim.webp");
+          BLDG_TRIM.flipY = false; BLDG_TRIM.encoding = T.sRGBEncoding;
+          BLDG_TRIM.wrapS = BLDG_TRIM.wrapT = T.RepeatWrapping;
+        }
+        m.map = BLDG_TRIM; m.needsUpdate = true;
+      });
+    });
+  }
   function bldgLoad(key, cb) {
     if (BLDG_TPL[key]) { cb(BLDG_TPL[key]); return; }
     if (BLDG_STATE[key] === "fail") { cb(null); return; }
@@ -6198,11 +6230,11 @@
       wait.forEach((f) => { try { f(tpl); } catch (e) { window.__bldgErr = String(e && e.stack || e); } });
     };
     /* (v98) bundled file (models/ext/) first, the source CDN only if it is missing */
-    const urls = ["models/ext/bldg_" + key + "_" + BLDG_CDN[key] + ".glb"];
+    const urls = [bldgUrl(key)];
     if (BLDG_EXT_CDN) urls.push("https://cdn.3dassets.dev/assets/" + BLDG_CDN[key] + "/v1/model.glb");
     const tryAt = (i) => {
       try {
-        new T.GLTFLoader().load(urls[i], (g) => { try { glbDequant(g.scene); } catch (e) { window.__bldgErr = String(e && e.stack || e); } done(g.scene); }, undefined,
+        glbRead(urls[i], (g) => { try { glbDequant(g.scene); bldgTrim(g.scene); } catch (e) { window.__bldgErr = String(e && e.stack || e); } done(g.scene); },
           () => { if (i + 1 < urls.length) tryAt(i + 1); else done(null); });
       } catch (e) { if (i + 1 < urls.length) tryAt(i + 1); else done(null); }
     };
@@ -10144,7 +10176,7 @@
 
   /* 320 ms after the stage is up: by then a prop that waves, turns or is
      knocked over has moved, and is left alone */
-  function scheduleBake() {
+  function scheduleBake(hold) {
     if (NO_BAKE) return;
     bakeToken++;
     const token = bakeToken;
@@ -10158,7 +10190,7 @@
     try { shLayerOn(dress && dress.root); } catch (err) {}
     WELD_SRC.clear(); PROXY_SRC.clear();
     try { weldSnap = new Map(); (weldPool() || []).forEach((o) => weldSnap.set(o, o.matrixWorld.elements.slice())); } catch (err) { weldSnap = null; window.__weldErr = String(err && err.stack || err); }
-    setTimeout(() => { if (token === bakeToken) bakeStatic(); }, 320);
+    if (!hold) setTimeout(() => { if (token === bakeToken) bakeStatic(); }, 320);
   }
 
   function bakeStatic() {
@@ -10986,6 +11018,7 @@
     towerGlbWait[kind].push(cb);
     if (towerGlbWait[kind].length > 1) return;
     glbLoad("tower" + kind, (gltf) => {
+      try { glbDequant(gltf.scene); } catch (e) { window.__glbErr = String(e && e.stack || e); } /* (v151) packed coordinates, see tools/slim-glb.py */
       towerGlbSrc[kind] = gltf.scene;
       towerGlbWait[kind].splice(0).forEach((f) => { try { f(gltf.scene.clone(true)); } catch (e) { /* placeholder stays */ } });
     }, () => { towerGlbDead[kind] = true; towerGlbWait[kind].length = 0; }, GLB_TOWER_URLS[kind]);
@@ -11023,13 +11056,60 @@
     });
   }
   const GLB_STATE = {};
+  /* (v151) every model and texture still on its way is counted here, so the
+     loading screen (loading.js) can wait for the stage to be complete.
+     Models used to be read with a synchronous XHR while the stage was being
+     built: the whole page stood still for each file. They are fetched in the
+     background now; begin() builds with placeholders and the loading screen
+     stays up until the last one has been swapped in. */
+  const LOADS = window.__srnLoads = window.__srnLoads || { n: 0, total: 0, done: 0, at: 0 };
+  const loadAdd = () => { LOADS.n++; LOADS.total++; LOADS.at = performance.now(); };
+  const loadDone = () => { LOADS.n = Math.max(0, LOADS.n - 1); LOADS.done++; LOADS.at = performance.now(); };
+  const GLB_BYTES = {};
+  function glbBytes(u) {
+    if (GLB_BYTES[u]) return GLB_BYTES[u];
+    const p = fetch(u).then((r) => { if (!r.ok) throw new Error(u + " " + r.status); return r.arrayBuffer(); });
+    GLB_BYTES[u] = p;
+    p.catch(() => { delete GLB_BYTES[u]; });
+    return p;
+  }
+  /* fetch + parse one .glb; falls back to the loader's own request where
+     fetch cannot read the file (file://) */
+  function glbRead(u, ok, bad) {
+    let over = false;
+    loadAdd();
+    const end = (f, v) => { if (over) return; over = true; try { f(v); } finally { loadDone(); } };
+    const dir = u.slice(0, u.lastIndexOf("/") + 1);
+    const ld = new T.GLTFLoader();
+    if (typeof fetch !== "function" || !/^https?:/i.test(String(location.protocol || ""))) { ld.load(u, (g) => end(ok, g), undefined, (e) => end(bad, e)); return; }
+    glbBytes(u).then((buf) => {
+      delete GLB_BYTES[u];
+      ld.parse(buf, dir, (g) => end(ok, g), (e) => end(bad, e));
+    }).catch((e) => end(bad, e));
+  }
+  /* (v151) while the player reads the menu, the files nearly every stage asks
+     for come down one at a time, so pressing start finds them here already.
+     Bytes only: nothing is parsed or uploaded behind the menu. */
+  let prefetchOn = false;
+  function prefetchCommon() {
+    if (prefetchOn) return;
+    prefetchOn = true;
+    try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
+    if (typeof fetch !== "function" || !/^https?:/i.test(String(location.protocol || ""))) return;
+    const list = [].concat(GLB_NATURE.pine, GLB_NATURE.pine2, GLB_NATURE.common, GLB_NATURE.commonAutumn, GLB_NATURE.rock, GLB_NATURE.bush, GLB_NATURE.bush2,
+      Object.keys(BLDG_CDN).map(bldgUrl), GLB_TOWER_URLS[0], GLB_CAR_SUV_URL, GLB_BASE + "tank_quaternius_cc0.glb");
+    let i = 0;
+    const next = () => {
+      if (active || loadHold || i >= list.length) return;
+      glbBytes(list[i++]).then(next, next);
+    };
+    try { phLoad(); } catch (e) {}
+    next();
+  }
   const glbMixers = [];
   window.__glbState = GLB_STATE;
   function glbLoad(name, ok, bad, url) {
-    const L = T && T.GLTFLoader;
-    if (!L) { GLB_STATE[name] = "no-loader"; if (bad) bad("no GLTFLoader"); return; }
-    let ld = null;
-    try { ld = new L(); } catch (e) { GLB_STATE[name] = "no-loader"; if (bad) bad(e); return; }
+    if (!(T && T.GLTFLoader)) { GLB_STATE[name] = "no-loader"; if (bad) bad("no GLTFLoader"); return; }
     GLB_STATE[name] = "loading";
     /* (v98) url may be a list: try each in turn (bundled file first, then the
        source CDN) and report failure only when every one has failed */
@@ -11046,7 +11126,7 @@
       url = list[0];
     }
     try {
-      ld.load(url || (GLB_BASE + name + ".glb"), (gltf) => {
+      glbRead(url || (GLB_BASE + name + ".glb"), (gltf) => {
         try {
           ok(gltf);
           if (GLB_STATE[name] !== "fail") GLB_STATE[name] = "ok";
@@ -11055,7 +11135,7 @@
           window.__glbErr = String(e && e.stack || e);
           if (bad) bad(e);
         }
-      }, undefined, (err) => {
+      }, (err) => {
         GLB_STATE[name] = "fail";
         window.__glbErr = String(err && err.message || err);
         if (bad) bad(err);
@@ -11137,28 +11217,6 @@
   const GLB_TMPL = {};
   const GLB_WARM = { tank: null, heli: null };
   window.__glbTmpl = GLB_TMPL;
-  /* (v109) R8 — a synchronous same-origin read, so the parse only waits a
-     microtask and finishes before the first frame of the stage that is
-     loading. On anything that is not http(s), or if the browser refuses, it
-     returns null and the async glbLoad path is used as before. */
-  function glbFetchSync(u) {
-    try {
-      if (!/^https?:/i.test(String(location.protocol || ""))) return null;
-      const x = new XMLHttpRequest();
-      x.open("GET", u, false);
-      /* a synchronous XHR on a window may not set responseType (spec), so the
-         raw bytes come back as a binary string and are unpacked by hand */
-      x.overrideMimeType("text/plain; charset=x-user-defined");
-      x.send(null);
-      const s = x.responseText;
-      if ((x.status === 200 || x.status === 0) && s && s.length > 4) {
-        const n = s.length, buf = new Uint8Array(n);
-        for (let i = 0; i < n; i++) buf[i] = s.charCodeAt(i) & 0xff;
-        return buf.buffer;
-      }
-    } catch (e) { window.__glbSyncErr = String(e && e.message || e); }
-    return null;
-  }
   function glbTemplate(name, url, ok, bad) {
     let e = GLB_TMPL[name];
     if (e && e.gltf) { try { ok(e.gltf); } catch (err) { window.__glbErr = String(err && err.stack || err); } return; }
@@ -11175,14 +11233,6 @@
       e.loading = false; e.failed = err || "fail"; GLB_STATE[name] = "fail";
       e.wait.splice(0).forEach((f) => { if (f.bad) try { f.bad(e.failed); } catch (err2) {} });
     };
-    const u = Array.isArray(url) ? url[0] : (url || (GLB_BASE + name + ".glb"));
-    const buf = glbFetchSync(u);
-    if (buf && T.GLTFLoader) {
-      try {
-        new T.GLTFLoader().parse(buf, GLB_BASE, (gltf) => { try { done(gltf); } catch (err) { fail(err); } }, (err) => { fail(err); });
-        return;
-      } catch (err) { window.__glbSyncParseErr = String(err && err.stack || err); e.loading = false; }
-    }
     glbLoad(name, (gltf) => done(gltf), (err) => fail(err), url);
   }
   /* (v116) A CLONED SKINNED MESH MUST GET THE CLONE'S OWN BONES.
@@ -12918,7 +12968,7 @@
     });
   }
 
-  let resSweepT = 0, seenResT = 0;
+  let resSweepT = 0, seenResT = 0, sweepPrev = null;
   /* everything the scene held at some point during this stage (sampled once a
      second), so short-lived intro props and wreckage are swept too */
   let seenRes = { geo: new Set(), tex: new Set() };
@@ -12938,6 +12988,7 @@
       let g = 0, t = 0;
       prev.geo.forEach((x) => { if (!now.geo.has(x) && x.dispose) { x.dispose(); g++; } });
       prev.tex.forEach((x) => { if (!now.tex.has(x) && x.dispose && !x.isRenderTargetTexture) { x.dispose(); t++; } });
+      if (window.MGPost && window.MGPost.shareSweep && CTX) window.MGPost.shareSweep(CTX.renderer, now.tex);
       window.__srnSweep = { geometries: g, textures: t, at: Math.round(performance.now() / 1000) };
     } catch (e) { window.__srnSweep = { err: String(e && e.message || e) }; }
   }
@@ -13434,6 +13485,13 @@
     flashCone = rig.cone;
     flashGlow = rig.glow;
     flashLight = rig.light;
+    /* (v151) the muzzle light sits on the gun, so it left the scene whenever
+       the gun was put away. three.js builds every lit material for an exact
+       number of lights: the moment the gun came up at the end of the intro
+       the whole street was compiled again (42 programs on 1-1). This dark
+       stand-in is counted while the gun is down, so the number never moves. */
+    flashStand = new T.PointLight(0x000000, 0, 1, 1.7);
+    ctx.camera.add(flashStand);
     weaponRig = rig.weapons;
     window.__pistol = pistol;
     /* model factory hooks (handy for eyeballing the cast without playing) */
@@ -13658,6 +13716,7 @@
     if (!c || !c.renderer || !c.renderer.compile || !c.scene || !c.camera) return 0;
     if (/[?&]warm=0/.test(String(location.search || ""))) return 0;
     try {
+      flashStandIn();
       c.renderer.compile(c.scene, c.camera);
       window.__warmCompile = (window.__warmCompile || 0) + 1;
       window.__warmCompileLog = window.__warmCompileLog || [];
@@ -13716,11 +13775,17 @@
      warm instance is kept alive so its programs stay referenced); the boss
      frame later only clones and places its own. */
   function warmBossModel(ctx, kind) {
+    /* (v151) behind the loading screen it waits for settle(), which polishes
+       and compiles the whole street first */
+    if (loadHold && !settling) { bossWait.push(kind); return; }
     try {
       const g = kind === "heli" ? makeHeliModel() : makeTankModel();
       if (!g) return;
       g.visible = false;
       ctx.scene.add(g);
+      /* the same polish the boss would get on screen, so the programs built
+         here are the ones it will use */
+      if (window.MGPost && window.MGPost.prep) window.MGPost.prep(ctx.renderer, g);
       try { if (ctx.renderer && ctx.renderer.compile) ctx.renderer.compile(ctx.scene, ctx.camera); } catch (e) { window.__glbWarmErr = String(e && e.stack || e); }
       ctx.scene.remove(g);
       g.updateMatrixWorld(true);
@@ -13809,7 +13874,7 @@
     return out;
   }
   function fogCull(S, cam) {
-    if (NO_FOGCULL || !S || !cam) return;
+    if (NO_FOGCULL || FC.hold || !S || !cam) return;
     const fog = S.fog;
     if (FC.scene !== S || !FC.list || FC.n % 240 === 0) { fogCullRestore(); FC.list = fogCullList(S); FC.scene = S; }
     FC.n++;
@@ -13838,7 +13903,13 @@
     if (!FC.list) return;
     FC.list.forEach((o) => { if (o.userData.__fogMask != null) { o.layers.mask = o.userData.__fogMask; delete o.userData.__fogMask; } });
   }
-  function begin(ctx, stageIdIn) {
+  /* (v151) opt.hold: build the stage behind the loading screen. Everything is
+     made as before, but the clock, the story, the music and the frame loop
+     wait for go(). settle() is the step in between. */
+  function begin(ctx, stageIdIn, opt) {
+    const hold = loadHold = !!(opt && opt.hold);
+    active = false;
+    bossWait.length = 0;
     TUT.checked = false; TUT.on = false; tutHide();
     /* (v95) 엄폐 상태는 판마다 초기화 */
     COVER.on = false; COVER.k = 0; COVER.k2 = 0; COVER.v = 0; COVER.shown = false; COVER.blocks = 0; COVER.cam = 0; COVER.camV = 0; COVER.fovK = 0;
@@ -13852,9 +13923,9 @@
     if (!ctx || !ctx.scene || !ctx.camera) return false;
     /* (v115) fog cull runs just before every render of the play camera */
     try {
-      fogCullRestore(); FC.list = null; FC.n = 0;
+      fogCullRestore(); FC.list = null; FC.n = 0; FC.hold = false;
       const cam0 = ctx.camera;
-      ctx.scene.onBeforeRender = function (r, sc, cam) { if (cam === cam0) { try { fogCull(sc, cam); } catch (e) { window.__fogCullErr = String(e && e.stack || e); } } };
+      ctx.scene.onBeforeRender = function (r, sc, cam) { flashStandIn(); if (cam === cam0) { try { fogCull(sc, cam); } catch (e) { window.__fogCullErr = String(e && e.stack || e); } } };
     } catch (e) {}
     // pick the GPU's anisotropic limit before any texture is painted
     try {
@@ -13871,7 +13942,7 @@
        note what the scene uses now and, once the new stage has settled,
        dispose whatever is no longer in the scene. Something reused later
        is simply uploaded again. */
-    const prevRes = sceneRes(ctx.scene, seenRes);
+    const prevRes = sweepPrev = sceneRes(ctx.scene, seenRes);
     seenRes = { geo: new Set(), tex: new Set() };
     if (!seenResT) seenResT = setInterval(() => { try { if (SCENE && !document.hidden) sceneRes(SCENE, seenRes); } catch (e) {} }, 1000);
     clearTimeout(resSweepT);
@@ -13965,7 +14036,7 @@
     } catch (err) { window.__blockErr = String(err && err.stack || err); }
     /* (v67) fold the static street decoration into instanced draws once the
        camera has seen a couple of frames of it (see bakeStatic) */
-    try { scheduleBake(); } catch (err) { window.__bakeErr = String(err && err.stack || err); }
+    try { scheduleBake(hold); } catch (err) { window.__bakeErr = String(err && err.stack || err); }
     steerOff = 0;
     /* (v47) the blast light is created with the stage, not the first time a
        drum goes off: adding a light changes the light count, which recompiles
@@ -14003,7 +14074,7 @@
       if (radioEl) radioEl.classList.remove("show");
       radioHideAt = 0;
       storyEnd(true);
-      try { storyStart(false); } catch (err) { window.__storyErr = String(err && err.stack || err); }
+      if (!hold) try { storyStart(false); } catch (err) { window.__storyErr = String(err && err.stack || err); }
     } else {
       /* (v69) a stage with no hand-placed fly-through still opens on a
          two second pan across its battlefield before the camera settles */
@@ -14016,31 +14087,21 @@
       if (radioEl) radioEl.classList.remove("show");
       radioHideAt = 0;
       storyEnd(true);
-      try { storyStart(false); } catch (err) { window.__storyErr = String(err && err.stack || err); }
+      if (!hold) try { storyStart(false); } catch (err) { window.__storyErr = String(err && err.stack || err); }
     }
-    active = true;
     staged = true;
-    t0 = performance.now();
-    frame._t = 0;
     if (pistol) pistol.visible = true;
     const box = document.getElementById("railResult");
     if (box) box.remove();
-    showHud(true);
-    try {
-      hudSafe = null;
-      const ks = document.getElementById("railKeys");
-      if (ks) { ks.classList.remove("dim"); clearTimeout(ks.__t); ks.__t = setTimeout(() => ks.classList.add("dim"), 26000); }
-    } catch (e) {}
-    ensureHud(0);
-    drawHud();
-    try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
-    try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
+    if (!hold) go(ctx, true);
     window.__railPhase = phase;
     /* (v109) R8+R9 — prepare what the fight will ask for later while the stage
        is still loading: stage2Mats, the boss vehicle's GLB template (parsed
        now, warmed into the program cache), and the radio portraits */
     try { contactSetup(ctx); } catch (err) { window.__contactSetupErr = String(err && err.stack || err); }
     try { prewarmStage(ctx); } catch (err) { window.__prewarmErr = String(err && err.stack || err); }
+    /* held: the models are not here yet, so settle() warms the complete stage */
+    if (hold) return true;
     /* (v109) R11 — compile the stage's shader programs inside the load, before
        the first frame (v77 deferred the same compile by 3.6 s and it landed
        on a live frame with 10~19 new programs) */
@@ -14050,6 +14111,103 @@
        target and the shadow pass uses depth materials (see warmRenderStage) */
     try { warmRenderStage(ctx); } catch (e) {}
     return true;
+  }
+  /* (v151) the stage is on screen from here: clock, HUD, story and music */
+  function go(ctx, quiet) {
+    loadHold = false;
+    active = true;
+    introT = 0;
+    introT0 = t0 = performance.now();
+    introLineI = 0;
+    frame._t = 0;
+    showHud(true);
+    try {
+      hudSafe = null;
+      const ks = document.getElementById("railKeys");
+      if (ks) { ks.classList.remove("dim"); clearTimeout(ks.__t); ks.__t = setTimeout(() => ks.classList.add("dim"), 26000); }
+    } catch (e) {}
+    ensureHud(0);
+    drawHud();
+    if (!quiet) { try { storyStart(false); } catch (err) { window.__storyErr = String(err && err.stack || err); } }
+    try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
+    try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
+    return true;
+  }
+  /* (v151) the work that used to land on the first live seconds of the intro,
+     done behind the loading screen once every file is in: the material polish
+     (it re-sent every texture on the 20th live frame), the texture uploads,
+     the shader programs, the street bake (320 ms after the start) and the
+     sweep of the last stage (2.5 s after). A generator: one yield per step, so
+     the caller can let the page paint in between. */
+  let loadHold = false, settling = false;
+  const bossWait = [];
+  function* settle(ctx) {
+    const R = ctx.renderer, S = ctx.scene, cam = ctx.camera;
+    const safe = (tag, f) => { try { return f(); } catch (e) { window.__settleErr = tag + ": " + String(e && e.stack || e); } };
+    /* one frame of the opening as it runs while the squad talks: nothing on
+       the clock moves, props and people take their places */
+    const step = () => {
+      const on = STORY.on, sk = STORY.skipRadio, ph = window.__railFrame;
+      STORY.on = true; STORY.skipRadio = true; active = true;
+      try { frame(ctx); } finally { active = false; STORY.on = on; STORY.skipRadio = sk; window.__railFrame = ph; }
+    };
+    const draw = () => { S.updateMatrixWorld(true); if (window.MGPost) window.MGPost.render(R, S, cam); else R.render(S, cam); };
+    const prep = () => { if (window.MGPost && window.MGPost.prep) window.MGPost.prep(R, S); };
+    try { window.MGAvatar && window.MGAvatar.prewarm && window.MGAvatar.prewarm(); } catch (e) {}
+    yield 0.1;
+    /* the bake leaves alone whatever moves: let the stage move for as long as
+       its old 320 ms timer did before looking */
+    const t1 = performance.now();
+    let n = 0;
+    do { safe("step", step); n++; yield 0.1 + Math.min(0.2, n * 0.03); } while (n < 4 || (performance.now() - t1 < 330 && n < 40));
+    safe("bake", () => { if (bakeSnap) bakeStatic(); });
+    yield 0.35;
+    safe("sweep", () => { if (resSweepT && !LOADS.n) { clearTimeout(resSweepT); resSweepT = 0; sweepRes(S, sweepPrev); } });
+    safe("prep", prep);
+    yield 0.45;
+    safe("compile", () => warmCompileNow(ctx));
+    yield 0.6;
+    settling = true;
+    while (bossWait.length) { const k = bossWait.shift(); safe("boss", () => warmBossModel(ctx, k)); yield 0.68; }
+    settling = false;
+    /* every picture and every kind of draw reaches the GPU now, not when the
+       camera first turns to it. One mesh stands for all that share a program,
+       a vertex layout and a blend state: drawing the rest again would only
+       cost loading time. In small parts, so the bar keeps moving. */
+    const all = [], pick = [], tex = new Set(), PARTS = 6;
+    safe("pick", () => {
+      const P = R.properties, seen = new Set();
+      fogCullRestore(); FC.hold = true;
+      S.traverseVisible((o) => {
+        if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+        all.push([o, o.frustumCulled, o.layers.mask]);
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+          if (!m) return;
+          TEX_KEYS.forEach((k) => { const t = m[k]; if (t && t.isTexture && t.version > 0 && t.image && t.image.complete !== false && !P.get(t).__webglTexture) tex.add(t); });
+          const prog = P.get(m).currentProgram || P.get(m).program, g = o.geometry;
+          const key = [prog ? prog.id : m.uuid, m.side, m.blending, m.transparent, m.depthWrite, m.depthTest, m.polygonOffset, m.wireframe, o.type, !!o.instanceColor, !!(g && g.index), g ? Object.keys(g.attributes).map((n) => { const q = g.attributes[n]; return n + q.itemSize + (q.array || q.data.array).constructor.name + (q.normalized ? 1 : 0) + (q.isInterleavedBufferAttribute ? q.offset : ""); }).join() : ""].join("|");
+          if (!seen.has(key)) { seen.add(key); if (pick.indexOf(o) < 0) pick.push(o); }
+        });
+      });
+    });
+    const tx = Array.from(tex);
+    for (let k = 0; k < PARTS && tx.length; k++) {
+      safe("tex", () => tx.slice(Math.floor(k * tx.length / PARTS), Math.floor((k + 1) * tx.length / PARTS)).forEach((t) => R.initTexture(t)));
+      yield 0.68 + 0.08 * (k + 1) / PARTS;
+    }
+    for (let k = 0; k < PARTS && pick.length; k++) {
+      safe("part", () => {
+        const on = new Set(pick.slice(Math.floor(k * pick.length / PARTS), Math.floor((k + 1) * pick.length / PARTS)));
+        all.forEach((q) => { const y = on.has(q[0]); if (y) q[0].frustumCulled = false; q[0].layers.mask = y ? q[2] : 0; });
+        draw();
+      });
+      all.forEach((q) => { q[0].frustumCulled = q[1]; q[0].layers.mask = q[2]; });
+      yield 0.76 + 0.12 * (k + 1) / PARTS;
+    }
+    FC.hold = false;
+    window.__settleWarm = [all.length, pick.length, tx.length];
+    for (let i = 0; i < 3; i++) { safe("step", step); safe("draw", draw); yield 0.9 + i * 0.03; }
+    window.__settled = { stage: stageId, at: Math.round(performance.now()), prog: (R.info.programs || []).length };
   }
 
   /* (v21) engine noise for everything with a motor, by distance */
@@ -20359,7 +20517,7 @@
       /* 한 번 프로그램·텍스처를 깨워 두어 첫 조우 프레임에 컴파일이 몰리지 않게 */
       try {
         const c = boomCarCtx;
-        if (c && c.renderer && c.renderer.compile && c.scene && c.camera) {
+        if (!loadHold && c && c.renderer && c.renderer.compile && c.scene && c.camera) {
           c.renderer.compile(c.scene, c.camera);
           window.__boomCarWarm = (window.__boomCarWarm || 0) + 1;
         }
@@ -30633,7 +30791,10 @@
       boss: BOSS_DEF, bossKind: STAGE.bossKind, city: STAGE.city ? { turns: STAGE.city.turns || [], pine: !!STAGE.city.pine } : null,
       cam: window.__railCtx ? [+window.__railCtx.camera.position.x.toFixed(1), +window.__railCtx.camera.position.y.toFixed(2), +window.__railCtx.camera.position.z.toFixed(1)] : null
     }),
-    begin: (ctx, n) => begin(ctx, n),
+    begin: (ctx, n, opt) => begin(ctx, n, opt),
+    go: (ctx) => go(ctx),
+    settle: (ctx) => settle(ctx),
+    prefetch: prefetchCommon,
     beginStage: (ctx, n) => begin(ctx, n),
     /* (v106) 타이틀로 돌아갈 때 지난 무대를 치워, 타이틀의 3D 배경(engine.js TitleBg)이 캔버스를 되찾게 한다 */
     menuClear: () => { try { if (CTX) clearStage(CTX); } catch (e) { window.__menuClearErr = String(e); } },

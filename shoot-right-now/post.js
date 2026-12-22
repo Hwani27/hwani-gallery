@@ -255,12 +255,99 @@
       window.__microPbr = 1;
     } catch (e) { window.__microErr = String(e); }
   }
-  function polishScene(renderer, scene) {
+  /* (v151) a texture setting changed after the upload goes to the GPU as a
+     setting. needsUpdate would send the whole picture again and rebuild its
+     mip levels: on the 20th frame of a stage that was every texture of the
+     street at once (140 MB on 1-1), the long stall right after the start. */
+  function retune(renderer, tex, mips) {
+    try {
+      const P = renderer.properties, p = P.get(tex), gl = renderer.getContext();
+      if (!p.__webglTexture || p.__version !== tex.version) return; /* not up yet: the upload will read the new setting */
+      renderer.state.activeTexture(gl.TEXTURE0);
+      renderer.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture);
+      if (mips) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        p.__maxMipLevel = Math.log2(Math.max(tex.image.width, tex.image.height));
+      }
+      const ext = renderer.extensions && renderer.extensions.get("EXT_texture_filter_anisotropic");
+      if (ext && tex.anisotropy > 1) { gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, tex.anisotropy); p.__currentAnisotropy = tex.anisotropy; }
+    } catch (e) { tex.needsUpdate = true; }
+  }
+
+  /* (v151) one picture, one GPU texture. A repeat setting needs its own
+     Texture object in three r128, and every such clone uploaded the same
+     picture again: 44 copies of one plaster wall on 1-1. Clones that differ
+     only in repeat / offset are pointed at one shared upload; a hidden owner
+     holds it, and shareSweep() lets it go once no clone is left in the scene. */
+  const SHARE = new Map(), SLOTS = ["map", "bumpMap", "roughnessMap", "metalnessMap", "normalMap", "emissiveMap", "aoMap", "lightMap", "alphaMap"];
+  const NO_SHARE = /[?&]texshare=0/.test(location.search);
+  function shareTextures(renderer, root) {
+    if (NO_SHARE) return;
+    const P = renderer.properties, by = new Map();
+    root.traverse((o) => {
+      if (!o.material) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (m) SLOTS.forEach((k) => {
+          const t = m[k], im = t && t.image;
+          if (!im || !t.isTexture || t.isDataTexture || t.isVideoTexture || t.isCompressedTexture || t.isCubeTexture || !(t.version > 0)) return;
+          if (im.complete === false || !(im.width > 0) || (t.mipmaps && t.mipmaps.length)) return;
+          if (P.get(t).__webglTexture) return; /* already up on its own (or shared) */
+          const key = [t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.format, t.type, t.encoding, t.flipY ? 1 : 0, t.premultiplyAlpha ? 1 : 0, t.unpackAlignment, t.generateMipmaps ? 1 : 0].join();
+          let g = by.get(im); if (!g) by.set(im, g = new Map());
+          let e = g.get(key); if (!e) g.set(key, e = new Set());
+          e.add(t);
+        });
+      });
+    });
+    let n = 0;
+    by.forEach((g, im) => g.forEach((set, key) => {
+      let reg = SHARE.get(im);
+      let e = reg && reg.get(key);
+      if (!e && set.size < 2) return;
+      if (!e) {
+        const own = new T.Texture().copy(set.values().next().value);
+        own.needsUpdate = true;
+        renderer.initTexture(own);
+        e = { own: own, users: new Set() };
+        if (!reg) SHARE.set(im, reg = new Map());
+        reg.set(key, e);
+      }
+      const op = P.get(e.own);
+      if (!op.__webglTexture) return;
+      set.forEach((t) => {
+        const p = P.get(t);
+        p.__webglTexture = op.__webglTexture; p.__webglInit = true; p.__version = t.version;
+        p.__maxMipLevel = op.__maxMipLevel; p.__currentAnisotropy = op.__currentAnisotropy;
+        e.users.add(t); n++;
+      });
+    }));
+    window.__texShared = (window.__texShared || 0) + n;
+  }
+  function shareSweep(renderer, live) {
+    let n = 0;
+    SHARE.forEach((reg, im) => {
+      reg.forEach((e, key) => {
+        for (const t of e.users) if (live.has(t)) return;
+        e.users.forEach((t) => renderer.properties.remove(t)); /* used again later: uploaded again */
+        e.own.dispose(); reg.delete(key); n++;
+      });
+      if (!reg.size) SHARE.delete(im);
+    });
+    return n;
+  }
+  /* (v151) polish and upload plan for a whole stage, before its first frame */
+  function prep(renderer, root) {
+    polishScene(renderer, root, true);
+    shareTextures(renderer, root);
+  }
+
+  function polishScene(renderer, scene, now) {
     if (!scene || !Array.isArray(scene.children)) return;
     /* v90: also rescan periodically — spawns join groups, not the scene
        root, so child-count alone missed late vehicles and bosses */
-    if (++_polishFrame % 20 !== 0) return;
-    if (scene.children.length === _polishChildren && _polishFrame % 300 !== 0) return;
+    if (!now && ++_polishFrame % 20 !== 0) return;
+    if (!now && scene.children.length === _polishChildren && _polishFrame % 300 !== 0) return;
     _polishChildren = scene.children.length;
     microMaps();
     let maxAniso = 4;
@@ -326,7 +413,7 @@
               if (_seenTex) _seenTex.add(tex);
               if (typeof tex.anisotropy === "number" && tex.anisotropy < maxAniso) {
                 tex.anisotropy = maxAniso;
-                tex.needsUpdate = true;
+                retune(renderer, tex, false);
               }
               /* trilinear mip sampling where safe: power-of-two image,
                  mipmaps not disabled, min filter not already blending
@@ -339,7 +426,7 @@
               if (pot && tex.generateMipmaps !== false &&
                   (tex.minFilter === 1003 || tex.minFilter === 1006 || tex.minFilter === 1007)) {
                 tex.minFilter = 1008;
-                tex.needsUpdate = true;
+                retune(renderer, tex, true);
               }
             });
           } catch (e) {}
@@ -420,6 +507,8 @@
 
   window.MGPost = {
     render: render,
+    prep: prep,
+    shareSweep: shareSweep,
     resize: resize,
     sample: sample,
     setQuality: setQuality,
