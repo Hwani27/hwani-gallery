@@ -434,11 +434,13 @@ const Othello=(function(){
     }
     return best;
   }
+  // 생각하는 동안 무르고 바로 다시 두면 무르기 전 판의 답이 놓이던 문제 → 무를 때마다 번호를 올려 예전 답을 버린다
+  let thinkGen=0;
   async function engineMove(col,cfg){
-    const bref=board,n0=history.length;
+    const bref=board,n0=history.length,g0=thinkGen;
     let res=null;
     try{ if(typeof OthelloAI!=='undefined') res=await OthelloAI.run('move',Object.assign({board:[].concat(...board),toPlay:col},cfg)); }catch(e){res=null;}
-    if(board!==bref||history.length!==n0||over)return null;
+    if(g0!==thinkGen||board!==bref||history.length!==n0||over)return null;
     if(!res||res.error||res.move<0)return null;
     const r=(res.move/N)|0,c=res.move%N;
     if(board[r][c]||!flipsAt(board,r,c,col).length)return null;
@@ -448,9 +450,9 @@ const Othello=(function(){
   async function cpuTurn(){
     cpuTimer=0;
     if(over||!board||turn!==2||animating)return;
-    const n0=history.length,bref=board;
+    const n0=history.length,bref=board,g0=thinkGen;
     let m=await engineMove(2,aiConfig());
-    if(over||board!==bref||history.length!==n0||turn!==2||animating)return;
+    if(g0!==thinkGen||over||board!==bref||history.length!==n0||turn!==2||animating)return;
     if(!m)m=quickMove(board,2);
     if(m)place(m[0],m[1]);
   }
@@ -459,10 +461,10 @@ const Othello=(function(){
     if(isCPU()&&turn===2)return;
     if(mode==='mail'&&(turn!==mail.color||mail.locked))return;
     if(!hasMove(board,turn))return;
-    const me=turn,n0=history.length;
+    const me=turn,n0=history.length,g0=thinkGen;
     banner('💡 수를 읽는 중…');
     const m=await engineMove(me,{strength:10,ms:800});
-    if(over||history.length!==n0){hideBanner();return;}
+    if(g0!==thinkGen||over||history.length!==n0){hideBanner();return;}
     if(!m){hideBanner();return;}
     hintCell=m;drawMarks();try{SFX.select();}catch(e){}
     banner('💡 추천: '+cellName(m[0],m[1]));
@@ -473,6 +475,7 @@ const Othello=(function(){
   function revertEntry(h){board[h.r][h.c]=0;const opp=3-h.turn;for(const [fr,fc] of h.flips)board[fr][fc]=opp;}
   function undo(){
     if(review||!board)return;
+    thinkGen++;
     cancelAnims(false);clearTimeout(cpuTimer);cpuTimer=0;
     if(mode==='mail'){
       const h=history[history.length-1];

@@ -4,7 +4,7 @@
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
-## v144 변경 요약 (2026-12-23, 폭발 차량 Quaternius Cars Pack 교체 · 전조등·경찰 경광등)
+## v147 변경 요약 (2026-12-23, PR #177 폭발 차량 Quaternius Cars Pack 교체 · 전조등·경찰 경광등)
 
 - **폭발 차량 7종 교체**: `makeBoomCar`의 차가 `models/ext/suv.glb`·`cybertruck.glb`(별자국과 같은 출처, CC BY 4.0)에서 **Quaternius Cars Pack(CC0 1.0)** GLB 7종으로 바뀌었다 — `car_normal1_quaternius.glb`(파란 세단) · `car_normal2_quaternius.glb`(하늘색 소형) · `car_cop_quaternius.glb`(경찰 세단) · `car_suv_quaternius.glb` · `car_sportscar_quaternius.glb`(주황) · `car_sportscar2_quaternius.glb`(흰색) · `car_taxi_quaternius.glb`. 모두 정적 메시(스킨·애니메이션·텍스처 없음, 재질 색만 — 2,954~3,294 tris, 16만~18만 B)라 별자국의 Draco 압축본과 달리 그대로 동봉했다. 미리보기의 검은 경찰 SUV(`Patreon Exclusive`)는 팩에 없어 쓰지 않았다.
 - **차종 로테이션**: `BOOM_CAR_SPECS`가 배열 7종이 되고, `boomCarSeq`를 `stageId % 7`에서 시작해 배치 순서대로 돌린다(스테이지 1=SUV, 2=택시·스포츠, 3=스포츠·경찰, 4=경찰, 5=소형·쿠페, 7=세단 …). `paint`(1~3)는 GLB가 없을 때의 폴백 상자차 색으로만 남는다.
@@ -15,6 +15,27 @@
   - `sirenLight`는 `boomLight`처럼 `begin()`에서 하나만 만든다(빛 개수가 바뀌면 전 재질 재컴파일). 폭발(`boomDead`)하거나 숨겨지면 intensity 0. 검증 훅: `window.__boomFx`(glow/siren/frames), `window.__boomSiren`(t/red/blue/light/hex).
   - 글로우 판은 `T.Sprite`가 아니라 `PlaneGeometry` + `MeshBasicMaterial`(빌보드 회전은 `stepBoomCarFx`가 카메라 쿼터니언으로, `boomCarBuild`의 불투명·그림자 순회에서는 `userData.boomGlow`로 제외) — three r128 SpriteMaterial 꼭짓점 셰이더에는 `transformed`가 없는데 `post.js`가 `fog_vertex`를 `transformed` 기반으로 패치해 두어 Sprite는 셰이더 컴파일 오류(콘솔 에러)가 난다. `raycast`를 비워 탄이 글로우 판을 맞히지 않게 했다.
   - 사운드(사이렌 음)는 넣지 않았다 — 기존 오디오 취향(반복 소음 지양)대로 시각·광원만.
+
+## v146 변경 요약 (2026-12-23, PR #176 나무·바위·산·안개 + 캐릭터 무광)
+
+- 복셀 나무 → Quaternius Ultimate Nature Pack(CC0) GLB 10종 인스턴스(`FLORA`, `GLB_NATURE`, `floraFlush`). GLTFLoader 가 없으면 예전 복셀 나무로.
+- `voxHill()`은 매끄러운 로우폴리 능선, 원경 능선·거리 안개는 하늘색 계열. 남산타워 능선 접지, 캐릭터 무광 재질.
+- 스크립트 ?v=146, sw.js CACHE → srn-v146.
+
+## v145 변경 요약 (2026-12-23, 조준 보조 세기·조준선 색·랭크 배지 색)
+
+- 일시정지 메뉴 "🧲 조준 보조(터치·마우스·패드): 보통·강하게·끔·약하게"(`srn_assist_touch|mouse|pad` = 1·1.3·0·0.5). 빗나간 탄이 가까운 적에게 붙는 반경(105px, 엄폐물에 막힌 탄 125px)에 곱해요. 지금 쓰는 조작 기기의 값만 바뀌고, 직접 맞힌 판정은 그대로예요.
+- 일시정지 메뉴 "➕ 조준선 빨강·노랑·하늘색·흰색"(`srn_xhair` → `html.srn-xh-*`). 빨강이 배경과 구분이 어려운 색약용. 치명타(빨강)·카운터(금색) 표시는 그대로.
+- 결과 카드 랭크 배지: `class=rkMiss S` 처럼 따옴표가 없어 S·A·B 색이 한 번도 안 먹던 것을 `class="rkMiss S"`로 수정.
+- 확인(이미 있음): 별 모으기 보상 7단계(STAR_RW), 오늘의 작전(CMODS 6종), 난이도 3단계(훈련·보통·정예).
+- 브라우저로 화면은 못 봤고, node 구문 검사와 CSS·판정 계산 시험만 했어요.
+- 스크립트 ?v=145, sw.js CACHE → srn-v145.
+
+## v144 변경 요약 (2026-12-23, 360px 화면 잘림)
+
+- 자동 점검(버튼 scrollWidth·화면 밖 검사, 360×740 영어판): 타이틀의 기지 방어·작전 카드가 오른쪽으로 9px 화면 밖, 'CAMPAIGN' 글자가 옆 버튼 침범.
+- profile.js: `.mSecs>*{min-width:0;max-width:100%}`, 카드 글자 overflow-wrap, 모드·난이도 세그먼트 글자 clamp(9.5px,2.95vw,13px). 다시 재면 모두 화면 안.
+- 스크립트 ?v=144, sw.js CACHE → srn-v144.
 
 ## v143 변경 요약 (2026-12-23, 랭크 기준 공개)
 

@@ -12,6 +12,7 @@
 | military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (`ext/` 파일을 못 읽을 때 폴백) | Kazuma · Quaternius | CC0 1.0 |
 | 고층 건물 2종 (`ext/`, v92·v99 동봉) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
 | 폭발 차량 7종 `ext/car_normal1_quaternius.glb` · `ext/car_normal2_quaternius.glb` · `ext/car_cop_quaternius.glb` · `ext/car_suv_quaternius.glb` · `ext/car_sportscar_quaternius.glb` · `ext/car_sportscar2_quaternius.glb` · `ext/car_taxi_quaternius.glb` (`ext/`, v144 동봉) | [Quaternius Cars Pack](https://quaternius.com/packs/cars.html) — [poly.pizza/bundle/FE5IWe6OMk](https://poly.pizza/bundle/FE5IWe6OMk) GLB 번들(7종, 정적 메시, 재질 색만). NormalCar1(파란 세단, 2,954 tris) · NormalCar2(하늘색 소형, 3,124) · Cop(경찰 세단, 3,232) · SUV(3,294) · SportsCar(주황, 3,066) · SportsCar2(흰색, 3,148) · Taxi(3,278). 미리보기의 검은 경찰 SUV는 `Patreon Exclusive` 표시라 **쓰지 않았다**(번들에도 없다) | Quaternius | CC0 1.0 |
+| 나무·바위·덤불 10종 `ext/nature_*.glb` (`ext/`, v141 동봉) | [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) — Pine Tree 1(1,920 tris) · Pine Tree 2(1,692) · Pine Tree Snow 1(1,920) · Common Tree 1(2,888) · Common Tree Autumn 1(2,888) · Rock 1(70) · Rock Moss 4(128) · Rock Snow 4(188) · Bush 1(364) · Bush 2(268). 공식 배포처(itch.io `150+ LowPoly Nature Models`)의 OBJ/MTL을 변환해 GLB로 동봉 (텍스처 없음, 정점 y=0 접지, MTL Kd 색 그대로). 10종 합계 680,832 B | Quaternius (quaternius.com) | CC0 1.0 |
 
 v144부터 폭발 차량 7종(Quaternius Cars Pack, CC0 1.0)이 `models/ext/`에 함께 동봉된다.
 (v110~v143의 별자국 같은 출처 SUV·Cybertruck 2종, CC BY 4.0은 v144에서 뺐다.)
@@ -21,6 +22,15 @@ v99부터 헬기·소총·건물 모듈 9종·고층 2종(13개)은 출처에서
 헬기·소총은 실존 브랜드·로고·군 마킹이 없는 오리지널 디자인이라고 출처 페이지에
 명시돼 있고, AI 보조 제작으로 표기돼 있다. Mint 고층 모델 역시 AI 생성 후 CC0로
 공개된 것이라고 출처 페이지에 명시돼 있다.
+
+v141부터 Quaternius Ultimate Nature Pack(CC0 1.0)의 나무·바위·덤불 10종이
+`models/ext/nature_*.glb`로 동봉된다. 출처는 [quaternius.com/packs/ultimatenature.html](https://quaternius.com/packs/ultimatenature.html)
+및 공식 배포본(itch.io `150+ LowPoly Nature Models`, 150모델 Blend/FBX/OBJ, CC0)이며,
+OBJ/MTL을 텍스처 없는 경량 GLB로 변환해 넣었다(소스 OBJ의 정점 y최솟값을 0으로
+맞춰 지면 접지, 재질 색은 MTL Kd 그대로, 틴트만 엔진에서 조정).
+원본 저작권 표시는 각 GLB `asset.copyright`에도 복사돼 있고,
+파일을 못 읽으면 나무·바위는 생략되고 기존 복셀 나무 코드로 폴백한다(소스는 `tools/` 및
+이 프로젝트의 변환 스크립트).
 
 ## 텍스처 (v66)
 

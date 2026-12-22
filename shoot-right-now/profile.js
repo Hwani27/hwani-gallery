@@ -876,6 +876,11 @@
   .mGo small{display:block;margin-top:5px;font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;color:#e9e0b4}
   /* secondary modes: base defence + mission select */
   .mSecs{display:grid;gap:9px;margin-top:10px}
+  /* (v144) 360px 폭(갤럭시 S 등)에서 기지 방어·작전 카드가 화면 오른쪽 밖으로 9px 밀려 나가고, 'CAMPAIGN'이 옆 버튼을 침범했어요.
+     그리드 칸이 글자 폭만큼 넓어지지 않게(min-width:0) 하고, 긴 영어 줄은 안에서 줄바꿈해요. */
+  .mSecs>*{min-width:0;max-width:100%}
+  .mSecs .tx b,.mSecs .tx small{overflow-wrap:anywhere}
+  .mSeg button{min-width:0!important;padding:0 3px!important;font-size:clamp(9.5px,2.95vw,13px)!important;letter-spacing:0!important}
   .mSurv{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;margin:0;padding:10px 14px;border-radius:18px;
     border:1px solid rgba(128,196,234,.5);color:#fff;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;
     background:linear-gradient(180deg,rgba(40,76,98,.62),rgba(10,24,34,.78));

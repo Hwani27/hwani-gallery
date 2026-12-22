@@ -332,6 +332,34 @@
   /* (v137) left-hand mode: reload / grenade / weapon-swap move to the left edge (pause menu) */
   try { window.__srnSaver = localStorage.getItem("srn_saver") === "1"; } catch (e) {}
   try { const v = Number(localStorage.getItem("srn_padsens")); if (v === 0.6 || v === 1 || v === 1.5) window.__srnPadSens = v; } catch (e) {}
+  /* (v145) aim-assist strength, kept apart for touch / mouse / pad, and the crosshair colour (pause menu).
+     strength scales the radius in which a near miss still finds its man: 0 off · 0.5 weak · 1 normal · 1.3 strong */
+  const AS_STEPS = [1, 1.3, 0, 0.5];
+  let aimDev = "touch";
+  try { aimDev = matchMedia("(pointer:coarse)").matches ? "touch" : "mouse"; } catch (e) {}
+  try {
+    addEventListener("pointerdown", (e) => { if (!e.isTrusted) return; aimDev = e.pointerType === "mouse" ? "mouse" : "touch"; }, true);
+  } catch (e) {}
+  function aimDevNow() { try { return document.documentElement.classList.contains("pad-play") ? "pad" : aimDev; } catch (e) { return aimDev; } }
+  function assistK(dev) {
+    try { const v = localStorage.getItem("srn_assist_" + (dev || aimDevNow())); const n = Number(v); return v !== null && AS_STEPS.indexOf(n) >= 0 ? n : 1; } catch (e) { return 1; }
+  }
+  const XH_COL = ["red", "yellow", "cyan", "white"];
+  function xhCol() { try { const v = localStorage.getItem("srn_xhair"); return XH_COL.indexOf(v) >= 0 ? v : "red"; } catch (e) { return "red"; } }
+  function applyXhCol() {
+    try {
+      if (!document.getElementById("srnXhCss")) {
+        const st = document.createElement("style"); st.id = "srnXhCss";
+        /* only the resting colour changes: the red ×/gold ring that say "critical" and "counter" keep theirs */
+        const C = { yellow: "#ffe14a", cyan: "#36e6ff", white: "#ffffff" };
+        st.textContent = Object.keys(C).map((k) => "html.srn-xh-" + k + " #railX:not(.crit):not(.counter) i{background:" + C[k] + ";box-shadow:0 0 0 2px #10131a}html.srn-xh-" + k + " #railX:not(.crit):not(.counter) b{border-color:" + C[k] + ";box-shadow:0 0 0 2px #10131a}").join("");
+        document.head.appendChild(st);
+      }
+      const v = xhCol(), h = document.documentElement;
+      XH_COL.forEach((k) => h.classList.toggle("srn-xh-" + k, k !== "red" && k === v));
+    } catch (e) {}
+  }
+  try { applyXhCol(); } catch (e) {}
   function lefty() { try { return localStorage.getItem("srn_lefty") === "1"; } catch (e) { return false; } }
   function applyLefty() {
     try {
@@ -2996,9 +3024,9 @@
         }
         g.lineTo(w, h); g.closePath(); g.fill();
       };
-      layer("rgb(200,210,216)", 0.42, 0.86, 18);
-      layer("rgb(150,166,170)", 0.28, 0.62, 28);
-      layer("rgb(104,124,116)", 0.16, 0.4, 42);
+      layer("rgb(196,215,232)", 0.42, 0.84, 16);
+      layer("rgb(158,184,205)", 0.28, 0.6, 26);
+      layer("rgb(122,151,168)", 0.16, 0.38, 40);
     }, { smooth: true });
     t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true;
     const m = new T.Mesh(new T.CylinderGeometry(240, 240, 90, 64, 1, true), new T.MeshBasicMaterial({ map: t, transparent: true, side: T.BackSide, depthWrite: false, fog: false }));
@@ -3982,7 +4010,7 @@
     if (!SOL.faces) SOL.faces = {};
     if (SOL.faces[key]) return SOL.faces[key];
     const t = ctex("face" + key, 256, 256, (g, w, h) => paintFace(g, w, h, o));
-    SOL.faces[key] = new T.MeshStandardMaterial({ map: t, roughness: 0.68, metalness: 0.0, envMapIntensity: 0.18 });
+    SOL.faces[key] = new T.MeshStandardMaterial({ map: t, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.0 });
     return SOL.faces[key];
   }
 
@@ -4067,10 +4095,10 @@
     const weaveFine = weaveTex("weaveF", "#cfcfcf", 7, 1.5);
     SOL.steel = L(metalTex("steel", 12), { color: 0x7c848e, roughness: 0.34, metalness: 0.88, bumpMap: BM("steel", 2.0), bumpScale: 0.008 });
     SOL.helm = L(camoTex("helm", ["#4d5a33", "#3a4526", "#5c6b40", "#2f3820"], 43, 128),
-      { roughness: 0.44, metalness: 0.18, bumpMap: BM("helm", 3.0), bumpScale: 0.02 });
-    SOL.belt = L(leatherTex("belt", "#3a3226", 77), { color: 0x8d8578, roughness: 0.56, metalness: 0.06, bumpMap: BM("belt", 2.2), bumpScale: 0.02 });
-    SOL.boot = L(leatherTex("boot", "#2b2319", 4), { roughness: 0.7, metalness: 0.04, bumpMap: BM("boot", 2.2), bumpScale: 0.02 });
-    SOL.skin = L(null, { color: 0xe8b48c, roughness: 0.72, metalness: 0.0 });
+      { roughness: 0.94, metalness: 0.0, envMapIntensity: 0.0, bumpMap: BM("helm", 3.0), bumpScale: 0.02 });
+    SOL.belt = L(leatherTex("belt", "#3a3226", 77), { color: 0x8d8578, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.0, bumpMap: BM("belt", 2.2), bumpScale: 0.02 });
+    SOL.boot = L(leatherTex("boot", "#2b2319", 4), { roughness: 0.94, metalness: 0.0, envMapIntensity: 0.0, bumpMap: BM("boot", 2.2), bumpScale: 0.02 });
+    SOL.skin = L(null, { color: 0xe8b48c, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.0 });
     SOL.black = L(polymerTex("poly", 6), { color: 0x1e1e21, roughness: 0.5, metalness: 0.06, bumpMap: BM("poly", 2.4), bumpScale: 0.012 });
     SOL.gunmetal = L(metalTex("gunmetal", 18, { base: "#dfe3e7" }), { color: 0x3d4246, roughness: 0.3, metalness: 0.9, bumpMap: BM("gunmetal", 2.0), bumpScale: 0.008 });
     SOL.red = L(null, { color: 0xc0281f, roughness: 0.55, metalness: 0.05 });
@@ -4078,7 +4106,7 @@
     SOL.white = L(weaveFine, { color: 0xf3efe2, roughness: 0.9 });
     SOL.civil = L(weave, { color: 0xece4d0, roughness: 0.92 });
     SOL.civilPant = L(weaveFine, { color: 0x3d4a63, roughness: 0.92 });
-    SOL.hair = L(null, { color: 0x241a12, roughness: 0.86 });
+    SOL.hair = L(null, { color: 0x241a12, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.0 });
     SOL.olive = L(weave, { color: 0x5c6438, roughness: 0.93 });
     SOL.oliveDark = L(weave, { color: 0x434a26, roughness: 0.93 });
     SOL.tire = L(treadTex("tire", 6), { color: 0x22242a, roughness: 0.95, metalness: 0.02, bumpMap: BM("tire", 3.4), bumpScale: 0.03 });
@@ -4350,7 +4378,7 @@
   };
   const kMat = (k, dead) => {
     const C = dead ? KCH.dead : KCH.mat, key = k + (dead ? "-dead" : "");
-    return C[k] || (C[k] = new T.MeshStandardMaterial({ map: kTex(key), roughness: 0.9, metalness: 0 }));
+    return C[k] || (C[k] = new T.MeshStandardMaterial({ map: kTex(key), roughness: 0.98, metalness: 0.0, envMapIntensity: 0.0 }));
   };
   /* (v32) the rig's own animations, sampled by hand: each clip's rotation
      tracks become interpolants, and a pose is written straight onto the
@@ -7065,6 +7093,7 @@
   }
   function voxBatch() {
     const groups = new Map();
+    const extras = [];
     const col = new T.Color();
     const api = {
       n: 0,
@@ -7075,6 +7104,8 @@
         if (opt && opt.cast) gk.cast = true;
         api.n++;
       },
+      /* (v141) a ready-made mesh (e.g. the smooth low-poly hill) flushed with the batch */
+      add(o) { extras.push(o); api.n++; },
       flush(S, name) {
         const box = new T.BoxGeometry(1, 1, 1);
         const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), pos = new T.Vector3(), scl = new T.Vector3();
@@ -7099,14 +7130,137 @@
           S.add(im);
           out.push(im);
         });
+        extras.forEach((o) => { S.add(o); out.push(o); });
         return out;
       }
     };
     return api;
   }
+  /* ================= (v141) QUATERNIUS ULTIMATE NATURE (CC0) =================
+     The layered voxel-box trees give way to Quaternius Ultimate Nature Pack
+     GLBs (models/ext/nature_*.glb, CC0 1.0) chosen per stage: green or
+     snow-capped pines in the mountains and the DMZ, broadleaf and autumn
+     orange ones in the cities, a pink-tinted variant for the cherry stages.
+     Every placement becomes an InstancedMesh (one draw per model material)
+     with a random size, turn and shade. The voxel code below stays as the
+     fallback when GLTFLoader is missing. VOXEL_SKIP and every Korean sign,
+     landmark and notice board are untouched. */
+  const FLORA = { on: true, zone: "temperate", sink: null, mats: {} };
+  const FLORA_STATE = { zone: null, placed: 0, built: 0, models: {}, failed: [], err: null };
+  window.__floraState = FLORA_STATE;
+  const FLORA_BASE_H = { pine: 2.70, pine2: 3.565, pineSnow: 2.70, common: 2.481, commonAutumn: 2.481, rock: 0.878, rockMoss: 0.784, rockSnow: 0.80, bush: 1.242, bush2: 1.111 };
+  function floraSetZone(z) { FLORA.zone = z || "temperate"; FLORA_STATE.zone = FLORA.zone; }
+  function floraBegin(zone) {
+    FLORA.on = !!(T && T.GLTFLoader);
+    FLORA.sink = [];
+    FLORA.zone = zone || "temperate";
+    FLORA_STATE.zone = FLORA.zone; FLORA_STATE.placed = 0; FLORA_STATE.built = 0; FLORA_STATE.models = {}; FLORA_STATE.failed = [];
+  }
+  function floraModelFor(kind, seed, opt, zone) {
+    const R = rng((seed || 1) * 7 + 3);
+    const r = R();
+    if (kind === "rock") return zone === "snow" ? (r < 0.55 ? "rockSnow" : "rockMoss") : (r < 0.5 ? "rockMoss" : "rock");
+    if (kind === "bush") return r < 0.5 ? "bush" : "bush2";
+    if (kind === "pine") {
+      if (zone === "snow") return r < 0.8 ? "pineSnow" : (r < 0.92 ? "pine" : "pine2");
+      return r < 0.5 ? "pine" : "pine2";
+    }
+    const tint = opt && opt.tint;
+    if (tint && (tint[0] === 0xf2b8d0 || tint[0] === 0xe8a0c0 || tint[0] === 0xfad0e0)) return "cherry";
+    if (zone === "snow") return r < 0.65 ? "pineSnow" : "common";
+    if (zone === "autumn") return r < 0.6 ? "commonAutumn" : "common";
+    if (zone === "summer" || zone === "dmz") return r < 0.84 ? "common" : "commonAutumn";
+    if (zone === "cherry") return r < 0.5 ? "cherry" : "common";
+    return r < 0.85 ? "common" : "commonAutumn";
+  }
+  /* queue one GLB plant: kind is "pine" | "tree" | "rock" | "bush", targetH the
+     height in metres it is scaled to, y the ground point it stands on */
+  function floraAdd(kind, x, y, z, targetH, seed, opt) {
+    if (!FLORA.on || !FLORA.sink) return;
+    const R = rng((seed || 1) * 31 + 11);
+    const model = floraModelFor(kind, seed, opt, FLORA.zone);
+    const base = FLORA_BASE_H[model === "cherry" ? "common" : model] || 2.5;
+    const sc = (Math.max(0.4, targetH) / base) * (0.86 + R() * 0.28);
+    FLORA.sink.push({ model: model, kind: kind, x: x, y: y - 0.04, z: z, s: sc, r: R() * Math.PI * 2, shade: 0.88 + R() * 0.22, seed: (seed || 1) | 0, cast: !(opt && opt.far) });
+  }
+  function floraMat(src, mat, variant) {
+    const k = variant + "|" + mat.uuid;
+    if (FLORA.mats[k]) return FLORA.mats[k];
+    const m = mat.clone();
+    const nm = (mat.name || "").toLowerCase();
+    m.roughness = 0.9; m.metalness = 0.0; m.envMapIntensity = 0.22;
+    if (variant === "cherry" && /green|leaf|orange/.test(nm)) m.color.setHex(0xf2a9c9).convertSRGBToLinear();
+    else if (/snow/.test(nm)) m.color.setRGB(0.84, 0.88, 0.93);
+    else if (/green/.test(nm)) m.color.multiplyScalar(1.5);
+    else if (/orange/.test(nm)) m.color.multiplyScalar(1.55);
+    else if (/rock/.test(nm)) m.color.multiplyScalar(1.3);
+    else if (/wood/.test(nm)) m.color.multiplyScalar(1.4);
+    m.needsUpdate = true;
+    FLORA.mats[k] = m;
+    return m;
+  }
+  function floraInstances(S, tpl, src, model, items) {
+    const root = tpl.scene;
+    root.updateMatrixWorld(true);
+    const meshes = [];
+    root.traverse((o) => { if (o.isMesh && o.geometry && o.material) meshes.push(o); });
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), pos = new T.Vector3(), scl = new T.Vector3(), col = new T.Color(), wm = new T.Matrix4();
+    items.forEach((p) => {
+      pos.set(p.x, p.y, p.z); e.set(0, p.r, 0); q.setFromEuler(e); scl.set(p.s, p.s, p.s);
+      p.m4 = new T.Matrix4().compose(pos, q, scl);
+    });
+    const mats = new Map();
+    meshes.forEach((mesh) => {
+      let mat = mats.get(mesh.material);
+      if (!mat) { mat = floraMat(src, mesh.material, model === "cherry" ? "cherry" : src); mats.set(mesh.material, mat); }
+      const im = new T.InstancedMesh(mesh.geometry, mat, items.length);
+      items.forEach((p, i) => {
+        wm.multiplyMatrices(p.m4, mesh.matrixWorld);
+        im.setMatrixAt(i, wm);
+        col.setRGB(p.shade * (0.96 + (p.seed % 5) * 0.02), p.shade, p.shade * (0.94 + (p.seed % 3) * 0.03));
+        im.setColorAt(i, col);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.castShadow = !!items[0].cast; im.receiveShadow = true; im.frustumCulled = false;
+      im.name = "flora-" + model + "-" + (mesh.material.name || "m");
+      im.userData.noBlock = 1; im.userData.sharedGeo = 1; im.userData.flora = model;
+      S.add(im);
+    });
+    items.forEach((p) => { delete p.m4; });
+  }
+  /* build the instanced GLB plants queued since floraBegin() and add them to S */
+  function floraFlush(S) {
+    const list = FLORA.sink || []; FLORA.sink = null;
+    if (!S || !list.length || !FLORA.on) return;
+    FLORA_STATE.placed = list.length;
+    const groups = new Map();
+    list.forEach((p) => { const gk = p.model + (p.cast ? ":c" : ":n"); if (!groups.has(gk)) groups.set(gk, { model: p.model, items: [] }); groups.get(gk).items.push(p); });
+    groups.forEach((grp) => {
+      const model = grp.model, items = grp.items;
+      FLORA_STATE.models[model] = (FLORA_STATE.models[model] || 0) + items.length;
+      const src = model === "cherry" ? "common" : model;
+      try {
+        glbTemplate("flora_" + src, GLB_NATURE[src], (tpl) => {
+          try { floraInstances(S, tpl, src, model, items); FLORA_STATE.built += items.length; }
+          catch (err) { FLORA_STATE.err = String(err && err.stack || err); }
+        }, (err) => { FLORA_STATE.failed.push(model); FLORA_STATE.err = "load " + model + ": " + err; });
+      } catch (err) { FLORA_STATE.err = String(err && err.stack || err); }
+    });
+  }
   /* a broadleaf street tree (zelkova / ginkgo look): a trunk with two limbs
-     and a crown of 0.5 m cubes, hollow inside, ragged at the edge */
+     and a crown of 0.5 m cubes, hollow inside, ragged at the edge.
+     (v141) routed to the Quaternius GLB broadleaf unless GLTFLoader is missing */
   function voxTree(V, x, y0, z, h, seed, opt) {
+    if (FLORA.on && FLORA.sink) {
+      const o = opt || {};
+      /* the voxel crown reached y0 + 0.8h + 1.55*ry; keep the same overall height */
+      floraAdd("tree", x, y0, z, h * 0.8 + (o.ry || 1.35) * 1.55, seed, o);
+      return;
+    }
+    voxTreeRaw(V, x, y0, z, h, seed, opt);
+  }
+  function voxTreeRaw(V, x, y0, z, h, seed, opt) {
     const M = voxMats();
     const R = rng(seed || 1);
     const o = opt || {};
@@ -7127,8 +7281,13 @@
       V.cube(M.leaf, x + dx, cy + dy, z + dz, c, c, c, tint[(R() * tint.length) | 0], 0, { cast: true });
     }
   }
-  /* a Korean red pine / spruce: a straight trunk and stacked square tiers */
+  /* a Korean red pine / spruce: a straight trunk and stacked square tiers.
+     (v141) routed to the Quaternius GLB pine unless GLTFLoader is missing */
   function voxPine(V, x, y0, z, h, seed) {
+    if (FLORA.on && FLORA.sink) { floraAdd("pine", x, y0, z, h + 0.45, seed, null); return; }
+    voxPineRaw(V, x, y0, z, h, seed);
+  }
+  function voxPineRaw(V, x, y0, z, h, seed) {
     const M = voxMats();
     const R = rng(seed || 3);
     V.cube(M.bark, x, y0 + h * 0.5, z, 0.4, h, 0.4, 0xd9c2a8, 0, { cast: true });
@@ -7143,44 +7302,90 @@
     }
     V.cube(M.leaf, x, y0 + h + 0.2, z, 0.45, 0.6, 0.45, 0x9fc28a);
   }
-  /* a forested hill as a stepped height field: columns of soil topped by
-     grass, and crowns standing on it at random */
+  /* (v141) a forested hill as one smooth, faceted low-poly heightfield: a main
+     summit and two shoulders with a gentle wobble, muted grass / rock / snow
+     faces that fade into the haze, and a few Quaternius pines, bushes and
+     rocks on the lower slopes. (Was a stepped voxel grid whose columns read
+     as a striped checkerboard from the rail.) */
   function voxHill(V, cx, cz, w, d, peak, seed, opt) {
-    const M = voxMats();
     const R = rng(seed || 9);
     const o = opt || {};
-    const cell = o.cell || 4;
-    const nx = Math.round(w / cell), nz = Math.round(d / cell);
+    const cell = Math.max(4, o.cell || 4);
     const base = o.base == null ? -4 : o.base;
     const hAt = (u, v) => {
       /* a ridge with a main summit and two shoulders, plus wobble */
       const a = Math.exp(-((u - 0.5) ** 2) / 0.07 - ((v - 0.55) ** 2) / 0.1);
       const b = 0.62 * Math.exp(-((u - 0.2) ** 2) / 0.04 - ((v - 0.6) ** 2) / 0.08);
       const c = 0.58 * Math.exp(-((u - 0.8) ** 2) / 0.04 - ((v - 0.6) ** 2) / 0.08);
-      const wob = 0.06 * Math.sin(u * 23 + seed) * Math.cos(v * 17);
+      const wob = 0.06 * Math.sin(u * 23 + seed) * Math.cos(v * 17) + 0.028 * Math.sin(u * 37 + seed * 1.7) * Math.sin(v * 27 + 0.6);
       return Math.max(0, Math.max(a, b, c) + wob);
     };
-    const tops = [];
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
-      const u = (i + 0.5) / nx, v = (k + 0.5) / nz;
-      const hh = Math.round((hAt(u, v) * peak) / 2) * 2;
-      if (hh < 1) continue;
-      const x = cx - w / 2 + (i + 0.5) * cell, z = cz - d / 2 + (k + 0.5) * cell;
-      const shade = 0.6 + R() * 0.16;
-      const g = Math.round(255 * shade);
-      V.cube(M.grass, x, base + (hh - base) / 2, z, cell, hh - base, cell, (g << 16) | (Math.min(255, g + 10) << 8) | g);
-      tops.push([x, hh, z, u, v]);
+    const nx = Math.max(10, Math.min(64, Math.round(w / cell)));
+    const nz = Math.max(6, Math.min(32, Math.round(d / cell)));
+    const zone = FLORA.zone || "temperate";
+    const GRASS = [new T.Color(0x69895f), new T.Color(0x7a986c), new T.Color(0x5f7f5a), new T.Color(0x86a077)];
+    const ROCK = [new T.Color(0x878c88), new T.Color(0x7a807f), new T.Color(0x959a93)];
+    const SNOW = new T.Color(0xe3eaf1), HAZE = new T.Color(0xa4c0d6);
+    const ys = [];
+    for (let i = 0; i <= nx; i++) {
+      ys.push([]);
+      for (let k = 0; k <= nz; k++) ys[i].push(hAt(i / nx, k / nz) * peak);
     }
-    /* crowns: big leafy cubes, denser low on the slopes */
-    tops.forEach(([x, hh, z]) => {
-      const n = R() < 0.85 ? 1 + (R() * 2 | 0) : 0;
-      for (let t = 0; t < n; t++) {
-        const s = cell * (0.55 + R() * 0.5);
-        const tone = [0x7f9a6c, 0x6b8a5c, 0x8fa978, 0x5f7d52, 0x9bb084][(R() * 5) | 0];
-        V.cube(M.leaf, x + (R() - 0.5) * cell * 0.8, hh + s * 0.5 + R() * 0.8, z + (R() - 0.5) * cell * 0.8, s, s * (0.8 + R() * 0.5), s, tone, R() * 1.2);
+    const pos = [], nor = [], col = [];
+    const A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3(), AB = new T.Vector3(), AC = new T.Vector3(), N = new T.Vector3();
+    const P = (i, k, y) => [cx - w / 2 + (i / nx) * w, y, cz - d / 2 + (k / nz) * d];
+    const tri = (p0, p1, p2) => {
+      A.set(p0[0], p0[1], p0[2]); B.set(p1[0], p1[1], p1[2]); Cc.set(p2[0], p2[1], p2[2]);
+      AB.subVectors(B, A); AC.subVectors(Cc, A); N.crossVectors(AB, AC).normalize();
+      if (N.y < 0) N.negate();
+      const cy = (p0[1] + p1[1] + p2[1]) / 3;
+      const elev = Math.max(0, Math.min(1, cy / Math.max(1, peak)));
+      const steep = 1 - N.y;
+      let c;
+      const snowline = zone === "snow" ? 0.46 + (R() - 0.5) * 0.1 : 0.86;
+      if (elev > snowline) c = SNOW.clone().multiplyScalar(0.94 + R() * 0.08);
+      else if (steep > 0.26 + (R() - 0.5) * 0.1 || elev > 0.82) c = ROCK[(R() * ROCK.length) | 0].clone().multiplyScalar(0.9 + R() * 0.14);
+      else c = GRASS[(R() * GRASS.length) | 0].clone().multiplyScalar(0.9 + R() * 0.2);
+      c.lerp(HAZE, 0.1 + 0.16 * elev);
+      for (let j = 0; j < 3; j++) { const p = j === 0 ? p0 : j === 1 ? p1 : p2; pos.push(p[0], p[1], p[2]); nor.push(N.x, N.y, N.z); col.push(c.r, c.g, c.b); }
+    };
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      const p00 = P(i, k, ys[i][k]), p10 = P(i + 1, k, ys[i + 1][k]), p01 = P(i, k + 1, ys[i][k + 1]), p11 = P(i + 1, k + 1, ys[i + 1][k + 1]);
+      if ((i + k) % 2) { tri(p00, p10, p11); tri(p00, p11, p01); } else { tri(p00, p10, p01); tri(p10, p11, p01); }
+    }
+    /* skirt: drop the rim to the base so the hill meets the ground cleanly */
+    const rim = (a, b) => {
+      tri(a, [a[0], base, a[2]], b); tri(b, [a[0], base, a[2]], [b[0], base, b[2]]);
+    };
+    for (let i = 0; i < nx; i++) { rim(P(i, 0, ys[i][0]), P(i + 1, 0, ys[i + 1][0])); rim(P(i + 1, nz, ys[i + 1][nz]), P(i, nz, ys[i][nz])); }
+    for (let k = 0; k < nz; k++) { rim(P(0, k + 1, ys[0][k + 1]), P(0, k, ys[0][k])); rim(P(nx, k, ys[nx][k]), P(nx, k + 1, ys[nx][k + 1])); }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    g.computeBoundingSphere();
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0.0, side: T.DoubleSide }));
+    m.name = "hill-" + seed; m.userData.noBlock = 1; m.userData.hill = 1; m.receiveShadow = false; m.castShadow = false;
+    V.add(m);
+    /* dress the lower slopes with Quaternius pines, bushes and rocks */
+    if (FLORA.sink) {
+      const nTree = Math.max(6, Math.min(85, Math.round((w * d) / 560)));
+      for (let i = 0; i < nTree; i++) {
+        const u = 0.06 + R() * 0.88, v = 0.08 + R() * 0.84;
+        const hn = hAt(u, v); if (hn < 0.13 || hn > 0.72) continue;
+        const x = cx - w / 2 + u * w, z = cz - d / 2 + v * d;
+        const kind = zone === "snow" ? "pine" : (R() < 0.68 ? "pine" : "tree");
+        floraAdd(kind, x, hn * peak - 0.5, z, 4.6 + R() * 3.4, seed * 7 + i * 3, { ry: 1.3, far: 1 });
       }
-    });
-    return { hAt: (u, v) => hAt(u, v) * peak, tops };
+      const nRock = Math.max(3, Math.min(36, Math.round((w * d) / 1600)));
+      for (let i = 0; i < nRock; i++) {
+        const u = 0.04 + R() * 0.92, v = 0.06 + R() * 0.88;
+        const hn = hAt(u, v); if (hn < 0.05 || hn > 0.8) continue;
+        const x = cx - w / 2 + u * w, z = cz - d / 2 + v * d;
+        floraAdd(R() < 0.62 ? "rock" : "bush", x, hn * peak - 0.35, z, 1.4 + R() * 2.4, seed * 11 + i * 5, { far: 1 });
+      }
+    }
+    return { hAt: (u, v) => hAt(u, v) * peak, tops: [] };
   }
   /* far skyline: tall towers with facade textures, set behind the near blocks */
   function voxSkyline(S, list) {
@@ -7223,7 +7428,11 @@
     const V = voxBatch();
     const hill = voxHill(V, cx, cz + 10, 300, 110, 74, 404, { cell: 5, base: -6 });
     V.flush(S, "namsan");
-    const peak = Math.round(hill.hAt(0.5, 0.55)) - 1;
+    /* the tower stands on the ridge crest itself: the hill centre is at
+       cz + 10, which is u = 0.5, v = 0.5 of the heightfield, so sample the
+       same point and sink the base 2.5 m into the crest instead of floating
+       above the front slope */
+    const peak = hill.hAt(0.5, 0.5) - 2.5;
     const g = new T.Group();
     const base = new T.Mesh(new T.CylinderGeometry(3.4, 5.4, 10, 10), SOL.towerWhite);
     base.position.y = 5;
@@ -7252,7 +7461,7 @@
     const lamp = new T.Mesh(new T.SphereGeometry(0.4, 6, 5), SOL.lampRed);
     lamp.position.y = 82;
     g.add(lamp);
-    g.position.set(cx, peak, cz);
+    g.position.set(cx, peak, cz + 10);
     S.add(g);
     return g;
   }
@@ -10603,6 +10812,22 @@
   const GLB_CAR_SPORT_URL = extGlb("car_sportscar_quaternius.glb");    /* SportsCar — 주황 */
   const GLB_CAR_SPORT2_URL = extGlb("car_sportscar2_quaternius.glb");  /* SportsCar2 — 흰색 */
   const GLB_CAR_TAXI_URL = extGlb("car_taxi_quaternius.glb");          /* Taxi */
+  /* (v141) Quaternius Ultimate Nature Pack (CC0 1.0) — ten low-poly GLBs bundled in
+     models/ext/: two green pines, a snow-capped pine, a broadleaf, an autumn
+     broadleaf, three rocks (plain / moss / snow) and two bushes. They replace the
+     layered voxel-box trees and dress the smooth low-poly hills. */
+  const GLB_NATURE = {
+    pine: extGlb("nature_pine_1.glb"),
+    pine2: extGlb("nature_pine_2.glb"),
+    pineSnow: extGlb("nature_pine_snow_1.glb"),
+    common: extGlb("nature_common_1.glb"),
+    commonAutumn: extGlb("nature_common_autumn_1.glb"),
+    rock: extGlb("nature_rock_1.glb"),
+    rockMoss: extGlb("nature_rock_moss_4.glb"),
+    rockSnow: extGlb("nature_rock_snow_4.glb"),
+    bush: extGlb("nature_bush_1.glb"),
+    bush2: extGlb("nature_bush_2.glb")
+  };
   /* (v92) high-rise towers: two Mint CC0 skyscrapers (Modern Office
      Skyscraper 19,700 tris / Glass Skyscraper Tower 19,172 tris, free,
      no attribution, commercial use allowed) loaded from the source CDN
@@ -11819,9 +12044,14 @@
      DMZ wire and the Panmunjom plaza of stage 2 */
   function dressBattlefield(ctx) {
     DET.b = null;
+    const dk = STAGE && STAGE.dress;
+    /* (v141) Quaternius GLB flora per stage: snow on Paektu and Pyongyang, pine and
+       oak in the DMZ and at Panmunjom, broadleaf/autumn in Seoul and the cities */
+    floraBegin(dk === "dmz" ? "dmz" : dk === "pyongyang" || dk === "paektu" ? "snow" : dk === "summit" ? "summer" : dk === "citygen" ? "city" : "autumn");
     const out = STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
       : STAGE && STAGE.dress === "citygen" ? dressCity(ctx)
       : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : dressStage1(ctx);
+    try { if (out && out.root) floraFlush(out.root); } catch (e) { window.__floraErr = String(e && e.stack || e); }
     try { flushDetail(null); } catch (e) { window.__detErr = String(e); }
     try { applyRelief(ctx.scene); } catch (e) { window.__reliefErr = String(e && e.stack || e); }
     /* (v66) the CC0 photographs come in over the canvas textures */
@@ -11845,7 +12075,7 @@
     ctx.scene.background = new T.Color(0x557b95).convertSRGBToLinear();
     /* haze that closes the far end of the boulevard: Sungnyemun and Namsan sit
        in it, so they read as distance instead of painted cardboard */
-    ctx.scene.fog = new T.Fog(0xaebcc4, 95, 390);
+    ctx.scene.fog = new T.Fog(0xb6d0e4, 95, 390);
     if (ctx.scene.fog.color && ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     buildSceneEnv(ctx);
     if (window.__mgEnv) ctx.scene.environment = window.__mgEnv;
@@ -12574,7 +12804,7 @@
   function disposeGeo(obj) {
     if (!obj) return;
     obj.traverse((o) => {
-      if (o.geometry && o.geometry.dispose) { try { o.geometry.dispose(); } catch (e) {} }
+      if (o.geometry && o.geometry.dispose && !o.userData.sharedGeo) { try { o.geometry.dispose(); } catch (e) {} }
     });
   }
 
@@ -12728,6 +12958,8 @@
     const PS_STEPS = [0.6, 1, 1.5];
     const padOn = () => { try { return Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((g) => g && g.connected); } catch (e) { return false; } };
     const psLabel = () => { const v = window.__srnPadSens || 1; const i = PS_STEPS.indexOf(v); const n = ko ? ["느리게", "보통", "빠르게"] : ["SLOW", "NORMAL", "FAST"]; return "🎮 " + (ko ? "패드 조준 감도: " : "PAD AIM: ") + n[i < 0 ? 1 : i]; };
+    const asLabel = () => { const d = aimDevNow(); const dn = { touch: ko ? "터치" : "TOUCH", mouse: ko ? "마우스" : "MOUSE", pad: ko ? "패드" : "PAD" }[d]; const n = ko ? ["보통", "강하게", "끔", "약하게"] : ["NORMAL", "STRONG", "OFF", "WEAK"]; return "🧲 " + (ko ? "조준 보조(" + dn + "): " : "AIM ASSIST (" + dn + "): ") + n[AS_STEPS.indexOf(assistK(d))]; };
+    const xhLabel = () => "➕ " + (ko ? "조준선 " : "CROSSHAIR ") + (ko ? { red: "빨강", yellow: "노랑", cyan: "하늘색", white: "흰색" } : { red: "RED", yellow: "YELLOW", cyan: "CYAN", white: "WHITE" })[xhCol()];
     const svLabel = () => "🔋 " + (window.__srnSaver ? (ko ? "절전 30fps 켜짐" : "SAVER 30FPS ON") : (ko ? "절전 30fps 꺼짐" : "SAVER 30FPS OFF"));
     const szLabel = () => "🔘 " + ({ m: ko ? "버튼 크기 보통" : "BUTTONS NORMAL", l: ko ? "버튼 크게" : "BUTTONS LARGE", s: ko ? "버튼 작게" : "BUTTONS SMALL" })[btnSz()];
     const subLabel = () => "💬 " + (bigSub() ? (ko ? "자막 크게" : "SUBTITLES LARGE") : (ko ? "자막 보통" : "SUBTITLES NORMAL"));
@@ -12756,6 +12988,8 @@
       '<button data-a="btnsz" type="button">' + szLabel() + "</button>" +
       '<button data-a="lefty" type="button">' + lfLabel() + "</button>" +
       '<button data-a="saver" type="button">' + svLabel() + "</button>" +
+      '<button data-a="assist" type="button">' + asLabel() + "</button>" +
+      '<button data-a="xhair" type="button">' + xhLabel() + "</button>" +
       (padOn() ? '<button data-a="padsens" type="button">' + psLabel() + "</button>" : "") + "</div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
@@ -12780,6 +13014,8 @@
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
       else if (a === "padsens") { const i = PS_STEPS.indexOf(window.__srnPadSens || 1); window.__srnPadSens = PS_STEPS[(i + 1) % PS_STEPS.length]; try { localStorage.setItem("srn_padsens", String(window.__srnPadSens)); } catch (err) {} b.textContent = psLabel(); }
+      else if (a === "assist") { const d = aimDevNow(); try { localStorage.setItem("srn_assist_" + d, String(AS_STEPS[(AS_STEPS.indexOf(assistK(d)) + 1) % AS_STEPS.length])); } catch (err) {} b.textContent = asLabel(); }
+      else if (a === "xhair") { try { localStorage.setItem("srn_xhair", XH_COL[(XH_COL.indexOf(xhCol()) + 1) % XH_COL.length]); } catch (err) {} applyXhCol(); b.textContent = xhLabel(); }
       else if (a === "saver") { window.__srnSaver = !window.__srnSaver; try { localStorage.setItem("srn_saver", window.__srnSaver ? "1" : "0"); } catch (err) {} b.textContent = svLabel(); }
       else if (a === "lefty") { try { localStorage.setItem("srn_lefty", lefty() ? "0" : "1"); } catch (err) {} applyLefty(); b.textContent = lfLabel(); }
       else if (a === "btnsz") { try { localStorage.setItem("srn_btnsz", BTN_SZ[(BTN_SZ.indexOf(btnSz()) + 1) % 3]); } catch (err) {} applyBtnSz(); b.textContent = szLabel(); }
@@ -18159,7 +18395,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +
@@ -20598,7 +20834,7 @@
     /* (v101) 벽에 맞은 탄(blocked)도 아래 "조준 보정" 경로로 이어진다. 보정 후보는
        전부 blockedFromCamera(시야선 AABB) 검사를 거치므로 벽 너머를 관통해 맞히는
        일은 없다 — 엄폐물 위로 보이는 머리·어깨에만 붙는다. */
-    const assistPx = blocked ? 125 : 105;
+    const assistPx = (blocked ? 125 : 105) * assistK();   /* (v145) 조준 보조 세기 */
     window.__lastBlocked = blocked ? { x: +blocked.point.x.toFixed(2), y: +blocked.point.y.toFixed(2) } : null;
     if (hit && hit.sort === "break") {
       window.__lastShot = { sort: "break", kind: hit.extra.kind };
@@ -22068,7 +22304,7 @@
         /* the ranges take the air's colour: blue-green by day, the dusk's
            orange, near-black at night */
         o.userData.fogHex = ctx.scene.fog.color.getHex();
-        o.material.color.setHex(0x7a948a).convertSRGBToLinear().lerp(ctx.scene.fog.color, 0.34);
+        o.material.color.setHex(0xe6eff7).convertSRGBToLinear().lerp(ctx.scene.fog.color, 0.42);
       }
       o.scale.setScalar(k);
       if (o.parent) { _skyV.set(cam.position.x, 0, cam.position.z); o.parent.worldToLocal(_skyV); o.position.x = _skyV.x; o.position.z = _skyV.z; }
@@ -23874,7 +24110,7 @@
     sky.position.set(0, 0, 30);
     S.add(sky);
     ctx.scene.background = new T.Color(0x9dbfd6).convertSRGBToLinear();
-    ctx.scene.fog = new T.Fog(0xc3d4dc, 80, 230);
+    ctx.scene.fog = new T.Fog(0xbfd7ea, 95, 320);
     if (ctx.scene.fog.color && ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     if (ctx.LT) {
       const LT = ctx.LT;
@@ -24084,8 +24320,9 @@
         const x = (RF() < 0.5 ? -1 : 1) * (12 + RF() * 26), z = -16 + RF() * 60;
         if (!clear(x, z, 4.5)) continue;
         const r = 0.5 + RF() * 1.1;
-        VF.cube(vm.rock, x, 0.25 + r * 0.35, z, r * 1.4, r * 0.8, r * 1.1, [0xffffff, 0xe6e6e0, 0xd2d4cc][i % 3], RF() * 3, { cast: true });
-        if (RF() < 0.6) VF.cube(vm.rock, x + r * 0.4, 0.25 + r * 0.8, z - r * 0.2, r * 0.7, r * 0.5, r * 0.7, 0xf0f0ea, RF() * 3);
+        /* (v141) Quaternius GLB boulders instead of the rock cubes */
+        floraAdd("rock", x, 0.25, z, r * 1.9, i + 500, null);
+        if (RF() < 0.6) floraAdd("rock", x + r * 0.9, 0.25, z - r * 0.4, r * 1.1, i + 700, null);
       }
       for (let i = 0; i < 260; i++) {
         const x = (RF() < 0.5 ? -1 : 1) * (7.2 + RF() * 30), z = -16 + RF() * 62;
@@ -24200,7 +24437,7 @@
     sky.position.set(0, 0, 60);
     S.add(sky);
     ctx.scene.background = new T.Color(0x5aa6ec).convertSRGBToLinear();
-    ctx.scene.fog = new T.Fog(0xcfe2f2, 140, 520);
+    ctx.scene.fog = new T.Fog(0xc2dcf2, 110, 460);
     if (ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     try { buildSceneEnv(ctx); if (window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) {}
     if (ctx.LT) {
@@ -24445,7 +24682,7 @@
     S.add(sky);
     try { const rb = makeRidgeBand(701); rb.position.set(0, 30, 20); S.add(rb); } catch (e) { window.__ridgeErr = String(e); }
     ctx.scene.background = new T.Color(0x72b8f0).convertSRGBToLinear();
-    ctx.scene.fog = new T.Fog(0xd6e6f2, 110, 380);
+    ctx.scene.fog = new T.Fog(0xb9d5ec, 85, 360);
     if (ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     try { buildSceneEnv(ctx); if (window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) {}
     if (ctx.LT) {
@@ -24628,6 +24865,13 @@
       else voxTree(VT, x, 0.25, z, h * 0.55, tries + 7, { rx: 2.0 + R() * 0.8, ry: 1.6, cube: 0.6, tint: [0xd2e4bc, 0xbcd6a4, 0xe0eccc] });
       trunks.push([x, z]);
       placed++;
+    }
+    /* (v141) Quaternius bushes and boulders on the forest floor, clear of the rail, wetland and JSA apron */
+    for (let i = 0; i < 90; i++) {
+      const x = (R() - 0.5) * 130, z = -70 + R() * 170;
+      if (!clear(x, z, 4.5)) continue;
+      const bush = i % 3 !== 2;
+      floraAdd(bush ? "bush" : "rock", x, 0.25, z, bush ? 1.2 + R() * 1.1 : 0.9 + R() * 1.6, 3000 + i, null);
     }
     voxHill(VT, 0, 160, 340, 100, 52, 777, { cell: 5, base: -4 });
     VT.flush(S, "summitForest");
@@ -27280,6 +27524,8 @@
   function dressCity(ctx) {
     makeSol();
     const C = STAGE.city;
+    /* (v141) city street trees: cherry-blossom tint on the cherry stages, green pines on the pine-grove coasts */
+    floraSetZone(C.pine ? "coast" : C.cherry ? "cherry" : "city");
     const S = new T.Group();
     S.name = "battlefieldCity";
     ctx.scene.add(S);
@@ -27303,7 +27549,7 @@
     S.add(sky);
     try { const rb = makeRidgeBand(701); rb.position.set(0, 30, 20); S.add(rb); } catch (e) { window.__ridgeErr = String(e); }
     ctx.scene.background = new T.Color(0x557b95).convertSRGBToLinear();
-    ctx.scene.fog = new T.Fog(C.fog || 0xaebcc4, 95, 400);
+    ctx.scene.fog = new T.Fog(C.fog || 0xb2cfe4, 95, 400);
     if (ctx.scene.fog.color.convertSRGBToLinear) ctx.scene.fog.color.convertSRGBToLinear();
     try { buildSceneEnv(ctx); if (window.__mgEnv) ctx.scene.environment = window.__mgEnv; } catch (e) {}
     if (ctx.LT) {
