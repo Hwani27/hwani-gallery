@@ -131,6 +131,8 @@
     return out;
   }
   var kept = new Set();
+  // 일부러 원문을 남기는 이중 언어 라벨(영어 모드의 'Language · 언어')은 miss 로 세지 않는다
+  var KEEP_HANGUL = { '언어 · Language': 1 };
   function tr(s) {
     if (s == null) return s;
     s = String(s);
@@ -140,7 +142,7 @@
     if (hit !== undefined) return hit;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
     var r = m[1] + core(m[2]) + m[3];
-    if (HANGUL.test(r) && I.miss.length < 200 && I.miss.indexOf(s) < 0) I.miss.push(s);   // 사전에 없는 문구 (개발용: I18N.miss)
+    if (HANGUL.test(r) && !KEEP_HANGUL[s] && I.miss.length < 200 && I.miss.indexOf(s) < 0) I.miss.push(s);   // 사전에 없는 문구 (개발용: I18N.miss)
     if (cache.size > 4000) cache.clear();
     cache.set(s, r);
     if (r !== s && HANGUL.test(r)) { if (kept.size > 4000) kept.clear(); kept.add(r); }

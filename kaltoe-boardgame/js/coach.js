@@ -254,12 +254,31 @@
     injectCss(); wrapUndo(); wrapHint();
     ['start', 'restart', 'startStage', 'resume', 'startLocal'].forEach(function (k) {
       var o = G[k]; if (typeof o !== 'function' || o.__cwr) return;
-      var w = function () {
+      var run = function (args) {
         resetUndo(); hideHint(); if (tutEl) hideTut(false);
-        var r = o.apply(G, arguments);
+        var r = o.apply(G, args);
         scheduleTut();
         return r;
       };
+      var w;
+      if (k === 'restart') {
+        // Phase 5: 대국 중에 [다시]를 잘못 눌러도 판이 곧바로 날아가지 않게 확인 창을 띄운다 (끝난 판·문제 풀이·친구 대국은 바로 다시)
+        w = function () {
+          var args = arguments, st = stNow();
+          // 테이블탑 2인 대전의 중앙 바 [↺ 다시] 는 Phase 4부터 확인 없이 바로 새 판(기존 동작 유지)
+          var tt = false; try { tt = !!(window.Tabletop && Tabletop.isOn && Tabletop.isOn()); } catch (e) {}
+          if (!tt && st && !st.over && (st.plies | 0) > 0 && st.mode !== 'puzzle' && st.mode !== 'mail') {
+            if (window.Meta && Meta.modal) {
+              Meta.modal({ icon: '🔁', kicker: (window.Meta.NAME || ''), title: '판을 새로 시작할까요?', sub: '지금 두던 판은 사라지고 처음부터 다시 시작해요.',
+                actions: [{ label: '계속 두기', fn: function () {} }, { label: '새로 시작', fn: function () { run(args); } }] });
+              return;
+            }
+          }
+          return run(args);
+        };
+      } else {
+        w = function () { return run(arguments); };
+      }
       w.__cwr = 1; G[k] = w;
     });
     var os = G.openSetup;

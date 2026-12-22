@@ -940,19 +940,19 @@ function refreshHighlights(){
   const tints=[];
   // last move: tint both squares + soft markers + an arrow trail
   if(lastMove){
-    tints.push([lastMove[0],lastMove[1],0x5f7bbf,0.5],[lastMove[2],lastMove[3],0x5f7bbf,0.5]);
-    highlightGroup.add(makeGlow(lastMove[0],lastMove[1],0x9db8ff));
-    highlightGroup.add(makeGlow(lastMove[2],lastMove[3],0x9db8ff));
-    highlightGroup.add(makeArrow(lastMove[0],lastMove[1],lastMove[2],lastMove[3],0x7f9bff,0.05));
+    tints.push([lastMove[0],lastMove[1],acol('last',0x5f7bbf),0.5],[lastMove[2],lastMove[3],acol('last',0x5f7bbf),0.5]);
+    highlightGroup.add(makeGlow(lastMove[0],lastMove[1],acol('last',0x9db8ff)));
+    highlightGroup.add(makeGlow(lastMove[2],lastMove[3],acol('last',0x9db8ff)));
+    highlightGroup.add(makeArrow(lastMove[0],lastMove[1],lastMove[2],lastMove[3],acol('last',0x7f9bff),0.05));
   }
   // hint: bright green arrow drawn directly on the board
   if(hintSquares){
-    highlightGroup.add(makeGlow(hintSquares[0],hintSquares[1],0x6cf07a));
-    highlightGroup.add(makeArrow(hintSquares[0],hintSquares[1],hintSquares[2],hintSquares[3],0x39d94f,0.08));
+    highlightGroup.add(makeGlow(hintSquares[0],hintSquares[1],acol('hint',0x6cf07a)));
+    highlightGroup.add(makeArrow(hintSquares[0],hintSquares[1],hintSquares[2],hintSquares[3],acol('hint',0x39d94f),0.08));
   }
   if(badSquares){
-    highlightGroup.add(makeGlow(badSquares[0],badSquares[1],0xff6a5a));
-    highlightGroup.add(makeArrow(badSquares[0],badSquares[1],badSquares[2],badSquares[3],0xe23b3b,0.07));
+    highlightGroup.add(makeGlow(badSquares[0],badSquares[1],acol('bad',0xff6a5a)));
+    highlightGroup.add(makeArrow(badSquares[0],badSquares[1],badSquares[2],badSquares[3],acol('bad',0xe23b3b),0.07));
   }
   if(sel){
     tints.push([sel[0],sel[1],0xe6c15c,0.55]);

@@ -155,16 +155,16 @@ const Othello=(function(){
   function drawMarks(){
     if(!g3d||!g3d.ready()||!board)return;
     const T=g3d.THREE;g3d.clearMarks();
-    if(lastMove){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);if(g3d.emphasis)g3d.emphasis(x,z,0x3a86ff);else g3d.glowRing(x,z,0x3a86ff,{size:1.12});}
+    if(lastMove){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);if(g3d.emphasis)g3d.emphasis(x,z,acol('last',0x3a86ff));else g3d.glowRing(x,z,acol('last',0x3a86ff),{size:1.12});}
     if(hintCell){
       const {x,z}=g3d.toXZ(hintCell[0],hintCell[1]);
-      g3d.glowRing(x,z,0x2fd94a,{size:1.35});
-      const pil=new T.Mesh(new T.CylinderGeometry(0.05,0.05,1.4,10),new T.MeshBasicMaterial({color:0x2fd94a,transparent:true,opacity:.8}));
+      g3d.glowRing(x,z,acol('hint',0x2fd94a),{size:1.35});
+      const pil=new T.Mesh(new T.CylinderGeometry(0.05,0.05,1.4,10),new T.MeshBasicMaterial({color:acol('hint',0x2fd94a),transparent:true,opacity:.8}));
       pil.position.set(x,0.8,z);pil.userData.pulse=true;pil.userData.base=0.8;g3d.markGroup.add(pil);
     }
     if(badCell){
       const {x,z}=g3d.toXZ(badCell[0],badCell[1]);
-      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.62,0.04,0.11),new T.MeshBasicMaterial({color:0xe23b3b}));bar.position.set(x,g3d.TOPY+0.24,z);bar.rotation.y=rot;g3d.markGroup.add(bar);});
+      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.62,0.04,0.11),new T.MeshBasicMaterial({color:acol('bad',0xe23b3b)}));bar.position.set(x,g3d.TOPY+0.24,z);bar.rotation.y=rot;g3d.markGroup.add(bar);});
     }
     // 모서리 돌 하이라이트 (선점한 모서리는 금빛 테두리)
     for(const [r,c] of CORNERS)if(board[r][c]){const {x,z}=g3d.toXZ(r,c);g3d.glowRing(x,z,0xffd86b,{size:1.02,a:0.42,pulse:true});}

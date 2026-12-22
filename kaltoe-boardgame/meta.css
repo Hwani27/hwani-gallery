@@ -428,6 +428,14 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .tg-rt b{font-size:16px;font-weight:800;color:#fff}
 .tg-menu .tg-rt small,.tg-rt small{margin:0;font-size:13px;font-weight:600;color:rgba(240,226,206,.74)}
 .tg-rb{flex:none;font-style:normal;font-size:12px;font-weight:800;padding:5px 9px;border-radius:99px;color:#ffd28a;background:rgba(240,207,122,.16)}
+/* Phase 5 전적 통계 */
+.tg-stat-top{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin-bottom:10px;border-radius:15px;background:rgba(240,207,122,.10);border:1px solid rgba(240,207,122,.28)}
+.tg-stat-top b{font-size:16px;color:#ffe39a}
+.tg-stat-top small{font-size:13.5px;color:#f3ead6}
+.tg-stat-grid{display:grid;grid-template-columns:1fr;gap:0}
+.tg-row.tg-stat{cursor:default;margin-bottom:7px}
+.tg-row.tg-stat .t b{font-size:14.5px}
+.tg-row.tg-stat .t small{white-space:normal;line-height:1.45}
 .tg-lk{flex:none;display:grid;color:rgba(240,226,206,.6)}
 .tg-chev{flex:none;color:rgba(240,226,206,.55)}
 .tg-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}

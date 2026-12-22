@@ -18,14 +18,44 @@
   const EXTRA = MAT === 'card' ? ['card_draw', 'card_shuffle'] : [];
   const NAMES = VARIANTS.concat(MAT === 'card' || MAT === 'stone' ? [] : [CAPTURE], EXTRA, ['select', 'tap', 'check', 'win', 'lose', 'draw', 'solve', 'levelup', 'achieve', 'reward', 'hint', 'pop']);
 
-  let ctx = null, master = null; const buf = {};
+  let ctx = null, master = null, bgmBus = null; const buf = {};
+  /* ---- Phase 5: SFX · BGM 개별 볼륨(0~3단계, localStorage 'sfx_vol' · 'bgm_vol') ----
+     효과음은 master GainNode, 배경음악은 bgmBus GainNode 로 따로 나눠 즉시 반영한다. */
+  const readLv = (k) => { try { const v = parseInt(localStorage.getItem(k), 10); return (v >= 0 && v <= 3) ? v : 2; } catch (e) { return 2; } };
+  const SFX_GAIN = [0, .5, .85, 1.05], BGM_GAIN = [0, .5, .8, 1.05];
+  let sfxLv = readLv('sfx_vol'), bgmLv = readLv('bgm_vol');
+  const coreOn = SFX.isOn.bind(SFX), coreToggle = SFX.toggle.bind(SFX);
+  function applyGains() {
+    if (master) master.gain.value = 0.9 * SFX_GAIN[sfxLv];
+    if (bgmBus) bgmBus.gain.value = BGM_GAIN[bgmLv];
+  }
+  SFX.isOn = function () { return coreOn() && sfxLv > 0; };
+  SFX.vol = () => sfxLv;
+  SFX.bgmVol = () => bgmLv;
+  SFX.setVol = function (n) {
+    n = Math.max(0, Math.min(3, n | 0)); sfxLv = n;
+    try { localStorage.setItem('sfx_vol', String(n)); } catch (e) {}
+    if (n > 0) { if (!coreOn()) SFX.setOn(true); } else if (coreOn()) SFX.setOn(false);
+    applyGains(); return sfxLv;
+  };
+  SFX.setBgmVol = function (n) {
+    n = Math.max(0, Math.min(3, n | 0)); bgmLv = n;
+    try { localStorage.setItem('bgm_vol', String(n)); } catch (e) {}
+    applyGains(); return bgmLv;
+  };
+  SFX.toggle = function () {
+    if (SFX.isOn()) { SFX.setOn(false); }
+    else { if (sfxLv === 0) { sfxLv = 2; try { localStorage.setItem('sfx_vol', '2'); } catch (e) {} } SFX.setOn(true); }
+    applyGains(); return SFX.isOn();
+  };
   function ac() {
     if (ctx) return ctx;
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
     ctx = new C();
     // gentle bus compression so every cue sits at the same loudness on phone speakers
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.003; comp.release.value = 0.15;
-    master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0.9 * SFX_GAIN[sfxLv]; master.connect(comp); comp.connect(ctx.destination);
+    bgmBus = ctx.createGain(); bgmBus.gain.value = BGM_GAIN[bgmLv]; bgmBus.connect(master);
     return ctx;
   }
   async function load(name) {
@@ -117,7 +147,7 @@
     g.gain.setValueAtTime(.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(.0002, gain), t + .02);
     g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(master || c.destination); o.start(t); o.stop(t + dur + .03);
+    o.connect(g); g.connect(bgmBus || master || c.destination); o.start(t); o.stop(t + dur + .03);
   }
   function bgmStep(m, step, t) {
     const s = step % 8, idx = m.pattern[s];
@@ -126,7 +156,7 @@
     if (b != null) { const semi = m.scale[b % m.scale.length] - 12; bgmNote(m.root * Math.pow(2, semi / 12), t, .5, m.bwave, m.bvol); }
   }
   function bgmSchedule() {
-    if (!bgm.mood || !SFX.isOn()) return;
+    if (!bgm.mood || bgmLv <= 0) return;
     const c = ac(); if (!c || c.state !== 'running') return;
     const m = BGM[bgm.mood]; if (!m) return;
     const now = c.currentTime, spb = 60 / m.bpm / 2;

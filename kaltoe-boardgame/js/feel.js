@@ -179,7 +179,7 @@
   function end(win) {
     st.active = false; st.combo = 0;
     try { SFX.bgm && SFX.bgm('off'); } catch (e) {}
-    if (win) {
+    if (win && !(window.A11y && A11y.reduceMotion && A11y.reduceMotion())) {
       try {
         var L = ensureLayer(), cols = ['#ffd86b', '#ff8a6a', '#8ff0a4', '#8fd3ff', '#ffe7a8'];
         for (var i = 0; i < 22; i++) {

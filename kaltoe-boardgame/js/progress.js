@@ -227,7 +227,7 @@ const Progress = (function () {
     return [['나', S[0]], ['CPU ' + (st.level - 10) + '단계', S[1]]];
   };
   const ready = Meta.init(G).then(() => { p(); Meta.renderHub(); onboarding(); });
-  return { ready, rankOf, rating: () => p().r, lastChange: () => lastDelta || 0, award, bump, themeSheet, achSheet, confetti };
+  return { ready, rankOf, rating: () => p().r, lastChange: () => lastDelta || 0, award, bump, themeSheet, achSheet, confetti, playRated };
 })();
 
 window.Progress = Progress;

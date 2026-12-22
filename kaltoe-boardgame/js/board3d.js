@@ -28,6 +28,8 @@ window.loadThree = window.loadThree || (function () {
 let _R=null;            // shared renderer
 let _activeInst=null;   // currently visible instance
 let _lostT=0;           // 컨텍스트를 잃은 뒤 되살리기까지 기다리는 타이머
+// Phase 5 접근성: 설정의 '모션 줄이기' 또는 OS 설정(prefers-reduced-motion)이면 인트로·궤도·흔들림을 생략한다
+function _rm(){try{return !!(window.A11y&&window.A11y.reduceMotion&&window.A11y.reduceMotion())||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){return false;}}
 function _ctxAlive(R){
   try{const g=R.getContext&&R.getContext();return !!(g&&!(g.isContextLost&&g.isContextLost()));}catch(e){return false;}
 }
@@ -432,11 +434,11 @@ function makeBoard3D(opts){
     if(opts.fitWhole&&_asp<1.25){const _need=(Math.max(COLS,ROWS)*0.5+0.95)/(CAMRAD*Math.tan(FOV*Math.PI/360)*_asp);_fit=Math.max(_fit,Math.min(4.6,_need));}
     let phi=Math.max(0.0001,smPhi-(_fit-1)*(opts.fitWhole?0.22:0.16)), theta=smTheta, rad=cam.rad*_fit;
     if(scene.fog&&scene.fog.__fit!==_fit){scene.fog.__fit=_fit;const _sp=Math.max(COLS,ROWS);scene.fog.near=_sp*1.9*_fit;scene.fog.far=_sp*4.2*_fit;}
-    // cinematic intro sweep: swing in from a low, wide angle
-    const k=ease((now-introT0)/1700);
+    // cinematic intro sweep: swing in from a low, wide angle (모션 줄이기면 바로 제자리)
+    const k=_rm()?1:ease((now-introT0)/1700);
     if(k<1&&!view2D){theta+=(1-k)*1.25;phi=Math.min(1.38,phi+(1-k)*0.4);rad*=1+(1-k)*0.45;}
     // celebration: slow orbit
-    const ct=(now-celebT0)/1000;
+    const ct=_rm()?-1:(now-celebT0)/1000;
     if(ct>=0&&ct<6&&!view2D){const a=Math.sin(Math.min(1,ct/1.2)*Math.PI/2)*(ct>4.8?Math.max(0,(6-ct)/1.2):1);theta+=a*Math.sin(ct*0.55)*0.5;rad*=1-a*0.08;}
     // 2D: fit the whole board under the HUD (top ~20% of the screen)
     const _H2=(ROWS+1.6)/0.8, _need=Math.max(_H2,(COLS+1.6)/Math.max(.3,camera.aspect))/2/Math.tan(FOV*Math.PI/360);
@@ -444,7 +446,7 @@ function makeBoard3D(opts){
     const framing = (view2D? _H2*0.1 : ROWS*0.06);
     // 화면 위 안내를 피하려고 판을 시야 앞쪽(카메라 반대 방향)으로 살짝 밀어 둔다 — 180° 회전해도 같은 쪽으로 밀린다
     let tx=cam.tgt.x-framing*Math.sin(theta), ty=cam.tgt.y, tz=cam.tgt.z-framing*Math.cos(theta);
-    if(shakeAmp>0.0005){tx+=(Math.random()-.5)*shakeAmp;ty+=(Math.random()-.5)*shakeAmp*.6;tz+=(Math.random()-.5)*shakeAmp;shakeAmp*=0.86;}
+    if(shakeAmp>0.0005){if(!_rm()){tx+=(Math.random()-.5)*shakeAmp;ty+=(Math.random()-.5)*shakeAmp*.6;tz+=(Math.random()-.5)*shakeAmp;}shakeAmp*=0.86;}
     camera.position.set(tx+rad*Math.sin(phi)*Math.sin(theta),ty+rad*Math.cos(phi),tz+rad*Math.sin(phi)*Math.cos(theta));
     camera.up.set(0,1,0);camera.lookAt(tx,ty,tz);
   }
@@ -526,13 +528,20 @@ function makeBoard3D(opts){
   }
   function zing(x,z,color,power){power=power===undefined?1:power;color=color||0xffe2a0;_invalidate(2);
     const c=(typeof color==='number')?color:0xffe2a0;
+    if(_rm()){ringFx(x,z,c,0.3,1.35,260,0.62);return;}
     ringFx(x,z,c,0.3,1.9+0.8*power,560*Math.min(1.35,0.85+power*0.3),0.88);
     setTimeout(()=>{ringFx(x,z,0xffffff,0.25,1.15+0.55*power,430,0.5);},60);
     sparkBurst(x,z,c,Math.round(10+8*power),power);
     if(power>0.85)shake(0.025+0.06*Math.min(1,power-0.85));}
   function emphasis(x,z,color){color=color||0x3a86ff;_invalidate(2);
     glowRing(x,z,color,{size:1.55,a:.5,pulse:true});
-    glowRing(x,z,color,{disc:true,size:.36,y:TOPY+0.21,a:.95,k:2.2,pulse:false});}
+    glowRing(x,z,color,{disc:true,size:.36,y:TOPY+0.21,a:.95,k:2.2,pulse:false});
+    // 색약 친화 마커가 켜져 있으면 색 위에 흰 십자(+) 모양을 더해 색 없이도 마지막 수 자리를 읽게 한다
+    if(window.A11y&&window.A11y.cb&&window.A11y.cb()){
+      const mat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+      [0,Math.PI/2].forEach(rot=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.03,0.07),mat);bar.position.set(x,TOPY+0.26,z);bar.rotation.y=rot;bar.userData.pulse=false;markGroup.add(bar);});
+    }
+  }
   // ---------- piece bookkeeping: animate only what actually changed between draws ----------
   // 돌처럼 같은 지오메트리·재질을 쓰는 조각은 InstancedMesh 한 덩어리로 묶는다 (흑 1 + 백 1 draw call).
   // 애니메이션(떨어짐·호)은 실제 메시 대신 "프록시"(위치·크기만 가진 가벼운 객체)를 움직여 인스턴스 행렬에 옮긴다.
@@ -664,7 +673,7 @@ function makeBoard3D(opts){
   function _tick(){
     const now=performance.now();
     updateCam(now);
-    pulseT=0.45+0.4*(0.5+0.5*Math.sin(now*0.004));
+    pulseT=_rm()?0.7:0.45+0.4*(0.5+0.5*Math.sin(now*0.004));
     markGroup.children.forEach(o=>{if(o.userData.pulse){if(o.material)o.material.opacity=(o.userData.base||0.8)*pulseT;}});
     if(hoverMesh){const tgt=hoverMesh.userData.on&&!view2D?0.22:hoverMesh.userData.on?0.16:0;hoverMesh.material.opacity+=(tgt-hoverMesh.material.opacity)*0.2;}
     tickAnims(now);
@@ -791,6 +800,7 @@ function _matFlat(){
   try{
     if(window.GQ&&GQ.level==='low')return true;
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return true;
+    if(window.A11y&&window.A11y.reduceMotion&&window.A11y.reduceMotion())return true;
   }catch(e){}
   return false;
 }

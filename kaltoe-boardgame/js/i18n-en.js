@@ -1437,6 +1437,29 @@ dict: {
 "서로 다른 게임 2종 하기": "Play 2 different games",
 "출퇴근 문제 1개 풀기": "Solve 1 commute puzzle",
 "🎯 오늘의 목표 달성! +20 코인": "🎯 Goal complete! +20 coins",
-"🏆 오늘의 목표를 모두 채웠어요! +30 코인": "🏆 All of today's goals done! +30 coins"
+"🏆 오늘의 목표를 모두 채웠어요! +30 코인": "🏆 All of today's goals done! +30 coins",
+/* Phase 5: 접근성·소리 설정 · 전적 통계 · 결과 복사 · 재시작 확인 */
+"접근성": "Accessibility",
+"색약 친화 마커": "Color-blind friendly markers",
+"힌트·마지막 수를 색과 모양으로 함께 표시": "Show hints and last move with both color and shape",
+"고대비 보드": "High-contrast board",
+"판과 돌의 명암 대비를 높여요": "Raises the contrast of the board and stones",
+"모션 줄이기": "Reduce motion",
+"화면 흔들림·전환 애니메이션을 줄여요": "Reduces screen shake and transition animations",
+"배경음악": "Background music",
+"대국 중 은은한 음악": "Soft music during a game",
+"끔": "Off",
+"작게": "Low",
+"크게": "High",
+"📊 전적 통계": "📊 Record stats",
+"아직 두지 않았어요": "No games yet",
+"최단 승리": "Fastest win",
+"상대: {x}": "Opponent: {x}",
+"다음 상대: {x}": "Next opponent: {x}",
+"결과 복사": "Copy result",
+"결과를 복사했어요. 친구에게 붙여넣기 해보세요": "Result copied. Paste it to a friend!",
+"판을 새로 시작할까요?": "Start this game over?",
+"지금 두던 판은 사라지고 처음부터 다시 시작해요.": "Your current game will be lost and restarted from the beginning.",
+"새로 시작": "Start over"
 }
 };

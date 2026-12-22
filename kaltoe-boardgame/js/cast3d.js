@@ -69,6 +69,7 @@
     try {
       if (window.GQ && GQ.level === 'low') return true;
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+      if (window.A11y && window.A11y.reduceMotion && window.A11y.reduceMotion()) return true;
     } catch (e) {}
     return false;
   }
@@ -468,7 +469,7 @@
     var camera = new T.PerspectiveCamera(32, 1, 0.4, 14);
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var wide = opts.office !== false && !opts.close && !opts.walk && opts.pose !== 'tattle';
-    var loop = opts.motion !== false;   // false: 한 프레임만 그린다 (동작 줄이기 · 낮은 화질)
+    var loop = opts.motion !== false && !lowEnd();   // false: 한 프레임만 그린다 (동작 줄이기 · 낮은 화질)
     var ready = false;
     var headTop = 2.18;                 // 캐릭터를 만든 뒤 실제 머리 끝으로 바꾼다
     function frameWide() {
@@ -1288,7 +1289,7 @@
     }
     var camera = new T.PerspectiveCamera(28, 1, 0.4, 16);
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
-    var loop = opts.motion !== false;
+    var loop = opts.motion !== false && !lowEnd();
     var shopO = workshop(T); shopO.own(bgTex); if (envTex) shopO.own(envTex);
     var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts)) : null;
     function frameDuo() {

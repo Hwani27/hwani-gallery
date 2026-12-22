@@ -73,6 +73,11 @@
       '.su-toast{position:fixed;left:50%;bottom:calc(26px + var(--sab,env(safe-area-inset-bottom,0px)));transform:translate(-50%,10px);z-index:9700;max-width:86vw;padding:10px 16px;border-radius:14px;background:rgba(20,16,12,.95);border:1px solid rgba(255,226,170,.25);color:#f6eedb;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif}',
       '.su-toast.show{opacity:1;transform:translate(-50%,0)}',
       '.su-row.danger b{color:#ffb3a4}',
+      '.su-row.col{flex-direction:column;align-items:stretch;gap:8px}',
+      '.su-rhead{display:flex;align-items:center;gap:12px}',
+      '.su-seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.07)}',
+      '.su-seg button{flex:1;min-height:34px;padding:0 4px;border-radius:9px;border:0;background:transparent;color:#cbbf9f;font:800 13px/1 inherit;cursor:pointer}',
+      '.su-seg button.on{background:linear-gradient(180deg,#ffe39a,#d6a440);color:#2a1d08;box-shadow:0 2px 8px rgba(0,0,0,.3)}',
       '.su-gear{position:absolute;top:calc(8px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))));right:12px;z-index:40;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(240,207,122,.5);background:#1a140e;color:#f0cf7a;cursor:pointer;font-family:inherit}',
       '.su-gear svg{display:block}',
       '.hh .su-gear{position:absolute;top:0;right:0}',
@@ -95,6 +100,49 @@
   function soundOn() {
     try { if (typeof SFX !== 'undefined' && SFX.isOn) return !!SFX.isOn(); var v = localStorage.getItem('sfx_on'); return v !== '0'; } catch (e) { return true; }
   }
+  /* ---- Phase 5: 소리 단계(0 끔 · 1 작게 · 2 보통 · 3 크게) & 접근성 설정 ---- */
+  function sfxLvGet() {
+    try { if (window.A11y && A11y.sfxVol) return A11y.sfxVol(); var v = parseInt(localStorage.getItem('sfx_vol'), 10); return (v >= 0 && v <= 3) ? v : 2; } catch (e) { return 2; }
+  }
+  function bgmLvGet() {
+    try { if (window.A11y && A11y.bgmVol) return A11y.bgmVol(); var v = parseInt(localStorage.getItem('bgm_vol'), 10); return (v >= 0 && v <= 3) ? v : 2; } catch (e) { return 2; }
+  }
+  function sfxLvSet(n) {
+    try {
+      if (window.A11y && A11y.setSfxVol) A11y.setSfxVol(n);
+      else { localStorage.setItem('sfx_vol', String(n)); localStorage.setItem('sfx_on', n > 0 ? '1' : '0'); if (typeof SFX !== 'undefined' && SFX.setVol) SFX.setVol(n); }
+    } catch (e) {}
+    $$('[id$="SndBtn"],#soundToggle').forEach(function (b) { b.textContent = n > 0 ? '🔊' : '🔇'; });
+    if (n > 0) { try { if (typeof SFX !== 'undefined' && SFX.select) SFX.select(); } catch (e) {} }
+  }
+  function bgmLvSet(n) { try { if (window.A11y && A11y.setBgmVol) A11y.setBgmVol(n); else localStorage.setItem('bgm_vol', String(n)); } catch (e) {} }
+  function a11yGet(k) {
+    try { if (window.A11y) return k === 'cb' ? A11y.cb() : k === 'hc' ? A11y.hc() : A11y.motion(); return localStorage.getItem('a11y_' + k) === '1'; } catch (e) { return false; }
+  }
+  function a11ySet(k, v) {
+    try {
+      if (window.A11y) A11y.set(k, v);
+      else { localStorage.setItem('a11y_' + k, v ? '1' : '0'); document.documentElement.classList.toggle('a11y-' + k, !!v); }
+    } catch (e) {}
+  }
+  function segRow(icon, title, sub, get, set) {
+    var r = el('div', 'su-row col');
+    r.innerHTML = '<div class="su-rhead"><span class="ic"></span><span class="t"><b></b><small></small></span></div><div class="su-seg" role="group"></div>';
+    r.querySelector('.ic').textContent = icon;
+    r.querySelector('b').textContent = title; r.querySelector('small').textContent = sub;
+    var seg = r.querySelector('.su-seg'); seg.setAttribute('aria-label', title);
+    var LVL = ['끔', '작게', '보통', '크게'];
+    LVL.forEach(function (lb, i) {
+      var b = el('button', get() === i ? 'on' : '', lb); b.type = 'button';
+      b.setAttribute('aria-label', title + ' ' + lb); b.setAttribute('aria-pressed', get() === i ? 'true' : 'false');
+      b.onclick = function () {
+        set(i);
+        $$('button', seg).forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      };
+      seg.appendChild(b);
+    });
+    return r;
+  }
   function setSound(on) {
     try {
       // SFX는 core.js 최상위 const라 window.SFX가 없다 — 예전엔 설정에서 소리를 꺼도 새로고침 전까지 계속 났다
@@ -109,10 +157,12 @@
   var setVib = function (v) { try { if (window.Haptics) Haptics.set(v); else localStorage.setItem('uix_vib', JSON.stringify(!!v)); } catch (e) {} };
 
   /* ---------------- generic modal ---------------- */
+  var suModalSeq = 0, suSheetSeq = 0;
   function modal(o) {
     style();
     var layer = $('#suModal');
     if (!layer) { layer = el('div', 'su-layer mid'); layer.id = 'suModal'; document.body.appendChild(layer); }
+    var seq = ++suModalSeq;
     var box = el('div', 'su-box');
     box.innerHTML = '<div class="su-h"><span>' + (o.icon || '⚙️') + '</span><span></span></div>' +
       '<div class="su-body"></div><div class="su-chips"></div><div class="su-acts"></div>';
@@ -136,10 +186,10 @@
       acts.appendChild(b);
     });
     layer.innerHTML = ''; layer.appendChild(box);
-    requestAnimationFrame(function () { layer.classList.add('show'); });
+    requestAnimationFrame(function () { if (seq !== suModalSeq) return; layer.classList.add('show'); });
     return layer;
   }
-  function closeModal() { var m = $('#suModal'); if (m) m.classList.remove('show'); }
+  function closeModal() { suModalSeq++; var m = $('#suModal'); if (m) m.classList.remove('show'); }
   var modalOpen = function () { var m = $('#suModal'); return !!(m && m.classList.contains('show')); };
 
   /* ---------------- sheet ---------------- */
@@ -179,9 +229,15 @@
     var s = buildSheet();
     var box = el('div', 'su-box');
     box.innerHTML = '<div class="su-grab"></div><div class="su-h"><span>⚙️</span><span>설정</span></div>';
-    box.appendChild(switchRow('🔊', '효과음', '착수·승리·버튼 소리', soundOn, setSound));
+    box.appendChild(el('div', 'su-sec', '소리'));
+    box.appendChild(segRow('🔊', '효과음', '착수·승리·버튼 소리', sfxLvGet, sfxLvSet));
+    box.appendChild(segRow('🎵', '배경음악', '대국 중 은은한 음악', bgmLvGet, bgmLvSet));
     box.appendChild(switchRow('📳', '진동', vibSupported() ? '착수·체크·승리 시 햅틱' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
     if (window.Haptics && Haptics.setSoft && vibSupported()) box.appendChild(switchRow('🪶', '진동 약하게', '진동을 짧고 가볍게', function () { return Haptics.isSoft(); }, function (v) { Haptics.setSoft(v); }, !vibOn()));
+    box.appendChild(el('div', 'su-sec', '접근성'));
+    box.appendChild(switchRow('🎨', '색약 친화 마커', '힌트·마지막 수를 색과 모양으로 함께 표시', function () { return a11yGet('cb'); }, function (v) { a11ySet('cb', v); }));
+    box.appendChild(switchRow('🔳', '고대비 보드', '판과 돌의 명암 대비를 높여요', function () { return a11yGet('hc'); }, function (v) { a11ySet('hc', v); }));
+    box.appendChild(switchRow('🎞️', '모션 줄이기', '화면 흔들림·전환 애니메이션을 줄여요', function () { return a11yGet('motion'); }, function (v) { a11ySet('motion', v); }));
     if (window.I18N) box.appendChild(linkRow('🌐', '언어 · Language', langLabel(), function () { langModal(); }));
     box.appendChild(linkRow('🎁', '행운 상자 확률', '어떤 보상이 몇 %로 나오는지', function () { oddsModal(); }));
     var data = el('div', 'su-sec', '데이터 관리'); box.appendChild(data);
@@ -195,12 +251,14 @@
     box.appendChild(note);
     var c = el('button', 'su-close', '닫기'); c.type = 'button'; c.onclick = close; box.appendChild(c);
     s.innerHTML = ''; s.appendChild(box);
-    requestAnimationFrame(function () { s.classList.add('show'); });
+    var sseq = ++suSheetSeq;
+    requestAnimationFrame(function () { if (sseq === suSheetSeq) s.classList.add('show'); });
   }
   function open() { render(); }
   function close() {
-    // 위에 뜬 안내 창을 먼저 닫고, 없으면 설정 시트를 닫는다. 한 번에 한 겹만.
+    // 위에 떠 있는 안내 창을 먼저 닫고, 없으면 설정 시트를 닫는다. 한 번에 한 겹만.
     if (modalOpen()) { closeModal(); return; }
+    suSheetSeq++;
     if (sheet) sheet.classList.remove('show');
   }
   function isOpen() {

@@ -220,10 +220,10 @@ const Janggi=(function(){
     }
     g3d.endPieces();
     // last-move squares + arrow + emphasis ring
-    if(lastMove){markSquare(lastMove[0],lastMove[1],0x3a86ff);markSquare(lastMove[2],lastMove[3],0x3a86ff);if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[2],lastMove[3]);g3d.emphasis(x,z,0x3a86ff);}arrow3d(lastMove,0x3a86ff);}
+    if(lastMove){markSquare(lastMove[0],lastMove[1],acol('last',0x3a86ff));markSquare(lastMove[2],lastMove[3],acol('last',0x3a86ff));if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[2],lastMove[3]);g3d.emphasis(x,z,acol('last',0x3a86ff));}arrow3d(lastMove,acol('last',0x3a86ff));}
     // hint
-    if(hintMove){markSquare(hintMove[0],hintMove[1],0x2fd94a);arrow3d(hintMove,0x2fd94a);}
-    if(badMove){markSquare(badMove[0],badMove[1],0xe23b3b);arrow3d(badMove,0xe23b3b);}
+    if(hintMove){markSquare(hintMove[0],hintMove[1],acol('hint',0x2fd94a));arrow3d(hintMove,acol('hint',0x2fd94a));}
+    if(badMove){markSquare(badMove[0],badMove[1],acol('bad',0xe23b3b));arrow3d(badMove,acol('bad',0xe23b3b));}
     // selection + legal dots
     if(sel){markSquare(sel[0],sel[1],0xe6c15c);
       const T2=g3d.THREE;

@@ -25,7 +25,10 @@ const SFX=(()=>{
     resume(){try{ac().resume();}catch(e){}},
     suspend(){try{if(ctx)ctx.suspend();}catch(e){}},
     toggle(){on=!on;try{localStorage.setItem('sfx_on',on?'1':'0');}catch(e){}return on;},
+    setOn(v){on=!!v;try{localStorage.setItem('sfx_on',on?'1':'0');}catch(e){}return on;},
     isOn(){return on;},
+    tone(freq,dur,type,gain,slideTo){tone(freq,dur,type,gain,slideTo);},
+    noise(dur,gain){noise(dur,gain);},
     select(){tone(520,0.06,"triangle",0.12);},
     move(){tone(300,0.09,"sine",0.22,180);noise(0.05,0.08);},
     place(){tone(420,0.05,"sine",0.2,260);noise(0.04,0.09);},   // stone click (omok)

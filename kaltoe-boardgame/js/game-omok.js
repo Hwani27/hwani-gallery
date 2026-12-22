@@ -158,20 +158,20 @@ const Omok=(function(){
     // last move marker (blue pulsing ring + emphasis ring)
     if(lastMove){
       const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);
-      if(g3d.emphasis)g3d.emphasis(x,z,0x3a86ff);else addRing(lastMove[0],lastMove[1],0x3a86ff);
+      if(g3d.emphasis)g3d.emphasis(x,z,acol('last',0x3a86ff));else addRing(lastMove[0],lastMove[1],acol('last',0x3a86ff));
     }
     // hint marker (green pulsing ring + pillar)
-    if(hintCell){addRing(hintCell[0],hintCell[1],0x2fd94a);
+    if(hintCell){addRing(hintCell[0],hintCell[1],acol('hint',0x2fd94a));
       const {x,z}=g3d.toXZ(hintCell[0],hintCell[1]);
-      const pil=new T.Mesh(new T.CylinderGeometry(0.05,0.05,1.4,10),new T.MeshBasicMaterial({color:0x2fd94a,transparent:true,opacity:.8}));
+      const pil=new T.Mesh(new T.CylinderGeometry(0.05,0.05,1.4,10),new T.MeshBasicMaterial({color:acol('hint',0x2fd94a),transparent:true,opacity:.8}));
       pil.position.set(x,0.8,z);pil.userData.pulse=true;pil.userData.base=0.8;g3d.markGroup.add(pil);}
     if(badCell){const {x,z}=g3d.toXZ(badCell[0],badCell[1]);
-      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.62,0.04,0.11),new T.MeshBasicMaterial({color:0xe23b3b}));bar.position.set(x,g3d.TOPY+0.24,z);bar.rotation.y=rot;g3d.markGroup.add(bar);});}
+      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.62,0.04,0.11),new T.MeshBasicMaterial({color:acol('bad',0xe23b3b)}));bar.position.set(x,g3d.TOPY+0.24,z);bar.rotation.y=rot;g3d.markGroup.add(bar);});}
     // forbidden points (only when black is to move, human's turn)
     if(renjuOn && turn===1 && !over && !review){
       forbiddenPoints(board).forEach(([r,c])=>{
         const {x,z}=g3d.toXZ(r,c);
-        const mkX=(rot)=>{const bar=new T.Mesh(new T.BoxGeometry(0.5,0.03,0.09),new T.MeshBasicMaterial({color:0xe23b3b}));bar.position.set(x,0.14,z);bar.rotation.y=rot;g3d.markGroup.add(bar);};
+        const mkX=(rot)=>{const bar=new T.Mesh(new T.BoxGeometry(0.5,0.03,0.09),new T.MeshBasicMaterial({color:acol('bad',0xe23b3b)}));bar.position.set(x,0.14,z);bar.rotation.y=rot;g3d.markGroup.add(bar);};
         mkX(Math.PI/4);mkX(-Math.PI/4);
       });
     }

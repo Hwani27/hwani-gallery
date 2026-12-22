@@ -289,13 +289,13 @@ const Baduk=(function(){
       g3d.addPiece(r+','+c+(black?'b':'w'),stone,{order:_o++,color:black?0x2a2a2e:0xeeeae0,ghost:()=>_goStone(T,black)});
     }
     g3d.endPieces({emptyIsCapture:true,soft:true});
-    if(lastMove){if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);g3d.emphasis(x,z,0x3a86ff);}else ring(T,lastMove[0],lastMove[1],0x3a86ff);}
-    if(hintMove)ring(T,hintMove.r,hintMove.c,0x2fd94a);
-    if(badMove)ring(T,badMove.r,badMove.c,0xe23b3b);
+    if(lastMove){if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);g3d.emphasis(x,z,acol('last',0x3a86ff));}else ring(T,lastMove[0],lastMove[1],acol('last',0x3a86ff));}
+    if(hintMove)ring(T,hintMove.r,hintMove.c,acol('hint',0x2fd94a));
+    if(badMove)ring(T,badMove.r,badMove.c,acol('bad',0xe23b3b));
     if(puzzle&&board[(puzzle.t/N)|0][puzzle.t%N]===2){const t=puzzle.t;const g=group(board,(t/N)|0,t%N);
       g.stones.forEach(([y,x])=>ring(T,y,x,0xff2d2d));}
     if(deadMarks)deadMarks.forEach(([r,c])=>{const {x,z}=g3d.toXZ(r,c);   // red X on stones judged dead
-      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.6,0.03,0.09),new T.MeshBasicMaterial({color:0xe23b3b}));
+      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.6,0.03,0.09),new T.MeshBasicMaterial({color:acol('bad',0xe23b3b)}));
         bar.position.set(x,0.42,z);bar.rotation.y=rot;g3d.markGroup.add(bar);});});
   }
   function humanPlay(r,c){

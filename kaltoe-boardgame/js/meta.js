@@ -116,27 +116,49 @@ const Meta = (function () {
   function recordGame(info) {
     d.records = Object.assign({ byGame: {}, byOpp: {} }, d.records || {});
     const opp = opponentOf(info);
-    bumpRec(d.records.byGame, ID, info.result, { game: ID });
+    const ai = info.mode === 'cpu' || info.mode === 'arcade';
+    const prev = d.records.byGame[ID] || {};
+    const ex = { game: ID };
+    // Phase 5 전적 통계: AI 대국만 최고 연승(연속 승) · 최단 승리(가장 적은 수로 이긴 판)를 쌓는다
+    if (ai) {
+      let ws = prev.wstreak || 0, bs = prev.bestStreak || 0, mw = prev.minWin || 0;
+      if (info.result === 'win') { ws++; if (ws > bs) bs = ws; if (typeof info.plies === 'number' && info.plies > 0 && (!mw || info.plies < mw)) mw = info.plies; }
+      else if (info.result === 'lose') ws = 0;
+      ex.wstreak = ws; ex.bestStreak = bs; if (mw) ex.minWin = mw;
+    }
+    bumpRec(d.records.byGame, ID, info.result, ex);
     return bumpRec(d.records.byOpp, ID + ':' + opp, info.result, { game: ID, opp });
   }
   const recLine = r => r ? `${r.w}승 ${r.l}패${r.d ? ' ' + r.d + '무' : ''}` : '0승 0패';
   const winRate = r => { const n = r ? r.w + r.l + r.d : 0; return n ? Math.round(r.w / n * 100) : 0; };
+  function gameStats(r) {
+    r = r || {};
+    return { w: r.w || 0, l: r.l || 0, d: r.d || 0, n: (r.w || 0) + (r.l || 0) + (r.d || 0), winRate: winRate(r), bestStreak: r.bestStreak || 0, minWin: r.minWin || 0 };
+  }
   function recordSheet() {
     const recs = (d && d.records) || { byGame: {}, byOpp: {} };
     const GN = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
+    const ORDER = ['omok', 'othello', 'janggi', 'baduk', 'chess', 'uno'];
     const box = document.createElement('div');
     const games = Object.values(recs.byGame || {});
     const tot = games.reduce((a, r) => ({ w: a.w + r.w, l: a.l + r.l, d: a.d + r.d }), { w: 0, l: 0, d: 0 });
-    let h = `<p class="tg-note">전체 ${recLine(tot)} · 승률 ${winRate(tot)}%</p>`;
-    h += '<p class="tg-note"><b>게임별</b></p>';
-    h += games.length ? games.map(r => `<div class="tg-row"><span class="t"><b>${GN[r.game] || r.game}</b><small>${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('')
-      : '<p class="tg-note">아직 대국 기록이 없어요. 한 판 두면 여기에 쌓여요.</p>';
+    const bestAll = games.reduce((m, r) => Math.max(m, r.bestStreak || 0), 0);
+    let h = `<div class="tg-stat-top"><b>전체 ${recLine(tot)} · 승률 ${winRate(tot)}%</b><small>${bestAll ? '최고 ' + bestAll + '연승' : ''}</small></div>`;
+    h += '<p class="tg-note"><b>게임별</b></p><div class="tg-stat-grid">';
+    h += ORDER.map(g => {
+      const r = (recs.byGame || {})[g] || { w: 0, l: 0, d: 0 };
+      const st = gameStats(r);
+      const sub = st.n === 0 ? '<span class="tg-st">아직 두지 않았어요</span>'
+        : `<span class="tg-st">${recLine(r)}</span> · <span class="tg-st">승률 ${st.winRate}%</span>` + (st.bestStreak ? ` · <span class="tg-st">최고 ${st.bestStreak}연승</span>` : '') + (st.minWin ? ` · <span class="tg-st">최단 승리 ${st.minWin}수</span>` : '');
+      return `<div class="tg-row tg-stat"><span class="t"><b>${GN[g]}</b><small>${sub}</small></span>${st.n ? `<em class="tg-rb">${st.winRate}%</em>` : ''}</div>`;
+    }).join('');
+    h += '</div>';
     const opps = Object.values(recs.byOpp || {}).sort((a, b) => (b.w + b.l + b.d) - (a.w + a.l + a.d));
     h += '<p class="tg-note"><b>상대별</b></p>';
     h += opps.length ? opps.map(r => `<div class="tg-row"><span class="t"><b>${r.opp}</b><small>${GN[r.game] || r.game} · ${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('')
       : '<p class="tg-note">상대별 기록도 대국하면 쌓여요.</p>';
     box.innerHTML = h;
-    sheet('📊 전적', box);
+    sheet('📊 전적 통계', box);
   }
 
   // ---- results from the game (called by the game's onEnd hook) ----
@@ -185,10 +207,53 @@ const Meta = (function () {
     resultStatFns.forEach(f => { try { const x = f(r); if (x) out.push(x); } catch (e) {} });
     return out;
   }
+  function summaryText(r) {
+    const info = r && r.info; if (!info) return '';
+    const T = (s) => window.I18N ? I18N.t(s) : s;
+    const ml = info.mode === 'arcade' ? T('승진 도전 ' + (info.stage || 1) + '단계')
+      : info.mode === 'cpu' ? (info.level >= 11 ? T('레이팅전') : 'CPU ' + T(LV[info.level] || String(info.level)))
+      : info.mode === 'pvp' ? T('2인 대전') : info.mode === 'mail' ? T('친구 대국') : '';
+    const res = info.result === 'win' ? '🏆 ' + T('승리!') : info.result === 'lose' ? T('패배') : info.result === 'draw' ? T('무승부') : T('대국 종료');
+    const lines = ['🎲 ' + T('칼퇴 보드게임') + ' · ' + T(NAME) + (ml ? ' · ' + ml : ''),
+      res + (typeof info.plies === 'number' && info.plies > 0 ? ' · ' + T(info.plies + '수') : '')];
+    if (r.opp) lines.push(T('상대: ' + r.opp));
+    if (r.gained) lines.push('+' + r.gained + ' ' + T('코인'));
+    if (r.rating) lines.push(T('레이팅') + ' ' + (r.rating > 0 ? '+' : '') + r.rating);
+    if (r.next) lines.push(T('다음 상대: ' + r.next));
+    return lines.join('\n');
+  }
+  function copySummary(r) {
+    const text = summaryText(r); if (!text) return;
+    const ok = () => toast('결과를 복사했어요. 친구에게 붙여넣기 해보세요');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, () => toast(text)); return; }
+    } catch (e) {}
+    toast(text);
+  }
+  // 대국 종료 결과 카드의 원탭 「다음 상대」: 승진 도전은 다음 스테이지 버튼이 이미 있고, 여기서는 CPU 난이도·레이팅전을 잇는다
+  function nextOpponent(r) {
+    const info = r && r.info; if (!info) return null;
+    if (info.mode === 'cpu') {
+      const lv = info.level;
+      if (lv >= 11) return { fn: () => { if (window.Progress && Progress.playRated) Progress.playRated(); } };
+      if (lv >= 1 && lv < 3) {
+        let skip = false;
+        try { const dc = JSON.parse(localStorage.getItem('kaltoe_dc') || '{}')[ID]; if (dc && dc.lv === lv && dc.w >= 3) skip = true; } catch (e) {}
+        if (skip) return null;   // 같은 난이도 3연승이면 난이도 코치의 「더 어렵게 도전」과 겹치지 않게 한다
+        return { fn: () => { try { if (G.startCpu) G.startCpu(lv + 1); else G.start('cpu', lv + 1); } catch (e) {} } };
+      }
+    }
+    return null;
+  }
   function resultButtons(R, btn) {
     offerRetry(R, btn);
     resultBtns.forEach(f => { try { f(R, btn, lastResult); } catch (e) { console.error(e); } });
-    const r = lastResult; if (!r || r.info.result !== 'win' || r.info.mode === 'mail') return;
+    const r = lastResult; if (!r) return;
+    // Phase 5: 결과 요약 복사(외부 링크 없음) · 다음 상대 원탭
+    btn('', 'log', '결과 복사', 'copysum', () => copySummary(r));
+    const no = nextOpponent(r);
+    if (no) btn('', 'next', '다음 상대', 'nextopp', () => { try { if (window.UIX && UIX.closeResult) UIX.closeResult(true); } catch (e) {} try { no.fn(); } catch (e) {} });
+    if (r.info.result !== 'win' || r.info.mode === 'mail') return;
     const s = r.info.mode === 'cpu' ? (d.cpu.streak[r.info.level] || 0) : 0;
     const msg = r.info.mode === 'cpu'
       ? `${NAME} CPU(${LV[r.info.level]})를 ${s > 1 ? s + '연승으로 ' : ''}이겼어요! 나랑 한 판 할래요?`
@@ -454,18 +519,21 @@ const Meta = (function () {
   }
 
   // ---- generic modal (puzzle results etc.) ----
+  let modalSeq = 0;
   function modal({ icon, kicker, title, sub, chips, actions }) {
     let m = document.getElementById('tgModal');
     if (!m) { m = document.createElement('div'); m.id = 'tgModal'; m.className = 'tg-modal'; document.body.appendChild(m); }
+    const seq = ++modalSeq;
     m.innerHTML = `<div class="tg-card"><div class="tg-emb">${icon}</div><div class="tg-k">${kicker || ''}</div><div class="tg-t"></div><div class="tg-s"></div>
       <div class="tg-chips">${(chips || []).map(c => `<span>${c}</span>`).join('')}</div><div class="tg-acts"></div></div>`;
     m.querySelector('.tg-t').textContent = title; m.querySelector('.tg-s').textContent = sub || '';
     const A = m.querySelector('.tg-acts');
     (actions || []).forEach((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = i === 0 ? 'pri' : ''; b.textContent = a.label; b.onclick = () => { closeModal(); a.fn && a.fn(); }; A.appendChild(b); });
-    requestAnimationFrame(() => { m.classList.add('show'); try { const pb = m.querySelector('.tg-acts button.pri') || m.querySelector('.tg-acts button'); if (pb) pb.focus({ preventScroll: true }); } catch (e) {} });
+    // 닫은 뒤(또는 새 창을 연 뒤)에 예전 rAF 가 늦게 불어 "보이지 않던 창이 튀어나오는" 오작동을 막는다
+    requestAnimationFrame(() => { if (seq !== modalSeq) return; m.classList.add('show'); try { const pb = m.querySelector('.tg-acts button.pri') || m.querySelector('.tg-acts button'); if (pb) pb.focus({ preventScroll: true }); } catch (e) {} });
     if (typeof SFX !== 'undefined' && SFX.pop) SFX.pop();
   }
-  function closeModal() { const m = document.getElementById('tgModal'); if (m) { if (m.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e) {} } m.classList.remove('show'); } }
+  function closeModal() { modalSeq++; const m = document.getElementById('tgModal'); if (m) { if (m.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e) {} } m.classList.remove('show'); } }
   const modalOpen = () => { const m = document.getElementById('tgModal'); return !!(m && m.classList.contains('show')); };
 
   // ---- bottom sheet with arbitrary content ----
@@ -594,7 +662,7 @@ const Meta = (function () {
     // 홈의 출석·사원증 칸에서 들어오면 회사 생활을 바로 연다
     if (/[?&]life=1\b/.test(location.search)) setTimeout(() => { if (menuMode()) lifeSheet(); }, 700);
   }
-  return { init, lifeSheet, setDaily, STREAK_BADGES, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, desk: deskState, buyDesk, toggleDesk, openCollection, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, get data() { return d; }, renderHub, save: () => save() };
+  return { init, lifeSheet, setDaily, STREAK_BADGES, onEnd: f => endListeners.push(f), addHubPart: p => { hubParts.push(p); renderHub(); }, addResultButton: f => resultBtns.push(f), addResultStat: f => resultStatFns.push(f), onBack: f => backHandlers.push(f), sheet, closeSheet, NAME, ID, dailyState, markDailySolved, addPoints, spend, unlock, isOpen, checkUnlocks, desk: deskState, buyDesk, toggleDesk, openCollection, progressN: () => progressN(), toast, modal, closeModal, goHome, totalScore, APP, share, dayNumber, kstKey, rec: () => Object.assign({ w: 0, l: 0, d: 0 }, (d && d.rec) || {}), records: () => (d && d.records) || { byGame: {}, byOpp: {} }, recordSheet, summaryText, copySummary, get data() { return d; }, renderHub, save: () => save() };
 })();
 
 window.Meta = Meta;

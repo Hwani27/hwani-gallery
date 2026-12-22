@@ -346,6 +346,15 @@ const Uno=(function(){
         animated.push(m);applyAnim(m,performance.now());
       }
       cardGroup.add(m);
+      // Phase 5: 마지막으로 낸 카드 자리 강조 — 새 카드가 더미에 내려앉은 직후 1.4초 동안 밝은 고리로 표시한다
+      if(lastPlay&&lastPlay.n===n&&n>1){
+        try{
+          const lc=(window.A11y&&window.A11y.col&&A11y.col('last'))||0xffe9a8;
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.035,10,40),new THREE.MeshBasicMaterial({color:lc,transparent:true,opacity:.95,toneMapped:false}));
+          ring.rotation.x=-Math.PI/2;ring.position.set(to.x,to.y+0.02,to.z);ring.userData.pulse=true;markGroup.add(ring);
+          setTimeout(()=>{try{markGroup.remove(ring);}catch(e){}},1400);
+        }catch(e){}
+      }
     }
     // draw pile: a proper thick deck
     const deckN=Math.min(14,Math.ceil(drawPile.length/5));
@@ -415,7 +424,7 @@ const Uno=(function(){
       el.appendChild(d);
     });
     const top=discardPile[discardPile.length-1],info=document.getElementById('unoTop');
-    if(info&&top)info.innerHTML='맨 위 <b>'+cardName(top)+'</b> · 지금 부서 <b style="color:'+(COLOR_CSS[activeColor]||'#fff')+';filter:brightness(1.35)">'+DEPT_IC[activeColor]+' '+COLOR_KO[activeColor]+'</b>';
+    if(info&&top){info.innerHTML='맨 위 <b>'+cardName(top)+'</b> · 지금 부서 <b style="color:'+(COLOR_CSS[activeColor]||'#fff')+';filter:brightness(1.35)">'+DEPT_IC[activeColor]+' '+COLOR_KO[activeColor]+'</b>';info.dataset.lastplay=String(lastPlay?lastPlay.n:0);}
   }
   function onResize(){ if(_activeInst!==api||!inited)return; const mount=document.getElementById('unoMount'); const w=mount.clientWidth,h=mount.clientHeight; if(!w||!h)return; camera.aspect=w/h; camera.updateProjectionMatrix(); if(_R)_R.setSize(w,h); _invalidate(2); }
 
