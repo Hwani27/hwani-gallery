@@ -523,7 +523,7 @@
     var ro = null;
     if (window.ResizeObserver) { try { ro = new ResizeObserver(fit); ro.observe(box); } catch (e) {} }
     var shop = workshop(T);
-    shop.own(bgTex); if (envTex) shop.own(envTex);
+    shop.own(bgTex); if (envTex) shop.own(envTex); shop.own(shadowBin(dir));
     var officeRig = null;
     if (opts.office !== false) officeRig = buildOffice(shop, T, scene, opts.rank, opts.room, decorList(opts));
     var plain = !!opts.plain;
@@ -681,6 +681,10 @@
   }
 
   // 보드(board3d makeStudioEnv)와 같은 방식의 작은 스튜디오 환경맵 — 구두·안경·넥타이핀 반사용
+  /* 조명의 그림자 지도(최대 2048×2048)도 장면을 치울 때 함께 놓아준다 */
+  function shadowBin(light) {
+    return { dispose: function () { try { var s = light.shadow; ['map', 'mapPass'].forEach(function (k) { if (s && s[k]) { s[k].dispose(); s[k] = null; } }); } catch (e) {} } };
+  }
   function studioEnv(T, renderer) {
     var sc = new T.Scene();
     var cv = document.createElement('canvas'); cv.width = 16; cv.height = 256;
@@ -697,7 +701,10 @@
     };
     panel(34, 14, 0, 42, 4, 2.6); panel(12, 22, -38, 14, 14, 1.6); panel(12, 22, 36, 12, -16, 1.1);
     var pm = new T.PMREMGenerator(renderer);
-    var env = pm.fromScene(sc, 0.035).texture;
+    // 렌더 타깃의 텍스처만 dispose 하면 GPU 메모리가 돌아오지 않는다 → 타깃째 놓아준다 (2026-12-23: 판을 바꿀 때마다 쌓이던 것)
+    var rt = pm.fromScene(sc, 0.035), env = rt.texture;
+    env.dispose = function () { try { rt.dispose(); } catch (e) {} };
+    sc.traverse(function (o) { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
     pm.dispose();
     return env;
   }
@@ -1334,7 +1341,7 @@
     var camera = new T.PerspectiveCamera(28, 1, 0.4, 16);
     var box = canvas.tagName === 'CANVAS' ? view : canvas;
     var loop = opts.motion !== false && !lowEnd();
-    var shopO = workshop(T); shopO.own(bgTex); if (envTex) shopO.own(envTex);
+    var shopO = workshop(T); shopO.own(bgTex); if (envTex) shopO.own(envTex); shopO.own(shadowBin(dir));
     var officeRig = opts.office !== false ? buildOffice(shopO, T, scene, rankR, opts.room, decorList(opts)) : null;
     function frameDuo() {
       var top = 2.2, y0 = -0.12, mid = (y0 + top + 0.1) / 2;

@@ -112,7 +112,9 @@ function makeStudioEnv(renderer,o){
   panel(12,22,-38,14,14,o.side||1.6);      // left strip
   panel(12,22,36,12,-16,o.side2||1.1);     // right strip
   const pm=new THREE.PMREMGenerator(renderer);
-  const env=pm.fromScene(sc,0.035).texture;
+  const rt=pm.fromScene(sc,0.035),env=rt.texture;
+  env.dispose=()=>{try{rt.dispose();}catch(e){}};   // 텍스처만 지우면 렌더 타깃이 남는다
+  sc.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.map)o.material.map.dispose();o.material.dispose();}});
   pm.dispose();
   return env;
 }
