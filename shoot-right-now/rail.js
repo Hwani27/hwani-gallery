@@ -682,6 +682,7 @@
       /* (v83) the mission rank badge and the ending banner */
       #railResult .rkMiss{width:fit-content;margin:0 auto 6px;padding:3px 14px;border-radius:10px;background:#2a2f24;color:#cfd6c4;font:900 13px/1.5 ui-monospace,monospace;letter-spacing:.12em}
       #railResult .rkMiss b{font-size:26px;vertical-align:-4px;letter-spacing:0}
+      #railResult .rkNext{margin:-2px auto 8px;max-width:340px;font:600 11.5px/1.4 system-ui,sans-serif;color:#a9b4a0;text-align:center;word-break:keep-all}
       #railResult .rkMiss.S{background:linear-gradient(180deg,#ffe98a,#d8a520);color:#2a1e04;box-shadow:0 0 18px rgba(255,214,90,.55)}
       #railResult .rkMiss.A{background:linear-gradient(180deg,#e2eef8,#8aa8c0);color:#141c24}
       #railResult .rkMiss.B{background:linear-gradient(180deg,#d0b894,#8a6a3e);color:#1c1408}
@@ -18147,7 +18148,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +

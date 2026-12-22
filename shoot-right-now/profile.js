@@ -347,6 +347,18 @@
     return RK[i];
   }
 
+  /* (v143) the rank criteria, shown on the result card: what the next rank
+     needs, with this run's numbers next to it */
+  function rankNext(r, rk, ko) {
+    if (!r || !r.cleared || rk === "S") return "";
+    const acc = Math.round((r.acc || 0) * 100), combo = r.combo || 0, stars = r.stars || 0;
+    const now = ko ? " (이번: 별 " + stars + " · 명중 " + acc + "% · 콤보 " + combo + ")" : " (this run: " + stars + "★ · acc " + acc + "% · combo " + combo + ")";
+    if (rk === "A" && r.continues > 0) return (ko ? "S 랭크: 이어하기 없이 · 별 3개 + 명중 40%(또는 피격 0)" : "S RANK: no continue · 3★ + 40% acc (or no hit)") + now;
+    if (rk === "C") return (ko ? "B 랭크: 별 2개 또는 콤보 8" : "B RANK: 2★ or combo 8") + now;
+    if (rk === "B") return (ko ? "A 랭크: 별 3개, 또는 별 2개 + 명중 35%" : "A RANK: 3★, or 2★ + 35% acc") + now;
+    return (ko ? "S 랭크: 별 3개 + 명중 40%(또는 피격 0)" : "S RANK: 3★ + 40% acc (or no hit)") + now;
+  }
+
   /* a finished mission: XP, records, rank-up */
   function record(r) {
     const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
@@ -421,7 +433,7 @@
     medalNew();
     const r1 = rankIdx(D.xp);
     return { starRw: starRw, chal: chal, xp: gain, pts: ptsGain, box: box, mis: misDone, before: before, after: D.xp, rank0: r0, rank1: r1, rankUp: r1 > r0, newBest: newBest, prevBest: prevBest, perk: r1 > r0 ? PERKS.filter((p) => p[0] > r0 && p[0] <= r1).map((p) => (ko ? p[2] : p[3])) : [],
-      rank: rk, end: !!D.end, endNew: endNew };
+      rank: rk, rankNext: rankNext(r, rk, ko), end: !!D.end, endNew: endNew };
   }
 
   /* (v85) a base defence run has no stars and no stage record: the wave it
