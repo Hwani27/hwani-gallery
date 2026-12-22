@@ -77,7 +77,8 @@ const Progress = (function () {
     const opp = oppRating(strength), score = info.result === 'win' ? 1 : info.result === 'draw' ? .5 : 0;
     const K = s.games < 15 ? 40 : s.games < 50 ? 24 : 16;
     const exp = 1 / (1 + Math.pow(10, (opp - s.r) / 400));
-    const before = s.r, rb = rankOf(before);
+    // 직급(랭크 이름)은 내려가지 않아요: 지금까지 닿은 최고 레이팅으로 정해요. 레이팅 숫자는 그대로 오르내려요.
+    const before = s.r, rb = rankOf(Math.max(before, s.best || 0));
     s.r = Math.max(100, Math.round(s.r + K * (score - exp)));
     s.games++; s.best = Math.max(s.best, s.r);
     s.history = (s.history || []).concat([[Date.now(), s.r]]).slice(-60);
@@ -88,7 +89,7 @@ const Progress = (function () {
     if (score === 1 && strength >= 9) award('beat_hard');
     const st = Math.max(0, ...Object.values(Meta.data.cpu.streak || {}).map(Number)); if (st >= 3) award('streak3'); if (st >= 10) award('streak10');
     if (s.games >= 100) award('games100');
-    const ra = rankOf(s.r);
+    const ra = rankOf(Math.max(s.r, s.best || 0));
     if (ra.dan) award('dan');
     if (ra.idx > rb.idx) setTimeout(() => celebrate(ra, before), 3600);
     Meta.renderHub();
@@ -202,7 +203,7 @@ const Progress = (function () {
   Meta.addHubPart({
     act: 'rated', top: true,
     html: () => {
-      const s = p(), rk = rankOf(s.r), pct = Math.max(4, Math.min(100, Math.round((s.r - rk.lo) / (rk.hi - rk.lo) * 100)));
+      const s = p(), rk = rankOf(Math.max(s.r, s.best || 0)), pct = Math.max(4, Math.min(100, Math.round((s.r - rk.lo) / (rk.hi - rk.lo) * 100)));
       const d = lastDelta ? ` <em class="${lastDelta > 0 ? 'up' : 'dn'}">(${lastDelta > 0 ? '+' : ''}${lastDelta})</em>` : '';
       const pay = window.Office ? Office.payText(s.r) : '';
       const bump = window.Office && lastDelta ? Office.payDelta(lastDelta) : '';
