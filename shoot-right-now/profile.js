@@ -351,7 +351,13 @@
   function record(r) {
     const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
     const before = D.xp, r0 = rankIdx(before);
-    if (r.practice) return { xp: 0, before: before, after: before, rank0: r0, rank1: r0, rankUp: false, newBest: false, practice: true };
+    /* (v135) practice keeps its own best score per mission, apart from the real records */
+    if (r.practice) {
+      if (!D.pBest || typeof D.pBest !== "object") D.pBest = {};
+      const pk = r.stage || "?", pb = D.pBest[pk] || 0, sc = Math.max(0, r.score | 0);
+      const pNew = sc > pb; if (pNew) { D.pBest[pk] = sc; save(); }
+      return { xp: 0, before: before, after: before, rank0: r0, rank1: r0, rankUp: false, newBest: false, practice: true, pBest: Math.max(pb, sc), pPrev: pb, pNew: pNew };
+    }
     let gain = Math.round((r.score || 0) / 20) + (r.cleared ? 300 + 60 * Math.max(0, STAGES.findIndex((x) => x.id === r.stage)) : 60) + (r.cleared ? (r.stars || 0) * 100 : 0);
     gain = Math.round(gain * df.xp * (r.continues ? 1 / (1 + r.continues) : 1));
     D.xp = before + gain;

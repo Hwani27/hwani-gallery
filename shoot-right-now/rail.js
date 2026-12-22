@@ -18030,7 +18030,7 @@
       const xb = P.xpBar(rec.after);
       rankHtml = '<div class="rk">' + P.insignia(r1, 46) + '<div class="rt"><b>' + P.rankName(r1) + (rec.practice ? "" : ' <span class="xp">+' + rec.xp.toLocaleString() + " XP</span>") + "</b>" +
         '<div class="bar"><i style="width:' + Math.round(xb.k * 100) + '%"></i></div><small>' +
-        (rec.practice ? (ko ? "연습 모드 — 경험치·기록 없음" : "Practice — no XP or records") : xb.toNext ? (ko ? "다음 계급까지 " : "Next rank in ") + xb.toNext.toLocaleString() + " XP" : (ko ? "최고 계급" : "Top rank")) +
+        (rec.practice ? (ko ? "연습 모드 — 경험치 없음 · 연습 최고 " : "Practice — no XP · practice best ") + (rec.pBest || 0).toLocaleString() + (rec.pNew && rec.pPrev ? (ko ? " (갱신!)" : " (new!)") : "") : xb.toNext ? (ko ? "다음 계급까지 " : "Next rank in ") + xb.toNext.toLocaleString() + " XP" : (ko ? "최고 계급" : "Top rank")) +
         "</small></div></div>" +
         (rec.rankUp ? '<div class="up">' + (ko ? "진급! " : "PROMOTED! ") + P.rankName(rec.rank0) + " → <b>" + P.rankName(r1) + "</b>" + (rec.perk && rec.perk.length ? "<small>" + rec.perk.join(" · ") + "</small>" : "") + "</div>" : "") +
         (rec.newBest ? '<div class="nb">' + (ko ? "최고 기록 갱신!" : "NEW BEST!") + "</div>" : "") +
