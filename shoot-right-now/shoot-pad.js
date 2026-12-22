@@ -62,3 +62,36 @@
   });
   addEventListener("resize", function () { aim.x = Math.min(aim.x, innerWidth - 4); aim.y = Math.min(aim.y, innerHeight - 4); });
 })();
+
+/* PC 키보드 단축키(마우스 조준과 함께): R 재장전 · Q 무기 바꾸기 · G 수류탄 · Space 누르고 있는 동안 엄폐
+ * 그리고 게임패드를 쓰는 동안에는 화면 터치 버튼을 흐리게 해서 장면을 가리지 않게 해요(화면을 건드리면 다시 또렷해져요). */
+(function () {
+  "use strict";
+  var covering = false;
+  function live() { var r = window.RAIL; return !!(r && r.active); }
+  function typing(e) { var t = e.target; return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable); }
+  addEventListener("keydown", function (e) {
+    if (!live() || typing(e) || e.repeat) return;
+    var r = window.RAIL;
+    if (e.code === "KeyR") { r.reload && r.reload(); e.preventDefault(); }
+    else if (e.code === "KeyG") { r.grenade && r.grenade(); e.preventDefault(); }
+    else if (e.code === "KeyQ") { var sw = document.getElementById("railSwap"); if (sw && window.PadKit) PadKit.press(sw); e.preventDefault(); }
+    else if (e.code === "Space" && !covering) {
+      covering = true;
+      var b = document.getElementById("railReload");
+      if (b) try { b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "mouse", pointerId: 9, button: 0, buttons: 1 })); } catch (x) {}
+      e.preventDefault();
+    }
+  });
+  addEventListener("keyup", function (e) {
+    if (e.code !== "Space" || !covering) return;
+    covering = false;
+    try { window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "mouse", pointerId: 9 })); } catch (x) {}
+  });
+  var st = document.createElement("style");
+  st.textContent = "html.pad-play #railReload,html.pad-play #railNade,html.pad-play #railSwap{opacity:.28!important}";
+  document.head.appendChild(st);
+  addEventListener("gamepadconnected", function () { document.documentElement.classList.add("pad-play"); });
+  addEventListener("gamepaddisconnected", function () { document.documentElement.classList.remove("pad-play"); });
+  addEventListener("touchstart", function () { document.documentElement.classList.remove("pad-play"); }, { passive: true, capture: true });
+})();
