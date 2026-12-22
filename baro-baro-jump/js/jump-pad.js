@@ -52,6 +52,17 @@
 
 if (window.PadKit) PadKit.awake(function () { try { return window.__baApp && window.__baApp.state() === "play"; } catch (e) { return false; } });
 
+/* 두 번째 패드를 꽂으면 '둘이 하기'(CO72)를 알려 줘요 */
+addEventListener("gamepadconnected", function () {
+  setTimeout(function () {
+    try {
+      var n = Array.from(navigator.getGamepads() || []).filter(function (p) { return p && p.connected; }).length;
+      if (n < 2 || !window.PadKit || !PadKit.toast || !window.__co72 || window.__co72.on()) return;
+      PadKit.toast(/en/i.test(document.documentElement.lang || "") ? "Second controller: press Start in a stage to join" : "두 번째 패드: 스테이지에서 Start를 누르면 함께 뛰어요");
+    } catch (e) {}
+  }, 50);
+});
+
 /* 콘솔 기준: 패드 연결이 끊기거나 PC 창이 다른 데로 가면 플레이를 일시정지해요. */
 (function () {
   function pauseIfPlay() {
