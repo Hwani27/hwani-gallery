@@ -6461,6 +6461,194 @@
     window.__bldgNear = (window.__bldgNear || 0) + 1;
   }
 
+  /* ================= (v171) KENNEY CITY KIT (INDUSTRIAL) — CC0 1.0 =================
+     models/ext/ind_*.glb: 16 factory/warehouse shells, three shipping
+     containers and a water tower from Kenney's City Kit (Industrial)
+     (kenney.nl/assets/city-kit-industrial, CC0 1.0; quantized, one shared
+     palette sheet models/ext/ind_colormap.webp). The three industrial
+     districts (1-7 Ulsan, 3-6 Heungnam, 3-3 Kaesong) swap their monotone box
+     factories for these. Every model is bound to ONE material (indMat) and
+     each lot is merged into a single draw. The old box stays as an invisible
+     wall that still stops rounds and men, and the Korean company board
+     (hiSign) is mounted on the new front wall — no Korean sign, stone or
+     landmark is touched. */
+  const IND_FILE = {
+    a: "bldg_a", b: "bldg_b", c: "bldg_c", e: "bldg_e", f: "bldg_f", g: "bldg_g",
+    h: "bldg_h", i: "bldg_i", j: "bldg_j", k: "bldg_k", l: "bldg_l", m: "bldg_m",
+    n: "bldg_n", o: "bldg_o", s: "bldg_s", t: "bldg_t",
+    ca: "container_a", cb: "container_b", cc: "container_c", wt: "water_tower"
+  };
+  const IND_FRONT_KEYS = ["m", "l", "f", "e", "c", "h", "j", "s", "k", "n", "i", "g", "t", "b", "o", "a"];
+  const IND_BACK_KEYS = ["a", "o", "g", "t", "b", "h", "i", "j", "s", "k", "l", "m", "e", "c", "n", "f"];
+  const IND_FIRMS = [["한빛섬유", "HANBIT TEXTILE"], ["새길전자", "SAEGIL ELECTRONICS"], ["푸른식품", "PUREUN FOODS"], ["대동정밀", "DAEDONG PRECISION"], ["누리의류", "NURI APPAREL"], ["다온화학", "DAON CHEMICAL"]];
+  /* where the Korean company board fits on each shell's front wall: [width as a
+     fraction of the model width, centre height as a fraction of its height].
+     Measured from the front (-Z) wall of each Kenney model so the board sits
+     on real wall — under the eaves of the low sheds, on the gable of the barns */
+  const IND_SIGN = {
+    a: [0.9, 0.70], b: [0.5, 0.78], c: [0.9, 0.28], e: [0.9, 0.24], f: [0.9, 0.20],
+    g: [0.75, 0.46], h: [0.45, 0.50], i: [0.9, 0.56], j: [0.9, 0.70], k: [0.9, 0.75],
+    l: [0.5, 0.30], m: [0.32, 0.44], n: [0.9, 0.46], o: [0.9, 0.84], s: [0.75, 0.37], t: [0.9, 0.54]
+  };
+  const IND_TPL = {};
+  const IND_BOX = {};
+  const IND_STATE = window.__indState = { placed: 0, built: 0, keys: {}, failed: [], err: null };
+  const IND_URL = (key) => "models/ext/ind_" + IND_FILE[key] + ".glb";
+  let IND_MAT = null;
+  function indMat() {
+    if (IND_MAT) return IND_MAT;
+    let tex = null;
+    try {
+      tex = new T.TextureLoader().load("models/ext/ind_colormap.webp");
+      tex.flipY = false;
+      if (T.sRGBEncoding !== undefined) tex.encoding = T.sRGBEncoding;
+      tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+      tex.anisotropy = Math.max(1, Math.min(8, MAXANISO || 4));
+    } catch (e) { window.__indErr = String(e && e.stack || e); }
+    IND_MAT = new T.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.84, metalness: 0.08, envMapIntensity: 0.35 });
+    return IND_MAT;
+  }
+  /* the district's own tone: the same neutral pull the old facade tints got */
+  function indTint(C) {
+    const m = indMat();
+    try {
+      const t = (C.tints && C.tints[0]) || 0xffffff;
+      const raw = new T.Color(t).convertSRGBToLinear();
+      const lum = raw.r * 0.2126 + raw.g * 0.7152 + raw.b * 0.0722;
+      raw.lerp(new T.Color(lum, lum, lum), 0.30);
+      raw.multiplyScalar(C.mood === "night" ? 1.02 : 0.84);
+      m.color.copy(raw);
+    } catch (e) { window.__indErr = String(e && e.stack || e); }
+    return m;
+  }
+  function indTemplate(key, ok, bad) {
+    if (IND_TPL[key]) { try { ok(IND_TPL[key]); } catch (e) { IND_STATE.err = String(e && e.stack || e); } return; }
+    glbTemplate("ind_" + key, IND_URL(key), (gltf) => {
+      if (!IND_TPL[key]) {
+        try {
+          glbDequant(gltf.scene);
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh) return;
+            o.material = indMat();
+            o.castShadow = true; o.receiveShadow = true;
+            o.userData.noBlock = 1;
+          });
+          gltf.scene.updateMatrixWorld(true);
+          const b = new T.Box3().setFromObject(gltf.scene);
+          IND_BOX[key] = { x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z };
+          IND_TPL[key] = gltf;
+          IND_STATE.keys[key] = (IND_STATE.keys[key] || 0) + 1;
+        } catch (e) { IND_STATE.err = String(e && e.stack || e); IND_STATE.failed.push(key); if (bad) bad(e); return; }
+      }
+      try { ok(IND_TPL[key]); } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    }, (err) => { IND_STATE.failed.push(key); IND_STATE.err = "load " + key + ": " + err; if (bad) bad(err); });
+  }
+  function indCopy(gltf, sx, sy, sz) {
+    const m = gltf.scene.clone(true);
+    m.scale.set(sx, sy, sz);
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = indMat();
+      o.castShadow = true; o.receiveShadow = true;
+      o.userData.noBlock = 1;
+    });
+    return m;
+  }
+  /* an invisible collision box in the place of the old visible box */
+  function indWall(S, w, h, d, x, yBase, z) {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), SOL.facA);
+    m.position.set(x, yBase + h / 2, z);
+    m.visible = false;
+    m.userData.wall = 1; m.userData.indBody = 1;
+    S.add(m);
+    return m;
+  }
+  /* a factory lot: the invisible wall goes up at once; the Kenney shell (with
+     the Korean company board on its front) drops in over it when its file is
+     in, and the old box block stays as the fallback if the file is missing */
+  function indLot(S, side, x0, x1, za, zb, o) {
+    const X0 = Math.min(x0, x1), X1 = Math.max(x0, x1);
+    const xf = side < 0 ? X1 : X0, cx = (X0 + X1) / 2, zc = (za + zb) / 2;
+    const L = zb - za, D = X1 - X0;
+    indWall(S, D, o.hh, L, cx, 0.3, zc);
+    /* the model is picked from the lot's own seed: the stage's random
+       sequence is left exactly as it was */
+    const RR = rng((Math.abs(Math.round(x0 * 31 + za * 17 + zb * 7)) | 0) + 3);
+    const list = o.back ? IND_BACK_KEYS : IND_FRONT_KEYS;
+    const key = list[Math.min(list.length - 1, (RR() * list.length) | 0)];
+    indTemplate(key, (gltf) => {
+      try { indLotBuild(S, gltf, key, side, xf, zc, L, D, o); }
+      catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    }, () => {
+      try { indLotFallback(S, side, x0, x1, za, zb, o); } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    });
+  }
+  function indLotBuild(S, gltf, key, side, xf, zc, L, D, o) {
+    const b = IND_BOX[key];
+    const sx0 = b.x1 - b.x0, sy0 = b.y1 - b.y0, sz0 = b.z1 - b.z0;
+    const hT = o.back ? Math.min(o.hh, 15) : o.hh;
+    /* height target, then fit inside the lot; a front-row shell may stretch
+       along the street by up to 35% so neighbours close the street wall */
+    const s = Math.min(hT / sy0, (L - 0.5) / sx0, (D - 0.45) / sz0);
+    let st = 1;
+    if (!o.back) { const need = (L - 0.35) / (sx0 * s); if (need > 1) st = Math.min(need, 1.35); }
+    const W = sx0 * s * st, H = sy0 * s;
+    const m = indCopy(gltf, s * st, s, s);
+    /* Kenney models face -Z; the street is at +X for the left row, -X on the right */
+    const lx = (b.x0 + b.x1) / 2 * s * st, zf = b.z0 * s;
+    if (side < 0) { m.position.set(xf + zf, 0.3 - b.y0 * s, zc - lx); m.rotation.y = -Math.PI / 2; }
+    else { m.position.set(xf - zf, 0.3 - b.y0 * s, zc + lx); m.rotation.y = Math.PI / 2; }
+    const g = new T.Group();
+    g.name = "indLot";
+    g.add(m);
+    S.add(g);
+    try { mergeStatic(g); } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    /* the Korean company board on the new front wall */
+    if (!o.back && o.fm) {
+      const fm = o.fm, sg0 = IND_SIGN[key] || [0.8, 0.5];
+      const sw = Math.max(2.4, Math.min(9, L - 2, W * sg0[0])), sh = sw / 5.625;
+      const sg = new T.Mesh(new T.PlaneGeometry(sw, sh), new T.MeshStandardMaterial({ map: hiSign("firmHi" + fm[0], fm[0], fm[1], "#f4f6f8", "#1f4f8f", 900, 160), roughness: 0.6 }));
+      const sy = Math.max(0.55 + sh * 0.5, Math.min(H * sg0[1], H - sh * 0.5 - 0.15));
+      sg.position.set(xf + (side < 0 ? 0.08 : -0.08), 0.3 + sy, zc);
+      sg.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      sg.userData.noBlock = 1; sg.name = "firmSign";
+      S.add(sg);
+    }
+    IND_STATE.placed++; IND_STATE.built++;
+  }
+  function indLotFallback(S, side, x0, x1, za, zb, o) {
+    makeBlock(S, x0, x1, za, zb, o.hh, { mat: SOL.facA, k: 0 });
+    if (!o.back && o.fm) {
+      const fm = o.fm, fx = side < 0 ? x1 + 0.06 : x0 - 0.06, ry = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      const sg = new T.Mesh(new T.PlaneGeometry(Math.min(9, zb - za - 2), 1.6), new T.MeshStandardMaterial({ map: hiSign("firmHi" + fm[0], fm[0], fm[1], "#f4f6f8", "#1f4f8f", 900, 160), roughness: 0.6 }));
+      sg.position.set(fx + (side < 0 ? 0.02 : -0.02), o.hh - 1.2, (za + zb) / 2); sg.rotation.y = ry; sg.userData.noBlock = 1; S.add(sg);
+    }
+  }
+  /* the water tower: a landmark for the industrial districts */
+  function lmWaterTower(S, x, z, h, rot) {
+    const H = h || 13;
+    indWall(S, 3.0, H * 0.8, 3.0, x, 0.3, z);
+    indTemplate("wt", (gltf) => {
+      try {
+        const b = IND_BOX.wt, sy = H / (b.y1 - b.y0);
+        const m = indCopy(gltf, sy, sy, sy);
+        m.position.set(x - (b.x0 + b.x1) / 2 * sy, 0.3 - b.y0 * sy, z - (b.z0 + b.z1) / 2 * sy);
+        m.rotation.y = rot || 0;
+        const g = new T.Group(); g.name = "indWaterTower"; g.add(m); S.add(g);
+        mergeStatic(g);
+        IND_STATE.built++;
+      } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    }, () => {
+      /* fallback: the old cylinder tank on four legs */
+      try {
+        const k = H / 13;
+        [-1, 1].forEach((a) => [-1, 1].forEach((c) => bx(S, 0.45 * k, H * 0.62, 0.45 * k, x + a * 1.1 * k, 0.3 + H * 0.31, z + c * 1.1 * k, cmat(0x6a6e72, 0.6), { wall: 1 })));
+        cyl(S, 2.7 * k, 2.4 * k, 3.2 * k, x, 0.3 + H * 0.74, z, cmat(0x4a7aa8, 0.55, 0.3), 14);
+        cyl(S, 2.8 * k, 2.8 * k, 0.4 * k, x, 0.3 + H * 0.92, z, cmat(0x2a5a88, 0.5, 0.3), 14);
+      } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    });
+  }
+
   function makeBlock(S, x0, x1, z0, z1, h, opt) {
     makeSol();
     const o = opt || {};
@@ -9598,7 +9786,7 @@
         cars: [["truck", -7.8, -16, 0.1], ["truck", 7.8, 12, Math.PI]],
         banners: [[-12.2, -8, "제철소", "#c2622a", 9], [12.2, 26, "조선소", "#2a4a8a"]],
         hills: [[-60, 170, 220, 70, 40]],
-        landmarks: [["furnace", -27, 6, 1.15], ["containers", [[-30, -46, 3], [-34, -26, 2], [30, -34, 3], [34, 8, 2], [-30, 34, 2]]], ["cranes", [[60, 40, 0.3], [78, 70, 0.3], [96, 100, 0.3]]], ["ship", 110, 90, 0.4, 52, 0.9], ["fire", -18, 0.4, -58, 1.4], ["fire", 16, 0.4, -50, 1.2]]
+        landmarks: [["furnace", -27, 6, 1.15], ["containers", [[-30, -46, 3], [-34, -26, 2], [30, -34, 3], [34, 8, 2], [-30, 34, 2]]], ["cranes", [[60, 40, 0.3], [78, 70, 0.3], [96, 100, 0.3]]], ["ship", 110, 90, 0.4, 52, 0.9], ["fire", -18, 0.4, -58, 1.4], ["fire", 16, 0.4, -50, 1.2], ["waterTower", 12, 62, 13]]
       },
       introDur: 4.4, introCam: [[22, 16, -84, 0, 8, 24], [0.0, 1.68, -56, 0, 1.55, -42]],
       introLines: [{ t: 0.4, text: "밤의 울산 제철소. 적의 중공업 거점을 확보하라.", textEn: "The Ulsan steelworks at night. Seize the enemy's heavy-industry stronghold." }, { t: 2.2, text: "용광로 불빛이 보인다. 정문부터 밀어라!", textEn: "The blast furnaces are in sight. Push in through the main gate!" }],
@@ -9651,7 +9839,7 @@
         cars: [["truck", -7.8, -10, 0.1], ["truck", 7.8, 18, Math.PI]],
         banners: [[-12.2, -10, "흥남 비료공장", "#8a2a2a", 9], [12.2, 26, "흥남항", "#2a4a8a"]],
         hills: [[-60, 200, 220, 70, 40], [90, 230, 140, 60, 30]],
-        landmarks: [["hnStation", -66], ["cranes", [[60, 40, 0.3], [78, 70, 0.3], [96, 100, 0.3]]], ["ship", 110, 90, 0.4, 52, 0.9], ["guardTower", -24, 10, Math.PI / 2], ["fire", -16, 0.4, 20, 1.3], ["fire", 18, 0.4, 44, 1.1]]
+        landmarks: [["hnStation", -66], ["cranes", [[60, 40, 0.3], [78, 70, 0.3], [96, 100, 0.3]]], ["ship", 110, 90, 0.4, 52, 0.9], ["guardTower", -24, 10, Math.PI / 2], ["fire", -16, 0.4, 20, 1.3], ["fire", 18, 0.4, 44, 1.1], ["waterTower", -12, 62, 13]]
       },
       introDur: 5.0, introCam: [[24, 14, -420, 0, 3, -330], [0, 2.9, -380, 0, 2.6, -366]],
       introLines: [{ t: 0.4, text: "흥남선 추격! 적 수송열차를 따라잡아라!", textEn: "Pursuit on the Heungnam line! Catch the enemy supply train!" }, { t: 2.4, text: "옆 선로 열차의 적을 제압하며 흥남역까지 간다!", textEn: "Suppress the enemy on the next track and fight through to Heungnam Station!" }],
@@ -9701,7 +9889,7 @@
         cars: [["truck", -7.8, -20, 0.1], ["truck", 7.8, 10, Math.PI - 0.05]],
         banners: [[-12.2, -8, "남북 경제협력", "#2a6ab8", 9], [12.2, 28, "개성공단", "#3a8a4a"]],
         hills: [[0, 200, 240, 60, 34], [-110, 150, 90, 60, 24]],
-        landmarks: [["kaesongGate", -58], ["guardTower", 13.5, -64, Math.PI], ["guardTower", -24, 20, Math.PI / 2], ["guardTower", 26, 46, -Math.PI / 2], ["kaesongHQ", 0, 92]]
+        landmarks: [["kaesongGate", -58], ["guardTower", 13.5, -64, Math.PI], ["guardTower", -24, 20, Math.PI / 2], ["guardTower", 26, 46, -Math.PI / 2], ["kaesongHQ", 0, 92], ["waterTower", -12, 62, 13]]
       },
       introDur: 5.0, introCam: [[-34, 34, -268, 0, 4, -150], [0, 15.68, -236, 0, 4, -204]],
       introLines: [{ t: 0.4, text: "개성공업지구 탈환 작전. 헬기 강습으로 진입한다!", textEn: "Operation to retake the Kaesong Industrial Complex. We go in by helicopter assault!" }, { t: 2.4, text: "정문 앞 착륙 지점까지 지상 사격을 버텨라!", textEn: "Hold out under ground fire until the landing zone before the main gate!" }],
@@ -29232,12 +29420,53 @@
     cyl(S, 0.2, 0.26, 3.0, x1, 1.4, z, cmat(0xb03a2a, 0.6), 8);
     cyl(S, 0.5, 0.5, 0.5, x1, 3.0, z, cmat(0xffe9a0, 0.3, 0, { emissive: 0xffd060, emissiveIntensity: 0.9 }), 8);
   }
-  /* stacked shipping containers: the harbour canyons of Ulsan */
+  /* stacked shipping containers: the harbour canyons of Ulsan.
+     (v171) Kenney City Kit (Industrial) containers (CC0, red/blue/green) in
+     place of the coloured boxes; an invisible box per level keeps the old
+     wall, and all the container meshes share the one indMat draw. */
   function lmContainers(S, list) {
     const cols = [0xb04a2a, 0x2a5a8a, 0x3a7a4a, 0x8a7a2a, 0x6a6a6a];
-    list.forEach(([x, z, n], i) => {
+    const G = new T.Group(); G.name = "indContainers"; S.add(G);
+    list.forEach(([x, z, n]) => {
       const st = n || 2;
-      for (let k = 0; k < st; k++) bx(S, 12, 2.5, 2.5, x, 1.5 + k * 2.55, z + (k % 2 ? 2.6 : 0), cmat(cols[(i + k) % cols.length], 0.75), { wall: 1 });
+      for (let k = 0; k < st; k++) indWall(S, 12, 2.5, 2.5, x, 0.25 + k * 2.55, z + (k % 2 ? 2.6 : 0));
+    });
+    const keys = ["ca", "cb", "cc"];
+    let wait = keys.length;
+    const done = () => {
+      if (--wait > 0) return;
+      try { mergeStatic(G); } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+    };
+    const fallback = () => {
+      try {
+        list.forEach(([x, z, n], i) => {
+          const st = n || 2;
+          for (let k = 0; k < st; k++) bx(G, 12, 2.5, 2.5, x, 1.5 + k * 2.55, z + (k % 2 ? 2.6 : 0), cmat(cols[(i + k) % cols.length], 0.75), { noCast: 1 });
+        });
+      } catch (e) {}
+      done();
+    };
+    keys.forEach((key, ki) => {
+      indTemplate(key, (gltf) => {
+        try {
+          const b = IND_BOX[key];
+          const sx = 2.45 / (b.x1 - b.x0), sy = 2.5 / (b.y1 - b.y0), sz = 12.0 / (b.z1 - b.z0);
+          const lx = (b.x0 + b.x1) / 2 * sx, lz = (b.z0 + b.z1) / 2 * sz;
+          list.forEach(([x, z, n], i) => {
+            const st = n || 2;
+            for (let k = 0; k < st; k++) {
+              if ((i + k) % 3 !== ki) continue;
+              const m = indCopy(gltf, sx, sy, sz);
+              /* local z (the 12 m length) lies along the street axis X */
+              m.position.set(x - lz, 0.3 + k * 2.56 - b.y0 * sy, z + (k % 2 ? 2.6 : 0) + lx);
+              m.rotation.y = Math.PI / 2;
+              G.add(m);
+              IND_STATE.built++;
+            }
+          });
+        } catch (e) { IND_STATE.err = String(e && e.stack || e); }
+        done();
+      }, fallback);
     });
   }
   /* boulders beside the mountain road */
@@ -29588,6 +29817,8 @@
   function dressCity(ctx) {
     makeSol();
     const C = STAGE.city;
+    /* (v171) industrial districts wear their own tone on the Kenney kit */
+    if (C.industrial) { try { indTint(C); } catch (e) { window.__indErr = String(e && e.stack || e); } }
     /* (v141) city street trees: cherry-blossom tint on the cherry stages, green pines on the pine-grove coasts */
     floraSetZone(C.pine ? "coast" : C.cherry ? "cherry" : "city");
     const S = new T.Group();
@@ -29767,18 +29998,13 @@
         return;
       }
       if (C.industrial) {
-        /* (v55) factory blocks: low and long, no shopfronts, a blue band and a
-           company board on the street face (made-up firms) */
+        /* (v171) Kenney City Kit (Industrial) CC0 shells replace the monotone
+           box factories; the hidden box keeps the old wall and the Korean
+           company board stays on the new front wall (made-up firms) */
         const hh = back ? h : 6.5 + R() * 3.5;
-        makeBlock(S, x0, x1, za, zb, hh, { mat: facs[(R() * 3) | 0], k: (R() * 6) | 0 });
-        const fx = side < 0 ? x1 + 0.06 : x0 - 0.06, ry = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-        if (!back) {
-          bx(S, 0.12, 0.7, zb - za - 0.4, fx, 1.3, (za + zb) / 2, cmat(0x2a6ab8, 0.5), { noCast: 1 });
-          const FIRMS = [["한빛섬유", "HANBIT TEXTILE"], ["새길전자", "SAEGIL ELECTRONICS"], ["푸른식품", "PUREUN FOODS"], ["대동정밀", "DAEDONG PRECISION"], ["누리의류", "NURI APPAREL"], ["다온화학", "DAON CHEMICAL"]];
-          const fm = FIRMS[(R() * FIRMS.length) | 0];
-          const sg = new T.Mesh(new T.PlaneGeometry(Math.min(9, zb - za - 2), 1.6), new T.MeshStandardMaterial({ map: hiSign("firmHi" + fm[0], fm[0], fm[1], "#f4f6f8", "#1f4f8f", 900, 160), roughness: 0.6 }));
-          sg.position.set(fx + (side < 0 ? 0.02 : -0.02), hh - 1.2, (za + zb) / 2); sg.rotation.y = ry; sg.userData.noBlock = 1; S.add(sg);
-        }
+        R(); R();   /* the facade tint and shop index the old makeBlock took */
+        const fm = back ? null : IND_FIRMS[(R() * IND_FIRMS.length) | 0];
+        indLot(S, side, x0, x1, za, zb, { back: back, hh: hh, fm: fm });
         return;
       }
       makeBlock(S, x0, x1, za, zb, h, { mat: facs[(R() * 3) | 0], shop: side < 0 ? "e" : "w", k: (R() * 6) | 0 });
@@ -29963,6 +30189,7 @@
         else if (k === "hwPav") { bx(S, L[3] + 3, 1.2, L[4] + 3, L[1], 0.85, L[2], hwMats().granite); hwPavilion(S, L[1], 1.45, L[2], L[3], L[4], L[5]); }
         else if (k === "boats") lmBoats(S, L[1], anims);
         else if (k === "furnace") lmFurnace(S, L[1], L[2], L[3]);
+        else if (k === "waterTower") lmWaterTower(S, L[1], L[2], L[3], L[4]);
         else if (k === "gate") lmGate(S, L[1], L[2], L[3], L[4], L[5], L[6]);
         else if (k === "ruinHall") lmRuinHall(S, L[1], L[2], L[3], L[4]);
         else if (k === "breakwater") lmBreakwater(S, L[1], L[2], L[3]);

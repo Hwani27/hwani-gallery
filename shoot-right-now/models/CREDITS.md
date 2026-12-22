@@ -13,6 +13,7 @@
 | 고층 건물 2종 (`ext/`, v92·v99 동봉) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
 | 폭발 차량 7종 `ext/car_normal1_quaternius.glb` · `ext/car_normal2_quaternius.glb` · `ext/car_cop_quaternius.glb` · `ext/car_suv_quaternius.glb` · `ext/car_sportscar_quaternius.glb` · `ext/car_sportscar2_quaternius.glb` · `ext/car_taxi_quaternius.glb` (`ext/`, v144 동봉) | [Quaternius Cars Pack](https://quaternius.com/packs/cars.html) — [poly.pizza/bundle/FE5IWe6OMk](https://poly.pizza/bundle/FE5IWe6OMk) GLB 번들(7종, 정적 메시, 재질 색만). NormalCar1(파란 세단, 2,954 tris) · NormalCar2(하늘색 소형, 3,124) · Cop(경찰 세단, 3,232) · SUV(3,294) · SportsCar(주황, 3,066) · SportsCar2(흰색, 3,148) · Taxi(3,278). 미리보기의 검은 경찰 SUV는 `Patreon Exclusive` 표시라 **쓰지 않았다**(번들에도 없다) | Quaternius | CC0 1.0 |
 | 나무·바위·덤불 10종 `ext/nature_*.glb` (`ext/`, v141 동봉) | [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) — Pine Tree 1(1,920 tris) · Pine Tree 2(1,692) · Pine Tree Snow 1(1,920) · Common Tree 1(2,888) · Common Tree Autumn 1(2,888) · Rock 1(70) · Rock Moss 4(128) · Rock Snow 4(188) · Bush 1(364) · Bush 2(268). 공식 배포처(itch.io `150+ LowPoly Nature Models`)의 OBJ/MTL을 변환해 GLB로 동봉 (텍스처 없음, 정점 y=0 접지, MTL Kd 색 그대로). 10종 합계 680,832 B | Quaternius (quaternius.com) | CC0 1.0 |
+| 산업 건물 16종 + 컨테이너 3종 + 급수탑 1종 `ext/ind_*.glb` · 팔레트 `ext/ind_colormap.webp` (`ext/`, v171 동봉) | [City Kit (Industrial)](https://kenney.nl/assets/city-kit-industrial) — building-a/b/c/e/f/g/h/i/j/k/l/m/n/o/s/t(공장·창고), shipping-container-a/b/c, water-tower. GLB 37종 중 20종을 선별해 좌표 int16·법선 int8·UV uint16(KHR_mesh_quantization), TANGENT·중복 재질 제거로 40% 크기로 줄였고, 512×512 팔레트(colormap)는 `ind_colormap.webp` 한 장으로 공유한다(게임에서 단일 재질 `indMat`). 20 GLB + 팔레트 합계 820,856 B | Kenney (www.kenney.nl) | CC0 1.0 |
 
 v144부터 폭발 차량 7종(Quaternius Cars Pack, CC0 1.0)이 `models/ext/`에 함께 동봉된다.
 (v110~v143의 별자국 같은 출처 SUV·Cybertruck 2종, CC BY 4.0은 v144에서 뺐다.)
@@ -31,6 +32,13 @@ OBJ/MTL을 텍스처 없는 경량 GLB로 변환해 넣었다(소스 OBJ의 정�
 원본 저작권 표시는 각 GLB `asset.copyright`에도 복사돼 있고,
 파일을 못 읽으면 나무·바위는 생략되고 기존 복셀 나무 코드로 폴백한다(소스는 `tools/` 및
 이 프로젝트의 변환 스크립트).
+
+v171부터 Kenney City Kit (Industrial)(CC0 1.0, <https://kenney.nl/assets/city-kit-industrial>)의
+공장·창고 16종, 컨테이너 3종, 급수탑 1종이 `models/ext/ind_*.glb`로 동봉된다.
+세 산업 지구(《지금 바로 쏴!》 1-7 울산, 3-6 흥남, 3-3 개성)의 상자형 공장 블록·컨테이너 야드를
+대체하며, 512×512 팔레트(colormap)는 `ind_colormap.webp` 한 장으로 공유한다.
+원본 ZIP에 든 License.txt(CC0 1.0 Universal)가 원출처 표시다.
+파일을 못 읽으면 기존 상자 블록·색 상자·원통 급수탑으로 폴백한다.
 
 ## 텍스처 (v66)
 
