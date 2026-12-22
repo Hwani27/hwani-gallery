@@ -1694,6 +1694,12 @@ dict: {
 "1위예요! 일요일 밤까지 지키면 100코인을 받아요.": "You're in first! Hold it until Sunday night for 100 coins.",
 "이번 주 첫 판을 두면 순위에 올라요": "Play your first game this week to join",
 "판을 끝내면 1점, 비기면 2점, 이기면 3점, 7단계 이상 상대를 이기면 5점이에요. 월요일 0시에 새로 시작해요.": "Finish a game for 1 point, draw for 2, win for 3, or beat a level 7+ rival for 5. It resets Monday at midnight KST.",
-"상: 1위 100 · 2~3위 60 · 4~5위 30 · 그 밖에 10코인. 동료 점수는 이 기기 안에서 정해지는 가상 점수예요.": "Prizes: 1st 100 · 2nd-3rd 60 · 4th-5th 30 · others 10 coins. Coworker scores are simulated on this device."
+"상: 1위 100 · 2~3위 60 · 4~5위 30 · 그 밖에 10코인. 동료 점수는 이 기기 안에서 정해지는 가상 점수예요.": "Prizes: 1st 100 · 2nd-3rd 60 · 4th-5th 30 · others 10 coins. Coworker scores are simulated on this device.",
+"승진 현황판": "Promotion Board",
+"🏢 승진 현황판": "🏢 Promotion Board",
+"여섯 게임 승진을 한눈에": "All six games at a glance",
+"여섯 게임의 잼사장을 모두 이겼어요. 명예 회장이에요!": "You beat the Jam CEO in all six games. You're the Honorary Chairman!",
+"여섯 게임의 잼사장을 모두 이기면 명예 회장이 돼요.": "Beat the Jam CEO in all six games to become Honorary Chairman.",
+"모두 이겼어요": "All beaten"
 }
 };

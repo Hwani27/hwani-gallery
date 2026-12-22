@@ -397,7 +397,7 @@
     var job = (w.growth && w.growth.title) || titleOf(career);
     var played = Object.keys(games || {}).filter(function (k) { return games[k] && games[k].games > 0; });
     var sum = played.reduce(function (a, k) { return a + (games[k].r || 0); }, 0);
-    var avg = played.length ? Math.round(sum / played.length) : 0;
+    var avg = played.length ? Math.round(sum / played.length) : 1000;   // 아직 안 뒀으면 시작 레이팅 — 모드 화면의 연봉과 같은 값
     var c = loadC(); var done = c.day === kst() && c.done && c.done.omok && c.done.chess && c.done.janggi;
     var recTot = Object.values((w.records && w.records.byGame) || {}).reduce(function (a, r) { return { w: a.w + (r.w || 0), l: a.l + (r.l || 0), d: a.d + (r.d || 0) }; }, { w: 0, l: 0, d: 0 });
     var recN = recTot.w + recTot.l + recTot.d;
