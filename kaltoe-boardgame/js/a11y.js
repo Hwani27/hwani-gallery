@@ -13,7 +13,9 @@
   function read(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
   function readLv(k) { try { var v = parseInt(localStorage.getItem(k), 10); return (v >= 0 && v <= 3) ? v : 2; } catch (e) { return 2; } }
   function save(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} }
-  var st = { cb: read(K.cb), hc: read(K.hc), motion: read(K.motion) };
+  var FS_SEL = ['.su-box', '.tg-sheet-box', '.tg-toast', '.uix-res-card', '.rule-card', '.g2d .status', '#coachHint', '#coachTut'];
+  function readFs() { try { var v = parseInt(localStorage.getItem('a11y_fs'), 10); return (v >= 0 && v <= 2) ? v : 0; } catch (e) { return 0; } }
+  var st = { cb: read(K.cb), hc: read(K.hc), motion: read(K.motion), fs: readFs() };
   // 색약 친화 색: 빨강·초록을 구분하기 어려워도 서로 다른 밝기·색상(하늘 · 노랑 · 자홍)
   var PAL = { hint: 0x00b4ff, last: 0xffd400, bad: 0xe040fb, lastDom: '#ffd400' };
   var CSS = ''
@@ -21,7 +23,12 @@
     + '.a11y-hc .uix-glass,.a11y-hc .tg-card,.a11y-hc .uix-res-card,.a11y-hc .su-box,.a11y-hc .tg-sheet-box{border-color:rgba(255,255,255,.55)!important}'
     + '.a11y-hc .uix-pn,.a11y-hc .uix-ps,.a11y-hc .uix-title{text-shadow:0 1px 2px rgba(0,0,0,.85)}'
     + '.a11y-motion *,.a11y-motion *::before,.a11y-motion *::after{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important;scroll-behavior:auto!important}'
-    + '.a11y-motion #uixCurtain{display:none!important}';
+    + '.a11y-motion #uixCurtain{display:none!important}'
+    // 글자 크기 3단계(보통 · 크게 · 아주 크게): 글씨가 많은 창·안내·상태 줄만 확대(판과 3D 장면은 그대로)
+    + FS_SEL.map(function (q) { return '.a11y-fs1 ' + q; }).join(',') + '{zoom:1.12}'
+    + FS_SEL.map(function (q) { return '.a11y-fs2 ' + q; }).join(',') + '{zoom:1.25}'
+    + '.a11y-fs1 .su-box,.a11y-fs1 .tg-sheet-box{max-width:calc(100vw / 1.12);max-height:calc(86vh / 1.12)}'
+    + '.a11y-fs2 .su-box,.a11y-fs2 .tg-sheet-box{max-width:calc(100vw / 1.25);max-height:calc(86vh / 1.25)}';
   function inject() {
     if (document.getElementById('a11yCss')) return;
     try { var s = document.createElement('style'); s.id = 'a11yCss'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); } catch (e) {}
@@ -33,6 +40,8 @@
       d.classList.toggle('a11y-cb', !!st.cb);
       d.classList.toggle('a11y-hc', !!st.hc);
       d.classList.toggle('a11y-motion', !!(st.motion || prefersReduce()));
+      d.classList.toggle('a11y-fs1', st.fs === 1);
+      d.classList.toggle('a11y-fs2', st.fs === 2);
     } catch (e) {}
   }
   function prefersReduce() {
@@ -63,6 +72,13 @@
     motion: function () { return !!st.motion; },
     reduceMotion: function () { return !!(st.motion || prefersReduce()); },
     set: set,
+    fontSize: function () { return st.fs; },
+    setFontSize: function (n) {
+      st.fs = Math.max(0, Math.min(2, n | 0));
+      try { localStorage.setItem('a11y_fs', String(st.fs)); } catch (e) {}
+      apply();
+      return st.fs;
+    },
     col: function (kind) { return st.cb && PAL[kind] ? PAL[kind] : null; },
     palette: PAL,
     sfxVol: sfxVol, bgmVol: bgmVol, setSfxVol: setSfxVol, setBgmVol: setBgmVol,

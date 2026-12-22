@@ -1461,6 +1461,10 @@ dict: {
 "결과를 복사했어요. 친구에게 붙여넣기 해보세요": "Result copied. Paste it to a friend!",
 "판을 새로 시작할까요?": "Start this game over?",
 "지금 두던 판은 사라지고 처음부터 다시 시작해요.": "Your current game will be lost and restarted from the beginning.",
-"새로 시작": "Start over"
+"새로 시작": "Start over",
+"글자 크기": "Text size",
+"안내 창·결과·설정 글씨를 키워요": "Enlarges text in tips, results and settings",
+"큼": "Large",
+"아주 큼": "Extra large"
 }
 };

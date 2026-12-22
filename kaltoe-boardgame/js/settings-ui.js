@@ -125,6 +125,25 @@
       else { localStorage.setItem('a11y_' + k, v ? '1' : '0'); document.documentElement.classList.toggle('a11y-' + k, !!v); }
     } catch (e) {}
   }
+  /* 글자 크기 3단계: 보통 · 크게 · 아주 크게(창·안내·상태 줄 확대) */
+  function fsRow() {
+    var r = el('div', 'su-row col');
+    r.innerHTML = '<div class="su-rhead"><span class="ic">🔠</span><span class="t"><b></b><small></small></span></div><div class="su-seg" role="group"></div>';
+    var title = '글자 크기';
+    r.querySelector('b').textContent = title; r.querySelector('small').textContent = '안내 창·결과·설정 글씨를 키워요';
+    var seg = r.querySelector('.su-seg'); seg.setAttribute('aria-label', title);
+    var cur = function () { return window.A11y && A11y.fontSize ? A11y.fontSize() : 0; };
+    ['보통', '큼', '아주 큼'].forEach(function (lb, i) {
+      var b = el('button', cur() === i ? 'on' : '', lb); b.type = 'button';
+      b.setAttribute('aria-pressed', cur() === i ? 'true' : 'false');
+      b.onclick = function () {
+        if (window.A11y && A11y.setFontSize) A11y.setFontSize(i);
+        $$('button', seg).forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      };
+      seg.appendChild(b);
+    });
+    return r;
+  }
   function segRow(icon, title, sub, get, set) {
     var r = el('div', 'su-row col');
     r.innerHTML = '<div class="su-rhead"><span class="ic"></span><span class="t"><b></b><small></small></span></div><div class="su-seg" role="group"></div>';
@@ -235,6 +254,7 @@
     box.appendChild(switchRow('📳', '진동', vibSupported() ? '착수·체크·승리 시 햅틱' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
     if (window.Haptics && Haptics.setSoft && vibSupported()) box.appendChild(switchRow('🪶', '진동 약하게', '진동을 짧고 가볍게', function () { return Haptics.isSoft(); }, function (v) { Haptics.setSoft(v); }, !vibOn()));
     box.appendChild(el('div', 'su-sec', '접근성'));
+    box.appendChild(fsRow());
     box.appendChild(switchRow('🎨', '색약 친화 마커', '힌트·마지막 수를 색과 모양으로 함께 표시', function () { return a11yGet('cb'); }, function (v) { a11ySet('cb', v); }));
     box.appendChild(switchRow('🔳', '고대비 보드', '판과 돌의 명암 대비를 높여요', function () { return a11yGet('hc'); }, function (v) { a11ySet('hc', v); }));
     box.appendChild(switchRow('🎞️', '모션 줄이기', '화면 흔들림·전환 애니메이션을 줄여요', function () { return a11yGet('motion'); }, function (v) { a11ySet('motion', v); }));
