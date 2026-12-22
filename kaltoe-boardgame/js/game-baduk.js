@@ -183,6 +183,7 @@ const Baduk=(function(){
   let stage=1, stageCleared=1, stageBest={}, lastCleared=false;
   let mlog=[];                 // moves (r*N+c, -1 = pass), parallel to history
   let mail=null, puzzle=null, review=null, badMove=null, replaying=false;
+  let lifeDone={};             // 사활 문제집에서 푼 문제 번호
 
   function group(b,r,c){const col=b[r][c];const stones=[],libs=new Set(),seen=new Set();const st=[[r,c]];seen.add(r*N+c);
     while(st.length){const [y,x]=st.pop();stones.push([y,x]);for(const[dy,dx]of NB){const ny=y+dy,nx=x+dx;if(!inB(ny,nx))continue;
@@ -292,6 +293,8 @@ const Baduk=(function(){
     if(lastMove){if(g3d.emphasis){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);g3d.emphasis(x,z,acol('last',0x3a86ff));}else ring(T,lastMove[0],lastMove[1],acol('last',0x3a86ff));}
     if(hintMove)ring(T,hintMove.r,hintMove.c,acol('hint',0x2fd94a));
     if(badMove)ring(T,badMove.r,badMove.c,acol('bad',0xe23b3b));
+    if(puzzle&&puzzle.life&&!over&&puzzle.life.g===1&&board[(puzzle.t/N)|0][puzzle.t%N]===1){const t=puzzle.t;   // 살려야 할 흑돌은 초록
+      group(board,(t/N)|0,t%N).stones.forEach(([y,x])=>ring(T,y,x,0x2fd94a));}
     if(puzzle&&board[(puzzle.t/N)|0][puzzle.t%N]===2){const t=puzzle.t;const g=group(board,(t/N)|0,t%N);
       g.stones.forEach(([y,x])=>ring(T,y,x,0xff2d2d));}
     if(deadMarks)deadMarks.forEach(([r,c])=>{const {x,z}=g3d.toXZ(r,c);   // red X on stones judged dead
@@ -359,6 +362,7 @@ const Baduk=(function(){
   async function hint(){
     if(over||!board||hintBusy)return;
     if(vsCPU()&&turn===2)return;
+    if(mode==='puzzle'&&puzzle.life){const m=lifeMoves().find(x=>x[1]===lifeGoal());if(m)markHint(m[0]);else flash('이미 놓쳤어요. 무르기를 눌러 보세요');return;}
     if(mode==='puzzle'){flash('문제에서는 힌트를 쓸 수 없어요');return;}
     hintBusy=true;const tk=token,mv=history.length;
     banner('💡 수를 읽는 중…');
@@ -413,7 +417,7 @@ const Baduk=(function(){
   function status(msg){
     if(msg){document.getElementById('badukStatus').textContent=msg;return;}
     let t = mode==='mail'?(over?'대국 종료':turn===mail.color?(mail.locked?'친구에게 수를 보내 주세요':'내 차례 ('+(mail.color===1?'흑':'백')+')'):'친구 차례 — 수를 기다리는 중')
-      : mode==='puzzle'?(over?'문제 종료':turn===1?'당신(흑) 차례 · '+(puzzle.limit-blackMoves())+'수 남음':'CPU가 막는 중…')
+      : mode==='puzzle'?(over?'문제 종료':turn===1?(puzzle.life?'당신(흑) 차례':'당신(흑) 차례 · '+(puzzle.limit-blackMoves())+'수 남음'):'CPU가 막는 중…')
       : vsCPU()?(turn===1?'당신(흑) 차례':'CPU 생각 중…'):(turn===1?'흑 차례':'백 차례');
     if(mode==='arcade')t='S'+stage+' · '+t;
     t+='  ·  따냄 흑'+captures[1]+' 백'+captures[2];
@@ -438,12 +442,12 @@ const Baduk=(function(){
     quickSkipArm=true;return true;
   }
   function flash(t){banner(t);setTimeout(()=>{if(!over)hideBanner();},1800);}
-  function hideAllPanels(){document.getElementById('badukDiff').classList.add('hidden');}
+  function hideAllPanels(){document.getElementById('badukDiff').classList.add('hidden');document.getElementById('badukLife').classList.add('hidden');}
   function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();markSize();openStages();}
   function chooseCPU(){hideAllPanels();document.getElementById('badukDiff').classList.remove('hidden');}
   function markSize(){document.querySelectorAll('.bdsize').forEach(b=>{b.style.borderColor = (+b.dataset.n===N)?'var(--gold)':'';b.style.color=(+b.dataset.n===N)?'var(--gold)':'';});}
   function setSize(n){ N=n; markSize(); if(g3d){ token++; board=null; setupCanvas(); } }
-  async function loadProgress(){ const p=await Store.get('baduk_progress'); if(p){stageCleared=p.cleared||1;stageBest=p.best||{};} }
+  async function loadProgress(){ const p=await Store.get('baduk_progress'); if(p){stageCleared=p.cleared||1;stageBest=p.best||{};} const q=await Store.get('baduk_life'); if(q)lifeDone=q; }
   function saveProgress(){ Store.set('baduk_progress',{cleared:stageCleared,best:stageBest}); }
   function openStages(){hideAllPanels();document.getElementById('badukStages').classList.remove('hidden');
     document.getElementById('badukProgress').textContent='· '+stageCleared+'단계까지';
@@ -467,7 +471,7 @@ const Baduk=(function(){
     try{window.Feel&&Feel.start(m, window.Characters?Characters.strength():0);}catch(e){}
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}}
-  function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle'){startPuzzle(puzzle.pz,puzzle.onEnd);return;} if(mode==='arcade')startStage(stage); else start(mode,level);}
+  function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle'){if(puzzle.life)startLife(puzzle.idx);else startPuzzle(puzzle.pz,puzzle.onEnd);return;} if(mode==='arcade')startStage(stage); else start(mode,level);}
   function undo(){
     document.getElementById('badukStageEnd').style.display='none';
     if(!history||!history.length||review)return;
@@ -506,7 +510,46 @@ const Baduk=(function(){
     if(solved){banner('잡았어요! '+n+'수 🎉');SFX.win();}else{banner(puzzle.limit+'수 안에 잡지 못했어요');SFX.lose();}
     const cb=puzzle.onEnd;if(cb)setTimeout(()=>cb({solved,moves:n}),solved?900:700);
   }
+  // ---- 사활 문제집: 귀·변의 돌을 살리거나 잡는다. 정답 첫수는 하나뿐이고 패는 나오지 않는 문제만 (shared/go-life.js 가 끝까지 읽는다) ----
+  const lifeGoal=()=>puzzle.life.g===1?'live':'dead', lifeDef=()=>puzzle.life.g===1?1:2;
+  function lifeMoves(){return GoLife.moves(flat(),N,puzzle.life.S,puzzle.t,lifeDef(),1,koIdx());}
+  function openLife(){
+    document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();
+    document.getElementById('badukLife').classList.remove('hidden');
+    document.getElementById('badukLifeN').textContent=Object.keys(lifeDone).length+' / '+GO_LIFE_SET.length;
+    const grid=document.getElementById('badukLifeGrid');grid.innerHTML='';
+    GO_LIFE_SET.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='btn ghost life-n'+(lifeDone[i]?' done':'');
+      const n=document.createElement('b'),k=document.createElement('small');n.textContent=(lifeDone[i]?'⭐':'')+(i+1);k.textContent=p.g===1?'살리기':'잡기';b.append(n,k);
+      b.onclick=()=>startLife(i);grid.appendChild(b);});
+  }
+  function startLife(i){
+    const L=GO_LIFE_SET[i];if(!L)return;if(N!==9)setSize(9);
+    puzzle={life:L,idx:i,t:L.t,limit:99};start('puzzle',3);
+    board=emptyB();for(let k=0;k<N*N;k++)board[(k/N)|0][k%N]=+L.b[k];
+    turn=1;draw();status();banner(L.g===1?'초록 테두리 흑돌을 살리세요':'빨간 테두리 백돌을 잡으세요');setTimeout(()=>{if(!over&&!mlog.length)hideBanner();},2600);
+  }
+  function endLife(ok){
+    over=true;status();draw();const i=puzzle.idx,L=puzzle.life;
+    if(ok){banner(L.g===1?'살렸어요! 🎉':'잡았어요! 🎉');SFX.win();if(!lifeDone[i]){lifeDone[i]=1;Store.set('baduk_life',lifeDone);}}
+    else{banner(L.g===1?'백이 급소를 차지했어요… 다시 도전!':'백이 살았어요… 다시 도전!');SFX.lose();}
+    const tk=token;setTimeout(()=>{if(tk!==token)return;const el=document.getElementById('badukStageEnd');el.style.display='flex';el.innerHTML='';
+      const mk=(txt,fn,cls)=>{const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.textContent=txt;b.onclick=()=>{el.style.display='none';fn();};el.appendChild(b);};
+      if(ok&&i<GO_LIFE_SET.length-1)mk('다음 문제 ▶',()=>startLife(i+1));
+      mk('다시 도전',()=>startLife(i),ok?'ghost':'');mk('문제 목록',openLife,'ghost');},800);
+  }
+  function afterLife(){
+    const S=puzzle.life.S,t=puzzle.t,d=lifeDef(),goal=lifeGoal(),fb=flat();status();
+    if(d===2&&fb[t]!==2){endLife(true);return;}
+    const p=GoLife.reply(fb,N,S,t,d,1,goal,koIdx());
+    if(p<0){endLife(true);return;}
+    const tk=token;
+    setTimeout(()=>{ if(tk!==token||over||mode!=='puzzle')return;
+      const res=tryPlay(board,(p/N)|0,p%N,2,koPoint);if(res.ok)commit(res,(p/N)|0,p%N);
+      if(GoLife.status(flat(),N,S,t,d,1,koIdx())!==goal)endLife(false);
+    },450);
+  }
   function afterPuzzleMove(){
+    if(puzzle.life){afterLife();return;}
     if(!targetAlive()){endPuzzle(true);return;}
     if(blackMoves()>=puzzle.limit){endPuzzle(false);return;}
     status();const tk=token;
@@ -571,7 +614,7 @@ const Baduk=(function(){
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;deadMarks=review.deadMarks;hintMove=null;badMove=null;review=null;draw();}
   function markHint(m){if(m<0)return;hintMove={r:(m/N)|0,c:m%N};draw();}
-  return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,startCpu:(lv)=>start('cpu',lv),
+  return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},startStage,startMail,startPuzzle,startLife,openLife,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,startCpu:(lv)=>start('cpu',lv),
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn===2)return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;if(mode==='puzzle'&&turn!==1)return;humanPlay(r,c);},
     board:()=>board&&flat(),
     onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked},target:puzzle?puzzle.t:-1}),ensure,openSetup,chooseCPU,openStages,setSize,start,restart,undo,pass,quickPass,scoreNow,hint,

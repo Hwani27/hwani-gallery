@@ -68,6 +68,7 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
       <div class="mcard" onclick="Baduk.start('pvp')"><div class="ic">👥</div><h3>사람 vs 사람</h3><small>번갈아 두기</small></div>
       <div class="mcard" onclick="Baduk.chooseCPU()"><div class="ic">🤖</div><h3>사람 vs CPU</h3><small>흑으로 대결</small></div>
       <div class="mcard" onclick="Baduk.openStages()"><div class="ic">🏆</div><h3>아케이드</h3><small>스테이지 1~10</small></div>
+      <div class="mcard" onclick="Baduk.openLife()"><div class="ic">🧩</div><h3>사활 문제집</h3><small>살리기·잡기 40문제</small></div>
       <div class="mcard" onclick="BadukTutorial.open()"><div class="ic">📖</div><h3>규칙 배우기</h3><small>처음이라면 여기부터</small></div>
     </div>
     <div id="badukDiff" class="subpanel hidden">
@@ -77,6 +78,12 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
         <button class="btn ghost" onclick="Baduk.start('cpu',2)">보통</button>
         <button class="btn ghost" onclick="Baduk.start('cpu',3)">어려움</button>
       </div>
+      <button type="button" class="btn ghost subback" onclick="Baduk.openSetup()">← 뒤로</button>
+    </div>
+    <div id="badukLife" class="subpanel hidden">
+      <p>사활 문제집 <span id="badukLifeN" style="color:#f0cf7a"></span></p>
+      <div class="life-grid" id="badukLifeGrid"></div>
+      <p class="subnote">돌이 두 집을 만들면 살고, 못 만들면 죽어요. 첫수의 급소는 한 곳뿐이에요.</p>
       <button type="button" class="btn ghost subback" onclick="Baduk.openSetup()">← 뒤로</button>
     </div>
     <div id="badukStages" class="ladder">
@@ -113,6 +120,8 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
 <script defer src="../js/board3d.js"></script>
 <script defer src="../js/ai-host.js"></script>
 <script defer src="../js/go-tactics.js"></script>
+<script defer src="../js/go-life.js"></script>
+<script defer src="../js/go-life-set.js"></script>
 <script defer src="../js/game-baduk.js"></script>
 <script defer src="../js/quality.js"></script>
 <script defer src="../js/uix.js"></script>
