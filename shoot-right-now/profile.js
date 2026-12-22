@@ -1132,6 +1132,28 @@
       }));
     });
   }
+  /* (v159) the sniper mission: what to do and how to hold the glass, then go */
+  function openSnipe() {
+    const touch = (() => { try { return matchMedia("(pointer:coarse)").matches; } catch (e) { return true; } })();
+    const row = (a, b) => '<div class="stRow"><span class="n">' + a + ' <small style="color:#a9b098">' + b + "</small></span></div>";
+    modal('<h3>🔭 ' + (ko ? "저격 작전" : "Sniper mission") + '</h3><p class="mSelNote">' +
+      (ko ? "언덕 위에서 마을을 내려다보며 네 가지 임무를 이어서 해요. 감시병, 지휘관, 적 저격수, 탄약 트럭 순서예요. 보상과 기록은 남지 않아요." :
+        "From a hill above a village, four jobs in a row: sentries, an officer, enemy snipers, an ammo truck. No rewards or records are kept.") + "</p>" +
+      (ko ? row("1. 찾기", touch ? "수상한 곳을 누르면 그 자리로 조준경을 들어요" : "수상한 곳을 클릭하면 그 자리로 조준경을 들어요") +
+        row("2. 겨누기", touch ? "화면을 밀어 조준하고, 멈추면 흔들림이 잦아들어요" : "마우스로 조준하고, 멈추면 흔들림이 잦아들어요") +
+        row("3. 쏘기", touch ? "발사 버튼이나 짧은 탭. 다섯 발마다 재장전해요" : "왼쪽 클릭은 발사, 오른쪽 클릭은 조준경 내리기")
+        : row("1. Search", touch ? "Tap anything suspicious to raise the scope there" : "Click anything suspicious to raise the scope there") +
+        row("2. Aim", touch ? "Drag to aim. Hold still and the sway settles" : "Move the mouse. Hold still and the sway settles") +
+        row("3. Fire", touch ? "The FIRE button or a quick tap. Five rounds a magazine" : "Left click fires, right click lowers the scope")) +
+      '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + '</button><button type="button" data-go>' + (ko ? "작전 시작" : "Start") + "</button></div>", (m, close) => {
+      m.querySelector("[data-x]").addEventListener("click", close);
+      m.querySelector("[data-go]").addEventListener("click", () => {
+        if (!(window.MG && window.MG.playSniper)) return;
+        m.remove(); chArm(false);
+        window.MG.playSniper();
+      });
+    });
+  }
   const OST = [
     ["title", "황혼의 거리", "Dusk Street", "타이틀", "Title"], ["fall", "불타는 새벽", "Burning Dawn", "서울 함락 · 기지 방어", "Fall of Seoul · Base defense"],
     ["retreat", "남으로 가는 길", "The Road South", "대전 · 대구", "Daejeon · Daegu"], ["heritage", "천년의 돌담", "Thousand-Year Walls", "경주 · 수원", "Gyeongju · Suwon"],
@@ -1480,6 +1502,7 @@
           (D.goldOn ? (ko ? "켜짐 · 재장전 −28%" : "ON · reload −28%") : (ko ? "꺼짐 · 눌러서 켜기" : "OFF · tap to enable")) + "</small></span></button>";
         return h + '</div><div class="mTri mSide">' +
           '<button id="mgRange" type="button"><span>🎯</span>' + (ko ? "사격장" : "Firing range") + "<small>" + (ko ? "60초 표적 사격" : "60 seconds of targets") + "</small></button>" +
+          '<button id="mgSnipe" type="button"><span>🔭</span>' + (ko ? "저격 작전" : "Sniper mission") + "<small>" + (ko ? "언덕 위의 한 발" : "One rifle, one hill") + "</small></button>" +
           '</div><div class="mTri">' +
           '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
           '<button id="mgMap" type="button"><span>🗺</span>' + (ko ? "전황 지도" : "War map") + "</button>" +
@@ -1547,7 +1570,7 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
-    [["mgRange", openRange], ["mgBoss", openBosses], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
+    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgBoss", openBosses], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
     const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
     const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -1604,6 +1627,7 @@
   /* (v151) what the loading screen writes over the picture */
   window.MGMenu = { refresh: refresh, info: (id) => {
     if (id === "sv") return { kicker: "SURVIVAL", title: ko ? "기지 방어 작전" : "BASE DEFENSE", sub: ko ? "방어벽을 지켜라" : "Hold the wall" };
+    if (id === "sn") return { kicker: "OVERWATCH", title: ko ? "저격 작전" : "SNIPER MISSION", sub: ko ? "언덕 위의 한 발" : "One rifle, one hill" };
     if (id === "rg") return { kicker: "TRAINING", title: ko ? "사격장" : "FIRING RANGE", sub: ko ? "60초 표적 사격" : "Sixty seconds of targets" };
     const s = STAGES.find((x) => x.id === +id);
     return s ? { kicker: "STAGE " + s.lab, title: ko ? s.ko : s.en, sub: ko ? s.sub : s.subEn } : null;
