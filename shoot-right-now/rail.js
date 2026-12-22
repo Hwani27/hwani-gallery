@@ -31595,11 +31595,16 @@
     if (TAGG) return TAGG;
     const list = [], cols = [];
     const box = (w, h, d, x, y, z, hex, rz) => { const o = new T.BoxGeometry(w, h, d).toNonIndexed(); if (rz) o.rotateZ(rz); o.translate(x, y, z); o.deleteAttribute("uv"); list.push(o); cols.push(new T.Color(hex)); };
-    /* a pole taller than a man, so squad mates and enemies never hide the plate */
-    box(0.1, 2.9, 0.1, 0, 1.42, 0, 0x6b4a2c, 0.015); box(0.62, 0.075, 0.075, 0.2, 2.74, 0, 0x7a5634, -0.05); box(0.05, 0.46, 0.05, 0.16, 2.56, 0, 0x7a5634, -0.75);
-    [[0.37, 0.08], [0.47, -0.08]].forEach((q) => { box(0.018, 0.24, 0.018, q[0], 2.6, 0.045, 0xb9bec4, q[1]); });
-    box(0.38, 0.56, 0.03, 0.42, 2.22, 0.05, 0xf2f5f8, 0.08); box(0.42, 0.6, 0.02, 0.42, 2.22, 0.042, 0x59636c, 0.08);
-    [2.34, 2.23, 2.12].forEach((y) => box(0.27, 0.04, 0.036, 0.42, y, 0.052, 0x7d868e, 0.08));
+    /* a plain straight pole taller than a man, so squad mates and enemies never
+       hide the plate, with a yellow ribbon tied round its top (come home safe).
+       No side arm: with one it read as a gallows (v163). */
+    box(0.1, 2.86, 0.1, 0, 1.43, 0, 0x6b4a2c, 0.012);
+    box(0.17, 0.13, 0.17, 0, 2.78, 0, 0xf2c230); box(0.1, 0.44, 0.03, -0.12, 2.6, 0.07, 0xf2c230, -0.32); box(0.1, 0.36, 0.03, 0.13, 2.63, 0.07, 0xe0ac1c, 0.36);
+    [[-0.07, -0.14], [0.07, 0.14]].forEach((q) => { box(0.018, 0.3, 0.018, q[0], 2.5, 0.075, 0xc9ced3, q[1]); });
+    /* the plate: steel, corners cut, a dark rubber rim, a hole and two stamped lines */
+    const plate = (w, h, d, z, hex) => { box(w, h - 0.14, d, 0, 2.1, z, hex); box(w - 0.14, h, d, 0, 2.1, z, hex); };
+    plate(0.42, 0.62, 0.03, 0.075, 0x2f363c); plate(0.35, 0.55, 0.03, 0.09, 0xaeb9c4);
+    box(0.06, 0.06, 0.034, 0, 2.31, 0.092, 0x2f363c); box(0.22, 0.045, 0.034, 0, 2.12, 0.092, 0x6b7680); box(0.16, 0.045, 0.034, -0.03, 2.01, 0.092, 0x6b7680);
     const g = mergeGeos(list), col = new Float32Array(g.attributes.position.count * 3);
     let w = 0;
     list.forEach((o, i) => { for (let k = 0; k < o.attributes.position.count; k++) { col[w++] = cols[i].r; col[w++] = cols[i].g; col[w++] = cols[i].b; } });
@@ -31676,9 +31681,9 @@
         const body = new T.Mesh(tagGeo(), TAGM); body.castShadow = true; g.add(body);
         /* a small target is fair only with a kinder outline to hit */
         const hit = new T.Mesh(new T.BoxGeometry(0.85, 1.05, 0.3), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-        hit.position.set(0.4, 2.35, 0.03); g.add(hit);
+        hit.position.set(0, 2.28, 0.05); g.add(hit);
         const gl = new T.Sprite(new T.SpriteMaterial({ map: glintTexture(), color: 0xfff2c0, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
-        gl.position.set(0.5, 2.36, 0.16); g.add(gl);
+        gl.position.set(0.1, 2.26, 0.2); g.add(gl);
         g.position.set(spot.x, 0.3, spot.z);
         g.rotation.y = Math.atan2(w.hold.x - spot.x, w.hold.z - spot.z);
         dress.root.add(g);
@@ -32879,7 +32884,7 @@
     tagInfo: () => {
       const ctx = window.__railCtx; if (!ctx) return [];
       return tagSpots.map((s) => {
-        const v = new T.Vector3(0.42, 2.22, 0.07); s.g.updateMatrixWorld(true); s.g.localToWorld(v);
+        const v = new T.Vector3(0, 2.1, 0.1); s.g.updateMatrixWorld(true); s.g.localToWorld(v);
         const o = ctx.camera.position.clone(), d = v.clone().sub(o), L = d.length(), rc = new T.Raycaster(o, d.normalize(), 0.2, L + 0.5);
         rc.camera = ctx.camera;
         const vis = (m) => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; };
