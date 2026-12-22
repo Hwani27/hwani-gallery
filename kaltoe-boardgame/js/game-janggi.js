@@ -492,7 +492,7 @@ const Janggi=(function(){
     if(m==='cpu'||m==='arcade')try{window.Characters&&Characters.onPlay&&Characters.onPlay();}catch(e){}
     try{window.Resume&&Resume.touch();}catch(e){}}
   function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle'){startPuzzle(puzzle.code,puzzle.limit,puzzle.onEnd);return;} if(mode==='arcade')startStage(stage); else start(mode,level);}
-  function undo(){if(review)return;document.getElementById('janggiStageEnd').style.display='none';if(!history.length)return;
+  function undo(){if(review)return;document.getElementById('janggiStageEnd').style.display='none';if(!history||!history.length)return;
     if(mode==='mail'){if(!mail.locked||over)return;board=history.pop();mlog.pop();turn=mail.color;mail.locked=false;sel=null;legal=[];
       lastMove=mlog.length?mlog[mlog.length-1].slice():null;try{mail.hook&&mail.hook({moves:exportMoves(),over:false,undo:true});}catch(e){}draw();status();return;}
     over=false;hideBanner();hintMove=null;

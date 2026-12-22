@@ -1848,6 +1848,15 @@ dict: {
 "도감에서 모은 칭호를 사원증에 달 수 있어요": "Wear titles you've earned from the collection on your ID card",
 "18시부터 한 시간은 코인이 두 배예요": "Coins are doubled for one hour from 6 PM",
 "테마를 바꾸면 판과 돌의 색이 달라져요": "Themes change the colors of the board and stones",
-"같은 상대에게 지면 다음 대사가 달라져요": "Lose to the same opponent and they will have something new to say"
+"같은 상대에게 지면 다음 대사가 달라져요": "Lose to the same opponent and they will have something new to say",
+"{lv} · 한 턴에 {n}장 모두 내기": "{lv} · Play all {n} cards in one turn",
+"{lv} · 한 턴에 {n}장 모두 내기 · 최고 별 {s}/3": "{lv} · Play all {n} cards in one turn · best {s}/3 stars",
+"{a} 친구 대국 · {n}장째": "{a} Friend Game · card {n}",
+"상대: 사람": "Opponent: another player",
+"{o} 상대 {w}승 {l}패": "vs {o} {w}W-{l}L",
+"{o} 상대 {w}승 {l}패 {d}무": "vs {o} {w}W-{l}L-{d}D",
+"사람 상대 {w}승 {l}패": "vs players {w}W-{l}L",
+"사람 상대 {w}승 {l}패 {d}무": "vs players {w}W-{l}L-{d}D",
+"S{s} · 🔥 +{n} — 받아치거나 [+{m}장 받기]": "S{s} · 🔥 +{n} — counter it or [Take +{m}]"
 }
 };

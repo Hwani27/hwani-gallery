@@ -116,6 +116,7 @@
     }
     sheetEl.querySelectorAll('[data-g]').forEach(function (b) {
       b.onclick = function () {
+        if (!sheetEl) return;   // 닫히는 동안 눌린 단추
         g = b.dataset.g; save({ game: g });
         sheetEl.querySelectorAll('[data-g]').forEach(function (x) { x.classList.toggle('on', x === b); });
         pick(); haptic();
@@ -123,6 +124,7 @@
     });
     sheetEl.querySelectorAll('[data-lv]').forEach(function (b) {
       b.onclick = function () {
+        if (!sheetEl) return;   // 닫히는 동안 눌린 단추
         lv = +b.dataset.lv; save({ lv: lv });
         sheetEl.querySelectorAll('[data-lv]').forEach(function (x) { x.classList.toggle('on', x === b); });
         pick(); haptic();

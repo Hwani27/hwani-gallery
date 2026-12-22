@@ -395,7 +395,7 @@ const Omok=(function(){
       lastMove=history.length?[history[history.length-1].r,history[history.length-1].c]:null;
       try{mail.hook&&mail.hook({moves:exportMoves(),over:false,undo:true});}catch(e){}
       draw();status();return;}
-    if(over)hideBanner();document.getElementById('omokStageEnd').style.display='none';if(!history.length)return;over=false;hintCell=null;
+    if(over)hideBanner();document.getElementById('omokStageEnd').style.display='none';if(!history||!history.length)return;over=false;hintCell=null;
     const cpu=isCPU();let h;
     if(history[history.length-1].pre)return;
     do{h=history.pop();board[h.r][h.c]=0;}while(cpu&&h.turn!==1&&history.length&&!history[history.length-1].pre);
