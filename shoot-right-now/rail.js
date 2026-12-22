@@ -4476,7 +4476,7 @@
   const KCH = { ready: false, src: null, tex: {}, mat: {}, dead: {}, kit: {} };
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=75");
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=164");
     t.flipY = false; t.encoding = T.sRGBEncoding; t.magFilter = T.NearestFilter;
     t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
     return (KCH.tex[k] = t);
@@ -4546,6 +4546,7 @@
     u.rifle.position.set(_kv.x + 0.02 * s, _kv.y + 0.13 * s, _kv.z + 0.12 * s);
     u.rifle.rotation.set(pitch || 0, Math.PI, roll || 0);
   }
+  window.__mkSoldier = (r, o) => kenneyPerson(r, o);   /* (v164) test hook: one of each in a row */
   window.__kPose = { pose: (...a) => posePost(...a), hands: (...a) => kHandsUp(...a), kApply: (...a) => kApply(...a), kRifle: (...a) => kRifle(...a), K_BODY, K_ARMS, K_UPPER, K_LEGS, K_TOP };
   const kKit = (hex, r) => KCH.kit[hex] || (KCH.kit[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear(), roughness: r == null ? 0.82 : r, metalness: 0.05 }));
   (function loadKCH() {
@@ -4830,6 +4831,40 @@
       B(torso, 0.16, 0.42, 0.12, -0.28, 0.8, 0.34, pch); B(torso, 0.16, 0.42, 0.12, 0.28, 0.8, 0.34, pch);
       if (role === "throw") B(torso, 0.5, 0.56, 0.24, 0, 0.78, -0.42, kKit("#4a4a30"));
     }
+    /* (v164) what a soldier carries: pouches with flaps, straps, a pack, a radio;
+       on the other side a bedroll, a canteen and brass. Plain colour boxes, so
+       mergeRig welds them and skinSoldier keeps the whole man at two draws. */
+    if (!civ && !boss && skin !== "u-guard" && skin !== "cmd") {
+      if (ally || uni) {
+        const tone = { "u-marine": ["#5a5038", "#463e2a", "#2e281a"], "u-sf": ["#26282a", "#1a1b1d", "#0f1011"], "u-desert": ["#a08a62", "#84704e", "#5e4e34"], "u-snow": ["#c4cacd", "#a2aaae", "#6f777b"], "u-reserve": ["#4a5632", "#3a4426", "#262d18"], "u-1950": ["#8a8258", "#6f6844", "#4a452c"] }[skin] || ["#4a5236", "#3a412a", "#262b1c"];
+        const c0 = kKit(tone[0]), c1 = kKit(tone[1]), c2 = kKit(tone[2]), blk = kKit("#191a1a"), brs = kKit("#8d8f88");
+        const old = skin === "u-1950", rig = skin === "rok" || skin === "u-cap" || old, zf = rig ? 0.33 : 0.42;
+        for (let k = 0; k < 3; k++) { const x = -0.24 + k * 0.24; if (rig) B(torso, 0.2, 0.19, 0.1, x, 0.62, zf + 0.02, c1); B(torso, 0.21, 0.07, 0.13, x, rig ? 0.7 : 0.75, zf + 0.02, c0); B(torso, 0.05, 0.05, 0.02, x, rig ? 0.68 : 0.72, zf + 0.09, c2); }
+        [-0.27, 0.27].forEach((x) => { B(torso, 0.13, 0.05, 0.72, x, 1.215, 0, c1); B(torso, 0.13, 0.34, 0.03, x, 1.04, zf - 0.03, c1); B(torso, 0.13, 0.34, 0.03, x, 1.04, -0.32, c1); });
+        if (!old) { B(torso, 0.13, 0.22, 0.09, 0.27, 0.98, zf + 0.03, blk); B(torso, 0.025, 0.3, 0.025, 0.31, 1.22, zf + 0.03, blk); B(torso, 0.05, 0.03, 0.02, 0.27, 1.05, zf + 0.085, brs); }
+        /* the pack: body, lid, side pockets, a rolled mat */
+        B(torso, 0.6, 0.56, 0.22, 0, 0.84, -0.46, c0); B(torso, 0.62, 0.13, 0.26, 0, 1.13, -0.45, c1); B(torso, 0.34, 0.22, 0.07, 0, 0.74, -0.6, c1); B(torso, 0.36, 0.05, 0.08, 0, 0.85, -0.6, c2);
+        [-0.34, 0.34].forEach((x) => B(torso, 0.1, 0.3, 0.17, x, 0.76, -0.45, c1)); [-0.16, 0.16].forEach((x) => B(torso, 0.05, 0.6, 0.02, x, 0.86, -0.575, c2));
+        B(torso, 0.72, 0.13, 0.13, 0, 0.5, -0.46, old ? kKit("#7a7350") : c2);
+        /* helmet cover: a band, and cloth squares in the uniform's own tones */
+        if (uni && skin !== "u-cap" && !old) {
+          B(head, 9.75, 0.7, 9.95, 0, 8.6, 0, c2);
+          [[-2.6, 10.1, 4.95, 0], [3.1, 9.5, 4.95, 1], [-4.85, 10.2, -1.6, 1, 1], [4.85, 10.0, 1.9, 0, 1], [4.85, 9.6, -2.6, 1, 1], [-4.85, 9.6, 2.4, 0, 1], [-1.8, 10.2, -4.95, 1], [2.2, 9.6, -4.95, 0]].forEach((q) => B(head, q[4] ? 0.2 : 2.3, 1.1, q[4] ? 2.3 : 0.2, q[0], q[1], q[2], q[3] ? c1 : c0));
+        }
+      } else {
+        const lea = kKit("#4a2e1a", 0.6), leaL = kKit("#6b472a", 0.6), can = kKit("#3f4a2c", 0.6), brs = kKit("#c79c46", 0.4), roll = kKit(tough ? "#4c4530" : "#6a5f3c");
+        [-0.28, 0.28].forEach((x) => { B(torso, 0.18, 0.12, 0.15, x, 0.98, 0.345, leaL); B(torso, 0.04, 0.05, 0.02, x, 0.94, 0.425, brs); B(torso, 0.17, 0.03, 0.14, x, 0.7, 0.35, lea); });
+        B(torso, 0.17, 0.24, 0.15, -0.44, 0.44, -0.08, can); B(torso, 0.07, 0.06, 0.07, -0.44, 0.59, -0.08, lea); B(torso, 0.19, 0.04, 0.17, -0.44, 0.45, -0.08, lea);   // canteen
+        B(torso, 0.13, 0.17, 0.17, 0.45, 0.42, -0.04, lea);                                                       // side pouch
+        if (role === "throw") { B(torso, 0.53, 0.14, 0.27, 0, 1.04, -0.42, kKit("#3a3a26")); [-0.15, 0.15].forEach((x) => { B(torso, 0.05, 0.56, 0.02, x, 0.79, -0.55, lea); B(torso, 0.07, 0.05, 0.02, x, 0.9, -0.565, brs); }); }
+        if (role !== "throw") {
+          B(torso, 0.5, 0.44, 0.17, 0, 0.78, -0.4, kKit("#4d4a30")); B(torso, 0.52, 0.12, 0.2, 0, 1.0, -0.4, kKit("#3e3b26"));
+          B(torso, 0.74, 0.16, 0.18, 0, 1.13, -0.42, roll); [-0.2, 0.2].forEach((x) => { B(torso, 0.05, 0.19, 0.21, x, 1.13, -0.42, lea); B(torso, 0.05, 0.42, 0.02, x, 0.78, -0.495, lea); });
+          [-0.375, 0.375].forEach((x) => B(torso, 0.02, 0.09, 0.1, x, 1.13, -0.42, kKit("#8a7d54")));
+        }
+        if (tough) { [-0.42, 0.42].forEach((x) => B(torso, 0.1, 0.09, 0.34, x, 1.2, 0, kKit("#3a3f28"))); B(torso, 0.5, 0.36, 0.06, 0, 0.8, 0.33, kKit("#33372a")); }
+      }
+    }
     /* fit the old height, so hit boxes, cover and aim lines stay true */
     g.updateMatrixWorld(true);
     const bb = new T.Box3().setFromObject(g), h0 = bb.max.y - bb.min.y;
@@ -5112,7 +5147,10 @@
       sh.fragmentShader = "uniform vec3 uRimCol;uniform float uRimK;uniform float uRimPw;\n" + sh.fragmentShader.replace(
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
         "float rimF = pow( 1.0 - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 ), uRimPw );\n" +
-        "float rimFar = mix( 1.0, 1.75, clamp( ( length( vViewPosition ) - 9.0 ) / 26.0, 0.0, 1.0 ) );\n" +
+        /* (v164) every face here is flat, so the edge light used to flood a whole side of
+           a man standing close and bury his uniform. It eases off inside ten metres;
+           from there on friend and foe read exactly as before. */
+        "float rimFar = mix( 1.0, 1.75, clamp( ( length( vViewPosition ) - 9.0 ) / 26.0, 0.0, 1.0 ) ) * mix( 0.34, 1.0, smoothstep( 3.0, 11.0, length( vViewPosition ) ) );\n" +
         "outgoingLight += uRimCol * ( rimF * rimFar + 0.04 ) * uRimK;\n" +
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
     };
