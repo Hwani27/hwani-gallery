@@ -299,7 +299,11 @@
 
   /* impact feedback borrowed from the boxing game's feel: a short
      freeze-frame, a screen flash and a knockback flinch. */
+  /* (v132) soft screen effects: flashes and the red hurt vignette at about
+     half strength, for players who find them too much (pause menu switch) */
+  function fxSoft() { try { return localStorage.getItem("srn_fxsoft") === "1"; } catch (e) { return false; } }
   function flashScreen(a, col) {
+    if (fxSoft()) a = a * 0.45;
     if (!flashEl) {
       flashEl = document.createElement("div");
       flashEl.id = "railFlash";
@@ -356,7 +360,7 @@
   }
   function hurtHitFx(ctx, dmg, src) {
     hurtFlashN++;
-    hurtVig = Math.min(1, Math.max(hurtVig, 0.55 + Math.min(0.45, (dmg || 10) / 28)));
+    hurtVig = Math.min(1, Math.max(hurtVig, (0.55 + Math.min(0.45, (dmg || 10) / 28)) * (fxSoft() ? 0.5 : 1)));
     const els = hurtFxDom();
     /* direction arrow: 0° = straight ahead (top), +90° = right of the eye */
     try {
@@ -12644,6 +12648,7 @@
     /* (v119) screen-shake switch: some players (and motion-sensitive ones)
        prefer the picture still; the same preference also follows the OS
        reduced-motion setting until the player picks a side */
+    const fxLabel = () => "✨ " + (fxSoft() ? (ko ? "번쩍임·피격 효과 약하게" : "FLASH FX SOFT") : (ko ? "번쩍임·피격 효과 보통" : "FLASH FX NORMAL"));
     const shkLabel = () => "🎯 " + (shakeOn() ? (ko ? "화면 흔들림 켜짐" : "SHAKE ON") : (ko ? "화면 흔들림 꺼짐" : "SHAKE OFF"));
     /* (v122) 높음 제거 — 일시정지 그래픽 토글은 보통(mid) <-> 낮음(low) 2단계 */
     const gfxLabel = () => {
@@ -12662,7 +12667,8 @@
       '<div class="chips"><button data-a="sound" type="button">' + (muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF")) + "</button>" +
       '<button data-a="gfx" type="button">' + gfxLabel() + "</button>" +
       '<button data-a="haptics" type="button">' + hapLabel() + "</button>" +
-      '<button data-a="shake" type="button">' + shkLabel() + "</button></div>" +
+      '<button data-a="shake" type="button">' + shkLabel() + "</button>" +
+      '<button data-a="fxsoft" type="button">' + fxLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -12685,6 +12691,7 @@
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
+      else if (a === "fxsoft") { try { localStorage.setItem("srn_fxsoft", fxSoft() ? "0" : "1"); } catch (err) {} b.textContent = fxLabel(); }
       else if (a === "shake") { try { localStorage.setItem("srn_shake", shakeOn() ? "0" : "1"); } catch (err) {} b.textContent = shkLabel(); }
       else if (a === "gfx") { const order = ["mid", "low"]; if (window.MGPost && window.MGPost.setQuality) { window.MGPost.setQuality(order[(order.indexOf(window.MGPost.pref) + 1) % order.length]); } else { const gb = document.getElementById("mgGfx"); if (gb) gb.click(); } setTimeout(() => { b.textContent = gfxLabel(); }, 50); }
     });
