@@ -213,13 +213,29 @@ const Progress = (function () {
     box.appendChild(ACH_BOX);
     Meta.sheet('업적·주간 미션', box);
   }
+  // 테마 미리 보기 그림: 실제 판과 같은 색으로 나뭇결·판 줄·돌(장기는 말)을 작게 그린다 (2026-12-23)
+  function themeArt(cv, th) {
+    const x = cv.getContext && cv.getContext('2d'); if (!x) return; const W = cv.width, H = cv.height;
+    const wd = th.wood || { base: '#c08a48', dark: 'rgba(110,64,20,1)', light: 'rgba(240,206,140,1)' }, st = th.stones || {};
+    const hex = v => '#' + (v || 0).toString(16).padStart(6, '0'), B = st.black ? hex(st.black) : '#16171a', Wt = st.white ? hex(st.white) : '#f6f2ea';
+    x.fillStyle = wd.base; x.fillRect(0, 0, W, H);
+    x.lineWidth = 1.5; for (let i = 0; i < 9; i++) { x.strokeStyle = i % 2 ? wd.dark : wd.light; x.globalAlpha = .22; x.beginPath(); const y = H * (i + .5) / 9; x.moveTo(0, y); x.bezierCurveTo(W * .3, y - 5 + i, W * .6, y + 6 - i, W, y); x.stroke(); }
+    x.globalAlpha = .75; x.strokeStyle = wd.dark; x.lineWidth = 1.5; const s = H / 3;
+    for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(s * (i + .5), 0); x.lineTo(s * (i + .5), H); x.stroke(); } for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(0, s * (i + .5)); x.lineTo(W, s * (i + .5)); x.stroke(); }
+    x.globalAlpha = 1;
+    const stone = (cx, cy, c, hi) => { const r = s * .43; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(cx + 1.5, cy + 2.5, r, 0, 7); x.fill();
+      const g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r); g.addColorStop(0, hi); g.addColorStop(.55, c); g.addColorStop(1, c); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+    const man = (cx, cy, t, c) => { const r = s * .52; x.fillStyle = 'rgba(0,0,0,.35)'; oct(cx + 1.5, cy + 2.5, r); x.fillStyle = '#f0dcae'; oct(cx, cy, r); x.strokeStyle = '#8a5a1e'; x.stroke(); x.fillStyle = c; x.font = '900 ' + Math.round(r * 1.15) + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx, cy + 1); };
+    const oct = (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; x[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } x.closePath(); x.fill(); };
+    if (ID === 'janggi') { man(s * 1.1, s * 1.8, '楚', '#1f6b4a'); man(s * 2.9, s * 1.1, '漢', '#b3261e'); }
+    else { stone(s * .5, s * 1.5, B, '#8a8f98'); stone(s * 1.5, s * .5, Wt, '#ffffff'); stone(s * 2.5, s * 1.5, B, '#8a8f98'); stone(s * 1.5, s * 2.5, Wt, '#ffffff'); stone(s * 3.5, s * .5, B, '#8a8f98'); }
+  }
   function themeSheet() {
     if (ID === 'chess') { const b = document.getElementById('themeBtn') || document.querySelector('[data-act-theme]'); Meta.closeModal(); if (b) { b.click(); return; } Meta.toast('게임 화면의 더보기에서 테마를 바꿀 수 있어요'); return; }
     const box = document.createElement('div'); let cur = 'classic'; try { cur = localStorage.getItem(THEME_KEY) || 'classic'; } catch (e) {}
     THEMES.forEach(th => { const ok = unlocked(th); const b = document.createElement('button'); b.type = 'button'; b.className = 'tg-row' + (ok ? '' : ' dim');
-      const sw = th.wood ? th.wood.base : '#b98540', st = th.stones || {};
-      const hex = v => '#' + (v || 0).toString(16).padStart(6, '0');
-      b.innerHTML = `<span class="tg-sw" style="background:${sw}"><i style="background:${st.black ? hex(st.black) : '#16171a'}"></i><i style="background:${st.white ? hex(st.white) : '#f6f2ea'}"></i></span><span class="t"><b>${th.name}</b><small>${ok ? (cur === th.id ? '사용 중' : '눌러서 적용') : '🪙 ' + th.price.toLocaleString() + '코인 또는 ' + rankOf(th.need).name + ' 달성'}</small></span><span class="tg-pill ${cur === th.id ? 'go' : ''}">${ok ? (cur === th.id ? '✓' : '적용') : '🪙 ' + th.price}</span>`;
+      b.innerHTML = `<canvas class="tg-art" width="132" height="96" aria-hidden="true"></canvas><span class="t"><b>${th.name}</b><small>${ok ? (cur === th.id ? '사용 중' : '눌러서 적용') : '🪙 ' + th.price.toLocaleString() + '코인 또는 ' + rankOf(th.need).name + ' 달성'}</small></span><span class="tg-pill ${cur === th.id ? 'go' : ''}">${ok ? (cur === th.id ? '✓' : '적용') : '🪙 ' + th.price}</span>`;
+      try { themeArt(b.querySelector('canvas'), th); } catch (e) {}
       b.onclick = () => { if (!ok) { if (Meta.spend(th.price, 'theme_' + th.id)) { owned()[th.id] = 1; Meta.save(); Meta.toast('🎨 ' + th.name + ' 테마를 열었어요!'); Meta.closeSheet(); setTimeout(themeSheet, 250); } return; }
         try { localStorage.setItem(THEME_KEY, th.id); } catch (e) {} if (window.Monetize) Monetize.log('theme', { id: th.id }); location.reload(); };
       box.appendChild(b); });

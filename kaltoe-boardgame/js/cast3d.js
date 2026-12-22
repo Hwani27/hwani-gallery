@@ -35,7 +35,11 @@
     { id: 'plush', ic: '🧸', name: '잼꼬마 인형', price: 220, desc: '책상 지킴이 응원단장' },
     { id: 'trophy', ic: '🏆', name: '승진 트로피', price: 300, desc: '잼사장까지 오른 증표' },
     { id: 'frame', ic: '🖼️', name: '표창장 액자', price: 350, desc: '사내 표창을 벽에 걸어요' },
-    { id: 'aquarium', ic: '🐠', name: '수족관', price: 500, desc: '사무실 속 작은 바다' }
+    { id: 'aquarium', ic: '🐠', name: '수족관', price: 500, desc: '사무실 속 작은 바다' },
+    { id: 'calendar', ic: '📅', name: '탁상 달력', price: 80, desc: '빨간 날만 세어 보는 달력' },
+    { id: 'bulbs', ic: '✨', name: '꼬마전구', price: 160, desc: '파티션에 두른 색색 전구' },
+    { id: 'heater', ic: '🔥', name: '미니 난로', price: 240, desc: '발밑이 따뜻한 작은 난로' },
+    { id: 'record', ic: '🎵', name: '레코드플레이어', price: 280, desc: '퇴근 음악을 트는 턴테이블' }
   ];
   var deskOverride = null;
   function deskIds(d) {
@@ -266,7 +270,7 @@
     var k = Math.min(w, h) / 64, base = h - k * 0.8;
     function b(x, y, bw, bh, col) { cx.fillStyle = col; cx.fillRect(x, y, bw, bh); }
     var spots = [[0.03, 0.06], [0.80, 0.72]];
-    var order = ['cactus', 'lamp', 'plush', 'coffee', 'monitor', 'trophy', 'aquarium', 'frame'];
+    var order = ['cactus', 'lamp', 'plush', 'coffee', 'monitor', 'trophy', 'aquarium', 'frame', 'record', 'heater', 'calendar', 'bulbs'];
     list.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
     list.slice(0, 4).forEach(function (id, i) {
       var left = i < 2, col = i % 2;
@@ -303,6 +307,18 @@
         b(x + 1.2 * u, y - 16.0 * u, 4.8 * u, 6.2 * u, '#8a6a3a'); b(x + 1.8 * u, y - 15.4 * u, 3.6 * u, 5.0 * u, '#f7f1e3');
         b(x + 2.4 * u, y - 14.2 * u, 2.4 * u, 0.5 * u, '#b6c2d1'); b(x + 2.4 * u, y - 13.0 * u, 2.0 * u, 0.4 * u, '#b6c2d1');
         b(x + 3.3 * u, y - 12.2 * u, 1.2 * u, 1.2 * u, '#d9473a');
+      } else if (id === 'calendar') {
+        b(x + 0.8 * u, y - 7.4 * u, 5.4 * u, 6.4 * u, '#f7f1e3'); b(x + 0.8 * u, y - 7.4 * u, 5.4 * u, 1.7 * u, '#d9473a');
+        for (var ci = 0; ci < 6; ci++) b(x + (1.4 + (ci % 3) * 1.6) * u, y - (4.9 - Math.floor(ci / 3) * 1.8) * u, 0.9 * u, 0.9 * u, ci === 5 ? '#d9473a' : '#b6a98c');
+      } else if (id === 'record') {
+        b(x + 0.4 * u, y - 4.2 * u, 6.4 * u, 3.4 * u, '#7a4a2a'); b(x + 0.4 * u, y - 5.0 * u, 6.4 * u, 0.9 * u, '#a86a3e');
+        b(x + 1.0 * u, y - 6.0 * u, 4.2 * u, 1.0 * u, '#16171a'); b(x + 2.7 * u, y - 6.4 * u, 0.8 * u, 0.5 * u, '#d9473a'); b(x + 5.6 * u, y - 7.6 * u, 0.6 * u, 2.8 * u, '#c7ccd4');
+      } else if (id === 'heater') {
+        b(x + 0.8 * u, y - 7.6 * u, 5.4 * u, 6.6 * u, '#3a3f4a'); b(x + 1.5 * u, y - 6.8 * u, 4.0 * u, 4.4 * u, '#ff7a34');
+        b(x + 1.5 * u, y - 5.6 * u, 4.0 * u, 0.6 * u, '#ffd27a'); b(x + 1.5 * u, y - 4.0 * u, 4.0 * u, 0.6 * u, '#ffd27a'); b(x + 0.4 * u, y - 1.0 * u, 6.2 * u, 0.9 * u, '#24272e');
+      } else if (id === 'bulbs') {
+        b(x, y - 15.6 * u, 7.0 * u, 0.4 * u, '#4a3b30');
+        ['#ff6a4e', '#ffd24a', '#6fd38a', '#7fb8ff'].forEach(function (cc, bi) { b(x + (0.3 + bi * 1.8) * u, y - 15.2 * u, 1.1 * u, 1.6 * u, cc); });
       }
     });
   }
@@ -1186,6 +1202,34 @@
       shop.box(g, 0.05, 0.16, 0.05, 0x3e8a4c, 0.80, 0.67, 0.26);              // 수초
       shop.box(g, 0.05, 0.12, 0.05, 0x4c9a59, 1.05, 0.65, 0.24);
       shop.sphere(g, 0.022, 0xffffff, 0.88, 0.90, 0.27); shop.sphere(g, 0.018, 0xffffff, 0.98, 0.86, 0.25);
+    }
+    if (has('calendar')) {                                                     // 탁상 달력 (책상 안쪽)
+      shop.box(g, 0.20, 0.17, 0.035, 0xf7f1e3, 0.22, 0.85, -0.74);
+      shop.box(g, 0.20, 0.045, 0.04, 0xd9473a, 0.22, 0.925, -0.738);
+      shop.box(g, 0.20, 0.02, 0.09, 0x4a3b30, 0.22, 0.77, -0.74);
+      for (var ci = 0; ci < 6; ci++) shop.decal(g, 0.03, 0.025, 0.02, ci === 5 ? 0xd9473a : 0xb6a98c, 0.165 + (ci % 3) * 0.055, 0.875 - Math.floor(ci / 3) * 0.045, -0.716);
+    }
+    if (has('record')) {                                                       // 레코드플레이어 (책상 안쪽 오른쪽)
+      shop.box(g, 0.24, 0.07, 0.20, 0x7a4a2a, 0.51, 0.795, -0.73);
+      shop.box(g, 0.25, 0.015, 0.21, 0xa86a3e, 0.51, 0.835, -0.73);
+      var disc = new T.Mesh(new T.CylinderGeometry(0.082, 0.082, 0.012, 20), new T.MeshStandardMaterial({ color: 0x16171a, roughness: 0.35 }));
+      disc.position.set(0.49, 0.85, -0.73); g.add(disc); shop.own(disc.geometry); shop.own(disc.material);
+      shop.box(g, 0.035, 0.008, 0.035, 0xd9473a, 0.49, 0.859, -0.73);
+      shop.box(g, 0.012, 0.012, 0.13, 0xc7ccd4, 0.60, 0.862, -0.71);
+    }
+    if (has('heater')) {                                                       // 미니 난로 (왼쪽 바닥)
+      shop.box(g, 0.30, 0.32, 0.14, 0x3a3f4a, -0.98, 0.22, 0.32);
+      shop.box(g, 0.34, 0.035, 0.18, 0x24272e, -0.98, 0.065, 0.32);
+      shop.box(g, 0.23, 0.20, 0.02, 0xff7a34, -0.98, 0.23, 0.392);
+      shop.decal(g, 0.23, 0.02, 0.02, 0xffd27a, -0.98, 0.27, 0.402);
+      shop.decal(g, 0.23, 0.02, 0.02, 0xffd27a, -0.98, 0.20, 0.402);
+    }
+    if (has('bulbs')) {                                                        // 꼬마전구 (파티션 위)
+      [0xff6a4e, 0xffd24a, 0x6fd38a, 0x7fb8ff, 0xff8fc0, 0xffd24a, 0x6fd38a, 0xff6a4e].forEach(function (cc, bi) {
+        var bx = -0.52 + bi * 0.149, by = 1.315 - (bi % 2) * 0.03;
+        shop.box(g, 0.012, 0.03, 0.012, 0x24272e, bx, by + 0.03, -0.855); shop.sphere(g, 0.024, cc, bx, by, -0.855);
+      });
+      shop.box(g, 1.10, 0.01, 0.012, 0x24272e, 0, 1.345, -0.86);
     }
     scene.add(g);
     return { wall: wall, floor: floorMesh, tex: wt, lamp: lampLight };

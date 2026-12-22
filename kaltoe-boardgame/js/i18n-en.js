@@ -1831,6 +1831,14 @@ dict: {
 "모두 이겼어요": "in every game",
 "오늘부로 {0} 승진": "Promoted to {0} as of today",
 "{0}초. 같은 문제를 동료에게 보내요.": "{0}s. Send the same puzzle to a coworker.",
-"개인정보 처리방침": "Privacy policy"
+"개인정보 처리방침": "Privacy policy",
+"탁상 달력": "Desk calendar",
+"빨간 날만 세어 보는 달력": "For counting the days off",
+"꼬마전구": "Fairy lights",
+"파티션에 두른 색색 전구": "Colorful lights along the partition",
+"미니 난로": "Mini heater",
+"발밑이 따뜻한 작은 난로": "A small heater for warm feet",
+"레코드플레이어": "Record player",
+"퇴근 음악을 트는 턴테이블": "A turntable for going-home music"
 }
 };
