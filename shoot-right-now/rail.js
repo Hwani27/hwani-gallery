@@ -3981,7 +3981,7 @@
     if (!SOL.faces) SOL.faces = {};
     if (SOL.faces[key]) return SOL.faces[key];
     const t = ctex("face" + key, 256, 256, (g, w, h) => paintFace(g, w, h, o));
-    SOL.faces[key] = new T.MeshStandardMaterial({ map: t, roughness: 0.68, metalness: 0.0, envMapIntensity: 0.18 });
+    SOL.faces[key] = new T.MeshStandardMaterial({ map: t, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.0 });
     return SOL.faces[key];
   }
 
@@ -4066,10 +4066,10 @@
     const weaveFine = weaveTex("weaveF", "#cfcfcf", 7, 1.5);
     SOL.steel = L(metalTex("steel", 12), { color: 0x7c848e, roughness: 0.34, metalness: 0.88, bumpMap: BM("steel", 2.0), bumpScale: 0.008 });
     SOL.helm = L(camoTex("helm", ["#4d5a33", "#3a4526", "#5c6b40", "#2f3820"], 43, 128),
-      { roughness: 0.44, metalness: 0.18, bumpMap: BM("helm", 3.0), bumpScale: 0.02 });
-    SOL.belt = L(leatherTex("belt", "#3a3226", 77), { color: 0x8d8578, roughness: 0.56, metalness: 0.06, bumpMap: BM("belt", 2.2), bumpScale: 0.02 });
-    SOL.boot = L(leatherTex("boot", "#2b2319", 4), { roughness: 0.7, metalness: 0.04, bumpMap: BM("boot", 2.2), bumpScale: 0.02 });
-    SOL.skin = L(null, { color: 0xe8b48c, roughness: 0.72, metalness: 0.0 });
+      { roughness: 0.94, metalness: 0.0, envMapIntensity: 0.0, bumpMap: BM("helm", 3.0), bumpScale: 0.02 });
+    SOL.belt = L(leatherTex("belt", "#3a3226", 77), { color: 0x8d8578, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.0, bumpMap: BM("belt", 2.2), bumpScale: 0.02 });
+    SOL.boot = L(leatherTex("boot", "#2b2319", 4), { roughness: 0.94, metalness: 0.0, envMapIntensity: 0.0, bumpMap: BM("boot", 2.2), bumpScale: 0.02 });
+    SOL.skin = L(null, { color: 0xe8b48c, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.0 });
     SOL.black = L(polymerTex("poly", 6), { color: 0x1e1e21, roughness: 0.5, metalness: 0.06, bumpMap: BM("poly", 2.4), bumpScale: 0.012 });
     SOL.gunmetal = L(metalTex("gunmetal", 18, { base: "#dfe3e7" }), { color: 0x3d4246, roughness: 0.3, metalness: 0.9, bumpMap: BM("gunmetal", 2.0), bumpScale: 0.008 });
     SOL.red = L(null, { color: 0xc0281f, roughness: 0.55, metalness: 0.05 });
@@ -4077,7 +4077,7 @@
     SOL.white = L(weaveFine, { color: 0xf3efe2, roughness: 0.9 });
     SOL.civil = L(weave, { color: 0xece4d0, roughness: 0.92 });
     SOL.civilPant = L(weaveFine, { color: 0x3d4a63, roughness: 0.92 });
-    SOL.hair = L(null, { color: 0x241a12, roughness: 0.86 });
+    SOL.hair = L(null, { color: 0x241a12, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.0 });
     SOL.olive = L(weave, { color: 0x5c6438, roughness: 0.93 });
     SOL.oliveDark = L(weave, { color: 0x434a26, roughness: 0.93 });
     SOL.tire = L(treadTex("tire", 6), { color: 0x22242a, roughness: 0.95, metalness: 0.02, bumpMap: BM("tire", 3.4), bumpScale: 0.03 });
@@ -4349,7 +4349,7 @@
   };
   const kMat = (k, dead) => {
     const C = dead ? KCH.dead : KCH.mat, key = k + (dead ? "-dead" : "");
-    return C[k] || (C[k] = new T.MeshStandardMaterial({ map: kTex(key), roughness: 0.9, metalness: 0 }));
+    return C[k] || (C[k] = new T.MeshStandardMaterial({ map: kTex(key), roughness: 0.98, metalness: 0.0, envMapIntensity: 0.0 }));
   };
   /* (v32) the rig's own animations, sampled by hand: each clip's rotation
      tracks become interpolants, and a pose is written straight onto the
@@ -7399,7 +7399,11 @@
     const V = voxBatch();
     const hill = voxHill(V, cx, cz + 10, 300, 110, 74, 404, { cell: 5, base: -6 });
     V.flush(S, "namsan");
-    const peak = Math.round(hill.hAt(0.5, 0.55)) - 1;
+    /* the tower stands on the ridge crest itself: the hill centre is at
+       cz + 10, which is u = 0.5, v = 0.5 of the heightfield, so sample the
+       same point and sink the base 2.5 m into the crest instead of floating
+       above the front slope */
+    const peak = hill.hAt(0.5, 0.5) - 2.5;
     const g = new T.Group();
     const base = new T.Mesh(new T.CylinderGeometry(3.4, 5.4, 10, 10), SOL.towerWhite);
     base.position.y = 5;
@@ -7428,7 +7432,7 @@
     const lamp = new T.Mesh(new T.SphereGeometry(0.4, 6, 5), SOL.lampRed);
     lamp.position.y = 82;
     g.add(lamp);
-    g.position.set(cx, peak, cz);
+    g.position.set(cx, peak, cz + 10);
     S.add(g);
     return g;
   }
