@@ -1625,6 +1625,22 @@ dict: {
 "나이트로 폰을 되찾고 상대 비숍까지 쫓았어요.": "You won the pawn back and chased the bishop too.",
 "오프닝": "Opening",
 "트레이닝 — 전술 패턴과 오프닝": "Training — Tactics and Openings",
-"전술 패턴 13가지와 오프닝 8가지 익히기": "Learn 13 tactics and 8 openings"
+"전술 패턴 13가지와 오프닝 8가지 익히기": "Learn 13 tactics and 8 openings",
+"레갈의 메이트": "Légal’s Mate",
+"레티의 두 겹 체크": "Réti’s Double Check",
+"오페라 대국": "The Opera Game",
+"불멸의 대국": "The Immortal Game",
+"상록수 대국": "The Evergreen Game",
+"킹 끌어내기": "The King Hunt",
+"1750년 무렵 파리에서 둔 판이에요. 퀸을 내주고 작은 말 셋으로 잡았어요.": "Played in Paris around 1750. The queen is given up and three minor pieces deliver mate.",
+"1910년 빈에서 레티가 타르타코버를 11수 만에 이긴 판이에요.": "Vienna, 1910: Réti beat Tartakower in 11 moves.",
+"1858년 모피가 파리 오페라 극장에서 둔 판이에요. 퀸을 내주고 룩으로 끝냈어요.": "Morphy played this at the Paris Opera in 1858, giving up the queen to mate with a rook.",
+"1851년 런던에서 안데르센이 룩 둘과 퀸까지 내주고 이긴 판이에요.": "London, 1851: Anderssen gave up both rooks and the queen, and still won.",
+"1852년 베를린에서 안데르센이 둔 판이에요. 퀸을 내주고 비숍 둘로 끝냈어요.": "Berlin, 1852: Anderssen sacrificed the queen and finished with two bishops.",
+"1912년 런던에서 에드워드 라스커가 흑 킹을 판 끝까지 끌어내 이긴 판이에요.": "London, 1912: Edward Lasker dragged the black king all the way across the board.",
+"명국": "Famous game",
+"오늘의 명국": "Today’s famous game",
+"트레이닝 — 전술·오프닝·명국": "Training — Tactics, Openings, Famous Games",
+"전술 13가지, 오프닝 8가지, 명국 6판": "13 tactics, 8 openings, 6 famous games"
 }
 };

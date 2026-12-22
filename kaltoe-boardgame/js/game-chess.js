@@ -179,6 +179,15 @@ CHESS_PUZZLES.push(
 {"id":107,"level":3,"title":"프렌치 상대하기","cat":"오프닝","desc":"폰을 앞으로 밀어 자리를 넓히고 뒤에서 받쳐 줬어요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","퀸 앞 폰도 두 칸, 폰 두 개를 나란히 세워요","폰을 e5로 한 칸 더 밀어 자리를 넓혀요","c3 폰으로 가운데를 받쳐 주세요","나이트를 꺼내며 가운데를 노려요"],"solution":[[6,4,4,4],[1,4,2,4],[6,3,4,3],[1,3,3,3],[4,4,3,4],[1,2,3,2],[6,2,5,2],[0,1,2,2],[7,6,5,5]]},
 {"id":108,"level":3,"title":"카로칸 상대하기","cat":"오프닝","desc":"나이트로 폰을 되찾고 상대 비숍까지 쫓았어요.","open":true,"tips":["킹 앞 폰을 두 칸 보내 가운데를 차지해요","퀸 앞 폰도 두 칸, 폰 두 개를 나란히 세워요","다른 나이트도 꺼내 e4를 지켜요","나이트로 폰을 되찾아요","나이트를 g3로 옮기며 비숍을 쫓아요"],"solution":[[6,4,4,4],[1,2,2,2],[6,3,4,3],[1,3,3,3],[7,1,5,2],[3,3,4,4],[5,2,4,4],[0,2,3,5],[4,4,5,6]]}
 );
+// 명국 마무리 — 실제로 있었던 판을 결정적인 순간까지 옮겨 놓고 마지막 수순을 찾는다(기보는 규칙 검사로 모든 체크·메이트를 확인)
+CHESS_PUZZLES.push(
+{"id":201,"level":1,"title":"레갈의 메이트","cat":"명국","desc":"1750년 무렵 파리에서 둔 판이에요. 퀸을 내주고 작은 말 셋으로 잡았어요.","open":true,"pre":[[6,4,4,4],[1,4,3,4],[7,6,5,5],[1,3,2,3],[7,5,4,2],[0,2,4,6],[7,1,5,2],[1,6,2,6]],"solution":[[5,5,3,4],[4,6,7,3],[4,2,1,5],[0,4,1,4],[5,2,3,3]]},
+{"id":202,"level":2,"title":"레티의 두 겹 체크","cat":"명국","desc":"1910년 빈에서 레티가 타르타코버를 11수 만에 이긴 판이에요.","open":true,"pre":[[6,4,4,4],[1,2,2,2],[6,3,4,3],[1,3,3,3],[7,1,5,2],[3,3,4,4],[5,2,4,4],[0,6,2,5],[7,3,5,3],[1,4,3,4],[4,3,3,4],[0,3,3,0],[7,2,6,3],[3,0,3,4],[7,4,7,2],[2,5,4,4]],"solution":[[5,3,0,3],[0,4,0,3],[6,3,3,6],[0,3,1,2],[3,6,0,3]]},
+{"id":203,"level":2,"title":"오페라 대국","cat":"명국","desc":"1858년 모피가 파리 오페라 극장에서 둔 판이에요. 퀸을 내주고 룩으로 끝냈어요.","open":true,"pre":[[6,4,4,4],[1,4,3,4],[7,6,5,5],[1,3,2,3],[6,3,4,3],[0,2,4,6],[4,3,3,4],[4,6,5,5],[7,3,5,5],[2,3,3,4],[7,5,4,2],[0,6,2,5],[5,5,5,1],[0,3,1,4],[7,1,5,2],[1,2,2,2],[7,2,3,6],[1,1,3,1],[5,2,3,1],[2,2,3,1],[4,2,3,1],[0,1,1,3],[7,4,7,2],[0,0,0,3],[7,3,1,3],[0,3,1,3],[7,7,7,3],[1,4,2,4],[3,1,1,3],[2,5,1,3]],"solution":[[5,1,0,1],[1,3,0,1],[7,3,0,3]]},
+{"id":204,"level":3,"title":"불멸의 대국","cat":"명국","desc":"1851년 런던에서 안데르센이 룩 둘과 퀸까지 내주고 이긴 판이에요.","open":true,"pre":[[6,4,4,4],[1,4,3,4],[6,5,4,5],[3,4,4,5],[7,5,4,2],[0,3,4,7],[7,4,7,5],[1,1,3,1],[4,2,3,1],[0,6,2,5],[7,6,5,5],[4,7,2,7],[6,3,5,3],[2,5,3,7],[5,5,4,7],[2,7,3,6],[4,7,3,5],[1,2,2,2],[6,6,4,6],[3,7,2,5],[7,7,7,6],[2,2,3,1],[6,7,4,7],[3,6,2,6],[4,7,3,7],[2,6,3,6],[7,3,5,5],[2,5,0,6],[7,2,4,5],[3,6,2,5],[7,1,5,2],[0,5,3,2],[5,2,3,3],[2,5,6,1],[4,5,2,3],[3,2,7,6],[4,4,3,4],[6,1,7,0],[7,5,6,4],[0,1,2,0]],"solution":[[3,5,1,6],[0,4,0,3],[5,5,2,5],[0,6,2,5],[2,3,1,4]]},
+{"id":205,"level":3,"title":"상록수 대국","cat":"명국","desc":"1852년 베를린에서 안데르센이 둔 판이에요. 퀸을 내주고 비숍 둘로 끝냈어요.","open":true,"pre":[[6,4,4,4],[1,4,3,4],[7,6,5,5],[0,1,2,2],[7,5,4,2],[0,5,3,2],[6,1,4,1],[3,2,4,1],[6,2,5,2],[4,1,3,0],[6,3,4,3],[3,4,4,3],[7,4,7,6],[4,3,5,3],[7,3,5,1],[0,3,2,5],[4,4,3,4],[2,5,2,6],[7,5,7,4],[0,6,1,4],[7,2,5,0],[1,1,3,1],[5,1,3,1],[0,0,0,1],[3,1,4,0],[3,0,2,1],[7,1,6,3],[0,2,1,1],[6,3,4,4],[2,6,3,5],[4,2,5,3],[3,5,3,7],[4,4,2,5],[1,6,2,5],[3,4,2,5],[0,7,0,6],[7,0,7,3],[3,7,5,5],[7,4,1,4],[2,2,1,4]],"solution":[[4,0,1,3],[0,4,1,3],[5,3,3,5],[1,3,0,4],[3,5,1,3],[0,4,0,5],[5,0,1,4]]},
+{"id":206,"level":3,"title":"킹 끌어내기","cat":"명국","desc":"1912년 런던에서 에드워드 라스커가 흑 킹을 판 끝까지 끌어내 이긴 판이에요.","open":true,"pre":[[6,3,4,3],[1,4,2,4],[7,6,5,5],[1,5,3,5],[7,1,5,2],[0,6,2,5],[7,2,3,6],[0,5,1,4],[3,6,2,5],[1,4,2,5],[6,4,4,4],[3,5,4,4],[5,2,4,4],[1,1,2,1],[5,5,3,4],[0,4,0,6],[7,5,5,3],[0,2,1,1],[7,3,3,7],[0,3,1,4]],"solution":[[3,7,1,7],[0,6,1,7],[4,4,2,5],[1,7,2,7],[3,4,4,6],[2,7,3,6],[6,7,4,7],[3,6,4,5],[6,6,5,6],[4,5,5,5],[5,3,6,4],[5,5,6,6],[7,7,6,7],[6,6,7,6],[7,4,6,3]]}
+);
 const startRows=[
   ["r","n","b","q","k","b","n","r"],
   ["p","p","p","p","p","p","p","p"],
@@ -365,7 +374,7 @@ function newGame(){
   try{window.Resume&&Resume.touch();}catch(e){}
 }
 function boardFromPuzzle(puzzle){
-  if(puzzle.open)return freshBoard();
+  if(puzzle.open){const b0=freshBoard();(puzzle.pre||[]).forEach(m=>makeMove(b0,m[0],m[1],m[2],m[3],"q"));return b0;}
   const b=Array.from({length:8},()=>Array(8).fill(null)); b.ep=null;
   puzzle.pieces.forEach(([r,c,t,col])=>{ b[r][c]={t,c:col,moved:true}; });
   return b;
@@ -1178,9 +1187,16 @@ function mailOver(result){ // result: true win / false loss / null draw (for thi
   try{mail.hook&&mail.hook({moves:mlog.slice(),over:true,won:result});}catch(e){}
 }
 // ---------- Training mode: validate each human move against the scripted solution ----------
+function matesNow(r,c,rr,cc){
+  const b=board.map(row=>row.map(p=>p?Object.assign({},p):null));b.ep=board.ep;makeMove(b,r,c,rr,cc,"q");
+  if(!inCheck(b,"b"))return false;
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++)if(b[i][j]&&b[i][j].c==="b"&&legalMoves(b,i,j).length)return false;
+  return true;
+}
 function trainAttempt(r,c,rr,cc){
   const expected=trainPuzzle.solution[trainStep];
-  const isCorrect = expected[0]===r&&expected[1]===c&&expected[2]===rr&&expected[3]===cc;
+  let isCorrect = expected[0]===r&&expected[1]===c&&expected[2]===rr&&expected[3]===cc;
+  if(!isCorrect&&trainPuzzle.pre&&trainStep===trainPuzzle.solution.length-1)isCorrect=matesNow(r,c,rr,cc);   // 마지막 수는 다른 메이트도 정답
   if(!isCorrect){
     sel=null;legal=[];refreshHighlights();
     showMsg("❌ 다른 수를 찾아보세요");
@@ -1294,11 +1310,12 @@ function openTrainingSelect(){
   const doneCount=Object.keys(trainCleared).length;
   document.getElementById("trainProgress").textContent="("+doneCount+"/"+CHESS_PUZZLES.length+" 완료)";
   const grid=document.getElementById("trainGrid");grid.innerHTML="";
-  CHESS_PUZZLES.forEach(p=>{
+  const famous=CHESS_PUZZLES.filter(p=>p.pre),today=famous[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%famous.length];
+  [today].concat(CHESS_PUZZLES).forEach((p,i)=>{
     const cell=document.createElement("div");
     const done=!!trainCleared[p.id];
     cell.className="train-cell"+(done?" done":"");
-    cell.innerHTML="<div class='tlv'>Lv."+p.level+"</div><div class='ttitle'>"+p.title+"</div><div class='tcat'>"+p.cat+"</div>";
+    cell.innerHTML="<div class='tlv'>Lv."+p.level+"</div><div class='ttitle'>"+p.title+"</div><div class='tcat'>"+(i?p.cat:"오늘의 명국")+"</div>";
     cell.onclick=()=>startTrainingPuzzle(p.id);
     grid.appendChild(cell);
   });
