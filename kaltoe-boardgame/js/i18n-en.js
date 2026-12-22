@@ -1574,6 +1574,8 @@ dict: {
 "볼 수 있는 기보가 없어요": "No moves to show",
 "몇 번째 수": "Move number",
 /* 31차: 화면 낭독기 */
-"빈칸": "empty"
+"빈칸": "empty",
+/* 33차: 처음 5분 */
+"첫 승진 도전하기": "Go for your first promotion"
 }
 };

@@ -73,17 +73,23 @@ const Characters = (function () {
     if (st.mode === 'arcade') return Math.max(1, Math.min(10, st.stage || 1));
     return st.level > 10 ? st.level - 10 : ({ 1: 2, 2: 5, 3: 9 })[st.level] || 5;
   }
+  let waitT = 0, helloT = 0;
   let cur = null, bubble = null, hideT = 0, lastAt = 0, moves = 0, introAt = 0, introKey = '';
+  // 창(규칙·설정·결과)이 판을 가리고 있으면 잡담은 하지 않는다
+  const covered = () => !!document.querySelector('.tg-sheet.show,.uix-sheet.show,.uix-result.show,.su-layer.show,.rules-layer.show') || document.body.classList.contains('tg-reviewing');
   function say(kind, force, emo) {
-    if (!cur || (!force && Date.now() - lastAt < 4500)) return;
+    if (!cur || (!force && (Date.now() - lastAt < 4500 || covered()))) return;
     const lines = cur[kind]; if (!lines) return;
     lastAt = Date.now();
     if (!bubble) { bubble = document.createElement('div'); bubble.className = 'tg-bubble'; document.body.appendChild(bubble); }
     bubble.innerHTML = `<canvas class="cast-mini" width="44" height="56" aria-hidden="true"></canvas><span class="tx"><b><i class="cast-emo" aria-hidden="true">${emo || EMO[kind] || '💬'}</i>${cur.name}</b></span>`;
     if (window.Cast3D) Cast3D.draw2d(bubble.querySelector('canvas'), cur.s[0]);
-    const tx = document.createElement('span'); tx.textContent = pickLine(lines); bubble.querySelector('.tx').appendChild(tx);
+    const line = pickLine(lines), shown = window.I18N && I18N.t ? I18N.t(line) : line;
+    const tx = document.createElement('span'); tx.textContent = line; bubble.querySelector('.tx').appendChild(tx);
     bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
-    clearTimeout(hideT); hideT = setTimeout(() => bubble.classList.remove('show'), 2600);
+    clearTimeout(hideT); // 긴 말은 읽을 만큼 더 오래, 짧은 말은 짧게. 다음 말은 이 말이 사라진 뒤에 나온다
+    const ms = Math.max(2200, Math.min(5200, 1300 + [...shown].length * (/[가-힣ぁ-ヿ一-鿿]/.test(shown) ? 85 : 48)));
+    lastAt += ms - 2600; hideT = setTimeout(() => bubble.classList.remove('show'), ms);
   }
   // 게임이 결정적 순간에 부르는 짧은 감정 반응 (스팸은 say 의 4.5초 간격이 막는다)
   function react(kind, force) { if (!cur) return; const r = REACT[kind]; if (!r) return; say(r.bank, force, r.emo); }
@@ -95,7 +101,7 @@ const Characters = (function () {
     introAt = Date.now(); introKey = key;
     cur = ofStrength(s); moves = 0;
     Meta.toast(`오늘의 상대 · ${cur.name}\n${st.mode === 'arcade' ? '승진 ' + s + '단계' : 'CPU ' + s + '단계'}${cur.props ? ' · ' + cur.props : ''}`, 2200);
-    setTimeout(() => say('start', true), 900);
+    const who = cur; clearTimeout(waitT); clearTimeout(helloT); helloT = setTimeout(() => { if (cur === who && !G.state().over) say('start', true); }, 900);
   }
   // 승진 도전 calls the game's own start/startStage, not the exported wrapper, so games call this when a CPU or stage game actually begins.
   function onPlay() { setTimeout(intro, 400); }
@@ -109,7 +115,6 @@ const Characters = (function () {
   const actorIsHuman = () => { const st = G.state(); return st.turn === HUMAN; };   // sounds fire before the turn passes
   wrapS('capture', () => { if (!cur) return; say(actorIsHuman() ? 'hurt' : 'hit'); });
   wrapS('check', () => { if (!cur) return; if (!actorIsHuman()) say('check'); });
-  let waitT = 0;
   const chatter = () => {
     if (!cur) return; moves++;
     const cpu = !actorIsHuman(); clearTimeout(waitT);
