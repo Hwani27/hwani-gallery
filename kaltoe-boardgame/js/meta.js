@@ -388,6 +388,7 @@ const Meta = (function () {
       if (a === 'rules') { openRules(); return; }
       if (a === 'life') { lifeSheet(); return; }
       if (a === 'local') { startLocal(); return; }
+      if (a === 'train') { if (ID === 'baduk') G.openLife(); else { const c = setup.querySelector('#modeCards [data-mode="training"]'); if (c) c.click(); } return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
       if (a === 'daily' && daily) daily.open(st.solvedToday);
       if (a === 'rank') { const t = T(); if (t && window.PLATFORM === 'toss') t.openLeaderboard().then(ok => { if (!ok) toast('순위는 토스 앱에서 볼 수 있어요'); }); else if (typeof recordSheet === 'function') recordSheet(); }
@@ -430,6 +431,7 @@ const Meta = (function () {
     tabletop: SV('<rect x="8.5" y="2.5" width="7" height="19" rx="2"/><path d="M4 8l2-2 2 2M4 16l2 2 2-2"/><path d="M20 8l-2-2-2 2M20 16l-2 2-2-2"/>'),
     resume: SV('<path d="M8 5.5v13l10-6.5z"/>'),
     life: SV('<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/>', 22),
+    train: SV('<path d="M9.5 3.5h5M10 3.5v5.2L5 18a1.8 1.8 0 0 0 1.6 2.5h10.8A1.8 1.8 0 0 0 19 18l-5-9.3V3.5"/><path d="M7.6 14h8.8"/>'),
     records: SV('<path d="M6 3.5h9l3 3v14H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>', 22),
     rules: SV('<path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13"/>', 22),
     boss: SV('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/>', 22),
@@ -464,6 +466,9 @@ const Meta = (function () {
       const starBest = typeof daily.stars === 'function' ? daily.stars() : 0;
       rows += row('daily', '오늘의 문제', '<span>하루 한 문제 · 풀면 코인</span>' + (starBest ? ' <span>⭐ 오늘 난이도 ' + starBest + '/3</span>' : '') + streakDesc, badge(st.solvedToday ? (starBest ? '⭐'.repeat(starBest) : '완료') : (st.streak ? st.streak + '일' : '')));
     }
+    // 문제 모음: 예전 모드 카드(.modes)를 이 목록으로 바꾸며 갈 곳이 없어졌던 체스 트레이닝과 바둑 사활 문제집
+    if (ID === 'chess') rows += row('train', '트레이닝', '전술 13가지, 오프닝 8가지, 명국 6판');
+    else if (ID === 'baduk') rows += row('train', '사활 문제집', '살리기·잡기 40문제');
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
     rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
@@ -591,7 +596,7 @@ const Meta = (function () {
     }
     // 승진 도전 사다리(omok/janggi/baduk/unoStages)는 모드 화면의 일부라 '열린 한 겹'으로 세지 않는다.
     //   (세면 뒤로가기가 매번 openSetup 으로 제자리를 돌아 홈으로 못 간다)
-    for (const id of ['omokDiff', 'janggiDiff', 'badukDiff', 'othelloDiff']) {
+    for (const id of ['omokDiff', 'janggiDiff', 'badukDiff', 'badukLife', 'othelloDiff']) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden') || ancestorHidden(el)) continue;
       if (G && G.openSetup) G.openSetup();
