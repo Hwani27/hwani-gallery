@@ -31,12 +31,20 @@
   }
   // wrap the renderer constructor (app-side; library untouched) so every renderer follows the quality level.
   // three.min.js는 지연 로딩되므로, 이미 있으면 지금 걸고 없으면 'three-ready' 신호에 맞춰 건다.
+  // 3D(WebGL)를 열 수 없는 기기: 빈 화면만 보이지 않도록 까닭과 할 일을 알려 준다
+  function glFail(){
+    if(document.querySelector('.gl-fail'))return;
+    const b=document.createElement('div');b.className='gl-fail';b.setAttribute('role','alertdialog');
+    const t=document.createElement('b'),p=document.createElement('div'),k=document.createElement('button');
+    t.textContent='3D 판을 열지 못했어요';p.textContent='이 브라우저나 기기에서 3D 화면을 쓸 수 없어요. 앱이나 브라우저를 최신으로 바꾸거나, 다른 기기에서 열어 주세요.';
+    k.type='button';k.textContent='확인';k.onclick=()=>b.remove();b.append(t,p,k);document.body.appendChild(b);
+  }
   let hooked=false;
   function hookRenderer(){
     if(hooked||!window.THREE)return;hooked=true;
     const Orig=THREE.WebGLRenderer;
     function GQRenderer(p){
-      const r=new Orig(p);
+      let r;try{r=new Orig(p);}catch(e){glFail();throw e;}
       const spr=r.setPixelRatio.bind(r);
       r.setPixelRatio=function(v){r.__gqReq=v;const L=LEVELS[GQ.level],d=window.devicePixelRatio||1;spr(L.ss?Math.min(L.pr,Math.max(v,d*L.ss)):Math.min(v,L.pr,d));};
       const rnd=r.render.bind(r);let cnt=0;
