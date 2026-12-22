@@ -512,7 +512,7 @@ const Meta = (function () {
     const lv = (c && c.querySelector('small') ? c.querySelector('small').textContent.trim() : '') || (n <= 3 ? '초급' : n <= 7 ? '중급' : '고급');
     const hd = HEAD[ID] || ['', '', ''];
     const open = lad.classList.contains('open');
-    top.classList.toggle('tg-lift', (window.I18N ? I18N.t(hd[1]) : hd[1]).length <= 9);
+    top.classList.add('tg-lift'); top.classList.toggle('tg-long', (window.I18N ? I18N.t(hd[1]) : hd[1]).length > 9);
     const sig = [n, name, lv, open].join('|'); if (top._sig === sig) return; top._sig = sig;
     top.innerHTML = `<div class="tg-head"><small>${hd[0]}</small><h2>${hd[1]}</h2><p>${hd[2]}</p></div><div class="tg-gap" aria-hidden="true"></div>
       <div class="tg-promo"><div class="tg-pt"><canvas class="tg-pc" width="48" height="58" aria-hidden="true"></canvas><span><small>승진 도전 · ${n}단계 / 10단계</small><b>${name ? '상대 ' + name : n + '단계 상대'}${lv ? ' · ' + lv : ''}</b><em>이기면 다음 단계가 열려요</em></span></div>
