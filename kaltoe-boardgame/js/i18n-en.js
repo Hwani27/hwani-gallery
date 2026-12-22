@@ -3,6 +3,7 @@
    re:   [regex, replacement] applied to text that isn't an exact match (numbers glued to Korean units, etc.). */
 window.I18N_EN = {
 re: [
+  ["^(\\d+)위$", "#$1"], ["^(\\d+)점$", "$1 pts"], ["^(\\d+)위 · (\\d+)점$", "#$1 · $2 pts"], ["^리그 (\\d+)위$", "League #$1"], ["^(\\d+)일 (\\d+)시간 남음$", "$1d $2h left"], ["^(\\d+)시간 남음$", "$1h left"], ["^(\\d+)분 남음$", "$1m left"], ["^(\\d+)점만 더 얻으면 순위가 올라요\\.$", "$1 more points to move up."], ["^지난주 (\\d+)위 · (\\d+)점 · 코인 \\+(\\d+)$", "Last week: #$1 · $2 pts · +$3 coins"], ["^🏆 지난주 리그 (\\d+)위! \\+(\\d+) 코인$", "🏆 Last week's league: #$1! +$2 coins"], ["^📈 주간 리그 (\\d+)위로 올랐어요$", "📈 Up to #$1 in the weekly league"],
   ["(\\d+)칸 남은 판 이기기", "win with $1 squares left"], ["(\\d+)칸 남음", "$1 squares left"],
   ["🎬 (사원 찬스|결재 반려) 1회 충전!", "🎬 $1 refilled ×1!"],
   ["🎬 광고가 없는 환경이라 (.+?) 1회를 채웠어요", "🎬 No ads here, so we filled $1 ×1"],
@@ -1684,6 +1685,15 @@ dict: {
 "가장 고전한 상대": "Toughest rival",
 "달마다 둔 판": "Games per month",
 "달마다 둔 판은 이 화면이 생긴 뒤부터 세요. 나머지는 지금까지의 전적을 모두 담았어요.": "Monthly counts start from when this screen was added. Everything else covers your full record so far.",
-"칼퇴 보드게임 {y}년 정산: {n}판, 승률 {p}%": "Kaltoe Board Games {y} in review: {n} games, {p}% win rate"
+"칼퇴 보드게임 {y}년 정산: {n}판, 승률 {p}%": "Kaltoe Board Games {y} in review: {n} games, {p}% win rate",
+"사내 주간 리그": "Office Weekly League",
+"🏆 사내 주간 리그": "🏆 Office Weekly League",
+"내 순위": "Your rank",
+"내 점수": "Your points",
+"이번 주": "This week",
+"1위예요! 일요일 밤까지 지키면 100코인을 받아요.": "You're in first! Hold it until Sunday night for 100 coins.",
+"이번 주 첫 판을 두면 순위에 올라요": "Play your first game this week to join",
+"판을 끝내면 1점, 비기면 2점, 이기면 3점, 7단계 이상 상대를 이기면 5점이에요. 월요일 0시에 새로 시작해요.": "Finish a game for 1 point, draw for 2, win for 3, or beat a level 7+ rival for 5. It resets Monday at midnight KST.",
+"상: 1위 100 · 2~3위 60 · 4~5위 30 · 그 밖에 10코인. 동료 점수는 이 기기 안에서 정해지는 가상 점수예요.": "Prizes: 1st 100 · 2nd-3rd 60 · 4th-5th 30 · others 10 coins. Coworker scores are simulated on this device."
 }
 };
