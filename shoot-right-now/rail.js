@@ -314,6 +314,21 @@
     } catch (e) {}
   }
   try { applyBigSub(); } catch (e) {}
+  /* (v136) touch button size: normal / large / small (pause menu), scaled in place */
+  const BTN_SZ = ["m", "l", "s"];
+  function btnSz() { try { const v = localStorage.getItem("srn_btnsz"); return BTN_SZ.indexOf(v) >= 0 ? v : "m"; } catch (e) { return "m"; } }
+  function applyBtnSz() {
+    try {
+      if (!document.getElementById("srnBtnSzCss")) {
+        const st = document.createElement("style"); st.id = "srnBtnSzCss";
+        st.textContent = "html.srn-btn-l #railReload,html.srn-btn-l #railNade,html.srn-btn-l #railSwap{scale:1.18}html.srn-btn-s #railReload,html.srn-btn-s #railNade,html.srn-btn-s #railSwap{scale:.86}";
+        document.head.appendChild(st);
+      }
+      const v = btnSz(), h = document.documentElement;
+      h.classList.toggle("srn-btn-l", v === "l"); h.classList.toggle("srn-btn-s", v === "s");
+    } catch (e) {}
+  }
+  try { applyBtnSz(); } catch (e) {}
   function fxSoft() { try { return localStorage.getItem("srn_fxsoft") === "1"; } catch (e) { return false; } }
   function flashScreen(a, col) {
     if (fxSoft()) a = a * 0.45;
@@ -12661,6 +12676,7 @@
     /* (v119) screen-shake switch: some players (and motion-sensitive ones)
        prefer the picture still; the same preference also follows the OS
        reduced-motion setting until the player picks a side */
+    const szLabel = () => "🔘 " + ({ m: ko ? "버튼 크기 보통" : "BUTTONS NORMAL", l: ko ? "버튼 크게" : "BUTTONS LARGE", s: ko ? "버튼 작게" : "BUTTONS SMALL" })[btnSz()];
     const subLabel = () => "💬 " + (bigSub() ? (ko ? "자막 크게" : "SUBTITLES LARGE") : (ko ? "자막 보통" : "SUBTITLES NORMAL"));
     const fxLabel = () => "✨ " + (fxSoft() ? (ko ? "번쩍임·피격 효과 약하게" : "FLASH FX SOFT") : (ko ? "번쩍임·피격 효과 보통" : "FLASH FX NORMAL"));
     const shkLabel = () => "🎯 " + (shakeOn() ? (ko ? "화면 흔들림 켜짐" : "SHAKE ON") : (ko ? "화면 흔들림 꺼짐" : "SHAKE OFF"));
@@ -12683,7 +12699,8 @@
       '<button data-a="haptics" type="button">' + hapLabel() + "</button>" +
       '<button data-a="shake" type="button">' + shkLabel() + "</button>" +
       '<button data-a="fxsoft" type="button">' + fxLabel() + "</button>" +
-      '<button data-a="bigsub" type="button">' + subLabel() + "</button></div>" +
+      '<button data-a="bigsub" type="button">' + subLabel() + "</button>" +
+      '<button data-a="btnsz" type="button">' + szLabel() + "</button></div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -12706,6 +12723,7 @@
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
+      else if (a === "btnsz") { try { localStorage.setItem("srn_btnsz", BTN_SZ[(BTN_SZ.indexOf(btnSz()) + 1) % 3]); } catch (err) {} applyBtnSz(); b.textContent = szLabel(); }
       else if (a === "bigsub") { try { localStorage.setItem("srn_bigsub", bigSub() ? "0" : "1"); } catch (err) {} applyBigSub(); b.textContent = subLabel(); }
       else if (a === "fxsoft") { try { localStorage.setItem("srn_fxsoft", fxSoft() ? "0" : "1"); } catch (err) {} b.textContent = fxLabel(); }
       else if (a === "shake") { try { localStorage.setItem("srn_shake", shakeOn() ? "0" : "1"); } catch (err) {} b.textContent = shkLabel(); }
