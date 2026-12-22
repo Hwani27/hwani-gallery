@@ -446,10 +446,11 @@ function makeBoard3D(opts){
   function toggle2D(){view2D=!view2D;return view2D;}
   const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
   let smRad;
+  // (세로 화면의 좌우는 돌을 크게 보이려고 판 테두리는 조금 넘치게 두되, 맨 가장자리 줄의 돌은 다 보이게 한다)
   // 가로 화면(태블릿·휴대폰 눕히기·PC)에서 판의 네 모서리가 모두 들어오는 가장 가까운 거리.
   // 예전에는 비율만 보고 거리를 정해 아랫줄 한두 줄이 화면 밖으로 나갔다.
   function _cornerRad(asp,phi){const T=Math.tan(FOV*Math.PI/360),c=Math.cos(phi),s=Math.sin(phi),hx=COLS/2+.5,hz=ROWS/2+.5,tz=-ROWS*0.06;let R=0;
-    for(const z of [-hz,hz]){const dz=z-tz,k=dz*s,yv=-dz*c;R=Math.max(R,hx/(T*asp*.98)+k,Math.abs(yv)/(T*(yv>0?.88:.95))+k);}
+    for(const z of [-hz,hz]){const dz=z-tz,k=dz*s,yv=-dz*c;R=Math.max(R,(asp>=1.25?hx/.98:hx-.5)/(T*asp)+(asp>=1.25?k:k-.5*s*Math.sign(z)),Math.abs(yv)/(T*(yv>0?.88:.95))+k);}
     return R;}
   function updateCam(now){
     const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = (view2D?0:cam.theta)+(flip180?Math.PI:0);
@@ -459,7 +460,7 @@ function makeBoard3D(opts){
     let _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2.28/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
     // opts.fitWhole: 세로 화면에서도 판 전체(모서리까지)가 화면 안에 들어오게 기본 거리를 넓힌다 (오셀로처럼 모서리가 중요한 판)
     if(opts.fitWhole&&_asp<1.25){const _need=(Math.max(COLS,ROWS)*0.5+0.95)/(CAMRAD*Math.tan(FOV*Math.PI/360)*_asp);_fit=Math.max(_fit,Math.min(4.6,_need));}
-    if(_asp>=1.25)_fit=Math.max(_fit,_cornerRad(_asp,cam.phi-(_fit-1)*(opts.fitWhole?0.22:0.16))/CAMRAD);
+    _fit=Math.max(_fit,_cornerRad(_asp,cam.phi-(_fit-1)*(opts.fitWhole?0.22:0.16))/CAMRAD);
     let phi=Math.max(0.0001,smPhi-(_fit-1)*(opts.fitWhole?0.22:0.16)), theta=smTheta, rad=cam.rad*_fit;
     if(scene.fog&&scene.fog.__fit!==_fit){scene.fog.__fit=_fit;const _sp=Math.max(COLS,ROWS);scene.fog.near=_sp*1.9*_fit;scene.fog.far=_sp*4.2*_fit;}
     // cinematic intro sweep: swing in from a low, wide angle (모션 줄이기면 바로 제자리)
@@ -564,7 +565,11 @@ function makeBoard3D(opts){
     setTimeout(()=>{ringFx(x,z,0xffffff,0.25,1.15+0.55*power,430,0.5);},60);
     sparkBurst(x,z,c,Math.round(10+8*power),power);
     if(power>0.85)shake(0.025+0.06*Math.min(1,power-0.85));}
-  function emphasis(x,z,color){color=color||0x3a86ff;_invalidate(2);
+  // 마지막 돌 위에 찍는 또렷한 점. 빛 번짐(더하기 합성)만으로는 흰 돌·밝은 판에서 거의 안 보인다
+  let _dotGeo=null,_dotRim=null;
+  function lastDot(x,z,color){if(!_dotGeo){_dotGeo=new THREE.CylinderGeometry(.105,.105,.012,24);_dotRim=new THREE.CylinderGeometry(.145,.145,.008,24);_keep.add(_dotGeo);_keep.add(_dotRim);}
+    [[_dotRim,0xffffff,.212],[_dotGeo,color,.218]].forEach(([g,c,y])=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:_lin(c),toneMapped:false}));m.material.userData._lin=1;m.position.set(x,TOPY+y,z);markGroup.add(m);});}
+  function emphasis(x,z,color,dot){color=color||0x3a86ff;_invalidate(2);if(dot)lastDot(x,z,color);
     glowRing(x,z,color,{size:1.55,a:.5,pulse:true});
     glowRing(x,z,color,{disc:true,size:.36,y:TOPY+0.21,a:.95,k:2.2,pulse:false});
     // 색약 친화 마커가 켜져 있으면 색 위에 흰 십자(+) 모양을 더해 색 없이도 마지막 수 자리를 읽게 한다
@@ -911,7 +916,10 @@ function _goStone(T,black){
     for(let i=0;i<=N;i++){const t=i/N*Math.PI;const s=Math.sin(t),c=Math.cos(t);
       const r=(i===0||i===N)?0:R*Math.pow(s,0.42);
       const y=H/2-H/2*Math.sign(c)*Math.pow(Math.abs(c),0.9);pts.push(new T.Vector2(r,y));}
-    const geo=new T.LatheGeometry(pts,40);_keep.add(geo);_goStone.geo=geo;
+    const geo=new T.LatheGeometry(pts,40);
+    // 회전체의 기본 UV 는 결을 동심원으로 말아 버려 돌이 레코드판처럼 보였다 → 위에서 내려다본 평면 UV 로 결이 한 방향으로 흐르게 한다
+    {const ps=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<ps.count;i++)uv.setXY(i,.5+ps.getX(i)/(R*2.3),.5+(ps.getZ(i)+ps.getY(i)*.5)/(R*2.3));uv.needsUpdate=true;}
+    _keep.add(geo);_goStone.geo=geo;
     const olGeo=_outlineShell(geo,GO_OUTLINE_W);_keep.add(olGeo);_goStone.olGeo=olGeo;
     const sh=_texSize(256);
     // 조개껍데기: 성장륜(가로 띠) + 미세 반점. 범프도 같은 띠를 쓴다.
@@ -929,7 +937,11 @@ function _goStone(T,black){
   if(_goStone.lv!==lv){
     const ST=(window.BOARD_THEME&&window.BOARD_THEME.stones)||{};
     const slate=!_matFlat()?_matPair('slate'):null;
-    const bm=_pbrMat(T,{color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:slate?slate.map:null,bumpMap:slate?slate.bump:null,bumpScale:0.0022,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
+    // 흑돌 그림: 판 테마가 정한 돌 색을 바탕으로 석판 결을 은은하게만 얹는다(결이 진하면 줄무늬 구슬처럼 보인다)
+    let stoneMap=null;
+    if(slate){stoneMap=_cvTex(256,256,(g,w,h)=>{g.fillStyle='#'+('000000'+(ST.black||0x17191d).toString(16)).slice(-6);g.fillRect(0,0,w,h);
+      try{g.globalAlpha=.26;g.drawImage(slate.map.image,0,0,w,h);}catch(e){}g.globalAlpha=1;});if(!stoneMap.userData)stoneMap.userData={};stoneMap.userData.keep=1;_keep.add(stoneMap);}
+    const bm=_pbrMat(T,{color:slate?_lin(0xffffff):_lin(ST.black||0x16171a),map:stoneMap,bumpMap:slate?slate.bump:null,bumpScale:0.0022,roughness:ST.bRough??.34,metalness:ST.bMetal||0,clearcoat:slate?0.55:0.4,clearcoatRoughness:slate?0.28:0.35,envMapIntensity:1.0});
     const wm=_pbrMat(T,{color:ST.white||0xffffff,map:_goStone.shell,bumpMap:_goStone.shellBump,bumpScale:0.0016,roughness:.2,metalness:0,clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:.9});
     bm.userData._lin=wm.userData._lin=1;[bm,wm].forEach(o=>_keep.add(o));_goStone.b=bm;_goStone.w=wm;_goStone.lv=lv;
   }

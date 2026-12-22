@@ -153,10 +153,11 @@ const Othello=(function(){
     g3d.invalidate(2);
   }
   // 착수 가이드 점 · 마지막 수 · 힌트 · 모서리 하이라이트
+  function lightBoard(){const w=window.BOARD_THEME&&window.BOARD_THEME.wood;if(!w)return false;const v=parseInt(String(w.base).slice(1),16);return ((v>>16)*.3+(v>>8&255)*.59+(v&255)*.11)>135;}
   function drawMarks(){
     if(!g3d||!g3d.ready()||!board)return;
     const T=g3d.THREE;g3d.clearMarks();
-    if(lastMove){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);if(g3d.emphasis)g3d.emphasis(x,z,acol('last',0x3a86ff));else g3d.glowRing(x,z,acol('last',0x3a86ff),{size:1.12});}
+    if(lastMove){const {x,z}=g3d.toXZ(lastMove[0],lastMove[1]);if(g3d.emphasis)g3d.emphasis(x,z,acol('last',0x3a86ff),true);else g3d.glowRing(x,z,acol('last',0x3a86ff),{size:1.12});}
     if(hintCell){
       const {x,z}=g3d.toXZ(hintCell[0],hintCell[1]);
       g3d.glowRing(x,z,acol('hint',0x2fd94a),{size:1.35});
@@ -165,7 +166,7 @@ const Othello=(function(){
     }
     if(badCell){
       const {x,z}=g3d.toXZ(badCell[0],badCell[1]);
-      [Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(0.62,0.04,0.11),new T.MeshBasicMaterial({color:acol('bad',0xe23b3b)}));bar.position.set(x,g3d.TOPY+0.24,z);bar.rotation.y=rot;g3d.markGroup.add(bar);});
+      [[0xffffff,.19,.7,-.012],[acol('bad',0xe23b3b),.11,.62,0]].forEach(([col,w,l,dy])=>[Math.PI/4,-Math.PI/4].forEach(rot=>{const bar=new T.Mesh(new T.BoxGeometry(l,0.04,w),new T.MeshBasicMaterial({color:col}));bar.position.set(x,g3d.TOPY+0.24+dy,z);bar.rotation.y=rot;g3d.markGroup.add(bar);}));
     }
     // 모서리 돌 하이라이트 (선점한 모서리는 금빛 테두리)
     for(const [r,c] of CORNERS)if(board[r][c]){const {x,z}=g3d.toXZ(r,c);g3d.glowRing(x,z,0xffd86b,{size:1.02,a:0.42,pulse:true});}
@@ -180,7 +181,10 @@ const Othello=(function(){
         for(let r=0;r<N;r++)for(let c=0;c<N;c++){
           if(board[r][c]||!flipsAt(board,r,c,turn).length)continue;
           const {x,z}=g3d.toXZ(r,c);const corner=isCorner(r,c);
-          g3d.glowRing(x,z,col,{disc:true,size:corner?0.48:0.3,a:corner?1.0:0.9,pulse:true,k:corner?2.1:1.6});
+          if(lightBoard()){   // 밝은 판(카야·비취)에서는 빛나는 점이 묻혀서 짙은 점으로 표시한다
+            const dot=new T.Mesh(new T.CylinderGeometry(corner?0.17:0.12,corner?0.17:0.12,0.012,20),new T.MeshBasicMaterial({color:turn===1?0x0f5a3e:0x1f4f8f,transparent:true,opacity:.85}));
+            dot.position.set(x,g3d.TOPY+0.012,z);g3d.markGroup.add(dot);
+          }else g3d.glowRing(x,z,col,{disc:true,size:corner?0.48:0.3,a:corner?1.0:0.9,pulse:true,k:corner?2.1:1.6});
           if(corner)g3d.glowRing(x,z,0xffc94a,{size:0.95,a:0.6,pulse:true});
         }
       }
