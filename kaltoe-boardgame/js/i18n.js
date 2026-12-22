@@ -211,6 +211,8 @@
         css += "@font-face{font-family:'" + fam + "';src:url(" + fontBase + CJK_FONT + '-' + w[0] + ".subset.woff2) format('woff2');font-weight:" + w[1] + ';font-display:swap;unicode-range:' + UR + '}';
       });
     });
+    // 한국어용 word-break:keep-all 은 띄어쓰기가 없는 일본어·중국어에서 줄 끝을 엉뚱한 데서 자른다: 일본어는 문절 단위, 중국어는 글자 단위
+    css += 'html *{word-break:normal!important;line-break:strict}' + (lang === 'ja' ? 'html *{word-break:auto-phrase!important}' : '');
     var st = document.createElement('style'); st.id = 'i18nCjkFont'; st.textContent = css;
     var addFont = function () { document.head.appendChild(st); try { document.fonts.load('700 16px Pretendard', '日本語中文'); document.fonts.load('500 16px Pretendard', '日本語中文'); } catch (e) {} };
     if (document.head) addFont(); else document.addEventListener('DOMContentLoaded', addFont);
