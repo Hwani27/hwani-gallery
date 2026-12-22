@@ -555,6 +555,8 @@
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
       #railShield{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(90,190,255,.55);animation:railShield .25s steps(2) infinite}
       @keyframes railShield{50%{opacity:.35}}
+      #railResult .ftip{margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(255,120,100,.1);border:1px solid rgba(255,140,120,.28);color:#f1e4dc;font-size:13px;line-height:1.45;text-align:left}
+      #railResult .ftip b{color:#ffd54a;margin-right:4px}
       #railCont{position:fixed;inset:0;z-index:52;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(60,0,0,.55),rgba(0,0,0,.82));
         color:#fff;font-family:Pretendard,system-ui,sans-serif;text-align:center;padding:20px}
       #railCont .cc{width:min(420px,100%)}
@@ -17923,6 +17925,20 @@
       ? ({ 6: ko ? "철수 성공 · 시민 대피 완료" : "WITHDRAWAL COMPLETE", 7: ko ? "지연전 성공 · 대전" : "DAEJEON HELD", 8: ko ? "방어 성공 · 대구" : "DAEGU HELD", 9: ko ? "방어 성공 · 광주" : "GWANGJU HELD",
           10: ko ? "방어 성공 · 경주" : "GYEONGJU HELD", 17: ko ? "제철소 확보 · 울산·포항" : "ULSAN & POHANG SECURED", 19: ko ? "해변 확보 · 원산" : "WONSAN SECURED", 18: ko ? "산악 도로 확보 · 의정부" : "THE MOUNTAIN ROAD HELD", 20: ko ? "서해갑문 확보 · 남포" : "NAMPO LOCK HELD", 21: ko ? "해안 확보 · 강릉" : "GANGNEUNG SECURED", 22: ko ? "평야 확보 · 철원" : "CHEORWON PLAIN SECURED", 23: ko ? "국경 확보 · 신의주" : "SINUIJU SECURED", 11: ko ? "최후 방어선 사수 · 부산" : "THE PERIMETER HOLDS", 12: ko ? "상륙 성공 · 인천 탈환" : "INCHEON RETAKEN", 13: ko ? "개성공단 탈환 · 관리위원회 확보" : "KAESONG RETAKEN", 14: ko ? "한강 도하 성공 · 용산 진입" : "THE HAN IS CROSSED", 15: ko ? "흥남 확보 · 부두 장악" : "HEUNGNAM SECURED", 16: ko ? "수원 화성 탈환 · 남북 연결" : "HWASEONG RETAKEN · LINK-UP" }[stageId]) || (stageId === 2 ? (ko ? "작전 성공 · JSA 확보" : "MISSION CLEAR · JSA SECURED") : stageId === 3 ? (ko ? "작전 성공 · 판문각 확보" : "MISSION CLEAR · PANMUNGAK SECURED") : stageId === 4 ? (ko ? "작전 성공 · 평양 광장 확보" : "MISSION CLEAR · SQUARE SECURED") : stageId === 5 ? (ko ? "최종 작전 성공 · 총사령관 제압" : "FINAL MISSION · LEADER DOWN")  : (ko ? "서울 수복 · 숭례문 탈환" : "SEOUL RETAKEN"))
       : (ko ? "작전 실패" : "MISSION FAILED");
+    /* (v126) 작전 실패 때 '다음엔 이렇게' 한 줄: 명중률·엄폐 사용을 보고 가장 도움 될 요령을 골라요 */
+    let failTip = "";
+    if (!cleared && !SURV) {
+      const ducks = window.__coverDucks || 0;
+      const T = acc < 0.35
+        ? [ko ? "명중률이 낮았어요. 적이 몸을 내밀 때까지 조준선을 미리 대고 기다려 보세요." : "Low accuracy. Hold your sights where an enemy will pop out, then fire."]
+        : ducks < 2
+          ? [ko ? "엄폐를 거의 안 썼어요. 적 머리 위 조준 표시가 차오르면 재장전 버튼을 길게 눌러 숨으세요." : "You barely took cover. When the aim marker over an enemy fills, hold reload to duck."]
+          : [ko ? "빨간 드럼통을 쏘면 주변 적이 한꺼번에 쓰러져요." : "Shoot red barrels to take out nearby enemies at once.",
+             ko ? "저격수의 빨간 레이저가 보이면 먼저 엄폐하거나 저격수부터 처리하세요." : "See a red sniper laser? Duck first, or take the sniper out.",
+             ko ? "날아오는 로켓·수류탄은 쏘아서 공중에서 터뜨릴 수 있어요." : "You can shoot incoming rockets and grenades out of the air."];
+      let n = 0; try { n = +(localStorage.getItem("srn_ftip") || 0); localStorage.setItem("srn_ftip", String(n + 1)); } catch (e) {}
+      failTip = "<p class=ftip><b>" + (ko ? "다음엔 이렇게" : "Next time") + "</b> " + T[n % T.length] + "</p>";
+    }
     const box = document.createElement("div");
     box.id = "railResult";
     box.className = "show";
@@ -17967,7 +17983,7 @@
       "</h2>" + (rec && rec.rank ? "<div class=rkMiss " + rec.rank + "><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
-      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + rankHtml +
+      "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +
       "<div class=btns>" + adB + chB + nextB + "<button" + (nextB ? "" : " class=primary") + " data-act=again>" + (ko ? "다시 하기" : "PLAY AGAIN") +
       "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" +
       "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
