@@ -1506,15 +1506,36 @@
       } catch (e) {}
     }
   };
+  /* (v139) voice cap: a chain of explosions or a crowd of hits used to start
+     dozens of noise/oscillator voices in the same instant (crackle, CPU
+     spikes on phones). Each one-shot kind may start at most `n` times per
+     90 ms, and all capped one-shots together at most 14 per 120 ms; the
+     extras are dropped, which the ear does not notice inside the burst. */
+  const LIM = { t: [], k: {} };
+  function capped(name, fn, n) {
+    if (typeof fn !== "function") return fn;
+    return function () {
+      try {
+        const now = (ctx && ctx.currentTime) || performance.now() / 1000;
+        const g = LIM.t; while (g.length && now - g[0] > 0.12) g.shift();
+        const q = LIM.k[name] || (LIM.k[name] = []); while (q.length && now - q[0] > 0.09) q.shift();
+        if (q.length >= n || g.length >= 14) { LIM.dropped = (LIM.dropped || 0) + 1; return; }
+        q.push(now); g.push(now);
+      } catch (e) {}
+      return fn.apply(this, arguments);
+    };
+  }
+  [["shot", 4], ["hit", 3], ["kill", 2], ["crit", 2], ["boom", 2], ["zap", 2], ["ting", 2], ["counter", 2], ["hurt", 2], ["playHitGrunt", 2], ["grunt", 2]].forEach(([k, n]) => { api[k] = capped(k, api[k], n); });
+  api.voiceStats = () => ({ dropped: LIM.dropped || 0 });
   window.GunSFX = api;
   try {
     if (typeof SFX !== "undefined") {
       SFX.pistol = shot;
       SFX.pistolDry = dryFire;
       SFX.pistolReload = reload;
-      SFX.pistolHit = hit;
-      SFX.pistolBoom = boom;
-      SFX.hitGrunt = playHitGrunt;
+      SFX.pistolHit = api.hit;
+      SFX.pistolBoom = api.boom;
+      SFX.hitGrunt = api.playHitGrunt;
     }
   } catch (e) {}
 })();

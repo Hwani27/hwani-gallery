@@ -4,6 +4,11 @@
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
 
+## v139 변경 요약 (2026-12-23, 효과음 동시 재생 상한)
+
+- gun-sfx.js: 한 번 울리는 효과음(shot·hit·kill·crit·boom·zap·ting·counter·hurt·grunt)을 종류마다 90ms 안 2~4번, 모두 합쳐 120ms 안 14번까지만 시작. 넘치는 소리는 버려요(연쇄 폭발·떼거리 명중 때 지지직·프레임 튐 방지). `GunSFX.voiceStats().dropped` 로 버린 수 확인.
+- 스크립트 ?v=139, sw.js CACHE → srn-v139.
+
 ## v138 변경 요약 (2026-12-22, 30fps 절전)
 
 - 일시정지 메뉴 "🔋 절전 30fps 켜짐/꺼짐"(`srn_saver`) → `window.__srnSaver`: engine.js tick 이 28ms 안에 다시 오면 그 프레임을 건너뛰어 60Hz 화면에서 초당 약 30번만 그려요. RAIL.frame 은 자기 dt 를 재므로 게임 속도는 그대로.
