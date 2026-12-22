@@ -1311,11 +1311,14 @@ function openTrainingSelect(){
   document.getElementById("trainProgress").textContent="("+doneCount+"/"+CHESS_PUZZLES.length+" 완료)";
   const grid=document.getElementById("trainGrid");grid.innerHTML="";
   const famous=CHESS_PUZZLES.filter(p=>p.pre),today=famous[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%famous.length];
+  let part="";
   [today].concat(CHESS_PUZZLES).forEach((p,i)=>{
+    const sec=!i?"오늘의 명국":p.pre?"명국":p.open?"오프닝":"전술";
+    if(sec!==part){part=sec;const h=document.createElement("div");h.className="train-h";h.textContent=sec;grid.appendChild(h);}
     const cell=document.createElement("div");
     const done=!!trainCleared[p.id];
     cell.className="train-cell"+(done?" done":"");
-    cell.innerHTML="<div class='tlv'>Lv."+p.level+"</div><div class='ttitle'>"+p.title+"</div><div class='tcat'>"+(i?p.cat:"오늘의 명국")+"</div>";
+    cell.innerHTML="<div class='tlv'>Lv."+p.level+"</div><div class='ttitle'>"+p.title+"</div><div class='tcat'>"+(i?p.cat:"명국")+"</div>";
     cell.onclick=()=>startTrainingPuzzle(p.id);
     grid.appendChild(cell);
   });

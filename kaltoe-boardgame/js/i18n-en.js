@@ -1654,6 +1654,9 @@ dict: {
 "백이 살았어요… 다시 도전!": "White lives… try again!",
 "다음 문제 ▶": "Next problem ▶",
 "문제 목록": "Problem list",
-"이미 놓쳤어요. 무르기를 눌러 보세요": "Too late now. Try Undo"
+"이미 놓쳤어요. 무르기를 눌러 보세요": "Too late now. Try Undo",
+"전술": "Tactics",
+"3D 판을 열지 못했어요": "Couldn't open the 3D board",
+"이 브라우저나 기기에서 3D 화면을 쓸 수 없어요. 앱이나 브라우저를 최신으로 바꾸거나, 다른 기기에서 열어 주세요.": "This browser or device can't show 3D. Update the app or browser, or try another device."
 }
 };
