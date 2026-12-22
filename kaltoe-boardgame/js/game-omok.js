@@ -259,8 +259,8 @@ const Omok=(function(){
   function aiConfig(){
     if(mode==='puzzle')return {maxDepth:4,noise:0,K:10,vcf:true,ms:700};   // defend as well as possible
     if(mode==='arcade'||level>10){const t=Math.max(1,Math.min(10,level>10?level-10:stage||1));
-      return {maxDepth:[0,1,1,1,2,2,2,3,4,6,8][t],noise:[0,500,400,300,200,80,0,0,0,0,0][t],K:8,vcf:t>=7,ms:[0,250,250,250,350,400,500,700,900,1100,1400][t]};}
-    return [null,{maxDepth:1,noise:500,K:8,vcf:false,ms:250},{maxDepth:2,noise:0,K:10,vcf:false,ms:500},{maxDepth:8,noise:0,K:8,vcf:true,ms:1300}][level];
+      return {maxDepth:[0,1,1,1,2,2,2,3,4,6,8][t],noise:[0,500,400,300,200,80,0,0,0,0,0][t],K:8,vcf:t>=7,blind:[0,.5,.38,.28,.19,.12,.06,0,0,0,0][t],ms:[0,250,250,250,350,400,500,700,900,1100,1400][t]};}
+    return [null,{maxDepth:1,noise:500,K:8,vcf:false,blind:.35,ms:250},{maxDepth:2,noise:0,K:10,vcf:false,ms:500},{maxDepth:8,noise:0,K:8,vcf:true,ms:1300}][level];
   }
   // 생각하는 동안 무르기를 하고 바로 다시 두면 수순 길이가 같아져서, 무르기 전 판을 보고 낸 답이 그대로 놓이던 문제 → 무를 때마다 번호를 올려 예전 답을 버린다
   let thinkGen=0;

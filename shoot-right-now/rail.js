@@ -247,6 +247,14 @@
     } catch (e) {}
     try { return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return true; }
   }
+  /* (v148) 그래픽 낮음(직접 골랐거나 프레임 때문에 자동으로 내려간 때)이나 절전 30fps 에서는
+     흔들림을 절반으로 줄인다 — 프레임이 낮으면 같은 폭도 툭툭 끊겨 보여 조준이 어렵다.
+     일시정지 메뉴에서 흔들림을 직접 켠 사람은 그대로 둔다. */
+  function shakeAuto() {
+    try { if (localStorage.getItem("srn_shake") === "1") return 1; } catch (e) {}
+    try { if (window.__srnSaver || (window.MGPost && window.MGPost.quality === "low")) return 0.5; } catch (e) {}
+    return 1;
+  }
   let shots3 = [];
   let pickups = [];
   let ended = false;
@@ -12937,7 +12945,7 @@
   /* (v26) pause menu: the button top right (or Esc / P, or the app going to
      the background) freezes the mission; resume, restart, or leave */
   let pauseOpen = false;
-  function openPause(ctx) {
+  function openPause(ctx, why) {
     if (pauseOpen || contOpen || ended || finishing || !active || phase === "intro") return;
     pauseOpen = true;
     active = false;
@@ -12964,7 +12972,7 @@
     const szLabel = () => "🔘 " + ({ m: ko ? "버튼 크기 보통" : "BUTTONS NORMAL", l: ko ? "버튼 크게" : "BUTTONS LARGE", s: ko ? "버튼 작게" : "BUTTONS SMALL" })[btnSz()];
     const subLabel = () => "💬 " + (bigSub() ? (ko ? "자막 크게" : "SUBTITLES LARGE") : (ko ? "자막 보통" : "SUBTITLES NORMAL"));
     const fxLabel = () => "✨ " + (fxSoft() ? (ko ? "번쩍임·피격 효과 약하게" : "FLASH FX SOFT") : (ko ? "번쩍임·피격 효과 보통" : "FLASH FX NORMAL"));
-    const shkLabel = () => "🎯 " + (shakeOn() ? (ko ? "화면 흔들림 켜짐" : "SHAKE ON") : (ko ? "화면 흔들림 꺼짐" : "SHAKE OFF"));
+    const shkLabel = () => "🎯 " + (shakeOn() ? (shakeAuto() < 1 ? (ko ? "화면 흔들림 약하게(자동)" : "SHAKE SOFT (AUTO)") : (ko ? "화면 흔들림 켜짐" : "SHAKE ON")) : (ko ? "화면 흔들림 꺼짐" : "SHAKE OFF"));
     /* (v122) 높음 제거 — 일시정지 그래픽 토글은 보통(mid) <-> 낮음(low) 2단계 */
     const gfxLabel = () => {
       const pref = (window.MGPost && window.MGPost.pref) || "mid";
@@ -12974,6 +12982,7 @@
       return "🖥 " + (map[pref] || map.mid);
     };
     box.innerHTML = '<div class="pc"><p class="k">' + (STAGE.label || "") + " · " + (ko ? "작전 일시정지" : "PAUSED") + "</p><h2>" + (ko ? "일시정지" : "PAUSED") + "</h2>" +
+      (why === "rotate" ? '<p class="tip" style="line-height:1.45;word-break:keep-all">' + (ko ? "화면이 돌아가서 잠시 멈췄어요. 준비되면 계속하세요." : "Paused because the screen turned. Resume when ready.") + "</p>" : "") +
       '<button class="primary" data-a="resume" type="button">▶ ' + (ko ? "계속하기" : "RESUME") + "</button>" +
       '<div class="menu">' +
       '<button data-a="restart" type="button">↻ ' + (ko ? "처음부터 다시" : "RESTART") + "</button>" +
@@ -13366,6 +13375,19 @@
         }
       });
       document.addEventListener("visibilitychange", () => { if (document.hidden) openPause(window.__railCtx); });
+      /* (v148) 폰을 돌리는 동안 맞지 않게: 가로↔세로가 바뀌면 멈추고, 새 배치로 그린 뒤 이어서 한다.
+         PC 창 크기 조절에는 끼어들지 않도록 터치 기기에서만. */
+      let wide = innerWidth > innerHeight, rotT = 0;
+      const coarse = () => { try { return matchMedia("(pointer:coarse)").matches; } catch (e) { return false; } };
+      addEventListener("resize", () => {
+        clearTimeout(rotT);
+        rotT = setTimeout(() => {
+          const w = innerWidth > innerHeight;
+          if (w === wide) return;
+          wide = w;
+          if (coarse()) openPause(window.__railCtx, "rotate");
+        }, 60);
+      });
     }
     /* (v61) "the grenade and reload buttons go dead mid-mission until the
        phone is turned": on iOS, a toolbar/viewport shift leaves the fixed
@@ -22501,7 +22523,7 @@
       /* (v46) a short hand-held jolt: offset on all three axes plus a hair of
          roll, decaying to zero in about a fifth of a second. Capped so a drum
          by your feet never throws the aim off what you were shooting at. */
-      const k = Math.min(1.5, shk);
+      const k = Math.min(1.5, shk) * shakeAuto();
       sx = (Math.random() - 0.5) * k * 0.11;
       sy = (Math.random() - 0.5) * k * 0.075;
       sz = (Math.random() - 0.5) * k * 0.09;
@@ -31127,7 +31149,7 @@
       aim: { x: +aimN.x.toFixed(3), y: +aimN.y.toFixed(3) },
       aimRot: pistolAim ? { x: +pistolAim.rotation.x.toFixed(4), y: +pistolAim.rotation.y.toFixed(4), z: +pistolAim.rotation.z.toFixed(4) } : null
     }),
-    shakeInfo: () => ({ legacy: +shake.toFixed(3), blast: +bShake.toFixed(3), amp: +bShakeAmp.toFixed(3), t: +bShakeT.toFixed(3), dur: +bShakeDur.toFixed(3),
+    shakeInfo: () => ({ auto: shakeAuto(), legacy: +shake.toFixed(3), blast: +bShake.toFixed(3), amp: +bShakeAmp.toFixed(3), t: +bShakeT.toFixed(3), dur: +bShakeDur.toFixed(3),
       on: shakeOn(), last: bShakeLast, n: window.__blastShakes || 0, frame: window.__shakeFrame || null, curve: BLAST_SHAKE }),
     /* (v123) 4단계 검증 훅: 탄피·총구 연기·보급품 사격·탄흔 데칼·바닥 먼지 */
     shellInfo: () => ({

@@ -156,6 +156,11 @@ function OmokWorker(self){
     const cs=cands(col);if(!cs.length)return {move:-1};
     const win=cs.find(c=>c.a===FIVE);if(win)return {move:win.p,why:'five'};
     const threats=cs.filter(c=>c.d===FIVE);if(threats.length)return {move:threats[0].p,why:'block'};
+    // 낮은 단계의 '한눈팔기': 가끔 상대의 삼·사 준비를 못 보고 제 모양만 키운다(다섯을 막는 수는 늘 둔다).
+    // 예전에는 1~5단계가 모두 위협을 하나도 놓치지 않아서 서로 실력 차이가 없었고, 처음 두는 사람이 이기기 어려웠다.
+    if(d.blind>0&&Math.random()<d.blind){
+      const own=cs.slice().sort((x,y)=>y.a-x.a).slice(0,10);
+      return {move:own[(Math.random()*own.length)|0].p,why:'blind'};}
     if(d.vcf){const v=vcf(col,12);if(v>=0)return {move:v,why:'vcf'};}
     const wn=cs.find(c=>c.a>=WINNING);if(wn)return {move:wn.p,why:'open4'};
     const block4=cs.find(c=>c.d>=WINNING);if(block4)return {move:block4.p,why:'block4'};
@@ -433,7 +438,8 @@ function OthelloWorker(self){
     }
     // ---- 4~7단계: 가중치 표 + 얕은 알파베타, 노이즈로 실수 섞기 ----
     if(s<=7){
-      const maxDepth=s<=5?2:3;
+      // 7단계는 네 수 앞까지: 세 수로는 6단계와 승률이 같았다(자가 대국 120판 59승 59패 → 77승 38패)
+      const maxDepth=s<=5?2:s===6?3:4;
       let ordered=moves.slice().sort((x,y)=>W[y>>3][y&7]-W[x>>3][x&7]);
       let bestMove=ordered[0],bestVals=new Map(),done=0;
       for(let depth=1;depth<=maxDepth;depth++){
