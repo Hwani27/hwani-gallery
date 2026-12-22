@@ -378,6 +378,49 @@
     return { t: t, pos: pos <= TA_N ? pos : 0, prev: prev };
   }
 
+  /* ---------------- (v162) dog tags ----------------
+     Two plates hang somewhere in every mission: one soldier's pair. D.tags[id]
+     is a bit mask (1 first plate, 2 second). Both home = the words they left.
+     Every name here is made up. */
+  const TAGS = {
+    6: ["일병 한도윤", "Pfc. Han Do-yun", "하룻밤만 더 막으면 된다고 했어요. 어머니께는 잘 있다고 전해 주세요.", "They said one more night would do. Tell my mother I am fine."],
+    7: ["상병 오재민", "Cpl. Oh Jae-min", "대전역 앞 칼국숫집, 제대하면 다 같이 가기로 했습니다.", "We all promised to eat noodles by Daejeon Station once this is over."],
+    8: ["병장 서지호", "Sgt. Seo Ji-ho", "후임들은 먼저 보냈습니다. 저는 괜찮습니다.", "I sent the younger ones ahead. I will be all right."],
+    9: ["일병 문태오", "Pfc. Moon Tae-o", "무등산이 보이는 곳이라 하나도 무섭지 않았어요.", "I could see Mudeungsan from there, so I was not afraid."],
+    10: ["하사 배수현", "SSgt. Bae Su-hyeon", "수학여행 때 온 길을 이렇게 다시 걸을 줄은 몰랐습니다.", "I walked this road once on a school trip. I never thought I would walk it like this."],
+    21: ["상병 임가온", "Cpl. Im Ga-on", "바다가 참 조용했어요. 전쟁 중인 걸 잠깐 잊었습니다.", "The sea was so quiet that I forgot the war for a moment."],
+    17: ["일병 류한결", "Pfc. Ryu Han-gyeol", "아버지가 다니시던 공장입니다. 꼭 지키고 싶었어요.", "My father worked in this plant. I wanted to keep it standing."],
+    11: ["중사 노은찬", "SFC No Eun-chan", "여기서 더 물러날 곳은 없었습니다. 그래서 서 있었습니다.", "There was nowhere left to fall back to. So I stood."],
+    12: ["해병 상병 진서우", "Marine Cpl. Jin Seo-u", "배 문이 열리면 앞만 보고 뛰자고, 서로 손을 꼭 잡았습니다.", "We held hands and swore to run straight ahead when the ramp came down."],
+    14: ["일병 구민재", "Pfc. Gu Min-jae", "강만 건너면 우리 동네예요. 불빛이 보였어요.", "My neighbourhood is just across the river. I could see its lights."],
+    1: ["병장 차윤성", "Sgt. Cha Yun-seong", "숭례문에 태극기가 다시 걸리는 걸 봤습니다. 그거면 됐습니다.", "I saw our flag go back up over Sungnyemun. That was enough."],
+    18: ["상병 남시우", "Cpl. Nam Si-u", "고개를 넘을 때마다 집에 한 걸음씩 가까워진다고 셌습니다.", "At every pass I counted myself one step closer to home."],
+    16: ["하사 도경준", "SSgt. Do Gyeong-jun", "성벽을 하나도 다치지 않게 하자고 다들 조심했습니다.", "We were all so careful not to hurt the old walls."],
+    22: ["일병 채이든", "Pfc. Chae I-deun", "논이 우리 할아버지 댁이랑 똑같아서 자꾸 눈이 갔어요.", "The paddies looked just like my grandfather's. I kept looking."],
+    2: ["상병 안로운", "Cpl. An Ro-un", "철책 너머로 새가 넘어가더라고요. 우리도 곧 갈 거라고 했어요.", "A bird flew over the wire. I said we would follow it soon."],
+    3: ["중위 유하준", "1Lt. Yu Ha-jun", "이곳에서 다시 악수하는 날이 오면, 그날 저도 불러 주십시오.", "If people ever shake hands here again, call my name that day."],
+    13: ["병장 공지안", "Sgt. Gong Ji-an", "멈춘 공장 달력이 그대로였습니다. 다음 장은 우리가 넘기기로 했어요.", "The factory calendar had stopped. We said we would turn the next page."],
+    20: ["일병 현승우", "Pfc. Hyeon Seung-u", "둑길에 바람이 많이 불어요. 편지가 날아가서 다시 씁니다.", "It is windy on the sea wall. My letter blew away, so I am writing it again."],
+    4: ["하사 마준혁", "SSgt. Ma Jun-hyeok", "지하실에서 아이들을 찾았습니다. 모두 무사합니다.", "We found children in a cellar. Every one of them is safe."],
+    15: ["상병 피도현", "Cpl. Pi Do-hyeon", "할머니가 여기서 배를 타셨대요. 꼭 와 보고 싶었습니다.", "My grandmother boarded a ship here once. I always wanted to see it."],
+    19: ["해병 병장 변우진", "Marine Sgt. Byeon U-jin", "모래가 정말 하얗습니다. 언젠가 여름에 놀러 오고 싶어요.", "The sand really is white. I would like to come back some summer."],
+    23: ["중사 염태산", "SFC Yeom Tae-san", "철교 끝이 보였습니다. 뒤는 부탁합니다.", "I could see the end of the bridge. The rest is yours."],
+    5: ["대위 선우진", "Capt. Seon U-jin", "모두 데리고 집으로 돌아가 주십시오. 한 명도 빠짐없이.", "Take them all home, please. Every last one."]
+  };
+  function tagMask(id) { const v = D.tags && typeof D.tags === "object" ? D.tags[id] : 0; return TAGS[id] ? (v | 0) & 3 : 0; }
+  const tagPairs = () => STAGES.filter((s) => tagMask(s.id) === 3).length;
+  const tagCount = () => STAGES.reduce((n, s) => n + (tagMask(s.id) & 1) + (tagMask(s.id) >> 1), 0);
+  function tagTake(id, bit) {
+    if (!TAGS[id] || (bit !== 1 && bit !== 2)) return null;
+    const m = tagMask(id), fresh = !(m & bit);
+    if (fresh) {
+      if (!D.tags || typeof D.tags !== "object" || Array.isArray(D.tags)) D.tags = {};
+      D.tags[id] = m | bit; save();
+    }
+    const t = TAGS[id], n = tagMask(id);
+    return { fresh: fresh, both: n === 3, name: ko ? t[0] : t[1], words: ko ? t[2] : t[3] };
+  }
+
   /* a finished mission: XP, records, rank-up */
   function record(r) {
     const df = DIFFS[r.diff || D.diff] || DIFFS.normal;
@@ -554,6 +597,8 @@
     const chAll = (c) => rows.filter((r) => r.ch === c).every((r) => r.stars > 0);
     const T = (k) => (D.tot && D.tot[k]) || 0;
     return [
+      { id: "tag1", ic: "🏷", got: tagPairs() >= 1, ko: "집으로 보낸 이름", en: "One name home", d: "한 병사의 군번줄 두 장 찾기", dEn: "Find both tags of one soldier" },
+      { id: "tagAll", ic: "🕊", got: tagPairs() >= STAGES.length, p: [tagCount(), STAGES.length * 2], ko: "한 명도 빠짐없이", en: "Every last one", d: "모든 작전의 군번줄 찾기", dEn: "Find every dog tag" },
       { id: "clear1", ic: "🎖", got: cl >= 1, ko: "첫 작전", en: "First blood", d: "작전 1개 클리어", dEn: "Clear 1 mission" },
       { id: "ch1", ic: "🌆", got: chAll(1), ko: "1장 남침 완주", en: "Chapter 1 done", d: "1장 작전 전부 클리어", dEn: "Clear all of Ch.1" },
       { id: "ch2", ic: "🚢", got: chAll(2), ko: "2장 반격 완주", en: "Chapter 2 done", d: "2장 작전 전부 클리어", dEn: "Clear all of Ch.2" },
@@ -766,6 +811,7 @@
   }
 
   window.MGProfile = {
+    TAGS: TAGS, tagMask: tagMask, tagTake: tagTake, tagPairs: () => tagPairs(), tagCount: () => tagCount(), openTags: () => openTags(),
     timeText: timeText, taList: taList, openTimes: (k) => openTimes(k),
     backupCode: backupCode, readCode: readCode, openBackup: () => openBackup(), prevSave: prevSave,
     RANKS: RANKS, DIFFS: DIFFS, STAGES: STAGES,
@@ -909,6 +955,9 @@
   #mgModal .taD .n{flex:1;min-width:0}#mgModal .taD .n i{font-style:normal;color:#a9b098;font:700 11px ui-monospace,monospace;margin-right:6px}
   #mgModal .taD b{font:800 14px/1 ui-monospace,monospace;color:#ffd54a}#mgModal .taD.no{color:#7f8772}#mgModal .taD.no b{color:#7f8772}
   #mgModal .taD ol{margin:0 0 8px;padding:0 0 0 26px;color:#a9b098;font-size:12px}#mgModal .taD li{padding:4px 0}#mgModal .taD li b{margin-right:10px;color:#f2ecd0}#mgModal .taD li small{float:right}
+  #mgModal .tgR{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);color:#8a927c}
+  #mgModal .tgR.on{color:#f2ecd0}#mgModal .tgR .n{flex:1;min-width:0;font-size:13px;font-weight:700}#mgModal .tgR .n i{font-style:normal;color:#a9b098;font:700 11px ui-monospace,monospace;margin-right:6px}#mgModal .tgR small{color:#a9b098;font-weight:600}
+  #mgModal .tgR b{font:800 13px/1 ui-monospace,monospace}#mgModal .tgR.on b{color:#ffd54a}#mgModal .tgR q{flex-basis:100%;margin-top:4px;font-size:13px;line-height:1.5;color:#d6e4b8;quotes:none;word-break:keep-all}
   #mgModal .stRow.big{border:1px solid rgba(232,200,112,.4);border-radius:12px;padding:9px 10px;margin-top:8px;background:rgba(232,200,112,.06)}
   #mgModal .stRow.big .n{color:#f4e6b8}
   .mChest{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:10px 12px;border-radius:14px;border:2px solid #ffd54a;background:linear-gradient(90deg,#6a3a10,#2a1606);color:#fff;font:inherit;cursor:pointer;animation:mPulse 1.4s infinite}
@@ -1281,6 +1330,22 @@
         window.MG.playBoss(+b.getAttribute("data-boss"));
       }));
     });
+  }
+  /* (v162) the names brought home so far */
+  function openTags() {
+    let html = '<h3>🏷 ' + (ko ? "군번줄" : "Dog tags") + '</h3><p class="mSelNote">' +
+      (ko ? "작전마다 한 병사의 군번줄 두 장이 말뚝에 걸려 있어요. 반짝이는 곳을 쏘면 찾을 수 있고, 두 장을 모으면 남긴 말을 읽을 수 있어요. 작전에 실패해도 찾은 것은 남아요." :
+        "In every mission one soldier's two tags hang on a stake. Shoot the glint to bring one home; both together show the words they left. Tags stay found even if the mission fails.") + "</p>" +
+      '<div class="hSum"><p>' + (ko ? "찾은 군번줄" : "TAGS FOUND") + "<b>" + tagCount() + "/" + STAGES.length * 2 + "</b></p><p>" + (ko ? "집으로 보낸 이름" : "NAMES HOME") + "<b>" + tagPairs() + "/" + STAGES.length + "</b></p></div>";
+    [1, 2, 3].forEach((c) => {
+      html += '<div class="stCh">' + (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) + "</div>";
+      STAGES.filter((s) => s.ch === c).forEach((s) => {
+        const m = tagMask(s.id), t = TAGS[s.id];
+        html += '<div class="tgR' + (m === 3 ? " on" : "") + '"><span class="n"><i>' + s.lab + "</i>" + (m ? (ko ? t[0] : t[1]) : "???") + ' <small>' + (ko ? s.ko : s.en) + '</small></span><b>' + ((m & 1) + (m >> 1)) + "/2</b>" +
+          (m === 3 ? "<q>" + (ko ? t[2] : t[3]) + "</q>" : "") + "</div>";
+      });
+    });
+    modal(html + '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => { m.querySelector("[data-x]").addEventListener("click", close); });
   }
   function openTimes0() { openTimes(); }
   /* (v161) the time attack board: one difficulty at a time, best time per mission, tap for the top five */
@@ -1698,6 +1763,7 @@
           '</div><div class="mTri">' +
           '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
           '<button id="mgTimes" type="button"><span>⏱</span>' + (ko ? "타임어택" : "Time attack") + "</button>" +
+          '<button id="mgTags" type="button"><span>🏷</span>' + (ko ? "군번줄 " : "Dog tags ") + tagCount() + "/" + STAGES.length * 2 + "</button>" +
           '<button id="mgBack" type="button"><span>💾</span>' + (ko ? "기록 백업" : "Back up") + "</button>" +
           '<button id="mgMap" type="button"><span>🗺</span>' + (ko ? "전황 지도" : "War map") + "</button>" +
           '<button id="mgOst" type="button"><span>🎵</span>' + (ko ? "사운드트랙" : "Soundtrack") + "</button></div>";
@@ -1764,7 +1830,7 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
-    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgBoss", openBosses], ["mgTimes", openTimes0], ["mgBack", openBackup], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
+    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgBoss", openBosses], ["mgTimes", openTimes0], ["mgTags", openTags], ["mgBack", openBackup], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
     const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
     const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();

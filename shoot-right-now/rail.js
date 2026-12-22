@@ -7175,7 +7175,7 @@
   function evacSigns(ctx) {
     if (!dress || !dress.root || !pathAt) return;
     const S = dress.root;
-    const boardM = new T.MeshStandardMaterial({ map: evacTex(), roughness: 0.78, metalness: 0.04, side: T.DoubleSide });
+    const boardM = new T.MeshStandardMaterial({ map: evacTex(), roughness: 0.78, metalness: 0.04 });
     const pole = cmat(0x8e9498, 0.6, 0.35);
     let n = 0;
     [0.10, 0.26, 0.44, 0.62].forEach((u) => {
@@ -7190,7 +7190,8 @@
         bx(g, 0.1, 2.2, 0.1, -0.7, 1.1, 0, pole);
         bx(g, 0.1, 2.2, 0.1, 0.7, 1.1, 0, pole);
         const b = new T.Mesh(new T.PlaneGeometry(1.9, 0.95), boardM);
-        b.position.set(0, 2.0, 0.02);
+        b.position.set(0, 2.0, 0.075);
+        bx(g, 1.94, 0.99, 0.02, 0, 2.0, 0.06, pole);   /* (v162) a plain metal back: seen from behind the letters used to read mirrored */
         b.userData.noBlock = 1;
         g.add(b);
         n++;
@@ -19918,6 +19919,10 @@
           : (ko ? " · 1위까지 " : " · ") + (ta.t - ta.prev).toFixed(1) + (ko ? "초" : "s off #1"))
         : (CHX || continues || adReviveUsed) ? "<small>" + (ko ? (CHX ? "오늘의 작전은 순위에 넣지 않아요" : "이어하기를 쓴 판은 순위에 넣지 않아요") : (CHX ? "Today's op is not ranked" : "Runs with a continue are not ranked")) + "</small>" : "") + "</p>";
     }
+    if (!SURV && !BOSSRUN && P && P.tagMask && P.TAGS[stageId]) {
+      const tm = P.tagMask(stageId), tn = (tm & 1) + (tm >> 1);
+      taHtml += '<p class="taL tag' + (tn === 2 ? " top" : "") + '">🏷 ' + (ko ? "군번줄 " : "DOG TAGS ") + "<b>" + tn + "/2</b>" + (tn === 2 ? " · " + (ko ? P.TAGS[stageId][0] : P.TAGS[stageId][1]) : "") + "</p>";
+    }
     if (SURV) {
       /* (v85) the base defence card: the wave it stood to, the wall it held
          with, and the best wave ever — no stars, no next mission */
@@ -23987,6 +23992,7 @@
        happened. Time up now ends the run like losing all lives (the
        CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
        story time already shift t0, so they never eat into the limit. */
+    if (tagSpots.length) stepDogTags(dtReal);
     if (!ended && !finishing && !contOpen && (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) taT += dtReal;
     if (BOSSRUN && phase === "boss" && !ended && !finishing) bossRunMs += dt;
     if (clock <= 0 && !practice && !SIDE && !ended && !contOpen && !finishing &&
@@ -31531,6 +31537,7 @@
       }
     });
     try { addSmashProps(ctx, inBossArena); } catch (e) { window.__smashErr = String(e && e.stack || e); }
+    try { addDogTags(ctx, inBossArena); } catch (e) { window.__tagErr = String(e && e.stack || e); }
   }
 
   /* (v156) things that break, for every place: vending machines, hydrants and
@@ -31580,6 +31587,133 @@
     return (SMASHG[kind] = g);
   }
   const SMASH = { vend: { deb: "vend", pts: 150, hp: 2, lbl: "VENDING +" }, hydrant: { deb: "water", pts: 120, hp: 1, lbl: "HYDRANT +" }, planter: { deb: "plant", pts: 80, hp: 1, lbl: "PLANTER +" }, jars: { deb: "jar", pts: 120, hp: 1, lbl: "JARS +" } };
+  /* (v162) one soldier's two dog tags hang on a stake somewhere in the mission,
+     each at its own stop. A round cuts the cord and the plate is brought home.
+     Plates already home are not put out again. */
+  let tagSpots = [], TAGM = null, TAGG = null, TAGS_T = 0, GLINT = null;
+  function tagGeo() {
+    if (TAGG) return TAGG;
+    const list = [], cols = [];
+    const box = (w, h, d, x, y, z, hex, rz) => { const o = new T.BoxGeometry(w, h, d).toNonIndexed(); if (rz) o.rotateZ(rz); o.translate(x, y, z); o.deleteAttribute("uv"); list.push(o); cols.push(new T.Color(hex)); };
+    /* a pole taller than a man, so squad mates and enemies never hide the plate */
+    box(0.1, 2.9, 0.1, 0, 1.42, 0, 0x6b4a2c, 0.015); box(0.62, 0.075, 0.075, 0.2, 2.74, 0, 0x7a5634, -0.05); box(0.05, 0.46, 0.05, 0.16, 2.56, 0, 0x7a5634, -0.75);
+    [[0.37, 0.08], [0.47, -0.08]].forEach((q) => { box(0.018, 0.24, 0.018, q[0], 2.6, 0.045, 0xb9bec4, q[1]); });
+    box(0.38, 0.56, 0.03, 0.42, 2.22, 0.05, 0xf2f5f8, 0.08); box(0.42, 0.6, 0.02, 0.42, 2.22, 0.042, 0x59636c, 0.08);
+    [2.34, 2.23, 2.12].forEach((y) => box(0.27, 0.04, 0.036, 0.42, y, 0.052, 0x7d868e, 0.08));
+    const g = mergeGeos(list), col = new Float32Array(g.attributes.position.count * 3);
+    let w = 0;
+    list.forEach((o, i) => { for (let k = 0; k < o.attributes.position.count; k++) { col[w++] = cols[i].r; col[w++] = cols[i].g; col[w++] = cols[i].b; } });
+    g.setAttribute("color", new T.BufferAttribute(col, 3));
+    return (TAGG = g);
+  }
+  function glintTexture() {
+    if (GLINT) return GLINT;
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 30);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.12, "rgba(255,248,214,.85)"); g.addColorStop(0.35, "rgba(255,232,160,.16)"); g.addColorStop(1, "rgba(255,232,160,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = "rgba(255,252,236,.95)";
+    [[1, 0], [0, 1]].forEach((q) => { x.beginPath(); x.moveTo(32 - q[0] * 31, 32 - q[1] * 31); x.lineTo(32 + q[1] * 2.4, 32 - q[0] * 2.4); x.lineTo(32 + q[0] * 31, 32 + q[1] * 31); x.lineTo(32 - q[1] * 2.4, 32 + q[0] * 2.4); x.fill(); });
+    GLINT = new T.CanvasTexture(c);
+    return GLINT;
+  }
+  function addDogTags(ctx, inArena) {
+    tagSpots = [];
+    const P = window.MGProfile;
+    if (SURV || SIDE || BOSSRUN || !P || !P.tagMask || !dress || !dress.root) return;
+    const mask = P.tagMask(stageId), stops = waves.map((w, i) => i).filter((i) => waves[i] && waves[i].hold);
+    if (!stops.length || mask === 3 || !P.TAGS[stageId]) { window.__dogTags = []; return; }
+    const N = stops.length, last = (at) => order(at)[N - 1], order = (at) => stops.slice().sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || a - b);
+    const smash = breakables.filter((b) => b.mesh && (b.kind === "smash" || b.kind === "woodbox" || b.kind === "crate" || b.kind === "barricade")).map((b) => { const v = new T.Vector3(); b.mesh.updateMatrixWorld(true); b.mesh.getWorldPosition(v); return v; });
+    /* deep and wide first, then nearer the middle of the lane */
+    const candFor = (bit) => {
+      const deep = [[12, 13.5, 10.5], [13.5, 11.5, 12.5], [10.5, 12.5, 14], [14, 11.5, 10]][(stageId * 5 + bit * 3) % 4], out = [];
+      deep.concat([15.5, 17.5, 9, 8]).forEach((dep) => [7.6, 6, 4.6, 3.3, 2.2].forEach((lat) => out.push([lat, dep])));
+      return out;
+    };
+    const TALL = 1.9;
+    /* the boxes miss gates, trusses and hung props: ask the scenery itself, a few times at most */
+    const rc = new T.Raycaster(), eye = new T.Vector3(), to = new T.Vector3();
+    let asks = 0, fresh = false;
+    rc.camera = ctx.camera;
+    const clear = (w, q) => {
+      if (asks++ > 24) return false;
+      if (!fresh) { dress.root.updateMatrixWorld(true); fresh = true; }
+      eye.set(w.hold.x, 1.7, w.hold.z); to.set(q.x, 2.5, q.z).sub(eye);
+      const L = to.length(); rc.set(eye, to.normalize()); rc.near = 1; rc.far = L - 0.3;
+      return !rc.intersectObject(dress.root, true).some((h) => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return !h.object.isSprite && !h.object.isPoints; });
+    };
+    const seen = (w, q) => {
+      const L = Math.hypot(q.x - w.hold.x, q.z - w.hold.z);
+      for (let d = 1.5; d < L; d += 0.4) {
+        const k = d / L, x = w.hold.x + (q.x - w.hold.x) * k, z = w.hold.z + (q.z - w.hold.z) * k, y = 1.6 + k * 1.0;
+        for (let i = 0; i < wallBoxes.length; i++) { const b = wallBoxes[i]; if (b.max.y > Math.min(TALL + 0.5, y - 0.25) && b.min.y < y + 0.25 && x > b.min.x - 0.35 && x < b.max.x + 0.35 && z > b.min.z - 0.35 && z < b.max.z + 0.35) return false; }
+      }
+      return true;
+    };
+    [[1, Math.max(0, Math.round((N - 1) * 0.3))], [2, N - 1]].forEach((job) => {
+      const bit = job[0];
+      if (mask & bit) return;
+      const sg = ((stageId * 7 + bit * 3) % 2) ? 1 : -1, cand = candFor(bit);
+      for (const wi of order(job[1])) {
+        if (tagSpots.some((s) => s.wave === wi)) continue;
+        const w = waves[wi];
+        let spot = null, spare = null;
+        for (let pass = 0; pass < 2 && !spot; pass++) for (let k = 0; k < cand.length && !spot; k++) {
+          const q = waveXY(w, cand[k][0] * (pass ? -sg : sg), cand[k][1]);
+          if (inArena(q.x, q.z) || insideWall(q.x, q.z, 0.45) || nearDrum(q.x, q.z, 1)) continue;
+          if ((dress.blasts || []).some((o) => o && !o.dead && Math.hypot(o.x - q.x, o.z - q.z) < 1.5)) continue;
+          if (pickups.some((o) => o.mesh && Math.hypot(o.mesh.position.x - q.x, o.mesh.position.z - q.z) < 0.7)) continue;
+          if (smash.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 0.9)) continue;
+          if (waves.some((v) => v && v.hold && Math.hypot(v.hold.x - q.x, v.hold.z - q.z) < 3.4)) continue;
+          if (!seen(w, q)) continue;
+          if (clear(w, q)) spot = q; else if (!spare) spare = q;   /* the player has to be able to see it from the stop */
+        }
+        if (!spot && spare && (asks > 24 || wi === last(job[1]))) spot = spare;
+        if (!spot) continue;
+        if (!TAGM) TAGM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.5 });
+        const g = new T.Group();
+        const body = new T.Mesh(tagGeo(), TAGM); body.castShadow = true; g.add(body);
+        /* a small target is fair only with a kinder outline to hit */
+        const hit = new T.Mesh(new T.BoxGeometry(0.85, 1.05, 0.3), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+        hit.position.set(0.4, 2.35, 0.03); g.add(hit);
+        const gl = new T.Sprite(new T.SpriteMaterial({ map: glintTexture(), color: 0xfff2c0, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+        gl.position.set(0.5, 2.36, 0.16); g.add(gl);
+        g.position.set(spot.x, 0.3, spot.z);
+        g.rotation.y = Math.atan2(w.hold.x - spot.x, w.hold.z - spot.z);
+        dress.root.add(g);
+        const s = { g: g, gl: gl, bit: bit, wave: wi, done: false, t: bit * 0.9 };
+        s.b = addBreakable(g, "dogtag", { pts: 0, onHit: (c2, at) => tagHit(c2, s, at) });
+        tagSpots.push(s);
+        break;
+      }
+    });
+    window.__dogTags = tagSpots.map((s) => ({ bit: s.bit, wave: s.wave }));
+  }
+  function tagHit(ctx, s, at) {
+    if (s.done) return;
+    s.done = true; s.b.broken = true;
+    const ko = isKO(), r = window.MGProfile && window.MGProfile.tagTake(stageId, s.bit);
+    addPts(ctx, 500);
+    const sp = screenOf(at || s.g.position, ctx.camera);
+    hitMark("pickup", sp.x, sp.y, false, (ko ? "군번줄 +" : "DOG TAG +") + 500);
+    try { gun("ting"); } catch (e) {}
+    haptic("kill");
+    s.g.visible = false;
+    if (r) radio(r.both ? (ko ? r.name + "의 군번줄 두 장을 모두 찾았다. 집으로 보내 주자." : "Both tags of " + r.name + " found. Let's send them home.")
+      : (ko ? "군번줄이다. " + r.name + ". 나머지 한 장도 이 근처에 있을 거다." : "A dog tag. " + r.name + ". The other one is out here too."), 3600);
+  }
+  function stepDogTags(dt) {
+    for (let i = 0; i < tagSpots.length; i++) {
+      const s = tagSpots[i];
+      if (s.done) continue;
+      s.t += dt;
+      const k = (s.t % 2) / 0.7, a = k < 1 ? Math.sin(k * Math.PI) : 0;
+      s.gl.material.opacity = 0.28 + a * 0.72;   /* a faint shine always, a flash every couple of seconds */
+      const z = 0.55 + a * 1.15; s.gl.scale.set(z, z, 1); s.gl.material.rotation = k * 0.5;
+    }
+  }
+
   function addSmashProps(ctx, inArena) {
     if (SURV || !dress || !dress.root) return;
     const kit = coverKit(), set = !kit ? ["vend", "planter", "hydrant"] : kit === "stone" ? ["jars", "wood", "jars"] : kit === "slab" ? ["wood", "planter", "wood"] : ["wood"];
@@ -32741,6 +32875,20 @@
     killHeli: () => { const ctx = window.__railCtx; posts.slice().forEach((p) => { if (p.air === "heli" && p.live !== false && p.e.alive !== false) { p.e.hp = 1; airDamage(ctx, p, new T.Vector3(p.x, p.y, p.z), new T.Box3(new T.Vector3(p.x - 1, p.y - 1, p.z - 1), new T.Vector3(p.x + 1, p.y + 1, p.z + 1))); } }); },
     boom: (x, y, z) => { const ctx = window.__railCtx; if (ctx) boomAt(ctx, x, y, z); },
     win: () => { const ctx = window.__railCtx; if (ctx) finish(ctx, true); },
+    /* (v162) headless check: where each dog tag sits on screen now, and what a ray to it meets first */
+    tagInfo: () => {
+      const ctx = window.__railCtx; if (!ctx) return [];
+      return tagSpots.map((s) => {
+        const v = new T.Vector3(0.42, 2.22, 0.07); s.g.updateMatrixWorld(true); s.g.localToWorld(v);
+        const o = ctx.camera.position.clone(), d = v.clone().sub(o), L = d.length(), rc = new T.Raycaster(o, d.normalize(), 0.2, L + 0.5);
+        rc.camera = ctx.camera;
+        const vis = (m) => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; };
+        const mine = (m) => { for (let q = m; q; q = q.parent) if (q === s.g) return true; return false; };
+        const hs = rc.intersectObjects(ctx.scene.children, true).filter((h) => !h.object.isSprite && !h.object.isPoints && vis(h.object) && h.object.material && h.object.material.colorWrite !== false && !(h.object.material.transparent && h.object.material.opacity < 0.3));
+        const f = hs[0], n = v.clone().project(ctx.camera);
+        return { bit: s.bit, wave: s.wave, now: waveI, done: s.done, x: +n.x.toFixed(2), y: +n.y.toFixed(2), z: +n.z.toFixed(3), L: +L.toFixed(1), open: !f || mine(f.object) || f.distance > L - 0.35, by: f && !mine(f.object) ? (f.object.name || (f.object.userData && f.object.userData.kind) || f.object.type) + "@" + f.distance.toFixed(1) : "", w: [+v.x.toFixed(1), +v.y.toFixed(2), +v.z.toFixed(1)] };
+      });
+    },
     killWave: () => {
       const ctx = window.__railCtx;
       if (!ctx) return 0;
