@@ -123,6 +123,10 @@
     fail();
     return;
   }
+  /* (v151) asking for each program's error log right after the link makes the
+     browser finish them one by one; without it they build side by side.
+     ?shaderlog=1 brings the log back. */
+  if (renderer.debug && !/[?&]shaderlog=1/.test(location.search)) renderer.debug.checkShaderErrors = false;
   renderer.setPixelRatio(pixelRatio());
   if (T.sRGBEncoding) renderer.outputEncoding = T.sRGBEncoding;
   /* filmic tone mapping: the sky keeps its colour instead of clipping to white
@@ -533,6 +537,7 @@
   /* ---- frame loop ---- */
   function tick() {
     requestAnimationFrame(tick);
+    if (state.mode === "load") return; /* (v151) loadStage() draws what it needs */
     /* (v138) 🔋 30fps battery saver (pause menu): every other display frame
        is skipped, so a 60 Hz phone draws ~30 times a second. RAIL.frame
        measures its own dt, so game speed is unchanged. */
@@ -600,6 +605,7 @@
         if (state.mode === "play") window.MGPost.sample(nowT - (tick._t || nowT));
         window.MGPost.render(renderer, scene, camera);
       } else renderer.render(scene, camera);
+      window.__mgTitleDrawn = 1;
     }
     /* (v89) resolution is never lowered to buy frames (owner's rule):
        prScale stays 1. (v122) post quality is now the player's 보통/낮음
@@ -671,8 +677,73 @@
     try { window.GunSFX && window.GunSFX.unlock(); } catch (e) {}
   }
 
+  /* (v151) a mission opens behind the loading screen: files first, then the
+     stage, then the work that used to stall the first seconds of the intro
+     (rail.js settle()). The mission's clock, story and music start when the
+     curtain lifts. ?load=0 = the old direct start. */
+  const LOAD_OFF = /[?&]load=0/.test(location.search);
   function play(stageId) {
+    if (state.mode === "load") return;
+    if (LOAD_OFF || !window.MGLoad || !window.RAIL || !window.RAIL.settle) { playNow(stageId); return; }
+    unlock(); /* must stay inside the tap */
+    state.mode = "load";
+    const id = stageId || 1, LD = window.MGLoad;
+    let info = null;
+    try { info = window.MGMenu && window.MGMenu.info && window.MGMenu.info(id); } catch (e) {}
+    LD.show(info);
+    if (titleEl) titleEl.classList.remove("show");
+    document.documentElement.classList.add("mg-playing");
+    loadStage(id, LD).catch((err) => {
+      window.__loadErr = String(err && err.stack || err);
+      LD.hide();
+      state.mode = "title";
+      if (id === state.retry) { state.retry = null; toTitle(); fail(); return; }
+      state.retry = id;
+      playNow(id);
+    });
+  }
+  async function loadStage(id, LD) {
+    const t0 = performance.now(), log = window.__srnLoad = { stage: id }, R = window.RAIL;
+    const mark = (k) => { log[k] = Math.round(performance.now() - t0); };
+    memNote(id);
+    LD.set(0.06);
+    await LD.paint();
+    /* the soldiers' rig and skins started loading with the page */
+    await LD.wait(4000, 6000, (k) => LD.set(0.06 + k * 0.06));
+    mark("boot");
+    TitleBg.hide();
+    LD.set(0.4, 1500);
+    await LD.paint();
+    if (!R.begin(ctx, id, { hold: true })) throw new Error("begin");
+    mark("built");
+    LD.set(0.42);
+    await LD.paint();
+    log.all = await LD.wait(8000, 20000, (k) => LD.set(0.42 + k * 0.28));
+    mark("files");
+    log.steps = [];
+    for (const it = R.settle(ctx); ;) {
+      const ts = performance.now(), s = it.next();
+      log.steps.push(Math.round(performance.now() - ts));
+      if (s.done) break;
+      LD.set(0.7 + s.value * 0.29);
+      await LD.paint();
+    }
+    mark("settled");
+    LD.set(1, 120);
+    await LD.visible();
+    state.retry = null;
+    state.mode = "play";
+    tick._pt = tick._t = 0;
+    R.go(ctx);
+    await LD.paint();
+    LD.hide();
+    mark("live");
+  }
+  function memNote(stageId) {
     try { const m = memProbe(); m.stage = stageId; window.__srnMemLog.push(m); if (window.__srnMemLog.length > 12) window.__srnMemLog.shift(); } catch (e) {}
+  }
+  function playNow(stageId) {
+    memNote(stageId);
     unlock();
     TitleBg.hide();
     if (titleEl) titleEl.classList.remove("show");

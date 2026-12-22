@@ -207,21 +207,27 @@
     if (!splash) return;
     bar = splash.querySelector("i");
     pct = splash.querySelector(".spPct");
+    /* (v151) real progress: the scripts that have run, then the menu, then the
+       pictures still on their way. The bar eases towards it. */
+    var globals = ["THREE", "MGLoad", "MGPost", "MGStory", "MGProfile", "MG", "GunSFX", "RAIL"];
     var tick = setInterval(function () {
       if (done) { clearInterval(tick); return; }
-      /* creep towards 90% while things load; finish jumps to 100 */
-      shown = Math.min(90, shown + Math.max(0.6, (90 - shown) * 0.06));
-      paint(shown);
+      var n = 0, L = window.__srnLoads;
+      globals.forEach(function (g) { if (window[g]) n++; });
+      var goal = 8 + 62 * n / globals.length;
+      if (n === globals.length) goal += L && L.total ? 26 * L.done / Math.max(L.total, 1) : 10;
+      shown = Math.min(97, shown + Math.max(0.3, (goal - shown) * 0.3));
+      if (goal > shown || shown < goal + 3) paint(shown);
     }, 80);
-    var t0 = performance.now(), quietSince = 0, lastCount = -1;
+    var t0 = performance.now();
     var check = setInterval(function () {
       var now = performance.now();
       var menuReady = !!document.querySelector("#mgTitle .tWrap > *") || !!$("mgMenu") && $("mgMenu").children.length > 0;
-      var n = 0;
-      try { n = performance.getEntriesByType("resource").length; } catch (e) {}
-      if (n !== lastCount) { lastCount = n; quietSince = now; }
-      var quiet = now - quietSince > 700;
-      if ((document.readyState === "complete" && menuReady && quiet && now - t0 > 600) || now - t0 > 15000) {
+      /* ready = the menu is there, its 3D backdrop has been drawn once and no
+         picture is still coming (it used to wait for 0.7 s of silence) */
+      var L = window.__srnLoads, idle = !L || L.n <= 0;
+      var drawn = !!window.__mgTitleDrawn || !window.MG;
+      if ((document.readyState === "complete" && menuReady && idle && drawn && now - t0 > 400) || now - t0 > 15000) {
         clearInterval(check);
         finishSplash();
       }
@@ -238,6 +244,8 @@
     setTimeout(function () {
       splash.classList.add("out");
       setTimeout(function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 420);
+      /* (v151) the first mission's files come down while the menu is read */
+      setTimeout(function () { try { if (isTitle() && window.RAIL && window.RAIL.prefetch) window.RAIL.prefetch(); } catch (e) {} }, 900);
     }, 160);
   }
 

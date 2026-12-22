@@ -1452,5 +1452,10 @@
     if (window.MGMenuBind) window.MGMenuBind();
   }
   build();
-  window.MGMenu = { refresh: refresh };
+  /* (v151) what the loading screen writes over the picture */
+  window.MGMenu = { refresh: refresh, info: (id) => {
+    if (id === "sv") return { kicker: "SURVIVAL", title: ko ? "기지 방어 작전" : "BASE DEFENCE", sub: ko ? "방어벽을 지켜라" : "Hold the wall" };
+    const s = STAGES.find((x) => x.id === +id);
+    return s ? { kicker: "STAGE " + s.lab, title: ko ? s.ko : s.en, sub: ko ? s.sub : s.subEn } : null;
+  } };
 })();
