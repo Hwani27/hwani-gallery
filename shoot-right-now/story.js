@@ -182,7 +182,7 @@
     23: { ep: 22, ko: "신의주", en: "SINUIJU", when: "압록강 철교 앞 · 신의주", whenEn: "BEFORE THE YALU BRIDGE · SINUIJU", lines: [
       L("hq", "신의주다. 압록강 철교를 건너면 북쪽 마지막 길이 열린다. 다리를 확보하라.", "Sinuiju. Cross the Yalu rail bridge and the last road north opens. Take the bridge."),
       L("kang", "다리 위는 적의 저격 자리다. 강변 건물 사이로 붙어 간다.", "The bridge is a sniper nest. We move along the riverside buildings."),
-      L("park", "철교 아래 강변 도로에 장갑차가 두 대 있다.", "Two armoured vehicles on the riverside road under the bridge."),
+      L("park", "철교 아래 강변 도로에 장갑차가 두 대 있다.", "Two armored vehicles on the riverside road under the bridge."),
       L("kim", "강 건너 하늘이 벌써 차갑네요… 백두산 쪽인가 봐요.", "The sky across the river is already cold… that must be the Paektu side."),
       L("cha", "다리만 넘으면 백두산이다. 한 발씩 간다.", "Cross the bridge and it's Paektu. One step at a time.")
     ] },
