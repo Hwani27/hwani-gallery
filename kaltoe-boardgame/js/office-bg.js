@@ -26,6 +26,14 @@
       '.obg>.obg-st{background:#120c0e center/cover no-repeat;transition:opacity .9s}' +
       '.obg>canvas{opacity:0;transition:opacity 1.1s}' +
       '.obg.live>canvas{opacity:1}' +
+      /* 시간대 조명 (2026-12-23): 출근(아침)·점심·퇴근·야근. 정지 화면과 3D 장면에 똑같이 덮는 색 한 겹 */
+      '.obg>.obg-tm{position:absolute;inset:0;mix-blend-mode:soft-light;transition:background 1.2s}' +
+      '.obg[data-tm=am]>.obg-tm{background:linear-gradient(200deg,rgba(170,215,255,.75),rgba(255,236,200,.35))}' +
+      '.obg[data-tm=noon]>.obg-tm{background:linear-gradient(180deg,rgba(255,255,240,.6),rgba(255,250,230,.3))}' +
+      '.obg[data-tm=eve]>.obg-tm{background:linear-gradient(200deg,rgba(255,150,70,.55),rgba(120,60,90,.35))}' +
+      '.obg[data-tm=night]>.obg-tm{mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(70,90,160,.55),rgba(60,70,120,.5))}' +
+      /* 세로 화면 모드 메뉴: 제목이 위로 올라가므로 잼부장 이름표·얼굴이 제목 아래로 오게 조금 당겨 내린다 */
+      '@media (max-aspect-ratio:1/1){html:not(.platform-toss) :is(.setupmodal,#setup)>.obg>.obg-st,html:not(.platform-toss) :is(.setupmodal,#setup)>.obg>canvas{transform:translateY(10%) scale(1.2)}}' +
       '.obg>.obg-sh{position:absolute;inset:0;background:' +
         'linear-gradient(180deg,rgba(8,6,10,.72) 0%,rgba(8,6,10,.2) 22%,rgba(8,6,10,0) 34%,rgba(8,6,10,.35) 55%,rgba(8,6,10,.78) 100%),' +
         'linear-gradient(110deg,rgba(0,0,0,0) 45%,rgba(255,150,80,.16) 75%,rgba(255,190,120,.22) 100%)}' +
@@ -114,7 +122,7 @@
     var h = host();
     if (!h || document.hidden) { last = 0; schedule(); return; }
     if (scene.host !== h) {
-      try { h.insertBefore(scene.canvas, h.querySelector('.obg-sh')); scene.host = h; scene.resize(); } catch (e) {}
+      try { h.insertBefore(scene.canvas, h.querySelector('.obg-tm')); scene.host = h; scene.resize(); } catch (e) {}
       layers.forEach(function (l) { l.classList.toggle('live', l === h); });
     }
     if (!last) last = ts;
@@ -143,7 +151,7 @@
       scene = new window.OfficeBgScene(h);
       if (!scene.ok) { scene = null; stop(); return; }
       // 캔버스는 정지 화면과 그늘 사이에 둔다
-      try { h.insertBefore(scene.canvas, h.querySelector('.obg-sh')); } catch (e) {}
+      try { h.insertBefore(scene.canvas, h.querySelector('.obg-tm')); } catch (e) {}
       try { scene.renderer.shadowMap.autoUpdate = true; } catch (e) {}
       camera();
       // 첫 장면을 그려 놓고 나서 보이게 (빈 캔버스가 비치지 않게)
@@ -157,12 +165,23 @@
     if (document.readyState === 'complete') setTimeout(go, 1200); else addEventListener('load', function () { setTimeout(go, 1200); }, { once: true });
   }
 
+  // 지금 시각에 맞는 조명: am 출근 · noon 점심 · day 오후(원래 색) · eve 퇴근 · night 야근 (?obgtm= 으로 확인)
+  function tmNow() {
+    var q = /[?&]obgtm=(am|noon|day|eve|night)\b/.exec(location.search); if (q) return q[1];
+    var h = new Date().getHours();
+    return h >= 6 && h < 11 ? 'am' : h >= 11 && h < 14 ? 'noon' : h >= 14 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'eve' : 'night';
+  }
+  function tmPaint() { var t = tmNow(); layers.forEach(function (l) { if (l.dataset.tm !== t) l.dataset.tm = t; }); }
+  setInterval(tmPaint, 300000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tmPaint(); });
+
   function mount(el) {
     if (!el) return null;
     var old = el.querySelector(':scope > .obg'); if (old) return old;
     style();
     var l = document.createElement('div'); l.className = 'obg'; l.setAttribute('aria-hidden', 'true');
-    l.innerHTML = '<div class="obg-st"></div><div class="obg-sh"></div>';
+    l.innerHTML = '<div class="obg-st"></div><div class="obg-tm"></div><div class="obg-sh"></div>';
+    l.dataset.tm = tmNow();
     el.insertBefore(l, el.firstChild);
     el.classList.add('has-obg');
     layers.push(l);
