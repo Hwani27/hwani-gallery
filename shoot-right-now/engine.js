@@ -562,7 +562,7 @@
           try {
             var d = document.createElement("div");
             d.id = "mgFrameErr";
-            d.innerHTML = "<p>화면 오류가 발생했어요</p><button type=\"button\">새로고침</button>";
+            d.innerHTML = ko ? "<p>화면 오류가 발생했어요</p><button type=\"button\">새로고침</button>" : "<p>Something went wrong with the display</p><button type=\"button\">Reload</button>";
             d.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;padding:16px 20px;border-radius:14px;background:rgba(10,16,10,.94);border:2px solid #e8432c;color:#fff;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center";
             d.querySelector("button").style.cssText = "margin-top:10px;min-height:44px;padding:0 22px;border-radius:10px;border:0;background:#e8c860;color:#1a1406;font:900 15px/1 Pretendard,system-ui,sans-serif;cursor:pointer";
             d.querySelector("button").addEventListener("click", function () { location.reload(); });

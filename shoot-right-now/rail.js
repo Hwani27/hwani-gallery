@@ -345,8 +345,12 @@
   const AS_STEPS = [1, 1.3, 0, 0.5];
   let aimDev = "touch";
   try { aimDev = matchMedia("(pointer:coarse)").matches ? "touch" : "mouse"; } catch (e) {}
+  /* (v150) 키보드 안내 배지는 마우스가 달린 넓은 화면에서만. 손가락으로 누르면 바로 사라진다 */
+  function pcHints(on) { try { document.documentElement.classList.toggle("srn-pc", !!on && innerWidth >= 900 && matchMedia("(hover:hover) and (pointer:fine)").matches); } catch (e) {} }
   try {
-    addEventListener("pointerdown", (e) => { if (!e.isTrusted) return; aimDev = e.pointerType === "mouse" ? "mouse" : "touch"; }, true);
+    addEventListener("pointerdown", (e) => { if (!e.isTrusted) return; aimDev = e.pointerType === "mouse" ? "mouse" : "touch"; pcHints(aimDev === "mouse"); }, true);
+    addEventListener("resize", () => pcHints(aimDev === "mouse"));
+    pcHints(aimDev === "mouse");
   } catch (e) {}
   function aimDevNow() { try { return document.documentElement.classList.contains("pad-play") ? "pad" : aimDev; } catch (e) { return aimDev; } }
   function assistK(dev) {
@@ -537,6 +541,22 @@
         #railNade,#railReload{bottom:calc(max(14px,var(--sab)) + 8px)}
         #railSwap{bottom:calc(max(14px,var(--sab)) + 14px)}
       }
+      /* (v150) 21:9 처럼 아주 넓은 모니터: 오른쪽 버튼도 HUD 판과 같은 만큼 안으로 */
+      @media (min-width:1100px){html:not(.srn-lefty) #railReload,html:not(.srn-lefty) #railNade,html:not(.srn-lefty) #railSwap,.railSwapTip,.railCov,.railHold,#railPause{translate:calc(var(--hudgap,0px) * -1) 0}
+        html.srn-lefty #railReload,html.srn-lefty #railNade,html.srn-lefty #railSwap,#railTurret,#railStrike,#mgBark{translate:var(--hudgap,0px) 0}}
+      /* (v150) 버튼 안내 배지: PC 는 키, 게임패드는 패드 버튼 글자(shoot-pad.js 가 패드 종류에 맞춰 넣는다) */
+      .pk{display:none;position:absolute;left:-7px;top:-9px;min-width:22px;height:22px;padding:0 6px;border-radius:7px;align-items:center;justify-content:center;z-index:2;
+        background:#f4efdc;color:#16201a;border:1px solid #fff;border-bottom:3px solid #a99f7c;font:900 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;font-style:normal;text-shadow:none;white-space:nowrap}
+      html.srn-pc:not(.pad-play) .pk.kb{display:flex}
+      html.pad-play .pk.gp{display:flex;border-radius:12px;background:#1b2430;color:#fff;border:1.5px solid #dfe7f2}
+      html.pad-play .pk.gp[data-c=blue]{background:#1f5fc4}html.pad-play .pk.gp[data-c=yellow]{background:#c79a12}html.pad-play .pk.gp[data-c=green]{background:#2b8a3e}html.pad-play .pk.gp[data-c=pink]{background:#b8508f}
+      #railPause .pk{left:auto;right:-7px;top:auto;bottom:-10px}
+      #railKeys{display:none;position:fixed;z-index:42;pointer-events:none;right:calc(max(14px,var(--sar)) + var(--hudgap,0px));bottom:calc(max(14px,var(--sab)) + 92px);gap:10px;padding:6px 11px 7px 7px;border-radius:12px;background:rgba(6,13,12,.66);white-space:nowrap;font:800 12px/1 Pretendard,system-ui,sans-serif;color:#f1e9cb;text-shadow:0 1px 2px #000}
+      #railKeys span{display:flex;align-items:center;gap:5px}#railKeys .pk{position:static}
+      html.srn-pc:not(.pad-play) #railKeys .kbr,html.pad-play #railKeys .gpr{display:flex;gap:10px}#railKeys .kbr,#railKeys .gpr{display:none}
+      html.srn-pc #railKeys,html.pad-play #railKeys{display:flex;opacity:.92;transition:opacity .6s}#railKeys.dim{opacity:0!important}
+      html.srn-lefty #railKeys{right:auto;left:calc(max(14px,var(--sal)) + var(--hudgap,0px))}
+      body.railCoverOn #railKeys,body.mgStoryOn #railKeys{visibility:hidden}
       #railNade:active,#railReload:active{transform:scale(.93)}
       #railNade svg,#railReload svg{width:32px;height:32px;display:block;transform:translateY(-6px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
       #railNade .lb,#railReload .lb{position:absolute;left:0;right:0;bottom:8px;font:800 8px/1 Pretendard,system-ui,"Malgun Gothic",sans-serif;letter-spacing:0;color:#ecdfb4;text-shadow:0 1px 2px rgba(0,0,0,.85);text-align:center;white-space:nowrap}
@@ -608,7 +628,7 @@
       #railPauseMenu .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
       #railPauseMenu .chips button{min-height:40px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:#d9dfcc;background:rgba(8,16,14,.55);border:1px solid rgba(232,208,138,.2);white-space:nowrap}
       @media (max-height:560px){#railPauseMenu .pc{padding:10px 12px 9px;gap:5px}#railPauseMenu h2{font-size:23px;margin:0}#railPauseMenu button{min-height:40px;font-size:14.5px}#railPauseMenu button.primary{min-height:44px;font-size:15.5px}#railPauseMenu .menu{grid-template-columns:1fr 1fr}#railPauseMenu .menu button[data-a="title"]{grid-column:1/-1}#railPauseMenu .chips{gap:5px;margin-top:1px}#railPauseMenu .chips button{min-height:32px;padding:0 10px;font-size:12px}#railPauseMenu .tip{display:none}html.mgHasBanner #railPauseMenu{align-items:flex-start}}
-      #mgBark{position:fixed;left:12px;top:calc(var(--sat) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
+      #mgBark{position:fixed;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
       #mgBark.on{opacity:1;transform:none}
       #mgBark img,#mgBark .rd{flex:none;width:40px;height:48px;border-radius:9px;object-fit:cover;background:linear-gradient(180deg,#3a4a32,#1c2418);border:1.5px solid var(--c,#c9b871)}
       #mgBark b{display:block;font-size:11px;font-weight:900;color:var(--c,#c9b871)}
@@ -624,7 +644,7 @@
       #mgStory .sCard p{margin:0;font:800 12px/1 ui-monospace,monospace;letter-spacing:.32em;color:#c9b871}
       #mgStory .sCard h2{margin:12px 0 10px;font-size:40px;font-weight:900;letter-spacing:-.01em}
       #mgStory .sCard small{display:block;font-size:14px;font-weight:700;color:#d8d4c8;letter-spacing:.06em}
-      #mgStory .sDlg{position:absolute;left:12px;right:12px;bottom:calc(9vh + 14px + var(--sab));display:flex;align-items:flex-end;gap:10px;max-width:760px;margin:0 auto;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s}
+      #mgStory .sDlg{position:absolute;left:calc(var(--sal) + 12px);right:calc(var(--sar) + 12px);bottom:calc(9vh + 14px + var(--sab));display:flex;align-items:flex-end;gap:10px;max-width:760px;margin:0 auto;opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s}
       #mgStory .sDlg.show{opacity:1;transform:none}
       #mgStory .sDlg.en{flex-direction:row-reverse}
       #mgStory .sPort{flex:none;width:96px;height:120px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#3a4a32,#1c2418);border:2px solid var(--c,#c9b871);box-shadow:0 6px 20px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
@@ -639,7 +659,7 @@
       #mgStory .sNext{position:absolute;right:14px;bottom:8px;font-style:normal;font-size:12px;color:#c9b871;animation:mgSNext .8s ease-in-out infinite alternate;opacity:0}
       #mgStory .sNext.on{opacity:1}
       @keyframes mgSNext{to{transform:translateY(3px)}}
-      #mgStory .sSkip{position:absolute;top:calc(9vh + 10px + var(--sat));right:12px;min-height:44px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
+      #mgStory .sSkip{position:absolute;top:calc(9vh + 10px + var(--sat));right:calc(var(--sar) + 12px);min-height:44px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font-family:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
       #mgStory .sDlg.narr{justify-content:center}#mgStory .sDlg.narr .sPort{display:none}#mgStory .sDlg.narr .sName{display:none}
       #mgStory .sDlg.narr .sBody{flex:none;width:min(640px,100%);background:rgba(0,0,0,.62);border-color:rgba(232,220,184,.25);text-align:center;min-height:0;padding:16px 20px 18px}
       #mgStory .sDlg.narr .sText{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-style:italic;font-weight:700;color:#f0e6c8;min-height:0}
@@ -660,7 +680,7 @@
       #mgStory .sRoll li{font-size:15px;font-weight:700;line-height:2;color:#e8e2d0}
       #mgStory .sRoll small{margin-top:28px;font-size:12px;color:#9a9480}
       @keyframes mgRollUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-      #mgStory .sEp{position:absolute;top:calc(9vh + 18px + var(--sat));left:16px;font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
+      #mgStory .sEp{position:absolute;top:calc(9vh + 18px + var(--sat));left:calc(var(--sal) + 16px);font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
       body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railCivTag,body.mgStoryOn #railCivRemind,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
       #railShield{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(90,190,255,.55);animation:railShield .25s steps(2) infinite}
@@ -752,9 +772,18 @@
         #railResult .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#railResult .grid b{font-size:15px}
         #railResult .btns{margin-top:8px}#railResult .btns button{min-height:40px;font-size:14px;flex:1 1 90px}}
       #railResult .stars{font-size:32px;letter-spacing:6px;color:#ffd54a}
+      #railResult .stars .st{display:inline-block;position:relative;color:rgba(255,213,74,.38)}
+      #railResult .stars .st.on{color:#ffd54a;text-shadow:0 0 14px rgba(255,200,70,.6)}
+      #railResult.stGo .stars .st.on{animation:railStar .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.34s + var(--i) * .26s)}
+      #railResult.stGo .stars .st.on:after{content:"";position:absolute;left:50%;top:50%;width:1.5em;height:1.5em;margin:-.75em 0 0 -.9em;border-radius:50%;pointer-events:none;opacity:0;
+        background:radial-gradient(circle,rgba(255,240,180,.95) 0,rgba(255,205,80,.4) 38%,rgba(255,190,60,0) 70%);animation:railStarGlow .55s ease-out both;animation-delay:calc(.42s + var(--i) * .26s)}
+      @keyframes railStar{0%{transform:scale(2.6) rotate(-50deg);opacity:0}55%{transform:scale(.86) rotate(6deg);opacity:1}100%{transform:none;opacity:1}}
+      @keyframes railStarGlow{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:scale(1.9);opacity:0}}
       /* (v103) 결과 카드·일시정지 메뉴 위아래도 시스템 바 여백만큼 띄운다(바로 위 media 규칙보다 뒤에 둔다). */
-      #railResult{padding-top:calc(max(8px,var(--sat)) + 8px);padding-bottom:calc(max(8px,var(--sab)) + 8px)}
-      #railPauseMenu{padding-top:calc(var(--sat) + 16px);padding-bottom:calc(var(--sab) + 16px)}
+      #railResult{padding-top:calc(max(8px,var(--sat)) + 8px);padding-bottom:calc(max(8px,var(--sab)) + 8px);padding-left:calc(max(6px,var(--sal)) + 8px);padding-right:calc(max(6px,var(--sar)) + 8px)}
+      #railPauseMenu{padding-top:calc(var(--sat) + 16px);padding-bottom:calc(var(--sab) + 16px);padding-left:calc(var(--sal) + 16px);padding-right:calc(var(--sar) + 16px)}
+      /* (v150) 왼쪽·오른쪽 노치 여백을 HUD 캔버스가 읽어 가는 자 */
+      #railSafe{position:fixed;left:var(--sal);right:var(--sar);top:0;height:0;visibility:hidden;pointer-events:none}
       /* (v85) the base defence's result card shows the wave it stood to */
       #railResult .svWave{margin:4px 0 8px;font:900 38px/1 ui-monospace,monospace;letter-spacing:.06em;color:#ffd54a;text-shadow:0 3px 0 rgba(0,0,0,.5)}
       #railResult .svWave small{display:block;margin-top:7px;font:800 11px/1.2 ui-monospace,monospace;letter-spacing:.14em;color:#9aa58a}
@@ -795,9 +824,13 @@
       @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(112px,calc(var(--sat) + 106px))}}
       /* (v110) 넓은 화면(≥1160px)은 예전처럼 화면 가운데(스왑 카드와 50px 이상 여유) */
       @media (min-width:1160px){#railRadio{right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 166px)}}
+      /* (v150) 1100px 부터 탄약판이 커지므로 무전창 왼쪽도 그만큼 비킨다(1100~1190px 에서 겹쳤다) */
+      @media (min-width:1100px){#railRadio{left:calc(max(12px,var(--sal)) + 250px)}}
       /* (v110) 좁은 가로(621~760px)는 남는 폭이 ~150px뿐이라 글자를 줄여 무전창이
          화면 중앙(조준점)까지 올라오지 않게 높이를 억제한다 */
       @media (max-width:760px) and (orientation:landscape){#railRadio{padding:8px 10px 9px}#railRadio p{font-size:12.5px;line-height:1.36}#railRadio .rdBar{margin-top:5px}}
+      /* (v150) 왼손 조작: 버튼 줄이 왼쪽으로 가면 무전창은 그 오른쪽에서 시작한다(교체 버튼을 덮었다) */
+      @media (min-width:621px){html.srn-lefty #railRadio{left:calc(max(14px,var(--sal)) + 276px);right:calc(max(14px,var(--sar)) + 8px)}}
       @keyframes railBlip{0%{opacity:.25}50%{opacity:1}100%{opacity:.25}}
       #railRadio p{margin:0;font-size:clamp(13px,3.4vw,15px);line-height:1.42;color:#eef6e2;text-shadow:0 1px 0 rgba(0,0,0,.7)}
       #railRadio .rdBar{margin-top:8px;height:3px;background:rgba(120,180,100,.22);border-radius:2px;overflow:hidden}
@@ -1112,6 +1145,25 @@
   function comboLeftK() {
     try { return Math.max(0, Math.min(1, 1 - (performance.now() / 1000 - (window.__comboAt || 0)) / 2.2)); } catch (e) { return 0; }
   }
+  /* (v150) 가로로 든 노치 폰: 왼쪽 위 점수판과 왼쪽 아래 탄약판이 카메라 구멍 밑에 깔리지
+     않게, CSS 의 안전 여백(--sal/--sar)을 px 로 재 둔다. 화면이 바뀔 때만 다시 잰다. */
+  let hudSafe = null;
+  function hudInsets() {
+    if (hudSafe) return hudSafe;
+    let l = 0, r = 0;
+    try {
+      let e = document.getElementById("railSafe");
+      if (!e) { e = document.createElement("i"); e.id = "railSafe"; document.body.appendChild(e); }
+      const b = e.getBoundingClientRect();
+      if (b.width > 0) { l = Math.max(0, Math.round(b.left)); r = Math.max(0, Math.round(innerWidth - b.right)); }
+    } catch (e) {}
+    return (hudSafe = { l: l, r: r });
+  }
+  try { addEventListener("resize", () => { hudSafe = null; }); addEventListener("orientationchange", () => { hudSafe = null; setTimeout(() => { hudSafe = null; }, 260); }); } catch (e) {}
+  /* (v150) PC 가로 화면: 창이 클수록 HUD 글자를 키우고(1080p 1.35 · 1440p 1.6), 21:9 보다
+     넓은 모니터에서는 판을 화면 끝이 아니라 가운데 16:9 쪽으로 모아 눈이 덜 움직이게 한다. */
+  function hudScale(w, h) { return w >= 1100 ? Math.max(1.25, Math.min(1.7, Math.min(w / 1420, h / 800))) : 1; }
+  function hudWideGap(w, h) { return w >= 1100 ? Math.max(0, Math.round((w - h * 2.05) / 2)) : 0; }
   function hudSignature() {
     const w = Math.max(280, innerWidth), h = Math.max(160, (hud && hud.clientHeight) || innerHeight);
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -1129,7 +1181,7 @@
             st, zone, boss, blink, reloading ? 1 : 0, practice ? 1 : 0, continues,
             DIFF.en || "", w, h, dpr, KO ? 1 : 0, GOLD ? 1 : 0,
             SURV ? survWave : 0, SURV ? survWall : -1, SURV ? survWallMax : 0,
-            SURV ? survUpN : 0, turretG ? 1 : 0, swapSig()].join("|");
+            SURV ? survUpN : 0, turretG ? 1 : 0, swapSig(), hudInsets().l, hudInsets().r].join("|");
   }
 
   function drawHud() {
@@ -1164,8 +1216,11 @@
 
     /* (v107) layout anchors come from the DOM touch buttons, so every panel
        respects the same safe-area insets and never sits under a control */
-    const k = w >= 1100 ? 1.25 : 1;
+    const k = hudScale(w, h);
     const m = Math.min(18, Math.max(10, Math.round(w * 0.022)));
+    const gap = hudWideGap(w, h);
+    const mL = Math.max(m, hudInsets().l) + gap; /* 왼쪽 판의 왼쪽 끝 */
+    try { const g0 = gap + "px"; if (hud.__gap !== g0) { hud.__gap = g0; document.documentElement.style.setProperty("--hudgap", g0); } } catch (e) {}
     const hr = hud.getBoundingClientRect();
     let pauseR = null, reloadR = null, swapR = null, turretR = null, strikeR = null;
     try {
@@ -1181,24 +1236,24 @@
     const gk = Math.round(13 * k);
 
     /* ===== top-left: score · lives · health · shield ===== */
-    const LW = Math.round(Math.min(136 * k, (w - 2 * m - 80 * k) / 2 - 4));
+    const LW = Math.round(Math.min(136 * k, (w - m - mL - 80 * k) / 2 - 4));
     const hasShield = armor > 0;
     const rowsExtra = (hasShield ? 1 : 0) + (SURV ? 1 : 0) + (SURV && survUpN > 0 ? 1 : 0);
     const labelBase = y0 + pad + 7 * k;
     const scoreBase = labelBase + 19 * k;
     const rowTop = scoreBase + 5 * k;
     const scoreH = Math.round((rowTop - y0) + (1 + rowsExtra) * gk + pad + 1 * k);
-    hPanel(g, m, y0, LW, scoreH, Math.round(11 * k));
-    hText(g, "SCORE", m + pad, labelBase, 9.5 * k, 800, "#e2cd8c");
-    hText(g, (ko ? "목숨 " : "LIVES ") + "×" + lives, m + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
+    hPanel(g, mL, y0, LW, scoreH, Math.round(11 * k));
+    hText(g, "SCORE", mL + pad, labelBase, 9.5 * k, 800, "#e2cd8c");
+    hText(g, (ko ? "목숨 " : "LIVES ") + "×" + lives, mL + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
     {
       const scv0 = Math.round(hud._score || 0);
-      hText(g, (scv0 < 0 ? "-" : "") + String(Math.abs(scv0)).padStart(7, "0"), m + pad, scoreBase, 19 * k, 800, "#f6fbff", "left", true, "rgba(110,190,255,.38)");
+      hText(g, (scv0 < 0 ? "-" : "") + String(Math.abs(scv0)).padStart(7, "0"), mL + pad, scoreBase, 19 * k, 800, "#f6fbff", "left", true, "rgba(110,190,255,.38)");
       let ry = rowTop;
       /* HP */
       const hk = Math.max(0, Math.min(1, hp / Math.max(1, HPMAX)));
-      const hbx = m + pad + 19 * k, hvx = m + LW - pad;
-      hText(g, "HP", m + pad, ry + 9 * k, 9 * k, 800, "#ffb3a3");
+      const hbx = mL + pad + 19 * k, hvx = mL + LW - pad;
+      hText(g, "HP", mL + pad, ry + 9 * k, 9 * k, 800, "#ffb3a3");
       hBar(g, hbx, ry + 1.5 * k, Math.max(24 * k, hvx - 26 * k - hbx), 8 * k, hk,
         hk > 0.5 ? "#ff9a7c" : hk > 0.25 ? "#ffb85c" : "#ff7a6a",
         hk > 0.5 ? "#e8452c" : hk > 0.25 ? "#f08a1e" : "#d92a1e");
@@ -1206,22 +1261,22 @@
       ry += gk;
       if (hasShield) {
         const ak = Math.max(0, Math.min(1, armor / 60));
-        hText(g, "SHIELD", m + pad, ry + 9 * k, 7.8 * k, 800, "#9fdcff");
-        const bx = m + pad + 33 * k;
+        hText(g, "SHIELD", mL + pad, ry + 9 * k, 7.8 * k, 800, "#9fdcff");
+        const bx = mL + pad + 33 * k;
         hBar(g, bx, ry + 2 * k, Math.max(18 * k, hvx - 20 * k - bx), 7 * k, ak, "#a6e4ff", "#2f8fd6");
         hText(g, String(Math.max(0, Math.round(armor))), hvx, ry + 9 * k, 9 * k, 800, "#d6f1ff", "right", true);
         ry += gk;
       }
       if (SURV) {
         const wk = Math.max(0, Math.min(1, survWall / SURV_WALLMAX));
-        hText(g, "WALL", m + pad, ry + 9 * k, 7.8 * k, 800, wk > 0.3 ? "#d8e8b8" : "#ff9a8a");
-        const bx = m + pad + 25 * k;
+        hText(g, "WALL", mL + pad, ry + 9 * k, 7.8 * k, 800, wk > 0.3 ? "#d8e8b8" : "#ff9a8a");
+        const bx = mL + pad + 25 * k;
         hBar(g, bx, ry + 2 * k, Math.max(18 * k, hvx - 22 * k - bx), 7 * k, wk,
           wk > 0.5 ? "#b4e88a" : wk > 0.25 ? "#ffcf6a" : "#ff7a5c",
           wk > 0.5 ? "#4f9a3a" : wk > 0.25 ? "#e08a1e" : "#c9301e");
         hText(g, String(Math.round(survWall)), hvx, ry + 9 * k, 9 * k, 800, "#e8f0e0", "right", true);
         ry += gk;
-        if (survUpN > 0) { hText(g, (ko ? "업그레이드 " : "UPGRADE ") + "×" + survUpN, m + pad, ry + 8 * k, 8 * k, 800, "#9fd8ff"); ry += gk; }
+        if (survUpN > 0) { hText(g, (ko ? "업그레이드 " : "UPGRADE ") + "×" + survUpN, mL + pad, ry + 8 * k, 8 * k, 800, "#9fd8ff"); ry += gk; }
       }
       /* (v119) combo chip under the card: tier colour (8 / 16 / 24), pop on
          every kill, and a drain bar showing the 2.2 s window eating itself */
@@ -1237,7 +1292,7 @@
         g.save(); hudFont(g, 10.5 * k * pop, 900, false);
         const tw = g.measureText(txt).width; g.restore();
         const cw2 = Math.round(tw + 20 * k), ch2 = Math.round(21 * k * pop);
-        const cx2 = m, cy2 = y0 + scoreH + 6 * k;
+        const cx2 = mL, cy2 = y0 + scoreH + 6 * k;
         g.save();
         const cg = g.createLinearGradient(0, cy2, 0, cy2 + ch2);
         cg.addColorStop(0, pal[0]); cg.addColorStop(0.5, pal[1]); cg.addColorStop(1, pal[2]);
@@ -1320,14 +1375,14 @@
       const loadBottom = reloadR ? (reloadR.bottom - hr.top) : (h - m);
       const swapLeft = swapR ? (swapR.left - hr.left) : (w - m - 148);
       const btnTop = reloadR ? (reloadR.top - hr.top) : (h - m - 64);
-      let lx = m, lyTop = Math.round(loadBottom - loadH);
+      let lx = mL, lyTop = Math.round(loadBottom - loadH);
       let lw = Math.round(Math.min(176 * k, swapLeft - 8 * k - lx));
       if (SURV && turretR) {
         /* base defence: the turret / strike buttons own the bottom-left corner */
         const stackTop = ((strikeR || turretR).top - hr.top);
-        lx = m; lyTop = Math.round(stackTop - 8 * k - loadH); lw = Math.round(Math.min(176 * k, w - 2 * m));
+        lx = mL; lyTop = Math.round(stackTop - 8 * k - loadH); lw = Math.round(Math.min(176 * k, w - m - mL));
       } else if (lw < 78 * k) {
-        lx = m; lyTop = Math.round(btnTop - 8 * k - loadH); lw = Math.round(Math.min(176 * k, w - 2 * m));
+        lx = mL; lyTop = Math.round(btnTop - 8 * k - loadH); lw = Math.round(Math.min(176 * k, w - m - mL));
       }
       hPanel(g, lx, lyTop, lw, loadH, Math.round(11 * k));
       const inPad = Math.round(7 * k);
@@ -7139,6 +7194,12 @@
           out.push(im);
         });
         extras.forEach((o) => { S.add(o); out.push(o); });
+        if (api.flora) {
+          const a = new T.Object3D();
+          a.name = "floraAnchor"; a.userData.noBlock = 1;
+          S.add(a); out.push(a);
+          api.flora.forEach((p) => { p.anchor = a; });
+        }
         return out;
       }
     };
@@ -7160,7 +7221,7 @@
   function floraSetZone(z) { FLORA.zone = z || "temperate"; FLORA_STATE.zone = FLORA.zone; }
   function floraBegin(zone) {
     FLORA.on = !!(T && T.GLTFLoader);
-    FLORA.sink = [];
+    FLORA.sink = []; FLORA.host = null;
     FLORA.zone = zone || "temperate";
     FLORA_STATE.zone = FLORA.zone; FLORA_STATE.placed = 0; FLORA_STATE.built = 0; FLORA_STATE.models = {}; FLORA_STATE.failed = [];
   }
@@ -7189,7 +7250,52 @@
     const model = floraModelFor(kind, seed, opt, FLORA.zone);
     const base = FLORA_BASE_H[model === "cherry" ? "common" : model] || 2.5;
     const sc = (Math.max(0.4, targetH) / base) * (0.86 + R() * 0.28);
-    FLORA.sink.push({ model: model, kind: kind, x: x, y: y - 0.04, z: z, s: sc, r: R() * Math.PI * 2, shade: 0.88 + R() * 0.22, seed: (seed || 1) | 0, cast: !(opt && opt.far) });
+    FLORA.sink.push({ model: model, kind: kind, x: x, y: y - 0.04, z: z, s: sc, r: R() * Math.PI * 2, shade: 0.88 + R() * 0.22, seed: (seed || 1) | 0, cast: !(opt && opt.far), anchor: FLORA.host || null });
+    return FLORA.sink[FLORA.sink.length - 1];
+  }
+  /* (v150) 꺾인 도시(bendCity)에서는 묶음(voxBatch)이 거리 다리마다 돌아간다. 나무 모델은 맨 나중에
+     한꺼번에 심기 때문에 그 회전을 못 받아, 곧은 거리 자리 그대로 길 한가운데에 서 있었다
+     (강릉 보스 앞을 소나무가 통째로 가렸다). 묶음마다 빈 기준점(anchor)을 하나 두고, 심을 때
+     그 기준점이 실제로 놓인 자리로 옮긴다. 언덕 숲은 언덕 메시 자신이 기준점이다. */
+  function floraOwn(V, item) { if (V && item && !item.anchor) (V.flora || (V.flora = [])).push(item); }
+  function floraPlace(S, list) {
+    S.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(S.matrixWorld).invert(), v = new T.Vector3();
+    const under = new Map();
+    const alive = (a) => { if (under.has(a)) return under.get(a); let q = a; while (q && q !== S) q = q.parent; under.set(a, !!q); return !!q; };
+    const segs = [], P = (STAGE && STAGE.path) || [];
+    for (let i = 0; i + 1 < P.length; i++) if (isFinite(P[i][0]) && isFinite(P[i + 1][0])) segs.push([P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]]);
+    const road = (x, z) => {
+      let m = 1e9;
+      for (let i = 0; i < segs.length; i++) {
+        const g = segs[i], dx = g[2] - g[0], dz = g[3] - g[1];
+        const t = Math.max(0, Math.min(1, ((x - g[0]) * dx + (z - g[1]) * dz) / (dx * dx + dz * dz || 1)));
+        m = Math.min(m, Math.hypot(x - g[0] - dx * t, z - g[1] - dz * t));
+      }
+      return m;
+    };
+    /* 멈춰 서서 싸우는 자리마다: 눈앞 15 m 부채꼴은 비운다 */
+    const eyes = [];
+    try {
+      const add = (u, look) => { if (!look || !isFinite(u)) return; const q = pathAt(Math.max(0, Math.min(1, u))), dx = look.x - q.x, dz = look.z - q.z, l = Math.hypot(dx, dz) || 1; eyes.push([q.x, q.z, dx / l, dz / l]); };
+      (waves || []).forEach((w) => add(w.u, w.look));
+      if (BOSS_DEF && BOSS_DEF.look) add(bossU, { x: BOSS_DEF.look[0], z: BOSS_DEF.look[2] });
+    } catch (e) { FLORA_STATE.err = String(e && e.stack || e); }
+    const inView = (x, z, r) => eyes.some((e) => { const ax = x - e[0], az = z - e[1], f = ax * e[2] + az * e[3]; return f > -1 && f < 15 && Math.abs(ax * e[3] - az * e[2]) < 1.6 + r + f * 0.3; });
+    let moved = 0, cut = 0;
+    const out = list.filter((p) => {
+      if (p.anchor) {
+        if (!alive(p.anchor)) { cut++; return false; }
+        v.set(p.x, p.y, p.z).applyMatrix4(p.anchor.matrixWorld).applyMatrix4(inv);
+        if (Math.abs(v.x - p.x) + Math.abs(v.z - p.z) > 0.01) moved++;
+        p.x = v.x; p.y = v.y; p.z = v.z; p.anchor = null;
+      }
+      const tall = p.kind === "pine" || p.kind === "tree", r = tall ? 1.4 : 0.6;
+      if (road(p.x, p.z) < (tall ? 6.2 : 3.6) || inView(p.x, p.z, r)) { cut++; return false; }
+      return true;
+    });
+    FLORA_STATE.moved = moved; FLORA_STATE.cut = cut;
+    return out;
   }
   function floraMat(src, mat, variant) {
     const k = variant + "|" + mat.uuid;
@@ -7239,8 +7345,9 @@
   }
   /* build the instanced GLB plants queued since floraBegin() and add them to S */
   function floraFlush(S) {
-    const list = FLORA.sink || []; FLORA.sink = null;
+    let list = FLORA.sink || []; FLORA.sink = null;
     if (!S || !list.length || !FLORA.on) return;
+    try { list = floraPlace(S, list); } catch (e) { FLORA_STATE.err = String(e && e.stack || e); }
     FLORA_STATE.placed = list.length;
     const groups = new Map();
     list.forEach((p) => { const gk = p.model + (p.cast ? ":c" : ":n"); if (!groups.has(gk)) groups.set(gk, { model: p.model, items: [] }); groups.get(gk).items.push(p); });
@@ -7263,7 +7370,7 @@
     if (FLORA.on && FLORA.sink) {
       const o = opt || {};
       /* the voxel crown reached y0 + 0.8h + 1.55*ry; keep the same overall height */
-      floraAdd("tree", x, y0, z, h * 0.8 + (o.ry || 1.35) * 1.55, seed, o);
+      floraOwn(V, floraAdd("tree", x, y0, z, h * 0.8 + (o.ry || 1.35) * 1.55, seed, o));
       return;
     }
     voxTreeRaw(V, x, y0, z, h, seed, opt);
@@ -7292,7 +7399,7 @@
   /* a Korean red pine / spruce: a straight trunk and stacked square tiers.
      (v141) routed to the Quaternius GLB pine unless GLTFLoader is missing */
   function voxPine(V, x, y0, z, h, seed) {
-    if (FLORA.on && FLORA.sink) { floraAdd("pine", x, y0, z, h + 0.45, seed, null); return; }
+    if (FLORA.on && FLORA.sink) { floraOwn(V, floraAdd("pine", x, y0, z, h + 0.45, seed, null)); return; }
     voxPineRaw(V, x, y0, z, h, seed);
   }
   function voxPineRaw(V, x, y0, z, h, seed) {
@@ -7400,6 +7507,7 @@
     V.add(m);
     /* dress the lower slopes with Quaternius pines, bushes and rocks */
     if (FLORA.sink) {
+      FLORA.host = m;
       const nTree = Math.max(6, Math.min(85, Math.round((w * d) / 560)));
       for (let i = 0; i < nTree; i++) {
         const u = 0.06 + R() * 0.88, v = 0.08 + R() * 0.84;
@@ -7415,6 +7523,7 @@
         const x = cx - w / 2 + u * w, z = cz - d / 2 + v * d;
         floraAdd(R() < 0.62 ? "rock" : "bush", x, hn * peak - (snowy ? 0.35 : 0.8), z, 1.4 + R() * 2.4, seed * 11 + i * 5, { far: 1 });
       }
+      FLORA.host = null;
     }
     return { hAt: (u, v) => hAt(u, v) * peak, tops: [] };
   }
@@ -12958,6 +13067,8 @@
     if (nb) nb.style.display = on ? "" : "none";
     const pb = document.getElementById("railPause");
     if (pb) pb.style.display = on ? "" : "none";
+    const ks = document.getElementById("railKeys");
+    if (ks) ks.style.display = on ? "" : "none";
     /* (v87) the tactical support only exists in the base defence */
     const tb = document.getElementById("railTurret");
     if (tb) tb.style.display = on && SURV ? "grid" : "none";
@@ -13032,7 +13143,8 @@
       t0 += now - pausedAt;
       frame._t = now;
       active = true;
-      try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
+      /* (v150) 보스전에서 멈췄다 돌아오면 보스 음악이 이어진다(전에는 평상시 곡으로 바뀌었다) */
+      try { window.GunSFX && window.GunSFX.bgm(true, phase === "boss"); } catch (e) {}
     };
     box.addEventListener("click", (e) => {
       const b = e.target.closest && e.target.closest("button[data-a]");
@@ -13340,7 +13452,7 @@
       '<path d="M17 18h6M17 21.5h6M17 25h6" stroke="#5f7080" stroke-width="1.4"/><path d="M9.5 20a10.5 10.5 0 0 1 17.6-7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
       '<path d="M28.6 8.6l-.6 5.4-5.2-1.2z" fill="#7fd0ff"/><path d="M30.5 20a10.5 10.5 0 0 1-17.6 7.7" stroke="#7fd0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M11.4 31.4l.6-5.4 5.2 1.2z" fill="#7fd0ff"/></svg>' +
       /* (v107) 재장전 · 길게 누르면 엄폐 */
-      '<i class="lb">' + (KO ? "재장전·엄폐" : "RELOAD") + '</i>';
+      '<i class="lb">' + (KO ? "재장전·엄폐" : "RELOAD") + '</i><b class="pk kb">R</b><b class="pk gp" data-pad="reload">X</b>';
     btn.setAttribute("aria-label", KO ? "재장전 · 길게 누르면 엄폐" : "reload / hold to cover");
     /* (v95) 누르고 있으면 엄폐 — 손을 떼면 일어선다. 짧게 탭하면 예전처럼 재장전 */
     btn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.__btnRescueT = performance.now(); coverBegin(); });
@@ -13360,7 +13472,7 @@
     nb.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="19" cy="24.5" rx="9.5" ry="10.5" fill="#6b7a3a"/><path d="M10 21h18M10 26.5h18M15 14.6v19.8M23 14.6v19.8" stroke="#3e4a1c" stroke-width="1.6"/>' +
       '<ellipse cx="16" cy="20" rx="3" ry="4" fill="rgba(255,255,255,.22)"/><rect x="14.5" y="10.5" width="9" height="5" rx="1" fill="#9aa1a6"/><path d="M23.5 11.5l7 5.5-1.4 1.6-6.6-4.6z" fill="#c9ced2"/>' +
       '<circle cx="11.5" cy="10.5" r="3.6" fill="none" stroke="#ffd36a" stroke-width="2"/><path d="M14.6 11.6l1.6 .6" stroke="#ffd36a" stroke-width="2"/></svg><b class="cnt">2</b>' +
-      '<i class="lb">' + (KO ? "수류탄" : "NADE") + '</i>';
+      '<i class="lb">' + (KO ? "수류탄" : "NADE") + '</i><b class="pk kb">G</b><b class="pk gp" data-pad="nade">RB</b>';
     nb.setAttribute("aria-label", "grenade");
     nb.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.RAIL.grenade(); });
     nb.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
@@ -13374,7 +13486,7 @@
     swb.setAttribute("aria-label", "swap weapon");
     swb.innerHTML = '<span class="sw s1"><i class="k">' + (KO ? "현재" : "NOW") + '</i><i class="cur">' + (KO ? "권총" : "PISTOL") + '</i></span>' +
       '<span class="swArrow">⇄</span>' +
-      '<span class="sw s2"><i class="k">' + (KO ? "다음" : "NEXT") + '</i><b class="nxt">' + (KO ? "없음" : "EMPTY") + '</b><s class="cnt">0</s></span>';
+      '<span class="sw s2"><i class="k">' + (KO ? "다음" : "NEXT") + '</i><b class="nxt">' + (KO ? "없음" : "EMPTY") + '</b><s class="cnt">0</s></span><b class="pk kb">Q</b><b class="pk gp" data-pad="swap">Y</b>';
     swb.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); window.__btnRescueT = performance.now(); swapNow(); });
     swb.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
     swb.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
@@ -13384,11 +13496,19 @@
     pbt.id = "railPause";
     pbt.type = "button";
     pbt.setAttribute("aria-label", "pause");
-    pbt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="#fff"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="#fff"/></svg>';
+    pbt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="#fff"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="#fff"/></svg><b class="pk kb">Esc</b><b class="pk gp" data-pad="pause">☰</b>';
     pbt.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); openPause(window.__railCtx); });
     pbt.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
     pbt.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
     document.body.appendChild(pbt);
+    /* (v150) PC·패드 안내 한 줄: 버튼이 따로 없는 사격·엄폐를 작전 처음에만 보여 준다 */
+    const kst = document.createElement("div");
+    kst.id = "railKeys";
+    kst.setAttribute("aria-hidden", "true");
+    kst.innerHTML = '<div class="kbr"><span><b class="pk kb">' + (KO ? "클릭" : "Click") + "</b>" + (KO ? "사격" : "Fire") + '</span><span><b class="pk kb">Space</b>' + (KO ? "누르고 있으면 엄폐" : "Hold for cover") + "</span></div>" +
+      '<div class="gpr"><span><b class="pk gp" data-pad="fire">RT</b>' + (KO ? "사격" : "Fire") + '</span><span><b class="pk gp" data-pad="cover">LT</b>' + (KO ? "엄폐" : "Cover") + "</span></div>";
+    document.body.appendChild(kst);
+    try { if (window.__srnPadGlyphs) window.__srnPadGlyphs(); } catch (e) {}
     if (!window.__railPauseKeys) {
       window.__railPauseKeys = 1;
       addEventListener("keydown", (e) => {
@@ -13906,6 +14026,11 @@
     const box = document.getElementById("railResult");
     if (box) box.remove();
     showHud(true);
+    try {
+      hudSafe = null;
+      const ks = document.getElementById("railKeys");
+      if (ks) { ks.classList.remove("dim"); clearTimeout(ks.__t); ks.__t = setTimeout(() => ks.classList.add("dim"), 26000); }
+    } catch (e) {}
     ensureHud(0);
     drawHud();
     try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
@@ -16532,7 +16657,7 @@
     st.id = "railCss3";
     st.textContent = `
       /* (v87) the wave upgrade cards */
-      #railUpg{position:fixed;inset:0;z-index:54;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);
+      #railUpg{position:fixed;inset:0;z-index:54;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);
         background:radial-gradient(circle at 50% 38%,rgba(18,40,60,.74),rgba(2,6,10,.92));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
         color:#fff;font-family:Pretendard,system-ui,"Apple SD Gothic Neo",sans-serif;text-align:center}
       #railUpg .uc{width:min(430px,100%);max-height:calc(100vh - 24px - var(--sat) - var(--sab));overflow:auto}
@@ -16762,7 +16887,7 @@
     if (coverEls.hold) return;
     const el = document.createElement("div");
     el.className = "railHold";
-    el.innerHTML = (KO ? "꾻 누르면 엄폐" : "HOLD COVER") + "<small>" + (KO ? "재장전 버튼 · 탄창도 자동" : "reload button · auto-reload") + "</small>";
+    el.innerHTML = (KO ? "꾹 누르면 엄폐" : "HOLD COVER") + "<small>" + (KO ? "재장전 버튼 · 탄창도 자동" : "reload button · auto-reload") + "</small>";
     document.body.appendChild(el);
     coverEls.hold = el;
     try { localStorage.setItem("srn_cover", "1"); } catch (e) {}
@@ -17814,7 +17939,7 @@
     else if (STAGE.chase === "heli") radio(KO ? "착륙! 전원 하기, 개성공단 정문을 확보하라!" : "Landed! Everyone out — secure the Kaesong Complex main gate!", 3200);
     else if (STAGE.walls) radio(KO ? "장안문 돌파! 하차, 행궁 방면으로 진격하라!" : "Through Janganmun! Dismount and advance toward Haenggung!", 3200);
     else if (wasBoat) radio(KO ? "램프 개방! 상륙, 상륙! 해안 교두보를 확보하라!" : "Ramp down! Land, land! Secure the beachhead!", 3200);
-    else radio(down >= 6 ? "추격대 전멸! 하차, 압록강 초소로 진입한다!" : "하차! 압록강 국경 초소로 진입한다!", 3000);
+    else radio(down >= 6 ? "추격대 전멸! 하차, 서해갑문 둑길을 확보하라!" : "하차! 서해갑문 둑길로 진입한다!", 3000);
   }
   window.__chase = () => (chase ? { t: +chase.t.toFixed(1), riders: chase.riders.length, alive: chase.riders.filter((p) => p.live !== false && p.e.alive !== false).length } : null);
   /* (fix) verification hook: which vehicle rigs the camera is carrying */
@@ -18119,6 +18244,8 @@
         try { setScope(false); } catch (e) {}
         const nextAct = window.__railPhase;
         try { window.GunSFX && window.GunSFX.bgm(true, nextAct === "boss"); } catch (e) {}
+        /* (v150) 광고가 끝났는데 앱이 아직 화면 뒤에 있으면 그 사이 맞지 않게 일시정지로 받는다 */
+        try { if (document.hidden) openPause(window.__railCtx); } catch (e) {}
       }
     };
   }
@@ -18299,6 +18426,25 @@
     setTimeout(() => box.remove(), 2700);
     void ko;
   }
+  /* (v150) 결과 별: 하나씩 튀어나오며 소리가 난다. 움직임 줄이기 설정이면 바로 보인다. */
+  function starSpans(n) {
+    let h = "";
+    for (let i = 0; i < 3; i++) h += '<span class="st' + (i < n ? " on" : "") + '" style="--i:' + i + '">' + (i < n ? "★" : "☆") + "</span>";
+    return h;
+  }
+  function starShow(box, n) {
+    if (!n) return;
+    let still = false;
+    try { still = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+    if (still) return;
+    box.classList.add("stGo");
+    for (let i = 0; i < n; i++) setTimeout(() => {
+      if (!box.isConnected) return;
+      try { gun(i === 2 ? "counter" : "ting"); } catch (e) {}
+      if (i === 2) haptic("kill");
+    }, 420 + i * 260);
+  }
+
   function finish(ctx, cleared) {
     if (ended) return;
     /* (v85) in the base defence a boss is the next wave, not the ending. Every
@@ -18440,7 +18586,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars>" + stars + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>" + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + failTip + rankHtml +
@@ -18481,6 +18627,7 @@
       else { afterResult(!!cleared, () => { window.MG && window.MG.toTitle(); }); }
     });
     document.body.appendChild(box);
+    try { starShow(box, nStars); } catch (e) {}
     /* (v27) your soldier on the card: cheering on a clear */
     try {
       const uni = (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army";
@@ -20817,7 +20964,7 @@
       window.__lastShot = { sort: "civ", role: "hostage" };
       combo = 0;
       addPts(ctx, -100);
-      try { hitMark("civ", window.__lastHitPx ? window.__lastHitPx.x : innerWidth / 2, window.__lastHitPx ? window.__lastHitPx.y : innerHeight / 2, false, "민간인!"); } catch (e) {}
+      try { hitMark("civ", window.__lastHitPx ? window.__lastHitPx.x : innerWidth / 2, window.__lastHitPx ? window.__lastHitPx.y : innerHeight / 2, false, KO ? "민간인!" : "CIVILIAN!"); } catch (e) {}
       try { gun("dry"); } catch (e) {}
       const m = r.m;
       if (m.parent) {
@@ -23176,7 +23323,7 @@
     if (radioEl) return radioEl;
     radioEl = document.createElement("div");
     radioEl.id = "railRadio";
-    radioEl.innerHTML = "<p class='rdTop'><i></i>무전 · COMMAND</p><p class='rdLine'></p><div class='rdBar'><b></b></div>";
+    radioEl.innerHTML = "<p class='rdTop'><i></i>" + (KO ? "무전 · COMMAND" : "RADIO · COMMAND") + "</p><p class='rdLine'></p><div class='rdBar'><b></b></div>";
     document.body.appendChild(radioEl);
     return radioEl;
   }
@@ -23407,8 +23554,38 @@
   window.__storyNext = () => storyNext();
   window.__storySkip = () => storyEnd(true);
 
+  /* (v150) 영어판에서 한국어로 나오던 무전들 */
+  const RADIO_EN = {
+    "맞은편 선로에 적 열차! 스쳐 지나간다, 빨리 쏴!": "Enemy train on the far track! It's passing fast — shoot!",
+    "옆 선로에 적 수송열차! 화차 문과 지붕을 노려라!": "Enemy supply train alongside! Aim for the wagon doors and roofs!",
+    "지상에 적 전차! 흡기구를 노리거나 수류탄!": "Enemy tank on the ground! Hit the intake or use a grenade!",
+    "적 전차!": "Enemy tank!",
+    "추격대 전멸! 하차, 서해갑문 둑길을 확보하라!": "Pursuers down! Dismount and secure the sea-lock causeway!",
+    "하차! 서해갑문 둑길로 진입한다!": "Dismount! We're going in along the sea-lock causeway!",
+    "총사령관이 친위대를 부른다! 낙하병부터 정리하라!": "The commander is calling in his guard! Clear the paratroopers first!",
+    "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!": "The commander is cornered! His last guards are dropping in!",
+    "헬기가 공수부대를 떨군다! 낙하병 주의!": "The chopper is dropping airborne troops! Watch the chutes!",
+    "공격헬기가 발악한다! 증원 병력 다수 강하!": "The gunship is desperate! Heavy reinforcements dropping in!",
+    "포진지가 지원 부대를 부른다! 낙하병부터 정리하라!": "The battery is calling for support! Clear the paratroopers first!",
+    "포진지가 발악한다! 증원 병력 다수 강하!": "The battery is desperate! Heavy reinforcements dropping in!",
+    "적 증원 낙하! 호위병부터 정리하라!": "Enemy reinforcements dropping! Clear the escorts first!",
+    "적 전차가 발악한다! 증원 병력 다수 강하!": "The tank is desperate! Heavy reinforcements dropping in!",
+    "적 전차 주포 조준! 포구를 쏴서 막아라!": "Tank gun taking aim! Shoot the muzzle to stop it!",
+    "적 장갑차 기관포 조준! 포구를 쏴서 막아라!": "APC autocannon taking aim! Shoot the muzzle to stop it!",
+    "성벽 위에 적! 여장 뒤를 노려라!": "Enemies on the wall! Aim behind the battlements!",
+    "공심돈에서 쏜다! 위를 봐!": "Fire from the watchtower! Look up!",
+    "치성 위에 적 기관총!": "Machine gun on the bastion!",
+    "장안문 문루에 적! 옹성 위도 조심!": "Enemies in the Janganmun gatehouse! Watch the outer wall too!",
+    "갑문 둑 위에 적! 난간 뒤를 노려라!": "Enemies on the lock wall! Aim behind the railing!",
+    "조작실 옥상에 적 기관총!": "Machine gun on the control-room roof!",
+    "갑문 문 위 난간에 적! 아래 둑길도 조심!": "Enemies on the gate railing! Watch the causeway below!",
+    "감시초소 위에 적! 철책 너머를 노려라!": "Enemies on the watch post! Aim past the wire!",
+    "논두렁 뒤 초소에 적 저격병!": "Sniper in the post behind the paddies!",
+    "철책 옆 참호에 적 기관총!": "Machine gun in the trench by the fence!"
+  };
   function radio(text, ms) {
     if (!text) return;
+    if (!KO && RADIO_EN[text]) text = RADIO_EN[text];
     const el = radioNode();
     const line = el.querySelector(".rdLine");
     if (line) line.textContent = text;
@@ -26531,7 +26708,10 @@
   /* a concrete watchtower / sentry post whose deck top sits exactly at the
      height the stage's wall gunners were given, so nobody stands in the air */
   function crPost(S, x, z, top, rot) {
-    const C = hanMats().conc, sheet = hnMats().corr, rail = cmat(0x7a7e80, 0.6, 0.4);
+    /* (v150) corr 는 재질이 아니라 텍스처다. 그대로 넘기면 양철 지붕이 안 그려지고, 로딩 때
+       셰이더 미리 컴파일이 예외로 멈춰 철원과 그 뒤 스테이지가 전투 중에 컴파일하며 끊겼다. */
+    const C = hanMats().conc, rail = cmat(0x7a7e80, 0.6, 0.4);
+    const sheet = SOL.crTin || (SOL.crTin = new T.MeshStandardMaterial({ map: hnMats().corr, color: new T.Color(0x8d9698).convertSRGBToLinear(), roughness: 0.55, metalness: 0.35 }));
     const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = rot || 0; S.add(G);
     const H = Math.max(2.6, top - 0.32);
     bx(G, 3.6, H, 3.6, 0, 0.25 + H / 2, 0, C, { wall: 1 });
