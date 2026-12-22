@@ -48,7 +48,7 @@
       if (Math.hypot(rx, ry) < 0.18) { rx = pad.axes[0] || 0; ry = pad.axes[1] || 0; }
       var m = Math.hypot(rx, ry);
       if (m > 0.18) {
-        var k = Math.pow((m - 0.18) / 0.82, 1.6) / m, sp = Math.max(innerWidth, innerHeight) * 1.35;
+        var k = Math.pow((m - 0.18) / 0.82, 1.6) / m, sp = Math.max(innerWidth, innerHeight) * 1.35 * (window.__srnPadSens || 1); // (v142) 일시정지 메뉴 '패드 조준 감도'
         aim.x = Math.max(4, Math.min(innerWidth - 4, aim.x + rx * k * sp * dt));
         aim.y = Math.max(4, Math.min(innerHeight - 4, aim.y + ry * k * sp * dt));
         pev("pointermove", firing ? 1 : 0);

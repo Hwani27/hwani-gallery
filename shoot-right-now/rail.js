@@ -331,6 +331,7 @@
   try { applyBtnSz(); } catch (e) {}
   /* (v137) left-hand mode: reload / grenade / weapon-swap move to the left edge (pause menu) */
   try { window.__srnSaver = localStorage.getItem("srn_saver") === "1"; } catch (e) {}
+  try { const v = Number(localStorage.getItem("srn_padsens")); if (v === 0.6 || v === 1 || v === 1.5) window.__srnPadSens = v; } catch (e) {}
   function lefty() { try { return localStorage.getItem("srn_lefty") === "1"; } catch (e) { return false; } }
   function applyLefty() {
     try {
@@ -12718,6 +12719,9 @@
        prefer the picture still; the same preference also follows the OS
        reduced-motion setting until the player picks a side */
     const lfLabel = () => "✋ " + (lefty() ? (ko ? "왼손 조작 켜짐" : "LEFT-HAND ON") : (ko ? "왼손 조작 꺼짐" : "LEFT-HAND OFF"));
+    const PS_STEPS = [0.6, 1, 1.5];
+    const padOn = () => { try { return Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((g) => g && g.connected); } catch (e) { return false; } };
+    const psLabel = () => { const v = window.__srnPadSens || 1; const i = PS_STEPS.indexOf(v); const n = ko ? ["느리게", "보통", "빠르게"] : ["SLOW", "NORMAL", "FAST"]; return "🎮 " + (ko ? "패드 조준 감도: " : "PAD AIM: ") + n[i < 0 ? 1 : i]; };
     const svLabel = () => "🔋 " + (window.__srnSaver ? (ko ? "절전 30fps 켜짐" : "SAVER 30FPS ON") : (ko ? "절전 30fps 꺼짐" : "SAVER 30FPS OFF"));
     const szLabel = () => "🔘 " + ({ m: ko ? "버튼 크기 보통" : "BUTTONS NORMAL", l: ko ? "버튼 크게" : "BUTTONS LARGE", s: ko ? "버튼 작게" : "BUTTONS SMALL" })[btnSz()];
     const subLabel = () => "💬 " + (bigSub() ? (ko ? "자막 크게" : "SUBTITLES LARGE") : (ko ? "자막 보통" : "SUBTITLES NORMAL"));
@@ -12745,7 +12749,8 @@
       '<button data-a="bigsub" type="button">' + subLabel() + "</button>" +
       '<button data-a="btnsz" type="button">' + szLabel() + "</button>" +
       '<button data-a="lefty" type="button">' + lfLabel() + "</button>" +
-      '<button data-a="saver" type="button">' + svLabel() + "</button></div>" +
+      '<button data-a="saver" type="button">' + svLabel() + "</button>" +
+      (padOn() ? '<button data-a="padsens" type="button">' + psLabel() + "</button>" : "") + "</div>" +
       '<p class="tip">' + (ko ? "점수 " : "SCORE ") + ((ctx.G && ctx.G.score) || 0).toLocaleString() + " · HP " + Math.max(0, hp) + " · " + (ko ? "목숨 " : "LIVES ") + lives + "</p></div>";
     document.body.appendChild(box);
     const resume = () => {
@@ -12768,6 +12773,7 @@
       else if (a === "title") { box.remove(); pauseOpen = false; try { window.MG && window.MG.toTitle(); } catch (err) {} }
       else if (a === "sound") { const sb = document.getElementById("mgSound"); if (sb) sb.click(); setTimeout(() => { b.textContent = muted() ? "🔇 " + (ko ? "소리 켜기" : "SOUND ON") : "🔊 " + (ko ? "소리 끄기" : "SOUND OFF"); try { window.GunSFX && window.GunSFX.bgm(false); } catch (err) {} }, 50); }
       else if (a === "haptics") { try { localStorage.setItem("srn_haptics", hapOn() ? "0" : "1"); } catch (err) {} b.textContent = hapLabel(); if (hapOn()) haptic("reload"); }
+      else if (a === "padsens") { const i = PS_STEPS.indexOf(window.__srnPadSens || 1); window.__srnPadSens = PS_STEPS[(i + 1) % PS_STEPS.length]; try { localStorage.setItem("srn_padsens", String(window.__srnPadSens)); } catch (err) {} b.textContent = psLabel(); }
       else if (a === "saver") { window.__srnSaver = !window.__srnSaver; try { localStorage.setItem("srn_saver", window.__srnSaver ? "1" : "0"); } catch (err) {} b.textContent = svLabel(); }
       else if (a === "lefty") { try { localStorage.setItem("srn_lefty", lefty() ? "0" : "1"); } catch (err) {} applyLefty(); b.textContent = lfLabel(); }
       else if (a === "btnsz") { try { localStorage.setItem("srn_btnsz", BTN_SZ[(BTN_SZ.indexOf(btnSz()) + 1) % 3]); } catch (err) {} applyBtnSz(); b.textContent = szLabel(); }
