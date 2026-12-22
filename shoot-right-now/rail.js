@@ -10801,12 +10801,17 @@
   const extGlb = (file, cdn) => GLB_EXT_CDN ? [GLB_BASE + "ext/" + file, cdn] : [GLB_BASE + "ext/" + file];
   const GLB_HELI_URL = extGlb("heli_3dassets_28246.glb", "https://cdn.3dassets.dev/assets/28246/v1/model.glb");
   const GLB_RIFLE_URL = extGlb("rifle_3dassets_28220.glb", "https://cdn.3dassets.dev/assets/28220/v1/model.glb");
-  /* (v110) 연쇄 폭발 차량 — 별자국(byeoljaguk)과 같은 출처(CT Mobolaji, poly.pizza,
-     CC BY 4.0)의 SUV·Cybertruck GLB. 별자국의 Draco 압축본을 풀어(텍스처는
-     WebP 그대로) models/ext/에 동봉했다 — 런타임 디코더 없이 glbTemplate의
-     동기 파싱 경로로 읽는다. */
-  const GLB_CAR_SUV_URL = extGlb("suv.glb");
-  const GLB_CAR_TRUCK_URL = extGlb("cybertruck.glb");
+  /* (v144) 연쇄 폭발 차량 — Quaternius Cars Pack(CC0 1.0, quaternius.com/packs/cars.html ·
+     poly.pizza/bundle/FE5IWe6OMk)의 GLB 7종. 모두 정적 메시(스킨·애니메이션·텍스처 없음,
+     색은 재질 baseColorFactor)라 glbTemplate의 동기 파싱 경로로 그대로 읽는다.
+     미리보기의 검은 경찰 SUV(Patreon Exclusive)는 팩에 없으므로 넣지 않았다. */
+  const GLB_CAR_SEDAN_URL = extGlb("car_normal1_quaternius.glb");      /* NormalCar1 — 파란 세단 */
+  const GLB_CAR_COMPACT_URL = extGlb("car_normal2_quaternius.glb");    /* NormalCar2 — 하늘색 소형 */
+  const GLB_CAR_POLICE_URL = extGlb("car_cop_quaternius.glb");         /* Cop — 경찰 세단 */
+  const GLB_CAR_SUV_URL = extGlb("car_suv_quaternius.glb");            /* SUV */
+  const GLB_CAR_SPORT_URL = extGlb("car_sportscar_quaternius.glb");    /* SportsCar — 주황 */
+  const GLB_CAR_SPORT2_URL = extGlb("car_sportscar2_quaternius.glb");  /* SportsCar2 — 흰색 */
+  const GLB_CAR_TAXI_URL = extGlb("car_taxi_quaternius.glb");          /* Taxi */
   /* (v141) Quaternius Ultimate Nature Pack (CC0 1.0) — ten low-poly GLBs bundled in
      models/ext/: two green pines, a snow-capped pine, a broadleaf, an autumn
      broadleaf, three rocks (plain / moss / snow) and two bushes. They replace the
@@ -13807,6 +13812,12 @@
       boomLight.position.set(0, -60, 0);
       boomLight.intensity = 0;
       boomK = 0;
+      /* (v144) 경찰 폭발 차량의 경광등 — boomLight와 같은 이유로 begin에서 하나만 만들고
+         (빛 개수가 바뀌면 모든 재질이 다시 컴파일된다) 색·밝기는 stepBoomCarFx가 정한다 */
+      if (!sirenLight) { sirenLight = new T.PointLight(0xff2a20, 0, 16, 1.6); ctx.scene.add(sirenLight); }
+      if (sirenLight.parent !== ctx.scene) ctx.scene.add(sirenLight);
+      sirenLight.position.set(0, -60, 0);
+      sirenLight.intensity = 0;
     } catch (err) {}
     try { prewarmFx(ctx); } catch (err) {}
     try { stageWave(waves[0]); } catch (err) { window.__stageErr = String(err && err.stack || err); }
@@ -19895,8 +19906,9 @@
     g.userData.keep = 1;
     return g;
   }
-  /* (v110) 연쇄 폭발 차량 — 별자국(Byeoljaguk)과 같은 출처(CT Mobolaji,
-     poly.pizza, CC BY 4.0)의 SUV·Cybertruck GLB를 번갈아 세운다.
+  /* (v144) 연쇄 폭발 차량 — Quaternius Cars Pack(CC0 1.0) GLB 7종(세단·SUV·택시·
+     스포츠카·경찰 세단·소형차·쿠페)을 배치 순서대로 돌려 쓴다(v110~v143은 별자국과
+     같은 출처 CT Mobolaji의 SUV·Cybertruck 2종, CC BY 4.0이었다).
      · 원인(v110 조사): v67의 bakeStatic은 같은 지오메트리·재질을 8개 이상 쓰는
        메쉬를 차량 그룹에서 빼내 루트의 InstancedMesh로 만든다. 1-5의 상자 차
        4대가 공유하던 바퀴 16개·전조등 8개가 그렇게 빠져나갔고, 연쇄 폭발
@@ -19907,10 +19919,164 @@
        달아 bakeStatic이 어떤 파츠도 빼가지 않게 했다. 폭발하면 그룹 전체가
        통째로 사라진다. GLB를 못 읽으면 상자 세단이 폴백으로 남는다(그 상자들도
        같은 그룹 안이라 함께 숨는다). */
-  const BOOM_CAR_SPECS = {
-    suv: { name: "boomcar_suv", url: GLB_CAR_SUV_URL, len: 4.65 },
-    cybertruck: { name: "boomcar_cybertruck", url: GLB_CAR_TRUCK_URL, len: 4.6 }
-  };
+  const BOOM_CAR_SPECS = [
+    { key: "sedan",   name: "boomcar_sedan",   url: GLB_CAR_SEDAN_URL,   len: 4.6 },
+    { key: "suv",     name: "boomcar_suv",     url: GLB_CAR_SUV_URL,     len: 4.6 },
+    { key: "taxi",    name: "boomcar_taxi",    url: GLB_CAR_TAXI_URL,    len: 4.6 },
+    { key: "sport",   name: "boomcar_sport",   url: GLB_CAR_SPORT_URL,   len: 4.6 },
+    { key: "police",  name: "boomcar_police",  url: GLB_CAR_POLICE_URL,  len: 4.6, siren: 1 },
+    { key: "compact", name: "boomcar_compact", url: GLB_CAR_COMPACT_URL, len: 4.6 },
+    { key: "coupe",   name: "boomcar_coupe",   url: GLB_CAR_SPORT2_URL,  len: 4.6 }
+  ];
+  /* (v144) 차종 로테이션 위치 — 스테이지마다 시작 칸을 옮겨 같은 웨이브 번호라도
+     스테이지에 따라 다른 차가 선다 */
+  let boomCarSeq = 0;
+  /* (v144) 차량 조명 — 전조등·후미등은 모든 차가 은은하게 발광하고, 경찰 세단은
+     경광등(왼쪽 파랑·오른쪽 빨강·가운데 흰색)을 번갈아 점멸한다. 재질 emissiveIntensity +
+     글로우 판(가산/일반 블렌딩) + 스테이지당 하나뿐인 PointLight(sirenLight)만 쓴다. */
+  const BOOM_FX = [];
+  let sirenLight = null;
+  let _boomSirenV = null, _boomSirenQ = null, _boomSirenQ2 = null;
+  let BOOM_GLOW_GEO = null;
+  window.__boomFx = { glow: 0, siren: 0, frames: 0 };
+  /* (v144) 가산 글로우 판 — skyGlowTex()의 흰 방사형 그라디언트에 색을 입힌다.
+     three r128의 SpriteMaterial 꼭짓점 셰이더에는 transformed가 없는데 post.js가 해수면
+     fog_vertex를 transformed 기반으로 패치해 두어 Sprite는 셰이더 컴파일이 깨진다 —
+     그래서 기존 muzzleHalo와 같이 Mesh 평면을 쓰고 stepBoomCarFx가 카메라 쿼터니언으로
+     빌보드 회전시킨다. 탄 레이캐스트에는 잡히지 않게 raycast를 비운다. */
+  function boomGlowQuad(color, size, opacity, blend) {
+    if (!BOOM_GLOW_GEO) BOOM_GLOW_GEO = new T.PlaneGeometry(1, 1);
+    const mat = new T.MeshBasicMaterial({ map: skyGlowTex(), color: color, transparent: true, opacity: opacity,
+      depthWrite: false, blending: blend || T.AdditiveBlending, toneMapped: false });
+    const m = new T.Mesh(BOOM_GLOW_GEO, mat);
+    m.scale.setScalar(size);
+    m.raycast = function () {};
+    m.userData.noBlock = 1;
+    m.userData.boomGlow = 1;
+    return m;
+  }
+  /* 등화 메시 정점 중 filter를 통과한 것들의 평균 위치(모델 좌표). 전조등처럼 한 메시에
+     좌우 두 덩어리가 들어 있어 x 부호로 나눠 각 덩어리의 중심을 잡는다. */
+  function boomLightCenter(meshes, filter) {
+    const v = new T.Vector3();
+    let x = 0, y = 0, z = 0, n = 0;
+    (meshes || []).forEach((m) => {
+      const p = m.geometry && m.geometry.attributes && m.geometry.attributes.position;
+      if (!p) return;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        if (filter && !filter(v)) continue;
+        v.applyMatrix4(m.matrixWorld);
+        x += v.x; y += v.y; z += v.z; n++;
+      }
+    });
+    return n ? new T.Vector3(x / n, y / n, z / n) : null;
+  }
+  /* GLB 재질 이름('Headlights'·'TailLights'·경찰 'BlueLights'·'WhiteLights')으로 등화
+     메시를 찾아 발광과 글로우를 붙인다. 모델 좌표가 살아 있을 때(boomCarBuild가 위치를
+     옮기기 전) 부르며, 글로우 판은 model의 자식이라 차체와 함께 움직인다. */
+  function boomCarLights(g, model, spec) {
+    const lit = { Headlights: [], TailLights: [], BlueLights: [], WhiteLights: [] };
+    model.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const nm = (o.material && o.material.name) || "";
+      if (lit[nm]) lit[nm].push(o);
+    });
+    const matOf = (k) => (lit[k].length && lit[k][0].material && lit[k][0].material.emissive) ? lit[k][0].material : null;
+    const mHead = matOf("Headlights"), mTail = matOf("TailLights");
+    const fx = { g: g, glows: [], t: 0, siren: 0 };
+    const addGlow = (c, color, size, opacity, blend) => {
+      if (!c) return null;
+      const q = boomGlowQuad(color, size, opacity, blend);
+      q.position.copy(c);
+      model.add(q);
+      fx.glows.push(q);
+      window.__boomFx.glow++;
+      return q;
+    };
+    /* 전조등 — 모든 차 공통: 따뜻한 발광 + 좌우 글로우 */
+    if (mHead) {
+      mHead.emissive.setHex(0xffd88a);
+      mHead.emissiveIntensity = 1.25;
+      const L = boomLightCenter(lit.Headlights, (v) => v.x < 0);
+      const R = boomLightCenter(lit.Headlights, (v) => v.x >= 0);
+      if (L) addGlow(new T.Vector3(L.x, L.y, L.z + 0.08), 0xffe2a6, 1.05, 0.6);
+      if (R) addGlow(new T.Vector3(R.x, R.y, R.z + 0.08), 0xffe2a6, 1.05, 0.6);
+    }
+    /* 후미등 — 모든 차 공통: 빨간 발광 + 좌우 글로우(경찰차는 아래에서 점멸) */
+    if (mTail) {
+      mTail.emissive.setHex(0xff2a18);
+      mTail.emissiveIntensity = 0.9;
+      const L = boomLightCenter(lit.TailLights, (v) => v.x < 0 && v.z < -0.6);
+      const R = boomLightCenter(lit.TailLights, (v) => v.x >= 0 && v.z < -0.6);
+      if (L) addGlow(new T.Vector3(L.x, L.y, L.z - 0.08), 0xff3020, 0.7, 0.5);
+      if (R) addGlow(new T.Vector3(R.x, R.y, R.z - 0.08), 0xff3020, 0.7, 0.5);
+    }
+    /* 경찰 세단 경광등 — 지붕 바의 왼쪽(BlueLights)이 파랑, 오른쪽(TailLights 재질의
+       바 부분)이 빨강, 가운데(WhiteLights)가 흰색. 재질은 clone끼리 공유하므로
+       emissiveIntensity를 stepBoomCarFx가 통째로 번갈아 바꾼다(경찰차는 스테이지에 최대 1대). */
+    if (spec && spec.siren && matOf("BlueLights")) {
+      const mBlue = matOf("BlueLights"), mWhite = matOf("WhiteLights");
+      mBlue.emissive.setHex(0x2a5cff);
+      mBlue.emissiveIntensity = 0.12;
+      if (mWhite) { mWhite.emissive.setHex(0xfff2d8); mWhite.emissiveIntensity = 0.1; }
+      const B = boomLightCenter(lit.BlueLights, null);
+      if (B) {
+        const W = boomLightCenter(lit.WhiteLights, null) || new T.Vector3(0, B.y, B.z);
+        fx.siren = 1;
+        fx.redMat = mTail; fx.blueMat = mBlue; fx.whiteMat = mWhite;
+        fx.blueSp = addGlow(new T.Vector3(B.x, B.y + 0.05, B.z), 0x2a64ff, 1.5, 0.1, T.NormalBlending);
+        fx.redSp = addGlow(new T.Vector3(-B.x, B.y + 0.05, B.z), 0xff2a24, 1.5, 0.1, T.NormalBlending);
+        fx.whiteSp = addGlow(new T.Vector3(W.x, B.y + 0.05, W.z), 0xfff4dc, 1.0, 0.05, T.NormalBlending);
+        fx.bar = fx.redSp;
+        window.__boomFx.siren++;
+      }
+    }
+    if (fx.glows.length) BOOM_FX.push(fx);
+  }
+  /* (v144) 매 프레임: 글로우 판을 카메라 쿼터니언으로 빌보드 회전시키고, 경찰차
+     경광등을 빨강 → 파랑 순으로 교대 점멸(초당 2.3회)한다. 재질 emissiveIntensity ·
+     글로우 opacity · sirenLight(색·밝기)를 함께 움직인다. */
+  function stepBoomCarFx(dt, cam) {
+    if (!BOOM_FX.length) { if (sirenLight && sirenLight.intensity) sirenLight.intensity = 0; return; }
+    const v = _boomSirenV || (_boomSirenV = new T.Vector3());
+    const cq = _boomSirenQ || (_boomSirenQ = new T.Quaternion());
+    const pq = _boomSirenQ2 || (_boomSirenQ2 = new T.Quaternion());
+    if (cam) cam.getWorldQuaternion(cq);
+    window.__boomFx.frames = (window.__boomFx.frames || 0) + 1;
+    for (let i = BOOM_FX.length - 1; i >= 0; i--) {
+      const f = BOOM_FX[i], g = f.g;
+      if (!g || !g.parent || g.userData.boomDead) { BOOM_FX.splice(i, 1); continue; }
+      /* 빌보드: 부모(model)의 월드 회전을 거꾸로 곱해 카메라 회전에 맞춘다 */
+      if (cam && f.glows.length) {
+        f.glows[0].parent.getWorldQuaternion(pq).invert();
+        for (let k = 0; k < f.glows.length; k++) f.glows[k].quaternion.copy(pq).multiply(cq);
+      }
+      if (!f.siren) continue;
+      f.t = (f.t || 0) + dt;
+      const vis = g.visible !== false;
+      const c = ((f.t * 2.3) + (f.ph || 0)) % 1;
+      let red = 0, blue = 0;
+      if (c < 0.48) red = Math.sin(Math.PI * (c / 0.48));
+      else if (c >= 0.52) blue = Math.sin(Math.PI * ((c - 0.52) / 0.48));
+      const pulse = Math.max(red, blue);
+      if (f.redMat) f.redMat.emissiveIntensity = 0.12 + 1.3 * red;
+      if (f.blueMat) f.blueMat.emissiveIntensity = 0.12 + 1.5 * blue;
+      if (f.whiteMat) f.whiteMat.emissiveIntensity = 0.08 + 1.1 * pulse;
+      if (f.redSp) f.redSp.material.opacity = 0.06 + 0.86 * red;
+      if (f.blueSp) f.blueSp.material.opacity = 0.06 + 0.86 * blue;
+      if (f.whiteSp) f.whiteSp.material.opacity = 0.04 + 0.5 * pulse;
+      if (sirenLight) {
+        if (vis) {
+          f.bar.getWorldPosition(v);
+          sirenLight.position.set(v.x, v.y + 0.1, v.z);
+          if (red >= blue) sirenLight.color.setHex(0xff2a20); else sirenLight.color.setHex(0x2a58ff);
+          sirenLight.intensity = 4.0 * pulse;
+        } else if (sirenLight.intensity) sirenLight.intensity = 0;
+      }
+      window.__boomSiren = { t: +(f.t || 0).toFixed(2), red: +red.toFixed(2), blue: +blue.toFixed(2), light: sirenLight ? +sirenLight.intensity.toFixed(2) : 0, hex: sirenLight ? sirenLight.color.getHex() : null };
+    }
+  }
   let boomCarCtx = null;
   window.__boomCar = { built: 0, failed: 0, box: 0, kinds: [] };
   function boomCarFixMat(m) {
@@ -19949,6 +20115,8 @@
       const bb = new T.Box3().setFromObject(model);
       const size = new T.Vector3(); bb.getSize(size);
       if (!(size.z > 0.2 && size.x > 0.2 && size.y > 0.2)) return false;
+      /* (v144) 등화 발광·글로우·경찰 경광등 — 모델 좌표가 살아 있을 때(위치를 옮기기 전) 붙인다 */
+      try { boomCarLights(g, model, spec); } catch (e) { window.__boomFxErr = String(e && e.stack || e); }
       const s = spec.len / size.z;
       const holder = new T.Group();
       holder.name = "boomCarModel";
@@ -19959,6 +20127,8 @@
       g.add(holder);
       model.traverse((o) => {
         if (!o.isMesh) return;
+        /* (v144) 글로우 판은 등화 메시가 아니다 — 불투명(boomCarFixMat)·그림자 설정에서 뺀다 */
+        if (o.userData && o.userData.boomGlow) return;
         o.castShadow = true; o.receiveShadow = true;
         o.userData.noBlock = 1;
         if (Array.isArray(o.material)) o.material.forEach(boomCarFixMat); else boomCarFixMat(o.material);
@@ -19977,8 +20147,8 @@
     g.position.set(x, 0.3, z);
     if (yaw) g.rotation.y = yaw;
     g.userData.h = 1.8;
-    /* paint 2(빨강)·3(회색)이 번갈아 들어온다 → SUV·Cybertruck 을 번갈아 섞는다 */
-    const spec = paint === 3 ? BOOM_CAR_SPECS.cybertruck : BOOM_CAR_SPECS.suv;
+    /* (v144) paint 1~3은 GLB가 없을 때의 폴백 상자차 색만 정하고, GLB는 7종을 돌려 쓴다 */
+    const spec = BOOM_CAR_SPECS[(boomCarSeq++) % BOOM_CAR_SPECS.length];
     window.__boomCar.kinds.push(spec.name);
     const sid = stageId;
     const apply = (tpl) => {
@@ -22778,6 +22948,7 @@
     if (dress && dress.fires && dress.fires.length) stepFires(dt);
     if (knocked.length) stepKnocked(dt);
     stepBoomLight(dt);
+    try { stepBoomCarFx(dt, ctx.camera); } catch (e) { window.__boomFxStepErr = String(e && e.stack || e); }
     if (lampPools.length) stepLampPools(nowMs);
     if (columns.length) stepColumns(ctx, dt);
     if (FXL.length) stepFxl(dt);
@@ -29463,6 +29634,10 @@
     /* (v110) 폭발 차량 GLB 템플릿을 이 무대의 로딩 동안 준비한다 */
     boomCarCtx = ctx;
     window.__boomCar = { built: 0, failed: 0, box: 0, kinds: [] };
+    /* (v144) 차량 조명 기록을 비우고, 이 스테이지의 첫 차종을 스테이지 번호만큼 돌린다 */
+    BOOM_FX.length = 0;
+    window.__boomFx = { glow: 0, siren: 0, frames: 0 };
+    boomCarSeq = (typeof stageId === "number" ? stageId : 0) % BOOM_CAR_SPECS.length;
     /* (v109) nothing explodes in the boss arena. The last zone's hold sits only
        ~10 m from the boss hold, so its 7.6-9.8 m drums (and the 8.4-13.6 m
        chain props) landed beside or right in front of the boss camera — the
