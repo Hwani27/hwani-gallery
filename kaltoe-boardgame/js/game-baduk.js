@@ -445,8 +445,8 @@ const Baduk=(function(){
   function hideAllPanels(){document.getElementById('badukDiff').classList.add('hidden');document.getElementById('badukLife').classList.add('hidden');}
   function openSetup(){try{window.Feel&&Feel.reset();}catch(e){}document.getElementById('badukSetup').classList.remove('hidden');document.getElementById('badukStageEnd').style.display='none';hideAllPanels();markSize();openStages();}
   function chooseCPU(){hideAllPanels();document.getElementById('badukDiff').classList.remove('hidden');}
-  function markSize(){document.querySelectorAll('.bdsize').forEach(b=>{b.style.borderColor = (+b.dataset.n===N)?'var(--gold)':'';b.style.color=(+b.dataset.n===N)?'var(--gold)':'';});}
-  function setSize(n){ N=n; markSize(); if(g3d){ token++; board=null; setupCanvas(); } }
+  function markSize(){document.querySelectorAll('.bdsize').forEach(b=>{const on=+b.dataset.n===N;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});}
+  function setSize(n){ N=n; markSize(); if(g3d){ token++; board=null; setupCanvas(); } try{window.Meta&&Meta.renderHub&&Meta.renderHub();}catch(e){} }
   async function loadProgress(){ const p=await Store.get('baduk_progress'); if(p){stageCleared=p.cleared||1;stageBest=p.best||{};} const q=await Store.get('baduk_life'); if(q)lifeDone=q; }
   function saveProgress(){ Store.set('baduk_progress',{cleared:stageCleared,best:stageBest}); }
   function openStages(){hideAllPanels();document.getElementById('badukStages').classList.remove('hidden');
