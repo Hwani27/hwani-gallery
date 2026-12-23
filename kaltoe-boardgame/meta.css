@@ -459,6 +459,9 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 /* 일본어·중국어처럼 띄어쓰기 없는 긴 문구가 타일 밖으로 밀려나지 않게 */
 .tg-tile{min-width:0}
 .tg-rt b,.tg-rt small{overflow-wrap:anywhere}
+/* 「설명 · 덧붙임」 줄: 한 줄이면 가운뎃점으로 잇고, 줄이 바뀌면 줄 머리의 점은 왼쪽 밖으로 밀려 보이지 않는다 */
+.tg-rt small.tg-ds{display:flex;flex-wrap:wrap;overflow:hidden}
+.tg-ds>span{margin-right:.76em}.tg-ds>span+span{margin-left:-.52em;padding-left:.52em;text-indent:-.52em}
 
 /* ================= PC · 16:9 큰 화면 (2026-12-20) =================
    Google Play Games on PC 등 큰 가로 화면(1280×720 · 1920×1080 · 2560×1440)에서

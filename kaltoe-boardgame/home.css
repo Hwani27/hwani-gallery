@@ -301,7 +301,8 @@ html[lang="en"] .hs>*>:first-child{display:block}html[lang="en"] .hs>*>:first-ch
 
 /* 89차: 이어서 두기 그림을 아래 게임 목록과 같게 · 넓은 화면에서 사원증 설명은 한 줄 */
 .hc .ci svg{width:28px;height:28px;display:block}
-@media (min-width:900px){.hid .row{display:inline}.hid .row+.row::before{content:" · "}}
+/* 넓은 화면: 한 줄에 들어가면 가운뎃점으로 잇고, 줄이 바뀌면 줄 머리의 점은 왼쪽 밖으로 밀려 보이지 않는다 */
+@media (min-width:900px){.hid em{display:flex;flex-wrap:wrap;overflow:hidden}.hid .row{margin:0 14px 0 -14px;padding-left:14px;position:relative}.hid .row::before{content:"·";position:absolute;left:0;width:14px;text-align:center}}
 
 /* 95차: 책상 꾸미기 미리 보기, 코인이 모자란 소품, 알림은 창 아래에 붙여 늘 보이게 */
 .dk-item:not(.on){cursor:pointer}

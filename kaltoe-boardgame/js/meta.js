@@ -472,7 +472,7 @@ const Meta = (function () {
   // 오늘의 목표(daily-goals.js)가 등록돼 있으면 모드 메뉴 맨 위 목록 앞에 보여 줘요
   function goalsHtml() { const g = hubParts.find(p => p.act === 'goals'); if (!g) return ''; try { return g.html() || ''; } catch (e) { return ''; } }
   function modeMenu(st) {
-    const row = (act, label, desc, end) => `<button type="button" class="tg-r" data-act="${act}"><span class="tg-ri">${IC[act] || IC.min3}</span><span class="tg-rt"><b>${label}</b>${desc ? `<small>${desc}</small>` : ''}</span>${end || ''}${CHEV}</button>`;
+    const row = (act, label, desc, end) => `<button type="button" class="tg-r" data-act="${act}"><span class="tg-ri">${IC[act] || IC.min3}</span><span class="tg-rt"><b>${label}</b>${desc ? `<small${desc.indexOf('<span>· ') > 0 ? ' class="tg-ds"' : ''}>${desc}</small>` : ''}</span>${end || ''}${CHEV}</button>`;
     const badge = t => t ? `<em class="tg-rb">${t}</em>` : '';
     let rows = '';
     const resume = hubParts.find(p => p.act === 'resume');
@@ -495,13 +495,13 @@ const Meta = (function () {
     if (commute) rows += row('practice', '연습 문제', '쉬운 문제부터 차례로 풀어요', badge(d.practice.solved ? d.practice.solved + '문제' : ''));
     const fun = window.Fun && Fun.today ? Fun.today() : null;
     if (fun && fun.rematch) rows += row('rematch', '재대결 신청', `<span>${fun.rematch}</span> <span>· 이기면 코인 50</span>`, badge('수락'));
-    const bdn = ID === 'baduk' && G.size && G.size() !== 9 ? `<span>${G.size()}줄</span> · ` : '';   // 바둑: 아래에서 고른 판 크기를 목록에도
+    const bdn = ID === 'baduk' && G.size && G.size() !== 9 ? `<span>${G.size()}줄</span> <span>· ` : '', bde = bdn ? '</span>' : '';   // 바둑: 아래에서 고른 판 크기를 목록에도
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
     rows += row('quick', card ? '바로 한 판' : '자유 대국', card ? '인원·난이도·하우스룰 고르기' : ID === 'baduk' ? '판 크기와 난이도를 골라 한 판' : '난이도를 골라 편하게 한 판');
-    rows += row('rated', '레이팅전', bdn + '<span>실력에 맞는 상대와 한 판</span>' + (pay ? ' <span>· <span>' + pay + '</span></span>' : ''));
-    if (fun && fun.ot && isOpen('overtime')) rows += row('overtime', '오늘의 특근', fun.done ? '완료! 내일 새 특근이 열려요' : `${fun.ot} <span>· 코인 60 + 상자</span>`, badge(fun.done ? '완료' : ''));
-    rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : bdn + '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
+    rows += row('rated', '레이팅전', bdn + '<span>실력에 맞는 상대와 한 판</span>' + bde + (pay ? ' <span>· <span>' + pay + '</span></span>' : ''));
+    if (fun && fun.ot && isOpen('overtime')) rows += row('overtime', '오늘의 특근', fun.done ? '완료! 내일 새 특근이 열려요' : `<span>${fun.ot}</span> <span>· 코인 60 + 상자</span>`, badge(fun.done ? '완료' : ''));
+    rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : bdn + '<span>링크로 친구와 두기</span>' + bde, isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
     rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');
     if (window.Tabletop && Tabletop.ok && Tabletop.ok()) rows += row('tabletop', '테이블탑 2인', '폰을 탁자에 두고 마주 앉아 대전');
     const colCards = Object.keys((d.growth && d.growth.cards) || {}).length;
