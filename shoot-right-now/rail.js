@@ -13998,6 +13998,8 @@
       : STAGE && STAGE.dress === "citygen" ? dressCity(ctx)
       : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : STAGE && STAGE.dress === "seoulSpring" ? springify(ctx, dressStage1(ctx)) : dressStage1(ctx);
     try { if (out && out.root) floraFlush(out.root); } catch (e) { window.__floraErr = String(e && e.stack || e); }
+    /* (v184) towns, fields, woods and yards on the empty ground around the street */
+    try { if (out && out.root && window.MGFar && !SIDE) { const f = window.MGFar.build({ T: T, id: stageId, root: out.root, path: PATH_PTS, zone: FLORA.zone, night: window.__mood === "night" || stageId === 17 || stageId === 11 }); if (f) out.root.add(f); } } catch (e) { window.__farErr = String(e && e.stack || e); }
     try { flushDetail(null); } catch (e) { window.__detErr = String(e); }
     try { applyRelief(ctx.scene); } catch (e) { window.__reliefErr = String(e && e.stack || e); }
     /* (v66) the CC0 photographs come in over the canvas textures */
