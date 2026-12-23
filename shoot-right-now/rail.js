@@ -25585,6 +25585,8 @@
     const asp = innerWidth / Math.max(1, innerHeight), wide = Math.max(1, Math.min(1.75, 1.3 / asp));
     cam.fov = 2 * Math.atan(Math.tan((v[6] || 42) * Math.PI / 360) * wide) * 180 / Math.PI; cam.near = 0.12;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    /* the sky goes with this camera, or its far side is cut by the lens and shows as a dark hill */
+    if (dress && dress.sky) { dress.sky.position.set(cam.position.x, 0, cam.position.z); dress.sky.updateMatrixWorld(true); }
     /* a lamp stands beside the camera, or faces are lost in shade and after dark: the
        stage's own moon light is borrowed for it, so no shader has to change */
     const fl = CINE.shots.lamp == null ? 0.5 : CINE.shots.lamp, mo = ctx.LT && ctx.LT.moon;
