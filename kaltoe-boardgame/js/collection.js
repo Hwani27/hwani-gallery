@@ -16,7 +16,7 @@
     return out;
   };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]; }); };
-  var GAME_NAMES = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
+  var GAME_NAMES = { omok: '오목', othello: '리버시', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
   var GAME_IC = { omok: '⚫', othello: '⚪', janggi: '將', baduk: '◍', chess: '♛', uno: '🃏' };
   var ROSTER = [
     { s: 1, ic: '🧒', name: '잼꼬마', tag: '1단계 · 방금 룰 배운 초딩', props: '🧢 모자 · 🎒 배낭' },
@@ -60,7 +60,7 @@
     { id: 'm_janggi', ic: '將', name: '장기 마스터', cond: '장기에서 잼사장 이기기', game: 'janggi' },
     { id: 'm_baduk', ic: '◍', name: '바둑 마스터', cond: '바둑에서 잼사장 이기기', game: 'baduk' },
     { id: 'm_chess', ic: '♛', name: '체스 마스터', cond: '체스에서 잼사장 이기기', game: 'chess' },
-    { id: 'm_othello', ic: '⚪', name: '오셀로 마스터', cond: '오셀로에서 잼사장 이기기', game: 'othello' },
+    { id: 'm_othello', ic: '⚪', name: '리버시 마스터', cond: '리버시에서 잼사장 이기기', game: 'othello' },
     { id: 'm_uno', ic: '🃏', name: '원카드 마스터', cond: '원카드에서 잼사장 이기기', game: 'uno' }
   ];
   var root = null, curTab = 'opp', api = null, curModel = null;

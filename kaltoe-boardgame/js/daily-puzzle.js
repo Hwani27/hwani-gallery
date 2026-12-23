@@ -12,7 +12,7 @@
     janggi: { title: '오늘의 박보', icon: '將', kind: '박보장기', start: (pz, cb) => G.startPuzzle(pz.b, pz.moves, cb),
       goal: n => n + '수 안에 외통', fail: '장군을 계속 부르며 한의 궁을 몰아붙여 보세요.',
       tier: m => (m <= 1 ? 0 : m === 2 ? 1 : m === 3 ? 2 : 3) },
-    othello: { title: '오늘의 끝내기', icon: '⚪', kind: '오셀로 끝내기', start: (pz, cb) => G.startPuzzle(pz, cb),
+    othello: { title: '오늘의 끝내기', icon: '⚪', kind: '리버시 끝내기', start: (pz, cb) => G.startPuzzle(pz, cb),
       goal: n => n + '칸 남은 판 이기기', fail: '많이 뒤집는 수보다 상대가 둘 곳이 없어지는 수를 찾아 보세요.',
       tier: m => (m <= 6 ? 0 : m <= 8 ? 1 : m <= 10 ? 2 : 3) },
     baduk: { title: '오늘의 따내기', icon: '◍', kind: '따내기 문제', start: (pz, cb) => G.startPuzzle(pz, cb),

@@ -1220,8 +1220,8 @@ dict: {
 "🪙 20코인으로 첫 장 힌트": "🪙 First-card hint for 20 coins",
 "🃏 오늘의 원카드 문제 · {d}": "🃏 Today's One Card Puzzle · {d}",
 "🃏 원카드 규칙": "🃏 One Card Rules",
-  /* ---------- Othello (오셀로) ---------- */
-  "오셀로": "Othello",
+  /* ---------- Reversi (리버시) ---------- */
+  "리버시": "Reversi",
   "뒤집어서 더 많이": "Flip and take more",
   "번갈아 뒤집기": "Take turns flipping",
   "뒤집기": "Flip",
@@ -1235,7 +1235,7 @@ dict: {
   "돌을 뒤집어 끝에 더 많은 돌을 차지하면 이겨요": "Flip discs and hold more discs than your opponent at the end to win",
   "흑과 백 사이에 상대 돌을 끼워 두면 그 줄이 모두 뒤집혀요": "Place a disc so that opponent discs are sandwiched between yours — that whole line flips to your colour",
   "모서리를 잡으면 돌이 뒤집히지 않는 안정돌! 둘 곳이 없으면 한 번 쉬어요": "A disc on a corner is a stable disc that can never be flipped! If you have no legal move, you pass once",
-  "오셀로란?": "What is Othello?",
+  "리버시란?": "What is Reversi?",
   "흑과 백이 번갈아 돌을 놓아요. 상대 돌을 내 돌 사이에 끼우면 그 줄이 모두 내 돌로 뒤집혀요.": "Black and White take turns placing discs. Sandwich opponent discs between yours and the whole line flips to your colour.",
   "어디에 둘 수 있나요?": "Where can I play?",
   "놓았을 때 상대 돌을 하나라도 뒤집을 수 있는 칸에만 둘 수 있어요. 금빛 점이 그 자리예요.": "You may only play on a square that flips at least one opponent disc. The golden dots show those squares.",
@@ -1243,7 +1243,7 @@ dict: {
   "뒤집을 곳이 없으면 한 번 쉬어요. 둘 다 놓을 곳이 없으면 판이 끝나고 돌이 더 많은 쪽이 이겨요.": "If you can't flip anything you pass once. When neither player can move, the game ends and the player with more discs wins.",
   "모서리가 최고": "Corners are best",
   "모서리에 놓은 돌은 끝까지 뒤집히지 않는 안정돌이에요. 모서리와 가장자리부터 차지해 보세요.": "A disc on a corner is a stable disc that can never be flipped. Try to claim the corners and edges first.",
-  "오목, 장기, 바둑, 체스, 원카드에 오셀로까지… 자네가 다 이겼다며?": "Gomoku, Janggi, Go, Chess, One Card and even Othello… I hear you beat us all?",
+  "오목, 장기, 바둑, 체스, 원카드에 리버시까지… 자네가 다 이겼다며?": "Gomoku, Janggi, Go, Chess, One Card and even Reversi… I hear you beat us all?",
   "5종 · 3분 자유 대국": "5 games · 3-minute free play"
 ,
   "🧢 모자 · 🎒 배낭": "🧢 Cap · 🎒 Backpack",
@@ -1481,8 +1481,8 @@ dict: {
 "바둑에서 잼사장 이기기": "Beat the Jam CEO in Go",
 "체스 마스터": "Chess Master",
 "체스에서 잼사장 이기기": "Beat the Jam CEO in Chess",
-"오셀로 마스터": "Othello Master",
-"오셀로에서 잼사장 이기기": "Beat the Jam CEO in Othello",
+"리버시 마스터": "Reversi Master",
+"리버시에서 잼사장 이기기": "Beat the Jam CEO in Reversi",
 "원카드 마스터": "One Card Master",
 "원카드에서 잼사장 이기기": "Beat the Jam CEO in One Card",
 /* 29차: 업적 50종 */
@@ -1579,9 +1579,9 @@ dict: {
 "빈칸": "empty",
 /* 33차: 처음 5분 */
 "첫 승진 도전하기": "Go for your first promotion",
-/* 34차: 오셀로 오늘의 끝내기 */
+/* 34차: 리버시 오늘의 끝내기 */
 "오늘의 끝내기": "Today's Endgame",
-"오셀로 끝내기": "Othello endgame",
+"리버시 끝내기": "Reversi endgame",
 "많이 뒤집는 수보다 상대가 둘 곳이 없어지는 수를 찾아 보세요.": "Look for moves that leave your opponent nowhere to play, not the ones that flip the most.",
 "🧩 {0}칸 남았어요 · 끝까지 두어 이기세요": "🧩 {0} squares left · play to the end and win",
 "정답! 끝내기 승리 🎉 ({0} : {1})": "Correct! Endgame won 🎉 ({0} : {1})",
@@ -1728,9 +1728,9 @@ dict: {
 "회사에서 그 말을 크게 외친 사람이 없었거든": "Nobody has ever said those words out loud in this office.",
 "(그럼 제가 처음으로 외쳐 볼게요)": "(Then I'll be the first.)",
 "그날 휴게실에 처음으로 \"칼퇴!\" 소리가 울렸다": "That day, someone shouted \"Clocking out!\" in the break room for the first time.",
-"오셀로 이야기 · 인사 이동 날": "Othello story · Reshuffle day",
+"리버시 이야기 · 인사 이동 날": "Reversi story · Reshuffle day",
 "사무실 · 인사 이동 날": "Office · Reshuffle day",
-"어제는 흰 명패, 오늘은 검은 명패. 인사 이동이 딱 오셀로야": "White nameplate yesterday, black one today. A reshuffle is pure Othello.",
+"어제는 흰 명패, 오늘은 검은 명패. 인사 이동이 딱 리버시야": "White nameplate yesterday, black one today. A reshuffle is pure Reversi.",
 "(뒤집힌 사람은 괜찮은 거예요?)": "(Are the flipped people okay?)",
 "모서리만 잡으면 안 뒤집혀. 그래서 다들 구석 자리를 노리지": "Take a corner and you can't be flipped. That's why everyone wants the corner desk.",
 "이 게임에서 잼사원 이기기": "Beat Jam Associate in this game",
