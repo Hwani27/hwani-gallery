@@ -172,15 +172,15 @@
     var bossOpp = opps[9];
 
     var certs = [
-      { id: 'first_win', ic: '🏅', name: '첫 승리 표창장', reason: '첫 AI 대국 승리', hint: 'AI 대국에서 한 번 이기기', got: aiWins >= 1 },
-      { id: 'ladder', ic: '📜', name: '승진 완주 표창장', reason: '승진 도전 10단계 완주', hint: '승진 도전 10단계까지 클리어', got: career >= 10 },
+      { id: 'first_win', ic: '🏅', name: '첫 승리 표창장', reason: '첫 AI 대국 승리', hint: 'AI 대국에서 한 번 이기기', got: aiWins >= 1, now: aiWins, need: 1 },
+      { id: 'ladder', ic: '📜', name: '승진 완주 표창장', reason: '승진 도전 10단계 완주', hint: '승진 도전 10단계까지 클리어', got: career >= 10, now: career, need: 10 },
       { id: 'champion', ic: '👑', name: '잼사장 격파 표창장', reason: '잼사장 격파', hint: '잼사장을 한 번 이기기', got: bossGames >= 1 || bossOpp.cleared || curTitle === '치킨집 사장' || curTitle === '명예 회장' },
-      { id: 'allboss', ic: '🏢', name: '6게임 정복 표창장', reason: '여섯 게임 잼사장 모두 격파', hint: '여섯 게임의 잼사장 모두 격파', got: bossGames >= 6 },
-      { id: 'collector', ic: '📚', name: '상대 도감 완성 표창장', reason: '직급 상대 10명 모두 격파', hint: '직급 상대 10명 모두 격파', got: clearedCount >= 10 },
-      { id: 'daily7', ic: '🔥', name: '7일 개근 표창장', reason: '오늘의 문제 7일 연속', hint: '오늘의 문제 7일 연속 풀기', got: !!badges.daily7, day: badges.daily7 | 0 },
-      { id: 'daily30', ic: '💎', name: '한 달 개근 표창장', reason: '오늘의 문제 30일 연속', hint: '오늘의 문제 30일 연속 풀기', got: !!badges.daily30, day: badges.daily30 | 0 },
-      { id: 'decor', ic: '🪴', name: '인테리어 표창장', reason: '내 책상 소품 4종 배치', hint: '내 책상 소품 4종 이상 배치', got: owned.length >= 4 },
-      { id: 'veteran', ic: '🎖️', name: '백전노장 표창장', reason: '모든 게임 100판 완주', hint: '모든 게임을 합쳐 100판 두기', got: totalGames >= 100 }
+      { id: 'allboss', ic: '🏢', name: '6게임 정복 표창장', reason: '여섯 게임 잼사장 모두 격파', hint: '여섯 게임의 잼사장 모두 격파', got: bossGames >= 6, now: bossGames, need: 6 },
+      { id: 'collector', ic: '📚', name: '상대 도감 완성 표창장', reason: '직급 상대 10명 모두 격파', hint: '직급 상대 10명을 모두 이기기', got: clearedCount >= 10, now: clearedCount, need: 10 },
+      { id: 'daily7', ic: '🔥', name: '7일 개근 표창장', reason: '오늘의 문제 7일 연속', hint: '오늘의 문제 7일 연속 풀기', got: !!badges.daily7, day: badges.daily7 | 0, now: streak, need: 7 },
+      { id: 'daily30', ic: '💎', name: '한 달 개근 표창장', reason: '오늘의 문제 30일 연속', hint: '오늘의 문제 30일 연속 풀기', got: !!badges.daily30, day: badges.daily30 | 0, now: streak, need: 30 },
+      { id: 'decor', ic: '🪴', name: '인테리어 표창장', reason: '내 책상 소품 4종 배치', hint: '내 책상 소품 4종 이상 배치', got: owned.length >= 4, now: owned.length, need: 4 },
+      { id: 'veteran', ic: '🎖️', name: '백전노장 표창장', reason: '모든 게임 100판 완주', hint: '모든 게임을 합쳐 100판 두기', got: totalGames >= 100, now: totalGames, need: 100 }
     ];
     var certCount = certs.filter(function (c) { return c.got; }).length;
     return { growth: g, nick: nick, career: career, curTitle: curTitle, pzTitle: pzTitle, currentTitles: currentTitles,
@@ -230,11 +230,11 @@
       '.col-sec{margin:12px 2px 6px;font-size:13px;font-weight:900;color:#ffd28a;display:flex;align-items:center;gap:6px}' +
       '.col-sec small{font-size:11px;color:#9d8f74;font-weight:700;margin-left:auto}' +
       '.col-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}' +
-      '.col-chip{font-size:12.5px;font-weight:800;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1c1814;color:#8f826c;display:inline-flex;align-items:center;gap:4px}' +
+      '.col-chip{font-size:12.5px;font-weight:800;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1c1814;color:#c4b797;display:inline-flex;align-items:center;gap:4px}' +
       '.col-chip.got{color:#ffe39a;border-color:rgba(240,207,122,.5);background:rgba(240,207,122,.12)}' +
       '.col-chip.now{background:linear-gradient(180deg,#ffe39a,#e7bd63);color:#2b1a02;border-color:#f0cf7a}' +
       '.col-wear{font-family:inherit;min-height:40px;cursor:pointer}' +
-      '.col-chip small{font-size:10px;opacity:.8;font-weight:700}' +
+      '.col-chip small{font-size:11px;opacity:.88;font-weight:700}' +
       '.col-badges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}' +
       '.col-badge{padding:10px;border-radius:14px;background:#1c1814;border:1px solid rgba(255,255,255,.12)}' +
       '.col-badge.got{border-color:rgba(240,207,122,.55);background:linear-gradient(160deg,rgba(240,207,122,.14),#1c1814 60%)}' +
@@ -260,8 +260,11 @@
       '.col-cert.lock{padding:11px 12px;background:#1c1814;border:1px dashed rgba(255,255,255,.18);color:#9d8f74;box-shadow:none;text-align:left;display:flex;align-items:center;gap:8px;border-radius:12px}' +
       '.col-cert.lock::before{display:none}' +
       '.col-cert.lock .cl-ic{font-size:18px;filter:grayscale(1);opacity:.6}' +
-      '.col-cert.lock b{display:block;font-size:13px;color:#b9ab8d}' +
-      '.col-cert.lock small{display:block;font-size:11px;color:#8f826c;font-weight:700}' +
+      '.col-cert.lock b{display:block;font-size:13px;color:#e6dac2}' +
+      '.col-cert.lock small{display:block;font-size:11.5px;line-height:1.4;color:#b9ab8d;font-weight:700}' +
+      '.col-cert.lock>span:nth-child(2){flex:1;min-width:0}' +
+      '.cl-bar{display:block;height:5px;margin-top:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.cl-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f07a3a,#ffc46e)}' +
+      '.cl-n{flex:none;font-style:normal;font-size:12px;font-weight:900;color:#ffd28a;font-variant-numeric:tabular-nums}' +
       '.col-toast{position:fixed;left:50%;bottom:calc(60px + var(--sab,0px));transform:translate(-50%,10px);z-index:8900;padding:10px 16px;border-radius:99px;background:#f0cf7a;color:#1a140e;font-size:13px;font-weight:900;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif}' +
       '.col-toast.show{opacity:1;transform:translate(-50%,0)}' +
       '@media (max-width:360px){.col-o-tag{display:none}}' +
@@ -360,7 +363,9 @@
         '</div>';
     });
     m.certs.filter(function (c) { return !c.got; }).forEach(function (c) {
-      h += '<div class="col-cert lock" data-cert="' + c.id + '"><span class="cl-ic">' + c.ic + '</span><span><b>🔒 ' + esc(T(c.name)) + '</b><small>' + esc(T('조건 · {0}', T(c.hint))) + '</small></span></div>';
+      h += '<div class="col-cert lock" data-cert="' + c.id + '"><span class="cl-ic">' + c.ic + '</span><span><b>🔒 ' + esc(T(c.name)) + '</b><small>' + esc(T('조건 · {0}', T(c.hint))) + '</small>' +
+        (c.need > 1 ? '<i class="cl-bar" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, Math.round((c.now || 0) / c.need * 100))) + '%"></i></i>' : '') + '</span>' +
+        (c.need > 1 ? '<em class="cl-n">' + Math.min(c.now || 0, c.need) + '/' + c.need + '</em>' : '') + '</div>';
     });
     return h;
   }
