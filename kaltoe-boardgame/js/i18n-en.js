@@ -710,7 +710,7 @@ dict: {
 "시간 종료": "Time's up", "목숨 소진": "Out of lives", "새 최고 기록이에요!": "New personal best!", "도전": "Play", "3분 · 목숨 3개 · 점점 어려워져요": "3 minutes · 3 lives · gets harder as you go",
 
 /* ---------- settings / policies ---------- */
-"설정": "Settings", "효과음": "Sound effects", "착수·승리·버튼 소리": "Move, win and button sounds", "진동": "Vibration", "착수·체크·승리 시 햅틱": "Haptics on moves, checks and wins",
+"설정": "Settings", "효과음": "Sound effects", "착수·승리·버튼 소리": "Move, win and button sounds", "진동": "Vibration", "두거나 이길 때 짧게 떨려요": "Haptics on moves, checks and wins",
 "이 기기는 진동을 지원하지 않아요": "This device doesn't support vibration", "행운 상자 확률": "Lucky Box odds", "어떤 보상이 몇 %로 나오는지": "What each reward's chance is",
 "안내 · 문의": "INFO · SUPPORT", "고객문의": "Contact us", "이용약관": "Terms of Service", "게임 이용 조건": "Terms for using the game", "개인정보처리방침": "Privacy Policy",
 "어떤 정보를 어디에 저장하는지": "What we store and where", "칼퇴 보드게임 v": "Clock-Out Board Games v", "앱인토스 미니앱": "Apps in Toss mini-app", "웹(PWA) 빌드": "Web (PWA) build",

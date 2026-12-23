@@ -251,7 +251,7 @@
     box.appendChild(el('div', 'su-sec', '소리'));
     box.appendChild(segRow('🔊', '효과음', '착수·승리·버튼 소리', sfxLvGet, sfxLvSet));
     box.appendChild(segRow('🎵', '배경음악', '대국 중 은은한 음악', bgmLvGet, bgmLvSet));
-    box.appendChild(switchRow('📳', '진동', vibSupported() ? '착수·체크·승리 시 햅틱' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
+    box.appendChild(switchRow('📳', '진동', vibSupported() ? '두거나 이길 때 짧게 떨려요' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
     if (window.Haptics && Haptics.setSoft && vibSupported()) box.appendChild(switchRow('🪶', '진동 약하게', '진동을 짧고 가볍게', function () { return Haptics.isSoft(); }, function (v) { Haptics.setSoft(v); }, !vibOn()));
     box.appendChild(el('div', 'su-sec', '접근성'));
     box.appendChild(fsRow());
