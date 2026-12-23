@@ -27,7 +27,7 @@
     var b = document.getElementById("railReload");
     try { (b || window).dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "mouse", pointerId: 8 })); } catch (e) {}
   }
-  var KO = !/en/i.test(document.documentElement.lang || "") ;
+  var KO = /^ko/i.test(document.documentElement.lang || "ko");
   PadKit.start({
     lang: KO ? "ko" : "en",
     hint: { ko: "스틱 조준 · RT 사격 · LT 엄폐 · X 재장전 · 대사는 A", en: "Stick aim · RT fire · LT cover · X reload · A for dialogue" },

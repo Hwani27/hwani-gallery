@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* (v188) 설정에서 고른 언어판을 연다. 고른 적이 없으면 일본어 기기만 일본어판으로. 앱인토스는 한국어 그대로 */
+(function(){try{if(/TossApp|tossapp/i.test(navigator.userAgent))return;var l=null;try{l=localStorage.getItem("srn_lang")}catch(e){}
+if(!l&&/^ja/i.test(navigator.language||""))l="ja";if(l==="en"||l==="ja")location.replace(l+".html"+location.search+location.hash)}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10140e">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
@@ -78,21 +81,21 @@
 <div id="mgErr" hidden></div>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0;background:#0b0f08;color:#eef1e6">자바스크립트를 켜면 작전을 시작할 수 있습니다.</p></noscript>
 
-<script src="platform.js?v=187"></script>
+<script src="platform.js?v=188"></script>
 <script src="three.min.js"></script>
 <script src="vendor/GLTFLoader.js?v=1"></script>
-<script src="loading.js?v=187"></script>
-<script src="post.js?v=187"></script>
-<script src="story.js?v=187"></script>
-<script src="cine.js?v=187"></script>
-<script src="far.js?v=187"></script>
-<script src="profile.js?v=187"></script>
-<script src="engine.js?v=187"></script>
-<script src="gun-sfx.js?v=187"></script>
-<script src="ads.js?v=187"></script>
-<script src="rail.js?v=187"></script>
-<script src="pad-kit.js?v=187"></script>
-<script src="shoot-pad.js?v=187"></script>
-<script src="shoot-perf.js?v=187"></script>
+<script src="loading.js?v=188"></script>
+<script src="post.js?v=188"></script>
+<script src="story.js?v=188"></script>
+<script src="cine.js?v=188"></script>
+<script src="far.js?v=188"></script>
+<script src="profile.js?v=188"></script>
+<script src="engine.js?v=188"></script>
+<script src="gun-sfx.js?v=188"></script>
+<script src="ads.js?v=188"></script>
+<script src="rail.js?v=188"></script>
+<script src="pad-kit.js?v=188"></script>
+<script src="shoot-pad.js?v=188"></script>
+<script src="shoot-perf.js?v=188"></script>
 <script>/* (v131) offline: web/Play builds only, never inside the Toss app */try{if("serviceWorker"in navigator&&/(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)&&!/TossApp|tossapp/i.test(navigator.userAgent))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}catch(e){}</script></body>
 </html>

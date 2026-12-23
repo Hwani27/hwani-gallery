@@ -1138,6 +1138,7 @@
     g.restore();
   }
   function hText(g, txt, x, y, size, weight, color, align, mono, glow) {
+    if (window.MGJA && !/^[A-Z]+$/.test(txt)) txt = window.MGJA(txt);   /* (v188) ja.html; one-word labels (SCORE, BOSS) stay English as in the Korean HUD */
     g.save();
     hudFont(g, size, weight, mono);
     g.textAlign = align || "left";
@@ -20013,6 +20014,7 @@
     g.fillStyle = gr; g.fillRect(0, 0, W, 200);
     const F = (w, px) => w + " " + px + "px Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif";
     g.textBaseline = "alphabetic";
+    if (window.MGJA) { const ft = g.fillText; g.fillText = function (t, x, y) { ft.call(g, window.MGJA(String(t)), x, y); }; }   /* (v188) */
     g.fillStyle = "#c9b871"; g.font = F(800, 30); g.fillText(I.ko ? "지금 바로 쏴!" : "SHOOT RIGHT NOW", 60, 84);
     g.textAlign = "right"; g.fillStyle = "#fff"; g.font = F(800, 30); g.fillText("STAGE " + I.label.replace("STAGE ", ""), W - 60, 84); g.textAlign = "left";
     g.fillStyle = I.cleared ? "#ffe14a" : "#ff8a7a"; g.font = F(900, 74);
@@ -20043,8 +20045,9 @@
   function shareResult(I, act, btn) {
     const ko = I.ko;
     const url = location.href.split("#")[0].split("?")[0];
-    const text = (ko ? "지금 바로 쏴! " : "Shoot Right Now ") + I.label + " " + (I.cleared ? (ko ? "클리어! " : "clear! ") : "") + I.stars + " " + I.score.toLocaleString() + (ko ? "점" : " pts") +
+    let text = (ko ? "지금 바로 쏴! " : "Shoot Right Now ") + I.label + " " + (I.cleared ? (ko ? "클리어! " : "clear! ") : "") + I.stars + " " + I.score.toLocaleString() + (ko ? "점" : " pts") +
       (I.rec && window.MGProfile ? " · " + (ko ? "계급 " : "rank ") + window.MGProfile.rankName(I.rec.rank1) : "") + (ko ? " — 너도 도전해봐!" : " — beat that!");
+    if (window.MGJA) text = window.MGJA(text);   /* (v188) */
     const card = makeShareCard(I);
     const done = (msg) => { if (btn) { const o = btn.innerHTML; btn.textContent = msg; setTimeout(() => { btn.innerHTML = o; }, 1800); } };
     const download = (blob) => {
@@ -20059,7 +20062,7 @@
       if (!blob) return;
       const file = new File([blob], "shoot-right-now.png", { type: "image/png" });
       if (act === "share" && navigator.share) {
-        const data = { title: ko ? "지금 바로 쏴!" : "Shoot Right Now", text: text, url: url };
+        const data = { title: ko ? "지금 바로 쏴!" : window.MGJA ? "今すぐ撃て！" : "Shoot Right Now", text: text, url: url };
         const withFile = navigator.canShare && navigator.canShare({ files: [file] }) ? Object.assign({ files: [file] }, data) : data;
         navigator.share(withFile).then(() => done(ko ? "공유 완료" : "Shared")).catch(() => {});
         return;
@@ -25955,13 +25958,13 @@
     };
     if (!put()) { let n = 0; const iv = setInterval(() => { if (put() || ++n > 20 || !STORY.on) clearInterval(iv); }, 250); }
     el.querySelector(".sName").textContent = STORY.ko ? c.ko : c.en;
-    const txt = STORY.ko ? ln.ko : ln.en;
+    const txt = STORY.ko ? ln.ko : window.MGJA ? window.MGJA(ln.en) : ln.en;   /* (v188) ja.js */
     STORY.full = txt;
     const tEl = el.querySelector(".sText");
     tEl.textContent = "";
     el.querySelector(".sNext").classList.remove("on");
     requestAnimationFrame(() => dlg.classList.add("show"));
-    const tStart = performance.now(), rate = STORY.ko ? 42 : 24;
+    const tStart = performance.now(), rate = STORY.ko || window.MGJA ? 42 : 24;
     STORY.typing = setInterval(() => {
       const k = Math.floor((performance.now() - tStart) / rate) + 1;
       tEl.textContent = txt.slice(0, k);
