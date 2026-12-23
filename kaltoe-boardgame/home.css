@@ -298,3 +298,7 @@ button{font-family:inherit}
 .hpromo b i{font-style:normal}.hpromo b i::before{content:" · "}
 html:not([lang="ko"]) .hlink b{white-space:normal;font-size:13.5px;line-height:1.2}
 html[lang="en"] .hs>*>:first-child{display:block}html[lang="en"] .hs>*>:first-child::first-letter{text-transform:uppercase}
+
+/* 89차: 이어서 두기 그림을 아래 게임 목록과 같게 · 넓은 화면에서 사원증 설명은 한 줄 */
+.hc .ci svg{width:28px;height:28px;display:block}
+@media (min-width:900px){.hid .row{display:inline}.hid .row+.row::before{content:" · "}}

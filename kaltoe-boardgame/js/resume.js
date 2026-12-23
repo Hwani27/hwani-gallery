@@ -15,7 +15,6 @@ const Resume = (function () {
   const MAX_AGE = 7 * 864e5;                 // 일주일 지난 대국은 이어두지 않는다
   const NAMES = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스' };
   const MODES = { cpu: 'CPU', arcade: '스테이지', pvp: '2인', training: '트레이닝', puzzle: '문제' };
-  const LVS = { 1: '쉬움', 2: '보통', 3: '어려움' };
   let saved = null, resuming = false;
   let sessionActive = false;                        // 이 세션에서 실제로 둔 대국이 있는가
   let queue = Promise.resolve();                    // 저장/삭제가 겹쳐 옛 상태가 새 상태를 덮지 않게 직렬화
@@ -105,7 +104,7 @@ const Resume = (function () {
 
   function describe(s) {
     if (!s) return { title: '이어서 두기', sub: '' };
-    const mode = s.mode === 'arcade' ? '스테이지 ' + (s.stage || 1) : [MODES[s.mode] || '', LVS[s.level] || ''].filter(Boolean).join(' ');
+    const mode = (x => x.mode === 'arcade' ? '승진 도전 ' + (x.stage || 1) + '단계' : x.mode === 'pvp' ? '같이 두기' : x.mode === 'cpu' ? (x.level > 10 ? 'CPU ' + (x.level - 10) + '단계' : 'CPU ' + ({ 1: '쉬움', 2: '보통', 3: '어려움' }[x.level] || '')).trim() : x.mode === 'training' ? '트레이닝' : '')(s) || MODES[s.mode] || '';
     const plies = (s.moves || []).length;
     return { title: '이어서 두기 · ' + (NAMES[s.g] || ''), sub: [mode, plies + '수 진행'].filter(Boolean).join(' · ') };
   }
