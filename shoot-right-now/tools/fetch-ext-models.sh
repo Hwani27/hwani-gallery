@@ -20,6 +20,4 @@ bldg_door_28190.glb https://cdn.3dassets.dev/assets/28190/v1/model.glb
 bldg_tank_28202.glb https://cdn.3dassets.dev/assets/28202/v1/model.glb
 bldg_ahu_28201.glb https://cdn.3dassets.dev/assets/28201/v1/model.glb
 bldg_hut_28200.glb https://cdn.3dassets.dev/assets/28200/v1/model.glb
-tower_mint_0.glb https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f
-tower_mint_1.glb https://cdn.mint.gg/owned-artifacts/344966f3f7e93949ec04f2784ab0794af65a7be9d2b60511ea62427061bbccae
 LIST
