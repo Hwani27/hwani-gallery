@@ -1067,3 +1067,9 @@ body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(180px + 22vh + va
 @media (max-width:600px) and (orientation:portrait){#uno #unoHand{margin-bottom:7px}.uix-unoact{margin-bottom:calc(var(--uh2,0px) + 7px)}}
 .tg-toast{text-wrap:balance}
 .tg-head p{color:#e9dcc0;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.85)}
+/* 100차: 출석판 칸마다 받을 코인 (회사 생활 창에서만) */
+.tg-at-d i small{display:none}
+.tg-life .tg-at-d i,.tg-life .tg-attend.done .tg-at-d i{height:46px;align-content:center;gap:1px}
+.tg-life .tg-at-d i small{display:block;font-size:11px;font-weight:800;line-height:1;opacity:.82}
+/* 단추·입력칸이 기기 기본 글꼴(Arial 등)로 나오지 않게. 다른 규칙이 있으면 그쪽이 이긴다 */
+:where(button,input,select,textarea){font-family:inherit}
