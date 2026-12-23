@@ -174,7 +174,7 @@
           cam: C.over(mom, kang, -1, { f: 40, off: 1.7 }), hand: 0.012, step(k, t, dt) { steam(dt); kang.head(t > 0.4 && t < 1.2 ? 0.12 : 0, t > 3 ? -0.9 * sm(t, 3, 3.5) : 0); if (t > 3.3 && !me.to && me.z > -61) me.go(-1.5, -64.2, 4.6); },
           say: [[0.3, "kang", "걱정 마십시오. 한 사람도 두고 가지 않습니다.", "Don't worry. We're not leaving anyone behind.", 4.6]] },
         { t: 4.8,
-          on() { show(set, folk.slice(0, 5), mom, kid, me, kang); all(folk, (a, i) => { a.at(1.6 + (i % 3), Z + 1.9, PI); }); me.at(-8.2, -62.6, 1.3); me.pose("hold"); me.gun(false); me.go(-2.6, -60.4, 3.9); kid.at(-7.4, -62.2, 1.3); kid.go(0.75, -59.0, 3.7); mom.at(1.35, -58.75, -1.9); kang.at(3.6, -58.2, -1.4); },
+          on() { show(train, rail, st, folk.slice(0, 5), mom, kid, me, kang); all(folk, (a, i) => { a.at(1.6 + (i % 3), Z + 1.9, PI); }); me.at(-8.2, -62.6, 1.3); me.pose("hold"); me.gun(false); me.go(-2.6, -60.4, 3.9); kid.at(-7.4, -62.2, 1.3); kid.go(0.75, -59.0, 3.7); mom.at(1.35, -58.75, -1.9); kang.at(3.6, -58.2, -1.4); },
           cam: (k) => { const x = Math.min(kid.x, 0.9); return [x + 0.7, 1.28, -55.0, x + 0.2, 1.1, kid.z, 42 - k * 4]; }, hand: 0.014, step(k, t, dt) { steam(dt); mom.p = t > 2.3 ? "carry" : "free"; if (t > 2.4) { mom.low = sm(t, 2.4, 2.8) * 0.9; mom.head(0.3, 0); } else { mom.arm("L", [-1.2, 0, 0.5]); mom.arm("R", [-1.2, 0, 0.5]); } if (!kid.to) kid.p = "carry"; if (!me.to) me.yaw = 1.1; },
           ev: [[3.2, () => C.sfx("bell")], [3.7, () => C.sfx("whoosh")]] },
         { t: 4.6,
@@ -400,6 +400,213 @@
           cam: [[4.8, 1.55, -45.9, -1.0, 1.5, -49.6, 42], [3.7, 1.5, -46.1, -1.0, 1.55, -49.6, 40]], hand: 0.012, step(k, t, dt) { aimAll(us.concat(men), t, 1.0); if (t > 2.6) us.concat(men).forEach((a) => { if (Math.random() < dt * 4) a.fire(); }); if (t > 0.5 && t < 0.56) C.flash(0.25, "#ffd8a0"); }, ev: [[0.5, () => C.boom(-22, 4, 20, 2.4)], [2.8, () => { C.boom(4, 1, -40, 1.8); C.shake(0.26); }]],
           say: [[0.4, "me", "부산은 안 뚫립니다. 여기서 되돌려 주죠.", "Busan won't break. This is where we turn it around.", 3.8]] }
       ], { light: 1.45, lamp: 1.3 });
+    }
+  };
+
+  /* ================= 2막 반격 ================= */
+  /* a seat aboard something that moves: feet at (x, y, z) of the ride */
+  const seat = (a, g, x, y, z, p, turn) => { a.stop(); a.arms = {}; a.hd = [0, 0]; a.hc = [0, 0]; a.tremble = 0; a.low = 0; a.ride(g, x, y + 0.95, z); a.pose(p || "hold"); a.turn = turn || 0; return a; };
+  /* a camera that rides along: marks are measured from the ride, heights from the ground */
+  const rel = (g, a, b) => (k) => { const e = k * k * (3 - 2 * k), v = a.map((q, i) => q + (b[i] - q) * e); return [g.position.x + v[0], v[1], g.position.z + v[2], g.position.x + v[3], v[4], g.position.z + v[5], v[6]]; };
+  /* water under a hull */
+  const bob = (g, t, i, k) => { const q = k || 1; g.position.y = 0.12 + Math.sin(t * 1.7 + i * 1.9) * 0.09 * q; g.rotation.x = Math.sin(t * 1.3 + i) * 0.035 * q; g.rotation.z = Math.sin(t * 1.1 + i * 2.3) * 0.045 * q; };
+  const splash = (C, x, z) => { for (let i = 0; i < 7; i++) C.smoke(x + (Math.random() - 0.5) * 1.6, 0.4 + i * 0.5, z + (Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 0.5, 0xeaf4fa, 3.2 + i * 0.5); C.sfx("boom"); };
+
+  /* 2-1 인천: seasick, and then the ramp */
+  S[12] = {
+    build(C) {
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const M = C.prop("craft"), fleet = [[-6.5, -8], [7, -6], [-13, -17], [13.5, -19], [1.5, -22]].map((q) => { const g = C.prop("craft"); g.userData.off = q; return g; });
+      const ex = many(C, 12, "rok"), men = many(C, 2, "rok"), bird = [C.prop("allyHeli"), C.prop("allyHeli")], cha = C.man("cha", 0, 0, PI), inf = many(C, 7, "nk"), bags = [-3.6, 0.2, 4].map((x) => C.own(C.bags(x, -52.4, 2.8, 3)));
+      const ramp = M.userData.in.children[2];
+      const board = () => { seat(kang, M, -0.5, -0.1, 1.7); seat(park, M, 0.55, -0.1, 0.75); seat(kim, M, -0.45, -0.1, 0.1); seat(me, M, 0.5, -0.1, -0.6); seat(men[0], M, -0.6, -0.1, -1.1); seat(men[1], M, 0.55, -0.1, -1.7); };
+      const line = (z, v) => { M.position.set(0, 0.12, z); C.go(M, 0, 0, v); fleet.forEach((g, i) => { g.position.set(g.userData.off[0], 0.12, z + g.userData.off[1]); C.go(g, 0, 0, v); }); ex.forEach((a, i) => seat(a, fleet[i % 5], i % 2 ? 0.5 : -0.5, -0.1, 1.5 - ((i / 5) | 0) * 1.1)); board(); ramp.rotation.x = 0; ramp.position.set(0, 0.4, 2.6); };
+      const sea = (t, k) => { bob(M, t, 0, k); fleet.forEach((g, i) => bob(g, t, i + 1, k)); };
+      const afloat = [M].concat(fleet, us, men, ex);
+      return [
+        { t: 6.4, fade: "in", card: 3.3, on() { show(afloat, bird); line(-186, 6.5); all(bird, (g, i) => { g.position.set(-7 + i * 15, 12 + i * 2, -222 - i * 7); g.rotation.set(0.1, 0, 0); C.go(g, 0, 0, 17); }); C.sfx("motor"); },
+          cam: [[-24, 15, -214, 2, 2, -130, 48], [-9, 4.6, -181, 2, 1.8, -120, 46]], ease: "out", step: (k, t) => sea(t), ev: [[1.2, () => C.boom(-14, 4, -40, 2.6)], [2.6, () => C.boom(18, 4, -30, 2.8)], [3.5, () => splash(C, 9, -150)], [4.6, () => C.boom(2, 4, -20, 2.4)]],
+          say: [[2.8, "hq", "상륙작전 개시. 전 상륙정, 해안으로!", "The landing has begun. All craft, make for the beach!", 6.2]] },
+        { t: 4.8, on() { show(afloat); line(-164, 6); kim.gun(false); kim.turn = -0.85; },
+          cam: rel(M, [-2.8, 1.95, 1.5, -0.4, 1.55, 0.0, 38], [-2.4, 1.85, 1.35, -0.4, 1.5, 0.0, 36]), hand: 0.02, step(k, t) { sea(t, 1.7); kim.head(0.02 + 0.1 * Math.sin(t * 2.2) + 0.25 * sm(t, 3.6, 4.2), 0.1 * Math.sin(t * 1.4)); kim.arm("R", t > 1.7 ? [-2.0, 0.35, 0.45] : null); if (t > 1.7 && t < 1.8) kim.jolt = 0.5; }, ev: [[2.9, () => splash(C, 5, -141)]],
+          say: [[0.4, "kim", "우욱… 병장님, 배멀미가…", "Urgh… Sergeant, I'm going to be sick…", 4.5]] },
+        { t: 5.0, on() { show(afloat); line(-146, 6); kim.gun(false); seat(kim, M, -0.5, -0.1, -0.35); seat(men[0], M, 0.5, -0.1, -1.9); seat(me, M, -0.55, -0.1, -1.6); kim.turn = 0.7; park.turn = PI + 0.95; },
+          cam: rel(M, [-3.0, 1.95, 0.35, 0.3, 1.62, 0.45, 42], [-2.6, 1.9, 0.3, 0.35, 1.64, 0.5, 40]), hand: 0.02, step(k, t) { sea(t, 1.4); kim.head(0.28 - 0.3 * sm(t, 3.4, 4), 0); park.arm("R", t > 0.6 && t < 2.4 ? [-1.3 + 0.25 * Math.abs(Math.sin(t * 6)), 0.2, 0.2] : null); }, ev: [[3.8, () => { splash(C, -5.5, -118); C.shake(0.12); }]],
+          say: [[0.3, "park", "참아라. 해안에 내리면 멀미할 틈도 없다.", "Hold it in. Once we hit the beach there's no time to be sick.", 4.9]] },
+        { t: 5.6, on() { show(afloat); line(-128, 6); kang.turn = PI - 0.25; seat(park, M, 0.55, -0.1, -0.5); seat(me, M, 0.5, -0.1, -1.4); all([park, kim, me], (a) => { a.turn = 0; }); },
+          cam: rel(M, [2.5, 1.95, 0.3, -0.35, 1.72, 1.8, 42], [2.0, 1.9, 0.4, -0.4, 1.74, 1.8, 39]), hand: 0.018, step(k, t) { sea(t, 1.1); kang.arm("R", t > 2.9 && t < 5 ? [-1.5, -0.9, 0.2] : null); }, ev: [[0.7, () => C.boom(-8, 3, -44, 2.6)], [2.2, () => C.boom(9, 3, -38, 2.8)], [3.6, () => C.boom(1, 3, -30, 3)]],
+          say: [[0.4, "kang", "석 달을 밀렸다. 이제 우리가 밀고 올라간다.", "Three months of being pushed back. Now we push.", 5.4]] },
+        { t: 5.0, on() { show(cha, inf, bags); cha.at(0.6, -49.8, PI); cha.pose("proud"); all(inf, (a, i) => { const x = [-4.4, -3, 2.4, 3.6, 4.8, -6, 6.6][i]; if (i < 5) { a.at(x, -51.2, PI); a.pose("aim"); } else { a.at(x, -44, PI); a.go(x * 0.6, -50.9, 4.2); } }); },
+          cam: [[-1.5, 1.35, -55.6, 0.5, 1.75, -49.8, 42], [-0.7, 1.45, -54.2, 0.6, 1.78, -49.8, 38]], hand: 0.018, step(k, t) { cha.head(0, t < 1.5 ? 0.5 * Math.sin(t * 2.4) : 0); cha.arm("R", t > 2.3 && t < 4.4 ? [-1.55, 0.2 * Math.sin(t * 9), 0.2] : null); if (t > 3.1) inf.forEach((a) => { if (a.p === "aim" && Math.random() < 0.05) a.fire(); }); }, ev: [[1.6, () => { C.boom(6.5, 1, -43, 2.4); C.shake(0.26); all(inf, (a) => a.flinch()); }]],
+          say: [[0.3, "cha", "인천에 상륙이라고? …누가 그런 미친 짓을!", "A landing at Incheon? …Who would be mad enough!", 4.8]] },
+        { t: 4.6, on() { show(afloat); line(-88, 5.2); C.sfx("motor"); },
+          cam: [[2.6, 0.95, -63.6, 0.2, 1.3, -76, 44], [2.0, 0.85, -65.2, -0.1, 1.3, -72, 46]], hand: 0.02, step(k, t) { sea(t, 0.7); if (M.position.z > -72.4) { if (M.userData.mv) { M.userData.mv = null; C.shake(0.2); us.concat(men).forEach((a) => a.flinch()); } fleet.forEach((g) => { if (g.position.z > -73) g.userData.mv = null; }); }
+            const q = sm(t, 3.1, 3.7); ramp.rotation.x = q * 1.45; ramp.position.set(0, 0.4 - q * 0.52, 2.6 + q * 0.55); if (q > 0.98 && kang.host) us.concat(men).forEach((a, i) => { const x = a.m.position.x, z = a.m.position.z; a.at(x, z, 0); a.pose("hold"); a.go(x * (1.2 + i * 0.3), -50, 4.6 + (i % 3) * 0.3); }); },
+          ev: [[1.4, () => splash(C, -4, -79)], [3.1, () => C.sfx("hit")]],
+          say: [[2.3, "kang", "램프 내린다! 전원 돌격!", "Ramp going down! Everyone, go!", 4.5]] },
+        { t: 4.8, fade: "out", on() { show(us, men, ex, fleet, M); line(-73, 0); M.userData.mv = null; fleet.forEach((g, i) => { g.userData.mv = null; g.position.z = -74 - (i > 1 ? 5 : 0); }); ramp.rotation.x = 1.45; ramp.position.set(0, -0.12, 3.15);
+            us.concat(men, ex).forEach((a, i) => { const x = [0, -1.7, 1.6, 0.4, 3.4, -3.6, -5.4, 5.2, -7.2, 7, -9, 8.8, -2.6, 2.6, -6.2, 6.2, -4.4, 4.4][i], z = i < 4 ? -69 - (i % 2) * 1.4 : -70.4 - (i % 5) * 1.5; a.at(x, z, 0); a.pose("hold"); a.go(x, -30, 3.7 + (i % 4) * 0.18); }); },
+          cam: (k, t) => [2.3 - k * 1.0, 1.0 + k * 0.5, kang.z + 5.2 - k * 1.1, 0.0, 1.35, kang.z - 1.6, 46], hand: 0.04, step(k, t, dt) { us.concat(men, ex).forEach((a, i) => { if (t > 1 && i % 3 === 0 && Math.random() < dt * 5) a.fire(); }); }, ev: [[0.8, () => { C.boom(-6, 0.8, -60, 2); C.shake(0.26); }], [2.1, () => { C.boom(7, 0.8, -57, 2.2); C.shake(0.3); }], [3.4, () => { C.boom(-4, 0.8, -50, 2.2); C.shake(0.3); }]] }
+      ];
+    }
+  };
+
+  /* 2-2 한강: the one who can't swim */
+  S[14] = {
+    build(C) {
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const R = C.prop("raft"), fleet = [[-5, -7], [5.2, -5], [-1.4, -14], [6.6, -16]].map((q) => { const g = C.prop("raft"); g.userData.off = q; return g; }), ex = many(C, 12, "rok"), cha = C.man("cha", 0, 0, PI), inf = many(C, 8, "nk"), D = 9.45;
+      const line = (z, v) => { R.position.set(0, 0.12, z); C.go(R, 0, 0, v); fleet.forEach((g) => { g.position.set(g.userData.off[0], 0.12, z + g.userData.off[1]); C.go(g, 0, 0, v); }); ex.forEach((a, i) => seat(a, fleet[i % 4], i % 8 < 4 ? 0.42 : -0.42, -0.35, 1.2 - ((i / 4) | 0) * 1.0, "drive"));
+        seat(kang, R, -0.42, -0.35, 1.35, "drive"); seat(park, R, 0.42, -0.35, 0.55, "drive"); seat(kim, R, -0.42, -0.35, -0.3, "drive"); seat(me, R, 0.42, -0.35, -1.15, "drive"); all(us, (a) => a.gun(a !== me)); };
+      const river = (t, k) => { bob(R, t, 0, k); fleet.forEach((g, i) => bob(g, t, i + 1, k)); };
+      const afloat = [R].concat(fleet, us, ex);
+      const deck = () => { cha.at(1.0, -203.6, PI); cha.y = D; cha.pose("proud"); all(inf, (a, i) => { a.at(-9 + i * 2.6 + (i > 3 ? 1.6 : 0), -204, PI); a.y = D; a.pose(i % 2 ? "aim" : "hold"); }); };
+      return [
+        { t: 6.4, fade: "in", card: 3.3, on() { show(afloat); line(-276, 3.4); C.sfx("motor"); },
+          cam: [[-9, 17, -316, 0, 3, -200, 46], [-5.6, 3.4, -286, 1, 2.6, -220, 44]], ease: "out", step: (k, t) => river(t), ev: [[2.2, () => C.boom(-20, 6, -110, 2.4)]],
+          say: [[2.8, "hq", "한강 다리는 전부 끊겼다. 고무보트로 도하해 북단 교두보를 확보하라.", "Every bridge over the Han is down. Cross in rubber boats and take the north bank.", 6.4]] },
+        { t: 4.2, on() { show(afloat); line(-262, 2.6); kim.gun(false); kim.turn = -0.95; },
+          cam: rel(R, [-2.6, 1.45, 0.8, -0.35, 1.22, -0.35, 36], [-2.2, 1.4, 0.7, -0.38, 1.22, -0.35, 34]), hand: 0.014, step(k, t) { river(t); kim.head(0.3 - 0.3 * sm(t, 0.9, 1.5), t < 1.6 ? 0.4 * Math.sin(t * 2) : -0.1); kim.tremble = 0.6; },
+          say: [[0.7, "kim", "저… 수영 못 하는데요.", "Um… I can't swim.", 4.0]] },
+        { t: 6.4, on() { show(afloat); line(-250, 2.6); kim.gun(false); seat(kim, R, -0.42, -0.35, -0.5, "drive"); kim.turn = 0.6; park.gun(false); park.turn = PI + 0.75; },
+          cam: rel(R, [-3.1, 1.6, 0.62, 0.1, 1.14, 0.2, 38], [-2.7, 1.52, 0.58, 0.12, 1.16, 0.22, 36]), hand: 0.012, step(k, t) { river(t); const p = t > 0.4 && t < 2.4; park.arm("R", p ? [-1.35 + 0.2 * Math.sin(t * 8), 0.2, 0.05] : t > 5 ? [-0.9, 0, 0.6] : null); park.arm("L", p ? [-1.35 - 0.2 * Math.sin(t * 8), -0.2, 0.05] : null); if (p && Math.sin(t * 8) > 0.96) kim.jolt = 0.3; kim.head(0.1, 0); },
+          say: [[0.3, "park", "구명조끼 꽉 매고, 고개 숙이고 있어. 빠지면 내가 건진다.", "Strap that vest tight and keep your head down. If you go in, I'll fish you out.", 6.2]] },
+        { t: 5.4, on() { show(cha, inf, afloat); deck(); line(-262, 3); },
+          cam: [[2.6, D + 2.1, -200.4, 0.4, D + 1.2, -206, 46], [3.2, D + 2.3, -201.0, 0.2, D + 0.6, -210, 44]], hand: 0.01, step(k, t) { river(t); if (t > 2.5) { cha.yaw = 0.95; cha.p = "proud"; } cha.arm("R", t > 0.8 && t < 2.6 ? [-1.45, 0, 0.12] : null); },
+          say: [[0.3, "cha", "한강을 헤엄쳐 오겠다고? 강물이 너희 무덤이 될 거다.", "You'd swim the Han? The river will be your grave.", 5.2]] },
+        { t: 6.6, on() { show(afloat, inf); deck(); line(-242, 2.6); kang.turn = 0; },
+          cam: rel(R, [-2.3, 1.55, 3.4, -0.2, 1.15, 1.0, 40], [-1.7, 1.35, 3.2, -0.3, 1.18, 1.2, 38]), hand: 0.012, step(k, t) { river(t); kang.turn = -0.35; kang.head(-0.08, 0); kang.arm("L", t > 0.5 && t < 2.6 ? [-1.5, 0.2, 0.1] : t > 4.4 ? [-1.9, 0.1, 0.1] : null); },
+          say: [[0.3, "kang", "서울이 바로 저기다. 약속 지키러 가자. 다리 위 사수부터 정리한다.", "Seoul is right there. Let's go keep that promise. Clear the gunners on the bridges first.", 6.5]] },
+        { t: 5.4, fade: "out", on() { show(afloat, inf); deck(); all(inf, (a) => a.pose("aim")); line(-236, 4.4); me.gun(true); C.sfx("motor"); },
+          cam: rel(R, [2.4, 1.5, -4.6, 0.2, 1.7, 4, 48], [1.5, 1.25, -5.4, 0.1, 3.4, 9, 50]), hand: 0.035, step(k, t, dt) { river(t, 1.8); if (t > 1.2) { [R].concat(fleet).forEach((g) => { g.userData.mv = [0, 0, 4.4 + 4 * sm(t, 1.2, 2.4)]; if (Math.random() < dt * 12) C.smoke(g.position.x + (Math.random() - 0.5), 0.4, g.position.z - 2.8, 0.5, 0xeaf4fa, 0.8); }); us.concat(ex).forEach((a, i) => { if (a !== kim && t > 2) a.aim = 1; if (t > 2.2 && i % 2 === 0 && Math.random() < dt * 4) a.fire(); }); inf.forEach((a) => { if (Math.random() < dt * 3) a.fire(); }); } },
+          ev: [[1.9, () => splash(C, 3.6, -222)], [2.9, () => { splash(C, -4, -212); C.shake(0.2); }], [3.9, () => { C.boom(6, D + 1, -204, 1.8); C.shake(0.24); }]],
+          say: [[0.3, "me", "엔진 최대로! 엄호는 제가 맡겠습니다.", "Full throttle! I've got the covering fire.", 3.6]] }
+      ];
+    }
+  };
+
+  /* 2-3 서울 수복: the promise, and the people who waited */
+  S[1] = {
+    build(C) {
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const men = many(C, 8, "rok"), jeep = C.prop("jeep", 0, 0, 0), truck = C.truck(0, 0, 0), flag = C.prop("flag", 0, 0, 0, "kr", 1.5, 1.0), cha = C.man("cha", 0, 0, PI), inf = many(C, 8, (i) => (i % 4 === 3 ? "nkt" : "nk")), bags = [-3.4, 0, 3.4].map((x) => C.own(C.bags(x, 47.6, 2.8, 3)));
+      const folk = many(C, 9, "civ"), kid = C.man("civ", 0, 0, 0, { skin: "civ4", s: 0.66, mute: 1 }), lead = C.man("civ", 0, 0, 0, { skin: "civ2" });
+      const march = (z) => { all(men, (a, i) => { a.at(i % 2 ? 4.6 : -4.6, z - 1 - ((i / 2) | 0) * 2.6, 0); a.pose("hold"); a.go(a.x, 60, 1.5); }); jeep.position.set(0.6, 0.3, z - 6); C.go(jeep, 0, 0, 1.5); truck.position.set(-0.6, 0.3, z - 14); C.go(truck, 0, 0, 1.5); };
+      return [
+        { t: 5.8, fade: "in", card: 3.4, on() { show(us, men, jeep, flag); march(-13); all(us, (a, i) => { a.at(-2.4 + i * 1.6, -12.5 - (i % 2) * 1.1, 0); a.pose("hold"); a.go(a.x, 60, 1.5); }); C.sfx("motor"); },
+          cam: [[2, 25, -52, 0, 11, 40, 46], [-0.6, 11.6, -23.4, 0, 4.6, 14, 48]], ease: "out", step() { flag.position.set(jeep.position.x + 0.2, 2.6, jeep.position.z - 1.4); }, ev: [[2.0, () => C.boom(-24, 5, 70, 2)], [4.2, () => C.boom(20, 5, 84, 2)]] },
+        { t: 5.0, on() { show(us, men, jeep, flag); march(-12); kim.at(0.4, -9.6, 0); kim.pose("hold"); kim.go(0.4, -4.6, 1.1); park.at(3.0, -12.4, 0); park.go(3.0, 0, 1.1); me.at(-2.6, -12.8, 0); me.go(-2.6, 0, 1.1); kang.at(1.6, -15, 0); },
+          cam: C.face(kim, 0.22, 2.1, { f: 38, push: 0.2 }), hand: 0.014, step(k, t) { flag.position.set(jeep.position.x + 0.2, 2.6, jeep.position.z - 1.4); kim.head(-0.22 * sm(t, 0.3, 1), 0.65 * Math.sin(t * 1.05)); },
+          say: [[1.0, "kim", "서울이다… 진짜 돌아왔어요.", "It's Seoul… we really came back.", 4.7]] },
+        { t: 4.4, on() { show(us, men, jeep, flag); march(-9); kim.at(-0.6, -5.2, 0.7); kim.pose("hold"); park.at(1.6, -6.4, -0.7); park.go(0.55, -4.9, 1.6); me.at(-3, -9, 0); kang.at(3.4, -9.4, 0); },
+          cam: [[-0.5, 1.72, -1.9, 0.0, 1.55, -5.1, 40], [-0.35, 1.68, -2.3, 0.0, 1.57, -5.1, 38]], hand: 0.012, step(k, t) { flag.position.set(jeep.position.x + 0.2, 2.6, jeep.position.z - 1.4); if (!park.to) { park.yaw = -0.7; park.arm("R", t > 1.1 && t < 3.6 ? [-1.25 + 0.15 * Math.abs(Math.sin(t * 7)), 0.3, 0.3] : null); } if (t > 1.2 && t < 1.3) kim.jolt = 0.4; },
+          say: [[0.4, "park", "이자까지 받아낼 차례다, 막내.", "Time to collect the interest, kid.", 4.2]] },
+        { t: 4.8, on() { show(cha, inf, bags); cha.at(0.0, 50.6, PI); cha.y = 0.85; cha.pose("proud"); all(inf, (a, i) => { a.at(-4.6 + (i % 4) * 3, i < 4 ? 48.8 : 53.5, PI); a.pose(i < 4 ? "aim" : "hold"); if (i > 3) a.go(-3 + (i % 4) * 2, 49.4, 2.4); }); },
+          cam: [[-2.7, 1.5, 43.2, -0.2, 3.7, 60, 48], [-1.9, 1.6, 44.2, -0.2, 3.2, 58, 44]], hand: 0.014, step(k, t) { cha.head(0, 0.4 * Math.sin(t * 1.1)); },
+          say: [[0.3, "hq", "숭례문 일대에 적 지휘부가 버티고 있다.", "Enemy command is dug in around Sungnyemun.", 4.6]] },
+        { t: 6.2, on() { show(us, men, jeep, flag); march(-12); jeep.userData.mv = null; all(men, (a) => a.stop()); kang.at(0.2, -7.4, 0.2); kang.pose("hold"); park.at(-1.8, -9.6, 0.1); kim.at(1.9, -9.8, -0.1); me.at(-3.4, -10.4, 0.1); },
+          cam: C.face(kang, -0.32, 2.2, { f: 38, push: 0.22 }), hand: 0.01, step(k, t) { flag.position.set(jeep.position.x + 0.2, 2.6, jeep.position.z - 1.4); kang.head(-0.16 * sm(t, 0.6, 1.4), 0.12); kang.arm("R", t > 3.6 && t < 5.7 ? [-1.55, 0, 0.12] : null); },
+          say: [[0.3, "kang", "약속했지. 반드시 돌아온다고. 숭례문에 우리 깃발을 다시 건다.", "I promised we'd come back. Our flag goes up over Sungnyemun again.", 6.1]] },
+        { t: 5.6, on() { show(us, folk, kid, lead, jeep, flag); jeep.userData.mv = null; jeep.position.set(3.4, 0.3, -14); kim.at(0.6, -8.4, 0); kim.pose("hold"); kim.gun(false); park.at(-3.4, -8.0, 0.4); kang.at(3.3, -8.4, -0.2); me.at(-4.8, -8.6, 0.4); lead.at(1.2, 9, PI); lead.go(1.6, -4.0, 4.6); lead.pose("free"); kid.at(-1.6, 8, PI); kid.pose("free"); kid.go(0.45, -7.4, 4.4); all(folk, (a, i) => { a.at([-7, 7.2, -6, 6, -4.6, 4.4, -2.6, 2.8, 0][i], 6 + i * 1.3, PI); a.pose("free"); a.go([-5.4, 5.4, -4.4, 4.6, -3, 3.6, -1.6, 3, -0.4][i], -3.4 + (i % 3) * 1.1, 4 + (i % 3) * 0.3); }); },
+          cam: [[-1.0, 1.5, -10.8, 0.7, 1.5, -1, 46], [-1.4, 1.3, -10.0, 0.6, 1.2, -6.4, 42]], hand: 0.018, step(k, t) { flag.position.set(3.6, 2.6, -15.4); all(folk, (a) => { if (!a.to && a.p === "free") a.pose("cheer"); }); if (!lead.to && lead.p === "free") lead.pose("cheer"); if (!kid.to) kid.p = "carry"; if (t > 3.2) { kim.low = sm(t, 3.2, 3.6) * 0.9; kim.p = "carry"; kim.head(0.25, 0); } },
+          say: [[0.8, "civ", "국군이다! 국군이 돌아왔다!", "It's our army! They've come back!", 5.2]] },
+        { t: 5.0, fade: "out", on() { show(us, folk, kid, lead, men); all(folk, (a, i) => { a.at([-6, 6, -5, 5, -4.6, 4.6, -5.6, 5.4, -6.6][i], -5 + (i % 4) * 1.4, i % 2 ? 0.4 : -0.4); a.pose("cheer"); }); lead.at(3.4, -3, PI); lead.pose("cheer"); kid.at(-4, -6.2, 0); all(us, (a, i) => { a.at(-2.1 + i * 1.4, -9 - (i % 2) * 0.8, 0); a.pose("hold"); a.gun(true); }); all(men, (a, i) => a.at(i % 2 ? 7.4 : -7.4, -12 - i, 0)); },
+          cam: (k) => [-1.4 + k * 0.6, 1.25, Math.max(-3.4, me.z + 4.6) - k * 0.6, 0.4, 1.5, me.z - 1, 46], hand: 0.022, step(k, t, dt) { if (t > 0.9) folk.concat([lead, kid]).forEach((a) => { if (a.p !== "hide") { a.pose("hide"); a.low = 0.9; } }); if (t > 1.9 && !me.to && me.z < -8) all(us, (a, i) => a.go(a.x, 40, 3.8 + i * 0.12)); if (t > 2.6) us.forEach((a) => { if (Math.random() < dt * 5) a.fire(); }); },
+          ev: [[0.8, () => { C.boom(-9, 3, 8, 2); C.shake(0.3); C.sfx("wail"); }], [3.1, () => { C.boom(5, 1, 12, 2); C.shake(0.26); }]],
+          say: [[1.0, "me", "모두 엎드리세요! 저희가 끝내겠습니다.", "Everyone get down! We'll finish this.", 3.8]] }
+      ];
+    }
+  };
+
+  /* 2-4 의정부 · 동두천: one ridge after another */
+  S[18] = {
+    build(C) {
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const tr = [C.truck(0, 0, 0), C.truck(0, 0, 0)], jeep = C.prop("jeep", 0, 0, 0), men = many(C, 8, "rok"), cha = C.man("cha", 0, 0, 0), inf = many(C, 8, (i) => (i === 3 ? "nkt" : "nk")), folk = many(C, 8, "civ"), gran = C.man("civ2", 0, 0, 0, { skin: "civ3", mute: 1 }), kid = C.man("civ", 0, 0, 0, { skin: "civ1", s: 0.66, mute: 1 });
+      const park0 = () => { tr[0].position.set(-5.6, 0.3, -62); tr[1].position.set(-5.6, 0.3, -71); jeep.position.set(-2.4, 0.3, -56.4); jeep.rotation.y = 0.15; };
+      return [
+        { t: 6.4, fade: "in", card: 3.3, on() { show(tr, jeep, men, us); jeep.position.set(0.8, 0.3, -72); jeep.rotation.y = 0; C.go(jeep, 0, 0, 3.6); all(tr, (g, i) => { g.position.set(0.8, 0.3, -82 - i * 9.5); C.go(g, 0, 0, 3.6); }); seat(kang, jeep, -0.45, 0.55, -0.22, "drive"); seat(park, jeep, 0.5, 0.55, -0.22, "drive"); all([kim, me].concat(men), (a, i) => { seat(a, tr[(i / 5) | 0], i % 2 ? 0.7 : -0.7, 1.05, -0.2 - ((i % 5) >> 1) * 0.9, "sit"); }); C.sfx("motor"); },
+          cam: [[-3, 15, -106, 0, 4, -10, 48], [4.6, 2.6, -66, -0.4, 2.4, -38, 46]], ease: "out", step(k, t, dt) { if (Math.random() < dt * 6) C.dust(tr[0].position.x, tr[0].position.z - 3.4); },
+          say: [[2.6, "hq", "서울을 되찾았다. 이제 북쪽 산악 도로로 올라가 적의 퇴로를 끊는다.", "Seoul is ours again. Now we take the northern mountain road and cut the enemy's way out.", 6.4]] },
+        { t: 5.2, on() { show(tr, jeep, men, us); park0(); kim.at(0.6, -55.2, 0.3); kim.pose("hold"); me.at(-1.0, -57.6, 0.2); park.at(2.6, -58.4, 0); kang.at(1.4, -59.6, 0); all(men, (a, i) => { a.at(-3.6 + (i % 4) * 0.3, -62 - i * 1.4, 0.4); a.go(4 + (i % 2), -56 - i, 1.4); }); },
+          cam: C.face(kim, 0.35, 2.1, { f: 38 }), hand: 0.01, step(k, t) { kim.head(-0.3 * sm(t, 0.2, 0.9), 0.5 * Math.sin(t * 1.0)); },
+          say: [[0.4, "kim", "산길이 끝이 없어요… 고개마다 적이 보입니다.", "The mountain road never ends… there's an enemy on every ridge.", 5.0]] },
+        { t: 5.8, on() { show(tr, jeep, men, us); park0(); park.at(0.7, -54.6, 0.55); park.pose("hold"); kim.at(1.9, -55.4, -0.2); kang.at(-0.6, -56.2, 0.4); me.at(3.0, -56.6, -0.2); all(men, (a, i) => { a.at(-4 + i * 1.3, -60 - (i % 3), 0.1); }); },
+          cam: [[2.7, 1.68, -51.4, 0.9, 1.6, -54.9, 40], [2.2, 1.65, -51.8, 0.9, 1.62, -54.9, 38]], hand: 0.01, step(k, t) { park.arm("L", t > 0.5 && t < 2.6 ? [-1.75, 0.1, 0.1] : null); park.arm("R", t > 3.0 && t < 4.4 ? [-0.8, -0.2, 0.8] : null); park.head(-0.12 * (1 - sm(t, 2.6, 3)), t > 2.8 ? 0.5 : 0); kim.head(-0.15, t > 1 && t < 2.8 ? 0.2 : 0.5); },
+          say: [[0.3, "park", "고개 위는 우리가 먼저 본다. 차는 골짜기에 세우고 걸어 올라간다.", "We see the ridge first. Park the trucks in the gully and climb on foot.", 5.7]] },
+        { t: 5.4, on() { show(cha, inf); cha.at(0.4, -60, 0); cha.go(0.4, 40, 1.25); all(inf, (a, i) => { a.at(i % 2 ? 2.2 + (i % 3) * 0.4 : -1.6 - (i % 3) * 0.4, -61.4 - i * 0.9, 0); a.go(a.x, 40, 1.2); a.head(0.35, 0); if (i % 3 === 1) a.gun(false); }); },
+          cam: (k) => [cha.x - 1.1 + k * 0.4, 1.55, cha.z + 4.0 - k * 0.5, cha.x + 0.1, 1.78, cha.z - 0.4, 42], hand: 0.022, step(k, t) { cha.head(t < 2.4 ? 0.12 : 0, t > 2.6 && t < 3.8 ? 0.7 : 0); inf.forEach((a, i) => { a.tremble = i % 3 === 1 ? 0.7 : 0.2; }); }, ev: [[2.4, () => { C.boom(-14, 4, -96, 2); C.shake(0.12); }]],
+          say: [[0.4, "cha", "동두천까지만 가면 된다… 거기서 우리는 끝을 본다.", "Just make it to Dongducheon… and we end this there.", 5.2]] },
+        { t: 5.6, on() { show(us, folk, gran, kid, tr, jeep, men.slice(0, 3)); park0(); kang.at(0.7, -56.6, 1.3); kang.pose("hold"); kang.gun(true); gran.at(5.0, -48, PI); gran.pose("free"); gran.go(2.2, -56.3, 1.7); kid.at(5.7, -47.6, PI); kid.pose("free"); kid.go(2.9, -56.6, 1.7); all(folk, (a, i) => { a.at(3.8 + (i % 3) * 1.0, -44 + i * 1.5, PI); a.pose("free"); a.go(3.9 + (i % 3) * 0.9, -90, 1.6); }); me.at(-4.0, -53.4, 0.1); me.pose("aim"); park.at(-5.2, -52.6, 0); park.pose("kneel"); kim.at(1.9, -58.4, 0.9); all(men, (a, i) => a.at(-6.5 + i, -53, 0)); },
+          cam: [[-0.7, 1.55, -52.6, 1.4, 1.5, -56.4, 42], [-0.4, 1.55, -53.0, 1.25, 1.54, -56.5, 39]], hand: 0.012, step(k, t) { kang.yaw = 0.95 - 0.95 * sm(t, 2.6, 3.2); kang.arm("R", t > 0.8 && t < 2.6 ? [-0.9, 0.3, 0.9] : null); if (!gran.to) gran.head(0.3, 0); },
+          say: [[0.4, "kang", "주민 대피로를 열어 둬라. 그 길이 우리 길이다.", "Keep the evacuation road open. That road is our road.", 5.4]] },
+        { t: 5.0, fade: "out", on() { show(us, men); all(us, (a, i) => { a.at([0.8, -0.8, 2.2, 0.4][i], [-52.4, -53.6, -53.8, -50.6][i], 0); a.pose("hold"); a.gun(true); a.go(a.x, 0, 1.9); }); all(men, (a, i) => { a.at(i % 2 ? 4.6 : -3.4, -54.6 - i * 1.3, 0); a.pose("hold"); a.go(a.x, 0, 1.9); }); },
+          cam: (k) => [-0.9 - k * 0.6, 1.2 + k * 1.5, me.z - 4.6 - k * 2.6, 0.6, 1.9 + k * 0.6, me.z + 8, 46], hand: 0.014, step(k, t) { me.head(t < 1.8 ? -0.1 : 0, t < 1.6 ? 0.5 : 0); }, ev: [[2.6, () => C.boom(-6, 4, -8, 2.2)], [3.6, () => C.boom(10, 4, 4, 2.2)]],
+          say: [[0.3, "me", "알겠습니다. 고개 하나씩 넘어가겠습니다.", "Understood. We take the ridges one at a time.", 4.4]] }
+      ];
+    }
+  };
+
+  /* 2-5 수원 화성: the wall that is not to be shelled */
+  S[16] = {
+    build(C) {
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const J = C.prop("jeep", 0, 0, 0), J2 = C.prop("jeep", 0, 0, 0), men = many(C, 4, "rok"), cha = C.man("cha", 0, 0, -PI / 2), inf = many(C, 6, "nk"), W = 5.65;
+      const drive = (z, v) => { J.position.set(-0.8, 0.27, z); J2.position.set(1.0, 0.27, z - 9); C.go(J, 0, 0, v); C.go(J2, 0, 0, v); seat(me, J, -0.45, 0.55, -0.22, "drive"); seat(kang, J, 0.5, 0.55, -0.22, "drive"); seat(kim, J, 0.42, 0.62, -1.2, "sit"); seat(park, J, -0.42, 0.62, -1.2, "sit"); me.gun(false); all(men, (a, i) => seat(a, J2, i % 2 ? 0.46 : -0.46, i < 2 ? 0.55 : 0.62, i < 2 ? -0.22 : -1.2, i < 2 ? "drive" : "sit")); };
+      const all2 = [J, J2].concat(us, men);
+      const rows = (z) => { all(inf, (a, i) => { a.at(19.8, z - 5.5 + i * 2.2, -PI / 2); a.y = W; a.pose("aim"); }); };
+      const roll = (dt) => { if (Math.random() < dt * 8) C.dust(J.position.x, J.position.z - 2.6); };
+      return [
+        { t: 6.0, fade: "in", card: 3.3, on() { show(all2); drive(-246, 6); C.sfx("motor"); },
+          cam: [[-22, 13, -262, 8, 3, -170, 48], [-6.4, 2.6, -232, 6, 3.6, -170, 46]], ease: "out", step: (k, t, dt) => roll(dt),
+          say: [[2.7, "hq", "낙동강을 돌파한 아군 주력이 오산까지 올라왔다. 수원에서 손을 맞잡는다.", "Our main force broke out of the Nakdong and has reached Osan. We link up at Suwon.", 6.0]] },
+        { t: 5.4, on() { show(all2); drive(-232, 4); kang.turn = -0.5; },
+          cam: rel(J, [1.0, 2.5, 3.9, 0.1, 2.12, -0.6, 42], [0.8, 2.45, 3.5, 0.15, 2.14, -0.5, 40]), hand: 0.02, step(k, t, dt) { roll(dt); kang.head(0, t < 1.8 ? 0.6 : -0.3); kang.arm("L", t > 1.6 && t < 3.6 ? [-1.3, 0.2, 0.9] : null); },
+          say: [[0.3, "kang", "문제는 화성이다. 차 대좌 잔존 병력이 성벽을 끼고 버티고 있다.", "The problem is the fortress. Cha's rearguard is holding the walls.", 5.3]] },
+        { t: 6.4, on() { show(all2); drive(-208, 4); kim.gun(false); kim.turn = 0.75; },
+          cam: rel(J, [3.2, 2.45, 1.0, 0.2, 2.2, -1.2, 42], [2.8, 2.4, 0.8, 0.25, 2.22, -1.2, 39]), hand: 0.018, step(k, t, dt) { roll(dt); kim.head(-0.15, 0.2 * Math.sin(t)); kim.arm("L", t > 1.8 && t < 5 ? [-1.75, 0.15, 0.15] : null); },
+          say: [[0.3, "kim", "수원 화성… 수학여행 때 성곽길 걸었던 데예요. 장안문 옆에 공심돈도 있고요.", "Hwaseong… I walked the wall on a school trip. There's a gun tower by Janganmun.", 6.3]] },
+        { t: 5.2, on() { show(all2); drive(-186, 4); park.turn = 0.7; kim.turn = -0.4; },
+          cam: rel(J, [-3.4, 2.45, 0.9, -0.2, 2.2, -1.2, 40], [-3.0, 2.4, 0.7, -0.2, 2.22, -1.2, 37]), hand: 0.018, step(k, t, dt) { roll(dt); park.arm("R", t > 2.2 && t < 3.0 ? [-1.5, 0, 0.1] : null); park.head(0, t < 2 ? 0.1 : -0.2); },
+          say: [[0.3, "park", "그럼 길 안내는 네가 해라. 여장 틈으로 내미는 놈부터 잡는다.", "Then you're our guide. We take whoever sticks his head between the crenels.", 5.1]] },
+        { t: 5.4, on() { show(cha, inf); cha.at(20.2, -178, -PI / 2); cha.y = W; cha.pose("proud"); rows(-178); all(inf, (a, i) => { if (i === 2) a.at(19.8, -190, -PI / 2); a.y = W; }); },
+          cam: [[14.8, W + 1.5, -181.2, 20.2, W + 1.9, -177.8, 40], [15.4, W + 1.7, -180.6, 20.2, W + 1.95, -177.8, 37]], hand: 0.01, step(k, t) { cha.head(0, 0.3 * Math.sin(t * 0.9)); cha.arm("R", t > 2.6 && t < 4.6 ? [-1.3, 0.5, 0.3] : null); },
+          say: [[0.3, "cha", "이 성은 이백 년을 버텼다. 너희 따위가 넘을 성벽이 아니다.", "These walls have stood two hundred years. They won't fall to the likes of you.", 5.3]] },
+        { t: 6.4, on() { show(all2); drive(-170, 0); J.userData.mv = J2.userData.mv = null; kang.at(1.4, -167.6, 0.5); kang.pose("hold"); park.at(-0.6, -168.2, 0.4); park.pose("hold"); kim.at(3.0, -168.6, -0.1); kim.pose("hold"); },
+          cam: C.face(kang, -0.3, 2.2, { f: 40 }), hand: 0.01, step(k, t) { kang.head(-0.05, 0.7 * (1 - sm(t, 1.6, 2.2))); kang.arm("R", t > 0.6 && t < 1.8 ? [-0.9, 0.2, 0.7] : t > 3.6 && t < 5.4 ? [-1.55, 0, 0.1] : null); },
+          say: [[0.3, "kang", "문화재다. 포격은 없다. 지프로 성곽을 따라 달려 장안문으로 들어간다.", "It's a national treasure. No artillery. We run the jeeps along the wall and go in through Janganmun.", 6.3]] },
+        { t: 5.2, fade: "out", on() { show(all2, inf); drive(-168, 3); rows(-140); C.sfx("motor"); },
+          cam: (k) => [-3.6 + k * 1.2, 1.9 + k * 0.7, J.position.z + 5.2 - k * 11, -0.9 + k * 0.6, 1.9 + k * 0.6, J.position.z - 0.4 + k * k * 14, 46], hand: 0.03, step(k, t, dt) { roll(dt * 2); const v = 3 + 9 * sm(t, 1.4, 2.6); [J, J2].forEach((g) => { g.userData.mv = [0, 0, v]; }); if (t > 2.2) inf.concat([park, kim]).forEach((a) => { if (Math.random() < dt * 4) a.fire(); }); }, ev: [[1.4, () => C.sfx("motor")], [2.6, () => C.shake(0.12)]],
+          say: [[0.3, "me", "팔달문에서 남쪽 아군과 만나겠습니다. 출발하죠!", "We'll meet the southern force at Paldalmun. Let's go!", 4.2]] }
+      ];
+    }
+  };
+
+  /* 2-6 철원: they can see us too */
+  S[22] = {
+    build(C) {
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const men = many(C, 8, "rok"), truck = C.truck(0, 0, 0), nk = many(C, 3, "nk"), lamp = C.beam(0, 0, 0, 40, 5), wire = C.prop("fence", 0, 0, 0, -5.6, -238, -5.6, -212);
+      const file = (z, v) => { us.concat(men).forEach((a, i) => { const x = i % 2 ? -3.4 : -2.4; a.at(i < 6 ? x : 3.6, z - i * 1.7 + (i > 5 ? 9 : 0), 0); a.pose("hold"); a.gun(true); if (v) a.go(a.x, z + 200, v); }); };
+      return [
+        { t: 6.2, fade: "in", card: 3.3, on() { show(us, men, truck); file(-236, 1.5); truck.position.set(1.8, 0.3, -252); C.go(truck, 0, 0, 1.5); C.sfx("motor"); },
+          cam: [[6, 14, -276, -2, 3, -170, 48], [1.6, 2.4, -253, -2, 2.4, -200, 44]], ease: "out",
+          say: [[2.7, "hq", "철원 평야는 넓고 열려 있다. 초소의 시야를 의식하며 북으로 간다.", "The Cheorwon plain is wide and open. Move north, mindful of the watchtowers.", 6.2]] },
+        { t: 5.8, on() { show(us, men, truck); truck.userData.mv = null; truck.position.set(6.6, 0.0, -232); truck.rotation.set(0.1, 0.35, -0.16); park.at(3.2, -230.4, 0.6); park.pose("hold"); kim.at(4.0, -234, 0.4); kim.pose("carry"); kim.gun(false); men.slice(0, 2).forEach((a, i) => { a.at(5.0 + i * 1.5, -236.4, 0.35); a.gun(false); a.pose("carry"); }); kang.at(0.8, -232.4, 1.0); kang.pose("hold"); me.at(-0.4, -230.6, 0.6); all(men.slice(2), (a, i) => { a.at(-3, -236 - i * 1.6, 0); a.gun(true); a.pose("hold"); }); },
+          cam: [[1.4, 1.5, -226.6, 4.0, 1.5, -231.6, 42], [1.8, 1.5, -227.2, 3.7, 1.55, -231.2, 39]], hand: 0.012, step(k, t, dt) { truck.position.x = 6.6 + Math.sin(t * 5) * 0.05 * (t < 2.4 ? 1 : 0); if (t < 2.4 && Math.random() < dt * 14) C.dust(6.2, -235.4); park.arm("L", t > 0.4 && t < 2.2 ? [-1.1, 0, 1.0] : t > 3.0 && t < 4.8 ? [-1.4, 0.9, 0.4] : null); park.yaw = t < 2.3 ? 0.7 : -0.4; }, ev: [[0.2, () => C.sfx("motor")]],
+          say: [[0.6, "park", "논두렁 사이로 차가 빠진다. 철책선을 따라 걷는다.", "The trucks sink in the paddy banks. We walk along the wire.", 5.6]] },
+        { t: 5.6, on() { show(us, men, wire); truck.rotation.set(0, 0, 0); file(-222, 0); us.concat(men).forEach((a) => a.pose("kneel")); kim.at(-2.2, -221, 0.25); kim.pose("kneel"); park.at(-3.2, -223.2, 0); kang.at(0.6, -222.4, 0); me.at(1.6, -224.0, 0); all(men, (a) => { if (a.x < 0) a.at(a.x - 1.2, a.z - 4, 0); a.pose("kneel"); }); },
+          cam: [[-0.7, 1.5, -224.0, -3.6, 2.4, -206, 42], [-0.9, 1.5, -223.6, -4.0, 2.6, -206, 40]], hand: 0.01, step(k, t) { kim.head(-0.08, 0.25); kim.arm("L", t > 0.8 && t < 2.6 ? [-1.5, 0.1, 0.1] : null); if (t > 2.9) { kim.yaw = 2.25; kim.head(0, 0.1); } },
+          say: [[0.3, "kim", "저기 초소에 불빛이 보여요. 저쪽도 우리를 보고 있어요.", "There's a light in that watchtower. They can see us too.", 5.4]] },
+        { t: 3.8, on() { show(us, men, nk); file(-222, 0); us.concat(men).forEach((a) => a.pose("kneel")); all(nk, (a, i) => { a.at([-9.8, -8.4, -11.4][i], -186 - i * 0.4, PI); a.y = 7.1; a.pose(i === 1 ? "aim" : "hold"); }); },
+          cam: [[-8.6, 9.3, -182.6, -5.6, 5.6, -205, 40], [-8.9, 9.2, -183.0, -4.8, 4.4, -212, 36]], hand: 0.01, step(k, t) { nk[0].head(0.15, 0.3 * Math.sin(t * 1.2)); nk[0].arm("R", t > 1.4 ? [-1.45, -0.2, 0.1] : null); } },
+        { t: 5.4, on() { show(us, men, wire); kang.at(-4.5, -224.6, -0.35); kang.pose("hold"); kang.arm("L", null); park.at(-3.0, -226.4, 0.1); park.pose("kneel"); kim.at(-1.8, -225.4, 0.1); kim.pose("kneel"); me.at(-0.6, -226.6, 0); me.pose("kneel"); all(men, (a, i) => { a.at(-3 + (i % 3) * 1.6, -229 - i, 0); a.pose("kneel"); }); },
+          cam: C.face(kang, 0.55, 2.3, { f: 40 }), hand: 0.01, step(k, t) { kang.arm("R", [-1.35, -0.3, 0.1]); kang.head(0, t > 2.8 ? 0.5 * sm(t, 2.8, 3.4) : -0.1); },
+          say: [[0.3, "kang", "철책 너머가 바로 북이다. 여기서 끝을 본다.", "Past the wire is the north. We finish it here.", 5.2]] },
+        { t: 5.2, fade: "out", on() { show(us, men); all(us, (a, i) => { a.at([1.6, -1.8, 0.1, -0.7][i], [-226, -225.6, -226.6, -224][i], 0); a.pose("hold"); a.gun(true); }); all(men, (a, i) => { a.at(i % 2 ? 4 : -4, -227 - i * 1.2, 0); a.pose("kneel"); }); C.sfx("reload"); },
+          cam: [[1.4, 1.45, -219.6, -0.5, 1.5, -225, 42], [0.9, 1.35, -220.4, -0.6, 1.55, -225, 39]], hand: 0.016, step(k, t, dt) { aimAll(us, t, 1.9); if (t > 3.0) us.concat(men).forEach((a) => { if (Math.random() < dt * 5) a.fire(); }); }, ev: [[3.7, () => { C.boom(-9, 7, -186, 2.4); C.shake(0.2); }]],
+          say: [[0.3, "me", "알겠습니다. 초소부터 하나씩 정리하겠습니다.", "Understood. We clear the towers one by one.", 4.2]] }
+      ];
     }
   };
 
