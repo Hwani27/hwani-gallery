@@ -988,3 +988,10 @@ body:has(.coach-card.show) #gqToast{bottom:calc(284px + var(--sab,0px))}
 .tg-un button{cursor:pointer}
 body:has(.tg-toast.show) #gqToast{bottom:calc(166px + var(--sab,0px))}
 body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(284px + var(--sab,0px))}
+
+/* 85차: 자유 대국 고르기 */
+.tg-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:0 0 14px}
+.tg-seg button{min-height:64px;padding:8px 4px;border-radius:14px;border:1px solid rgba(255,226,170,.24);background:rgba(255,255,255,.05);color:#f6eedb;font:inherit;cursor:pointer;word-break:keep-all}
+.tg-seg b{display:block;font-size:16px;font-weight:900}.tg-seg small{display:block;margin-top:2px;font-size:12.5px;color:#d8cbb0}
+.tg-seg button[aria-pressed="true"]{background:rgba(240,207,122,.22);border-color:#f0cf7a;box-shadow:0 0 0 1px #f0cf7a inset}
+.tg-seg button[aria-pressed="true"] b{color:#ffe39a}

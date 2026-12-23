@@ -395,11 +395,14 @@ const Meta = (function () {
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
       if (a === 'friend' && !isOpen('friend')) { const left = (GATED.friend || 5) - progressN(); toast(Math.max(1, left) + '판 더 두면 친구 대국이 열려요'); return; }
+      // 자유 대국에서 고른 13·19줄이 레이팅전·특근·재대결·친구 대국까지 따라가지 않게 (이 넷은 9줄 기준)
+      if (ID === 'baduk' && /^(rated|overtime|rematch|friend)$/.test(a) && G.size() !== 9) G.setSize(9);
       if (a === 'records') { recordSheet(); return; }
       if (a === 'collection') { openCollection(); return; }
       if (a === 'rules') { openRules(); return; }
       if (a === 'life') { lifeSheet(); return; }
       if (a === 'local') { startLocal(); return; }
+      if (a === 'quick') { quickSheet(); return; }
       if (a === 'train') { if (ID === 'baduk') G.openLife(); else { const c = setup.querySelector('#modeCards [data-mode="training"]'); if (c) c.click(); } return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
       if (a === 'daily' && daily) daily.open(st.solvedToday);
@@ -446,6 +449,7 @@ const Meta = (function () {
     tabletop: SV('<rect x="8.5" y="2.5" width="7" height="19" rx="2"/><path d="M4 8l2-2 2 2M4 16l2 2 2-2"/><path d="M20 8l-2-2-2 2M20 16l-2 2-2-2"/>'),
     rematch: SV('<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4.5 4-5.5 4-11 3.5 1.5 5 4.2 5 6.5.8-.5 1.3-1.300 1.5-2.300 1.700 1.800 2.500 4 2.500 6.300 0 3.700-2.500 6.500-6.500 6.500z"/>'),
     overtime: SV('<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>'),
+    quick: SV('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
     practice: SV('<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/><path d="M14 7l3 3M4 21.500h16"/>'),
     resume: SV('<path d="M8 5.5v13l10-6.5z"/>'),
     life: SV('<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/>', 22),
@@ -493,6 +497,7 @@ const Meta = (function () {
     if (fun && fun.rematch) rows += row('rematch', '재대결 신청', `<span>${fun.rematch}</span> <span>· 이기면 코인 50</span>`, badge('수락'));
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
+    rows += row('quick', card ? '바로 한 판' : '자유 대국', card ? '인원·난이도·하우스룰 고르기' : ID === 'baduk' ? '판 크기와 난이도를 골라 한 판' : '난이도를 골라 편하게 한 판');
     rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
     if (fun && fun.ot && isOpen('overtime')) rows += row('overtime', '오늘의 특근', fun.done ? '완료! 내일 새 특근이 열려요' : `${fun.ot} <span>· 코인 60 + 상자</span>`, badge(fun.done ? '완료' : ''));
     rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
@@ -553,11 +558,30 @@ const Meta = (function () {
     if (ID === 'uno' && typeof Uno !== 'undefined' && Uno.rulesSheet) { Uno.rulesSheet(); return; }
     if (window.RulesTour) RulesTour.open(ID);
   }
+  // 자유 대국: 난이도(바둑은 판 크기도)를 골라 두기 — 예전 모드 카드가 목록으로 바뀌며 바둑 13·19줄과 원카드 인원 고르기로 가는 길이 없어졌었다
+  const QUICK = { lv: 0, n: 9 };
+  function quickSheet(local) {
+    if (ID === 'uno') { Uno.quickSheet(); return; }
+    const g = { omok: window.Omok, janggi: window.Janggi, baduk: window.Baduk, othello: window.Othello, chess: window.ChessApp }[ID] || G;
+    if (!QUICK.lv) { const q = (d.prog && d.prog.r) || 0; QUICK.lv = q >= 1300 ? 3 : q >= 1050 ? 2 : 1; }
+    const box = document.createElement('div'); box.className = 'tg-quick';
+    const seg = (t, k, list) => `<p class="tg-note"><b>${t}</b></p><div class="tg-seg" role="group" aria-label="${t}">${list.map(([v, l, s]) => `<button type="button" data-q="${k}" data-v="${v}" aria-pressed="${QUICK[k] === v}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>`;
+    let h = '';
+    if (ID === 'baduk') h += seg('판 크기', 'n', [[9, '9줄', '10분쯤'], [13, '13줄', '20분쯤'], [19, '19줄', '넉넉히']]);
+    if (!local) h += seg('난이도', 'lv', [[1, '쉬움', '처음이라면'], [2, '보통', '규칙은 아는 분'], [3, '어려움', '제대로 승부']]);
+    box.innerHTML = h + '<button type="button" class="ye-share" data-go>시작하기</button>';
+    box.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { QUICK[b.dataset.q] = +b.dataset.v; box.querySelectorAll('[data-q="' + b.dataset.q + '"]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); if (typeof SFX !== 'undefined' && SFX.select) SFX.select(); }; });
+    box.querySelector('[data-go]').onclick = () => { closeSheet(); setTimeout(() => {
+      if (ID === 'baduk' && g.size() !== QUICK.n) g.setSize(QUICK.n);
+      if (local) g.start('pvp'); else g.start('cpu', QUICK.lv);
+    }, 80); };
+    sheet(local ? '같이 두기' : '자유 대국', box);
+  }
   function startLocal() {
     try {
       if (ID === 'omok') Omok.start('pvp');
       else if (ID === 'janggi') Janggi.start('pvp');
-      else if (ID === 'baduk') Baduk.start('pvp');
+      else if (ID === 'baduk') quickSheet(true);
       else if (ID === 'chess') ChessApp.start('pvp');
       else if (ID === 'othello') Othello.start('pvp');
       else if (ID === 'uno') Uno.localSheet();

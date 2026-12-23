@@ -1898,6 +1898,18 @@ dict: {
 "힌트 없이 이기기": "win without hints",
 "무르기 없이 이기기": "win without undo",
 "야근 폭탄이 두 배로 섞여 있어요": "twice as many Overtime Bombs",
-"오늘의 특근": "Today's Bonus Shift"
+"오늘의 특근": "Today's Bonus Shift",
+"자유 대국": "Free Play",
+"인원·난이도·하우스룰 고르기": "Pick players, level and house rules",
+"판 크기와 난이도를 골라 한 판": "Pick a board size and level",
+"난이도를 골라 편하게 한 판": "Pick a level and just play",
+"10분쯤": "about 10 min",
+"20분쯤": "about 20 min",
+"넉넉히": "take your time",
+"규칙은 아는 분": "know the rules",
+"제대로 승부": "a real fight",
+"9줄": "9×9",
+"13줄": "13×13",
+"19줄": "19×19"
 }
 };
