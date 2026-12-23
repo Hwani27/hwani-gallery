@@ -25449,6 +25449,8 @@
   const CINE_PROPS = {
     apc: () => makeAPCModel(), jeep: () => makeAllyJeep(), craft: () => makeAllyCraft(), raft: () => makeAllyRaft(), boat: () => makeEnemyBoat(),
     heli: () => makeHeliModel(), allyHeli: () => makeAllyHeli(), art: (g, k) => makeArtModel(k || "spg"), moto: () => makeMotorbike(), drone: () => { const d = makeDroneModel("kami"); d.scale.setScalar(2.1); return d; },
+    /* the helicopter's cabin with its nose to +z, and an open parachute over a man standing at 0 */
+    cabin: () => { const h = makeHeliRig(); h.visible = true; h.rotation.y = Math.PI; return h; }, chute: () => { const c = makeParaModel("para").userData.chute; c.parent.remove(c); return c; },
     army: (g) => { makeArmyTruck(g, 0, 0, 0); }, bus: (g, n) => { makeCityBus(g, 0, 0, 0, n || "143"); }, wreck: (g, o) => { makeWreckCar(g, 0, 0, 0, o); }, police: (g) => { makePoliceCar(g, 0, 0, 0); }, porter: (g) => { makePorterTruck(g, 0, 0, 0); },
     car: (g, k, sc) => makeRailcar(k, sc), flag: (g, k, w, h) => { makeFlagPlane(g, k || "kr", 0, 0, 0, w || 2.4, h || 1.6, 0, true); }, drum: (g) => makeBarrel(0, 0, 0), barrier: (g) => makeBarrier(0, 0),
     observatory: (g, sc) => { lmObservatory(g, 0, 0, sc || 1); }, pagoda: (g, sc, n) => { lmPagoda(g, 0, 0, sc || 1, n || 5); }, tower: (g) => { lmGuardTower(g, 0, 0, 0); }, gate: (g, t, sub, col) => { lmGate(g, 0, 0, 0, t, sub, col); },
