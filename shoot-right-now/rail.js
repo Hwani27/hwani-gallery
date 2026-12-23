@@ -4,8 +4,20 @@
    soldiers, props, the four waves and the commander) is built in this file.
    No other game's HTML, globals, menus or save data are loaded. */
 (function () {
-  const T = window.THREE;
-  if (!T) return;
+  if (!window.THREE) return;
+  /* (v179) two boxes whose faces lie in exactly the same plane fight over every
+     pixel as the camera moves. Each box grows by a hair (0 to 2.4 mm a side)
+     picked from its own size, so boxes of the same size still batch together and
+     two different ones never share a face. Unit boxes (instancing) are left alone. */
+  const T = Object.create(window.THREE);
+  T.BoxGeometry = function (w, h, d, a, b, c) {
+    if (w > 0 && h > 0 && d > 0 && !(w === 1 && h === 1 && d === 1)) {
+      const k = ((Math.imul(Math.round(w * 1000), 73856093) ^ Math.imul(Math.round(h * 1000), 19349663) ^ Math.imul(Math.round(d * 1000), 83492791)) >>> 9) % 5;
+      const g = Math.min(0.0012 * k, 0.03 * Math.min(w, h, d));
+      w += g; h += g; d += g;
+    }
+    return new window.THREE.BoxGeometry(w, h, d, a, b, c);
+  };
   const armed = true;
   /* the page's language, read once so the HUD and the radio agree */
   const KO = (document.documentElement.lang || "").toLowerCase().indexOf("ko") === 0;
@@ -4567,6 +4579,9 @@
       if (!T.GLTFLoader) return;
       new T.GLTFLoader().load("models/characters/character.glb", (g) => {
         try { kPrep(g.animations || []); } catch (e) { window.__kAnimErr = String(e); }
+        /* (v179) the legs' outer faces lay in the very plane of the tunic's, and the hips
+           flickered between the two at every step: the legs come in by a hair */
+        ["leg-left", "leg-right"].forEach((n) => { const o = g.scene.getObjectByName(n); if (o && o.geometry) o.geometry.scale(0.975, 1, 0.975); });
         KCH.src = g.scene; KCH.ready = true;
         /* (v109) R9 — the single auxiliary portrait renderer is created here,
            at boot, and reused for every portrait */
@@ -6244,8 +6259,8 @@
     aw.rotation.x = 0.13;
     aw.castShadow = true;
     g.add(aw);
-    const lip = new T.Mesh(new T.BoxGeometry(len - 0.6, 0.24, 0.06), k % 2 ? SOL.awnB : SOL.awnA);
-    lip.position.set(0, 2.9, 1.16);
+    const lip = new T.Mesh(new T.BoxGeometry(len - 0.57, 0.24, 0.06), k % 2 ? SOL.awnB : SOL.awnA);
+    lip.position.set(0, 2.9, 1.18);
     g.add(lip);
     /* door recess with a step */
     const door = new T.Mesh(new T.BoxGeometry(1.55, 2.3, 0.14), SOL.shopGlass);
@@ -6725,7 +6740,7 @@
         }
         /* a cornice under the parapet */
         const cu = F.len / 2;
-        DB.cube(DET.mat, F.fx(cu) + F.nx * 0.12, 0.3 + h - 0.12, F.fz(cu) + F.nz * 0.12, F.len + 0.24, 0.24, 0.24, tone[0], F.ry);
+        DB.cube(DET.mat, F.fx(cu) + F.nx * 0.12, 0.3 + h - 0.108 + (F.nx ? 0.006 : 0), F.fz(cu) + F.nz * 0.12, F.len + 0.24, 0.24, 0.24, tone[0], F.ry);
       });
     }
     /* the shop band, on the face that meets the street */
@@ -7040,11 +7055,11 @@
     part(g, s, s, s, 0, s / 2, 0, SOL.wood);
     part(g, s * 1.02, s * 0.1, s * 1.02, 0, s * 0.1, 0, SOL.woodDark);
     part(g, s * 1.02, s * 0.1, s * 1.02, 0, s * 0.9, 0, SOL.woodDark);
-    part(g, s * 0.12, s * 1.02, s * 1.02, -s * 0.42, s * 0.5, 0, SOL.woodDark);
-    part(g, s * 0.12, s * 1.02, s * 1.02, s * 0.42, s * 0.5, 0, SOL.woodDark);
+    part(g, s * 0.12, s * 1.03, s * 1.035, -s * 0.42, s * 0.5, 0, SOL.woodDark);
+    part(g, s * 0.12, s * 1.03, s * 1.035, s * 0.42, s * 0.5, 0, SOL.woodDark);
     [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
-      part(g, s * 0.1, s * 0.1, s * 0.1, sx * s * 0.46, s * 0.06, sz * s * 0.46, SOL.steel);
-      part(g, s * 0.1, s * 0.1, s * 0.1, sx * s * 0.46, s * 0.94, sz * s * 0.46, SOL.steel);
+      part(g, s * 0.1, s * 0.1, s * 0.1, sx * s * 0.476, s * 0.06, sz * s * 0.476, SOL.steel);
+      part(g, s * 0.1, s * 0.1, s * 0.1, sx * s * 0.476, s * 0.976, sz * s * 0.476, SOL.steel);
     }));
     g.position.set(x, y === undefined ? 0.3 : y, z);
     g.rotation.y = (Math.random() - 0.5) * 0.5;
@@ -8270,8 +8285,8 @@
     /* wheel arches and wheels */
     [-1.42, 1.48].forEach((wz) => {
       [-1, 1].forEach((sx) => {
-        add(new T.CylinderGeometry(0.43, 0.43, 0.04, 20), M.hole, sx * 0.93, 0.36, wz, 0, 0, Math.PI / 2);
-        const w = add(new T.CylinderGeometry(0.34, 0.34, 0.24, 18), SOL.tire, sx * 0.82, 0.34, wz, 0, 0, Math.PI / 2);
+        add(new T.CylinderGeometry(0.43, 0.43, 0.04, 20), M.hole, sx * 0.925, 0.36, wz, 0, 0, Math.PI / 2);
+        const w = add(new T.CylinderGeometry(0.34, 0.34, 0.24, 18), SOL.tire, sx * 0.836, 0.34, wz, 0, 0, Math.PI / 2);
         w.castShadow = true;
         add(new T.CylinderGeometry(0.22, 0.22, 0.02, 16), M.rim, sx * 0.945, 0.34, wz, 0, 0, Math.PI / 2);
         for (let k = 0; k < 5; k++) {
@@ -8415,9 +8430,9 @@
     [-1, 1].forEach((sx) => {
       for (let i = 0; i <= 7; i++) {
         const pz = -L / 2 + 0.25 + i * ((L - 0.5) / 7);
-        add(0.08, winH, i === 0 || i === 7 ? 0.32 : 0.12, sx * (W / 2 - 0.04), winY, pz, M.black);
+        add(0.08, winH, i === 0 || i === 7 ? 0.32 : 0.12, sx * (W / 2 - 0.044), winY, pz, M.black);
       }
-      add(0.06, 0.1, L - 0.1, sx * (W / 2 - 0.03), winB + 0.04, 0, M.rubber);
+      add(0.06, 0.1, L - 0.1, sx * (W / 2 - 0.024), winB + 0.045, 0, M.rubber);
       /* route number on the side above the windows */
       const num = new T.Mesh(new T.PlaneGeometry(0.95, 0.3), SOL.busRoute);
       num.position.set(sx * (W / 2 + 0.005), winB + winH + 0.18, sx > 0 ? 3.6 : -3.6);
@@ -8501,16 +8516,16 @@
         add(0.02, 0.66, 1.3, sx * (W / 2 + 0.004), HB + 0.55, wz, M.hole);
         const tyre = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.32, 18), SOL.tire);
         tyre.rotation.z = Math.PI / 2;
-        tyre.position.set(sx * (W / 2 - 0.14), 0.5, wz);
+        tyre.position.set(sx * (W / 2 - 0.125), 0.5, wz);
         tyre.castShadow = true;
         g.add(tyre);
         const hub = new T.Mesh(new T.CylinderGeometry(0.29, 0.29, 0.34, 14), M.chrome);
         hub.rotation.z = Math.PI / 2;
-        hub.position.set(sx * (W / 2 - 0.13), 0.5, wz);
+        hub.position.set(sx * (W / 2 - 0.12), 0.5, wz);
         g.add(hub);
         const cap = new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 0.36, 8), M.black);
         cap.rotation.z = Math.PI / 2;
-        cap.position.set(sx * (W / 2 - 0.12), 0.5, wz);
+        cap.position.set(sx * (W / 2 - 0.115), 0.5, wz);
         g.add(cap);
         for (let k = 0; k < 8; k++) {
           const a = k / 8 * Math.PI * 2;
@@ -21808,7 +21823,7 @@
     B(1.5, 0.16, 1.1, 0, 0.08, 0, dark);              /* pad */
     B(1.15, 1.5, 0.86, 0, 0.92, 0, paint);           /* cabinet */
     for (let i = 0; i < 6; i++) B(0.06, 1.2, 0.05, -0.48 + i * 0.19, 0.92, 0.46, dark);   /* cooling fins */
-    B(0.5, 0.34, 0.05, 0, 1.2, 0.46, cmat(0xd8c24a, 0.6));    /* hazard plate */
+    B(0.5, 0.34, 0.08, 0, 1.2, 0.46, cmat(0xd8c24a, 0.6));    /* hazard plate */
     B(0.9, 0.09, 0.7, 0, 1.72, 0, dark);             /* cap */
     [[-0.32, 0], [0.32, 0]].forEach(([ix]) => {
       const ins = new T.Mesh(new T.CylinderGeometry(0.09, 0.12, 0.28, 8), cmat(0x6a4a3a, 0.5, 0.1));
@@ -25585,7 +25600,7 @@
     cam.position.set(v[0] + hx + (Math.random() - 0.5) * sk, v[1] + hy + (Math.random() - 0.5) * sk, v[2]);
     cam.lookAt(v[3] + hx * 1.6, v[4] + hy * 1.6 + (Math.random() - 0.5) * sk * 0.6, v[5]);
     const asp = innerWidth / Math.max(1, innerHeight), wide = Math.max(1, Math.min(1.75, 1.3 / asp));
-    cam.fov = 2 * Math.atan(Math.tan((v[6] || 42) * Math.PI / 360) * wide) * 180 / Math.PI; cam.near = 0.12;
+    cam.fov = 2 * Math.atan(Math.tan((v[6] || 42) * Math.PI / 360) * wide) * 180 / Math.PI; cam.near = 0.3;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     /* the sky goes with this camera, or its far side is cut by the lens and shows as a dark hill */
     if (dress && dress.sky) { dress.sky.position.set(cam.position.x, 0, cam.position.z); dress.sky.updateMatrixWorld(true); }
@@ -25603,7 +25618,7 @@
     CINE.on = false; CINE.hid.forEach((o) => { o.visible = true; }); CINE.hid = [];
     if (CINE.shots && CINE.shots.light && CINE.ctx && CINE.ctx.renderer && window.__baseExposure) CINE.ctx.renderer.toneMappingExposure = window.__baseExposure;
     if (CINE.moon) { const mo = CINE.ctx.LT.moon; mo.intensity = CINE.moon[0]; mo.color.setHex(CINE.moon[1]); mo.position.copy(CINE.moon[2]); CINE.moon = null; }
-    if (CINE.ctx && CINE.ctx.camera) { CINE.ctx.camera.fov = viewFov(); CINE.ctx.camera.updateProjectionMatrix(); }
+    if (CINE.ctx && CINE.ctx.camera) { CINE.ctx.camera.fov = viewFov(); CINE.ctx.camera.near = 0.12; CINE.ctx.camera.updateProjectionMatrix(); }
     try { if (window.GunSFX && window.GunSFX.stopLoops) window.GunSFX.stopLoops(); } catch (e) {}
     cineStrike();
   }
@@ -26632,7 +26647,7 @@
     const road2 = new T.Mesh(new T.PlaneGeometry(9.0, 20), surf(soilTex(), 1, 3, { shine: 2, spec: 0x1a160f, bump: bumpNoise("soilB", 256, 61, 0.9), bumpScale: 0.2 }));
     road2.rotation.x = -Math.PI / 2;
     road2.rotation.z = -0.62;
-    road2.position.set(-9.6, 0.281, 32);
+    road2.position.set(-9.6, 0.286, 32);
     road2.receiveShadow = true;
     road2.userData.ground = 1; road2.userData.gdust = "dirt";
     S.add(road2);
@@ -26965,7 +26980,7 @@
     });
     const trM = (rx, ry) => { const t = trailT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return new T.MeshStandardMaterial({ map: t, roughness: 0.95 }); };
     plane(7, 54, 0, -19, trM(2, 14), 0.26);
-    plane(8, 124, 0, -106, trM(2, 32), 0.26);
+    plane(8, 124, 0, -106, trM(2, 32), 0.256);
     plane(9, 64, 3, 66, trM(2, 16), 0.26);
     /* ---- the gorge: rock walls down to the river ---- */
     const VR = voxBatch();
@@ -28350,15 +28365,15 @@
           .replace("#include <color_fragment>", "#include <color_fragment>\n" +
             "diffuseColor.rgb *= texture2D( tWaterTone, vWaterPos.xz * uWToneS ).rgb * uWToneK;")
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" +
-            "float wSpark = texture2D( tWaterSpark, vUv * uWRep2 * 2.0 + vec2( uWTime * 0.004, uWTime * 0.0025 ) ).r;\n" +
+            "float wSpark = texture2D( tWaterSpark, vUv * uWRep2 * 2.0 + vec2( uWTime * 0.004, uWTime * 0.0025 ), 1.0 ).r;\n" +
             "float wNearS = 1.0 - smoothstep( 6.0, 30.0, length( vViewPosition ) );\n" +
-            "roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.25, smoothstep( 0.5, 0.95, wSpark ) * uWGlit * mix( 0.08, 1.0, wNearS ) ), 0.02, 1.0 );\n" +
+            "roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.25, smoothstep( 0.5, 0.95, wSpark ) * uWGlit * mix( 0.08, 1.0, wNearS ) ), 0.09, 1.0 );\n" +
             /* a ripple field this fine cannot hold a sun glint at 40 m: the
                highlight settles into a dotted lattice, so the far water is
                roughened and only the swell keeps a sheen */
             "roughnessFactor = max( roughnessFactor, smoothstep( 18.0, 75.0, length( vViewPosition ) ) * 0.45 );");
     };
-    m.customProgramCacheKey = () => "waterV2";
+    m.customProgramCacheKey = () => "waterV3";
     WATER.push({ m: m, sp: speed || 0.012 });
     return m;
   }
@@ -30339,7 +30354,7 @@
     if (C.seaSide) {
       const zr = TURNS.length ? TURNS[0][0] - 12 : z1;
       bx(S, 0.12, 1.0, zr - zA, 15.8, 0.86, (zA + zr) / 2, cmat(0x8a8e92, 0.5, 0.6));
-      for (let z = zA; z < zr; z += 2.4) bx(S, 0.12, 1.0, 0.12, 15.8, 0.86, z, cmat(0x6a6e72, 0.5, 0.6));
+      for (let z = zA; z < zr; z += 2.4) bx(S, 0.16, 1.04, 0.12, 15.8, 0.86, z, cmat(0x6a6e72, 0.5, 0.6));
       bx(S, 0.6, 3, zr - zA, 16.2, -1.0, (zA + zr) / 2, cmat(0x9a968c, 0.9));
     }
     /* ---- street furniture ---- */

@@ -120,6 +120,24 @@
     C.fog_fragment = C.fog_fragment.replace("gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );",
       "fogFactor *= (1.0 - 0.62 * smoothstep(3.0, 55.0, vFogY)) * (1.0 + 0.16 * (1.0 - smoothstep(0.0, 6.0, vFogY)));fogFactor=min(fogFactor,1.0);\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );"); /* v90 height fog */
   } catch (e) { window.__fogPatchErr = String(e); }
+
+  /* (v179) surface grain that is one or two screen pixels wide cannot hold
+     still: every small camera move lands on other grains, so gunmetal, cloth,
+     sandbags and road paint crawled and sparkled while the picture moved.
+     Bump and normal grain now fades out as its texels shrink to the size of a
+     pixel, and the colour pictures step to their softer copy a little sooner. */
+  try {
+    const C = T.ShaderChunk, sw = (k, a, b) => { if (C[k].indexOf(a) < 0) throw new Error("grain " + k); C[k] = C[k].split(a).join(b); };
+    C.uv_pars_fragment += "\n#if defined( USE_UV ) && ! defined( UVS_VERTEX_ONLY )\nfloat mgGrain(sampler2D t,vec2 uv,float a,float b){\n#if __VERSION__ >= 300\n" +
+      "vec2 d=fwidth(uv*vec2(textureSize(t,0)));return 1.-smoothstep(a,b,max(d.x,d.y));\n#else\nreturn 1.;\n#endif\n}\n#endif\n";
+    sw("bumpmap_pars_fragment", "return vec2( dBx, dBy );", "return vec2( dBx, dBy ) * mgGrain( bumpMap, vUv, 0.150, 0.500 );");
+    sw("normal_fragment_maps", "mapN.xy *= normalScale;", "mapN.xy *= normalScale * ( 0.100 + 0.900 * mgGrain( normalMap, vUv, 0.200, 0.700 ) );");
+    sw("map_fragment", "texture2D( map, vUv )", "texture2D( map, vUv, 0.700 )");
+    sw("roughnessmap_fragment", "texture2D( roughnessMap, vUv )", "texture2D( roughnessMap, vUv, 1.0 )");
+    /* a glint narrower than a pixel blinks: where the bent normal changes from
+       one pixel to the next the surface counts as rougher there */
+    sw("lights_physical_fragment", "max( abs( dFdx( geometryNormal ) ), abs( dFdy( geometryNormal ) ) )", "max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) )");
+  } catch (e) { window.__grainErr = String(e); }
   const size = new T.Vector2();
 
   const VS = "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
@@ -144,7 +162,7 @@
       if (!renderer.capabilities.isWebGL2) { level = "low"; broken = true; return false; }
       renderer.getDrawingBufferSize(size);
       const w = Math.max(1, size.x), h = Math.max(1, size.y);
-      rtM = new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false });
+      rtM = new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: true });
       rtM.texture.generateMipmaps = false;
       /* sRGB on the scene target: lit materials encode for display exactly
          as when the scene draws straight to the canvas */
