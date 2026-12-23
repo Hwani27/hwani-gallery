@@ -160,7 +160,7 @@ const Characters = (function () {
   // stage grids (단계 대결): each cell shows its 잼 character instead of a bare number
   function decorate(cell) {
     if (cell.dataset.tgCh) return;
-    const bn = cell.querySelector('b'); const n = parseInt((bn || cell).textContent.replace(/[^0-9]/g, ''), 10); if (!(n >= 1 && n <= 10)) return;
+    const bn = cell.querySelector('b'); const n = parseInt((bn || cell.firstChild || cell).textContent.replace(/[^0-9]/g, ''), 10); if (!(n >= 1 && n <= 10)) return;
     const c = ofStrength(n); cell.dataset.tgCh = '1'; cell.classList.add('tg-ch');
     const sm = cell.querySelector('small'); const rec = sm ? sm.outerHTML : '';
     const star = /⭐|★/.test(cell.textContent) && !cell.classList.contains('scell') ? '<em class="star">★</em>' : '';

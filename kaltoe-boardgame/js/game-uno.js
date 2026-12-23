@@ -74,7 +74,7 @@ const Uno=(function(){
   function needThree(retry){ if(window.THREE) return false;
     if(window.loadThree) window.loadThree().then(()=>{ try{ retry(); }catch(e){ console.error(e); } }, ()=>{ try{ banner('3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시작해 주세요.'); }catch(e){} });
     return true; }
-  function ensure(){ if(ready)return; if(window.THREE) setupScene(); else if(window.loadThree) window.loadThree({quiet:true}).then(()=>{ if(!inited) setupScene(); }, ()=>{}); loadProgress(); openSetup(); ready=true; }
+  function ensure(){ if(ready)return; if(window.THREE) setupScene(); else if(window.loadThree) window.loadThree({quiet:true}).then(()=>{ if(!inited) setupScene(); }, ()=>{}); loadProgress().then(paintSaved); openSetup(); ready=true; }
 
   // ---------- 3D scene (implements the shared-renderer instance contract) ----------
   let scene,camera,raycaster,mouse,tableGroup,cardGroup,markGroup;
@@ -934,11 +934,11 @@ const Uno=(function(){
   // 승진 도전 사다리: 다른 네 게임(오목·장기·바둑·체스)과 같은 모드 화면 맨 위 칸
   function paintLadder(){
     const grid=document.getElementById('unoStageGrid');if(!grid)return;
-    const pg=document.getElementById('unoProgress');if(pg)pg.textContent='· '+stageCleared+'단계까지';
+    const pg=document.getElementById('unoProgress');if(pg)pg.textContent='· '+stageCleared+'단계 도전 중';
     grid.innerHTML='';
     for(let s=1;s<=10;s++){
       const cell=document.createElement('div'),cfg=CARD_STAGES[s];
-      cell.className='scell'+(s<stageCleared?' cleared':'');
+      cell.className='scell'+(s<stageCleared||stageBest[s]!==undefined?' cleared':'');
       // 다른 게임과 같은 칸: 숫자는 <b>(잼 캐릭터로 바뀜), 아래 작게 기록 또는 난이도 · 원카드만의 인원 수
       const lvName=['','초급','중급','고급'][cfg.lv];
       cell.innerHTML='<b>'+s+'</b><small>'+(stageBest[s]!==undefined?stageBest[s]+'턴':lvName)+' · '+cfg.p+'인</small>';
@@ -947,6 +947,7 @@ const Uno=(function(){
     }
   }
   // 바로 한 판: 인원·난이도·하우스룰을 고르고 시작 (모드 화면 목록의 한 줄에서 연다)
+  function paintSaved(){ paintLadder(); }
   function quickLabel(){ return numPlayers+'인 · '+['','쉬움','보통','어려움'][level>10?2:level]; }
   function quickSheet(){
     if(!window.Meta||!Meta.sheet){ start(); return; }

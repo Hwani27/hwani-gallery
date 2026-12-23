@@ -112,7 +112,7 @@ const Omok=(function(){
   // 친구 대국 (moves travel in a link): which colour this device plays and whether it already moved
   let mail=null;            // {color, locked, hook}
   let review=null;          // saved real position while the review shows an earlier one
-  function ensure(){ if(ready)return; loadProgress(); openSetup(); ready=true; }
+  function ensure(){ if(ready)return; loadProgress().then(paintLadder); openSetup(); ready=true; }
   async function loadProgress(){
     const p=await Store.get('omok_progress');
     if(p){stageCleared=p.cleared||1;stageBest=p.best||{};}
@@ -352,11 +352,11 @@ const Omok=(function(){
   function paintLadder(){
     const grid=document.getElementById('omokStageGrid');if(!grid)return;
     const box=document.getElementById('omokStages');if(box)box.classList.remove('hidden');
-    document.getElementById('omokProgress').textContent='· '+stageCleared+'단계까지';
+    document.getElementById('omokProgress').textContent='· '+stageCleared+'단계 도전 중';
     grid.innerHTML='';
     for(let s=1;s<=10;s++){
       const cell2=document.createElement('div');
-      cell2.className='scell'+(s<stageCleared?' cleared':'');
+      cell2.className='scell'+(s<stageCleared||stageBest[s]!==undefined?' cleared':'');
       const lv=stageLevel(s);const lvName=lv===1?'초급':lv===2?'중급':'고급';
       const rec=stageBest[s]!==undefined?(stageBest[s]+'수'):lvName;
       cell2.innerHTML=s+'<small>'+rec+'</small>';

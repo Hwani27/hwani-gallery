@@ -1880,6 +1880,15 @@ dict: {
 "힌트로 풀었어요. 오늘 {m}/3": "Solved with a hint. {m}/3 today",
 "{n}초 만에 풀었어요. 오늘 {m}/3": "Solved in {n}s. {m}/3 today",
 "한 번 더 보면 길이 보여요.": "Look once more and you may see it.",
-"💡 첫 수 힌트": "💡 First-move hint"
+"💡 첫 수 힌트": "💡 First-move hint",
+"· {n}단계 도전 중": "· on Lv.{n}",
+"이기면 다음 상대로 승진해요": "Win to move up to the next rival",
+"이기면 승진 도전 완주예요": "Win this and the ladder is complete",
+"잼사장까지 모두 이겼어요": "You beat everyone, even the CEO",
+"아무 상대나 다시 겨뤄 보세요": "Take on anyone again",
+"아직 안 둔 게임": "Not played yet",
+"아직 둔 판이 없어요": "No games yet",
+"한 판 두면 여기에 기록이 쌓여요.": "Play a game and your record starts here.",
+"· 10단계 완주": "· all 10 levels cleared"
 }
 };

@@ -143,23 +143,26 @@ const Meta = (function () {
     const games = Object.values(recs.byGame || {});
     const tot = games.reduce((a, r) => ({ w: a.w + r.w, l: a.l + r.l, d: a.d + r.d }), { w: 0, l: 0, d: 0 });
     const bestAll = games.reduce((m, r) => Math.max(m, r.bestStreak || 0), 0);
-    let h = `<div class="tg-stat-top"><b>전체 ${recLine(tot)} · 승률 ${winRate(tot)}%</b><small>${bestAll ? '최고 ' + bestAll + '연승' : ''}</small></div>`;
-    h += '<p class="tg-note"><b>게임별</b></p><div class="tg-stat-grid">';
-    h += ORDER.map(g => {
-      const r = (recs.byGame || {})[g] || { w: 0, l: 0, d: 0 };
-      const st = gameStats(r);
-      const sub = st.n === 0 ? '<span class="tg-st">아직 두지 않았어요</span>'
-        : `<span class="tg-st">${recLine(r)}</span> · <span class="tg-st">승률 ${st.winRate}%</span>` + (st.bestStreak ? ` · <span class="tg-st">최고 ${st.bestStreak}연승</span>` : '') + (st.minWin ? ` · <span class="tg-st">최단 승리 ${st.minWin}수</span>` : '');
-      return `<div class="tg-row tg-stat"><span class="t"><b>${GN[g]}</b><small>${sub}</small></span>${st.n ? `<em class="tg-rb">${st.winRate}%</em>` : ''}</div>`;
-    }).join('');
-    h += '</div>';
+    const all = gameStats(tot), bar = r => `<span class="tg-wl" aria-hidden="true"><i class="w" style="flex:${r.w}"></i><i class="d" style="flex:${r.d}"></i><i class="l" style="flex:${r.l}"></i></span>`;
+    let h = all.n ? `<div class="ye-nums"><div><b>${all.n}</b><small>둔 판</small></div><div><b>${all.winRate}%</b><small>승률</small></div><div><b>${bestAll}</b><small>최고 연승</small></div></div>
+      <div class="tg-stat-sum">${bar(all)}<small>${recLine(tot)}</small></div>` : '<div class="ye-card"><b>아직 둔 판이 없어요</b><p>한 판 두면 여기에 기록이 쌓여요.</p></div>';
+    if (window.YearEnd && all.n) h += '<button type="button" class="ye-open">🧾 연말 정산 보기</button>';
+    const st = {}; ORDER.forEach(g => { st[g] = gameStats((recs.byGame || {})[g]); });
+    const played = ORDER.filter(g => st[g].n).sort((a, b) => st[b].n - st[a].n), rest = ORDER.filter(g => !st[g].n);
+    if (played.length) h += '<p class="tg-note"><b>게임별</b></p><div class="tg-stat-grid">' + played.map(g => {
+      const q = st[g];
+      const sub = `<span class="tg-st">${recLine(q)}</span>` + (q.bestStreak ? ` · <span class="tg-st">최고 ${q.bestStreak}연승</span>` : '') + (q.minWin ? ` · <span class="tg-st">최단 승리 ${q.minWin}수</span>` : '');
+      return `<div class="tg-row tg-stat"><span class="t"><b>${GN[g]}</b><small>${sub}</small>${bar(q)}</span><em class="tg-rb">${q.winRate}%</em></div>`;
+    }).join('') + '</div>';
+    if (rest.length) {
+      const go = typeof window.kaltoeGoGame === 'function';
+      h += '<p class="tg-note"><b>아직 안 둔 게임</b></p><div class="tg-un">' + rest.map(g => go && g !== ID ? `<button type="button" data-un="${g}">${GN[g]}</button>` : `<span>${GN[g]}</span>`).join('') + '</div>';
+    }
     const opps = Object.values(recs.byOpp || {}).sort((a, b) => (b.w + b.l + b.d) - (a.w + a.l + a.d));
-    h += '<p class="tg-note"><b>상대별</b></p>';
-    h += opps.length ? opps.map(r => `<div class="tg-row"><span class="t"><b>${r.opp}</b><small>${GN[r.game] || r.game} · ${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('')
-      : '<p class="tg-note">상대별 기록도 대국하면 쌓여요.</p>';
-    if (window.YearEnd) h = '<button type="button" class="ye-open">🧾 연말 정산 보기</button>' + h;
+    if (opps.length) h += '<p class="tg-note"><b>상대별</b></p>' + opps.map(r => `<div class="tg-row"><span class="t"><b>${r.opp}</b><small>${GN[r.game] || r.game} · ${recLine(r)} · 승률 ${winRate(r)}%</small></span></div>`).join('');
     box.innerHTML = h;
     const ye = box.querySelector('.ye-open'); if (ye) ye.onclick = () => YearEnd.open();
+    box.querySelectorAll('[data-un]').forEach(b => { b.onclick = () => { closeSheet(); window.kaltoeGoGame(b.dataset.un, ''); }; });
     sheet('📊 전적 통계', box);
   }
 
@@ -517,11 +520,16 @@ const Meta = (function () {
     const lv = (c && c.querySelector('small') ? c.querySelector('small').textContent.trim() : '') || (n <= 3 ? '초급' : n <= 7 ? '중급' : '고급');
     const hd = HEAD[ID] || ['', '', ''];
     const open = lad.classList.contains('open');
+    // 단계판: 이긴 상대(★) · 지금 상대(테두리) · 아직 안 만난 상대를 한눈에
+    const cells = [].slice.call(lad.querySelectorAll('.scell,.stage-cell,.stagebtn')), done = !!(cells[9] && cells[9].classList.contains('cleared') && n === 10);
+    cells.forEach((k, i) => { const now = !done && i === n - 1; if (k.classList.contains('now') !== now) k.classList.toggle('now', now); });
+    const hs = lad.querySelector('.ladder-h span'), fin = window.I18N ? I18N.t('· 10단계 완주') : '· 10단계 완주';
+    if (done && hs && hs.textContent !== fin) hs.textContent = fin;
     top.classList.add('tg-lift'); top.classList.toggle('tg-long', (window.I18N ? I18N.t(hd[1]) : hd[1]).length > 9);
-    const sig = [n, name, lv, open].join('|'); if (top._sig === sig) return; top._sig = sig;
+    const sig = [n, name, lv, open, done].join('|'); if (top._sig === sig) return; top._sig = sig;
     top.innerHTML = `<div class="tg-head"><small>${hd[0]}</small><h2>${hd[1]}</h2><p>${hd[2]}</p></div><div class="tg-gap" aria-hidden="true"></div>
-      <div class="tg-promo"><div class="tg-pt"><canvas class="tg-pc" width="48" height="58" aria-hidden="true"></canvas><span><small>승진 도전 · ${n}단계 / 10단계</small><b>${name ? '상대 ' + name : n + '단계 상대'}${lv ? ' · ' + lv : ''}</b><em>이기면 다음 단계가 열려요</em></span></div>
-      <div class="tg-pbar" aria-hidden="true"><i style="width:${Math.max(4, (n - 1) * 10)}%"></i></div>
+      <div class="tg-promo"><div class="tg-pt"><canvas class="tg-pc" width="48" height="58" aria-hidden="true"></canvas><span><small>승진 도전 · ${n}단계 / 10단계</small><b>${done ? '잼사장까지 모두 이겼어요' : (name ? '상대 ' + name : n + '단계 상대') + (lv ? ' · ' + lv : '')}</b><em>${done ? '아무 상대나 다시 겨뤄 보세요' : n === 10 ? '이기면 승진 도전 완주예요' : '이기면 다음 상대로 승진해요'}</em></span></div>
+      <div class="tg-pbar" aria-hidden="true"><i style="width:${done ? 100 : Math.max(4, (n - 1) * 10)}%"></i></div>
       <div class="tg-pa"><button type="button" class="tg-go" data-top="go">도전하기</button><button type="button" class="tg-all" data-top="all">${open ? '단계 접기' : '단계 전체 보기'}</button></div></div>`;
     if (window.Cast3D) { try { Cast3D.draw2d(top.querySelector('canvas'), n); } catch (e) {} }
   }

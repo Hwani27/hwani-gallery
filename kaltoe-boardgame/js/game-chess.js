@@ -1938,11 +1938,12 @@ function paintChessLadder(){
     box.innerHTML='<p class="ladder-h">승진 도전 <span id="chessLadderProg"></span></p><div class="stage-grid" id="chessLadderGrid"></div>';
     setup.insertBefore(box,setup.firstChild);}
   const grid=document.getElementById('chessLadderGrid');if(!grid)return;
-  const prog=document.getElementById('chessLadderProg');if(prog)prog.textContent='· '+stageCleared+'단계까지';
+  const prog=document.getElementById('chessLadderProg');if(prog)prog.textContent='· '+stageCleared+'단계 도전 중';
   grid.innerHTML='';
   for(let s=1;s<=10;s++){const cell=document.createElement('div');
-    cell.className='stage-cell playable'+(s<stageCleared?' cleared':'');
-    cell.textContent=String(s);cell.onclick=()=>startStage(s);grid.appendChild(cell);}
+    const won=stageBest[s]!==undefined,d=stageConfig(s).depth;
+    cell.className='stage-cell playable'+(s<stageCleared||won?' cleared':'');
+    cell.innerHTML='<b>'+s+'</b><small>'+(won?Math.ceil(stageBest[s]/2)+'수':d===1?'초급':d===2?'중급':'고급')+'</small>';cell.onclick=()=>startStage(s);grid.appendChild(cell);}
 }
 function boot(){ if(_booted)return; _booted=true; loadChessProgress(); loadTrainingProgress(); setTimeout(paintChessLadder,0); }
 // 페이지를 떠날 때(뒤로가기·홈으로)도 컨텍스트를 반납한다

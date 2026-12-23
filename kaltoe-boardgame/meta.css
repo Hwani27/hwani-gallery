@@ -971,3 +971,20 @@ body:has(.coach-card.show) #gqToast{bottom:calc(284px + var(--sab,0px))}
 
 /* 결과 창을 닫고 판을 볼 때, 예전 '다시 하기' 단추가 판 한가운데에 겹쳐 보이지 않게 (단추 일은 결과 창이 대신한다) */
 :is(#omokStageEnd,#janggiStageEnd,#badukStageEnd,#othelloStageEnd,#unoStageEnd,#chess #stageEnd){visibility:hidden!important;pointer-events:none!important}
+
+/* 83차: 승진 단계판 · 전적 · 알림 겹침 */
+.ladder .cast-cell{width:36px!important;height:44px!important;border-radius:8px}
+.ladder .scell.tg-ch,.ladder .stage-cell.tg-ch,.ladder .stagebtn.tg-ch,#chessMount .ladder .stage-cell.tg-ch{min-height:88px!important;padding:6px 2px!important;gap:2px;position:relative;font-family:inherit;color:#f6eedb;border-radius:12px}
+.ladder .scell.cleared::after,.ladder .stage-cell.cleared::after,.ladder .stagebtn.cleared::after{content:"★"!important;position:absolute;top:3px;right:5px;left:auto;bottom:auto;font-size:12px;color:#f0cf7a}
+.has-obg .ladder .cleared.tg-ch{background:rgba(125,211,140,.14)!important;border-color:rgba(125,211,140,.45)!important}
+.has-obg .ladder .now.tg-ch{background:rgba(240,150,70,.2)!important;border-color:#ffb066!important;box-shadow:0 0 0 1px #ffb066 inset}
+.has-obg .ladder .now.tg-ch small{color:#ffd28a!important}
+.tg-wl{display:flex;gap:2px;height:6px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08)}
+.tg-wl i{display:block;min-width:0}.tg-wl .w{background:#f0cf7a}.tg-wl .d{background:#8f8676}.tg-wl .l{background:#5b4a3c}
+.tg-row.tg-stat .t .tg-wl{margin-top:7px}
+.tg-stat-sum{margin:0 0 12px;text-align:center}.tg-stat-sum small{display:block;margin-top:6px;font-size:13.5px;color:#f3ead6}
+.tg-un{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tg-un button,.tg-un span{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;border:1px solid rgba(255,226,170,.28);background:rgba(255,255,255,.05);color:#f6eedb;font:inherit;font-size:14px;font-weight:800;box-sizing:border-box}
+.tg-un button{cursor:pointer}
+body:has(.tg-toast.show) #gqToast{bottom:calc(166px + var(--sab,0px))}
+body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(284px + var(--sab,0px))}

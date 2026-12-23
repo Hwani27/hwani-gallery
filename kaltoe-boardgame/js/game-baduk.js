@@ -248,7 +248,7 @@ const Baduk=(function(){
     return {black:Math.round(black),white:Math.round(white)+komi};
   }
 
-  function ensure(){if(ready)return;loadProgress();openSetup();ready=true;}
+  function ensure(){if(ready)return;loadProgress().then(paintSaved);openSetup();ready=true;}
   let canvasP=null;   // three.min.js 지연 로딩 중인 약속
   function setupCanvas(){
     // 3D 엔진(589KB)은 보드를 처음 열 때만 받아 온다. 도착하면 여기로 다시 들어와 그린다.
@@ -450,13 +450,14 @@ const Baduk=(function(){
   async function loadProgress(){ const p=await Store.get('baduk_progress'); if(p){stageCleared=p.cleared||1;stageBest=p.best||{};} const q=await Store.get('baduk_life'); if(q)lifeDone=q; }
   function saveProgress(){ Store.set('baduk_progress',{cleared:stageCleared,best:stageBest}); }
   function openStages(){hideAllPanels();document.getElementById('badukStages').classList.remove('hidden');
-    document.getElementById('badukProgress').textContent='· '+stageCleared+'단계까지';
+    document.getElementById('badukProgress').textContent='· '+stageCleared+'단계 도전 중';
     const grid=document.getElementById('badukStageGrid');grid.innerHTML='';
     for(let i=1;i<=10;i++){const b=document.createElement('button');
-      const locked=i>stageCleared;b.className='stagebtn'+(locked?' locked':'');
-      b.innerHTML=(stageBest[i]!==undefined?'⭐':'')+'<b>'+i+'</b>'+(stageBest[i]!==undefined?'<small>+'+stageBest[i]+'</small>':'');
-      b.disabled=locked;b.onclick=()=>startStage(i);grid.appendChild(b);}
+      const won=stageBest[i]!==undefined;b.type='button';b.className='stagebtn'+(i<stageCleared||won?' cleared':'');
+      b.innerHTML='<b>'+i+'</b><small>'+(won?'+'+stageBest[i]:['초급','중급','고급'][Math.min(2,Math.floor((i-1)/3))])+'</small>';
+      b.onclick=()=>startStage(i);grid.appendChild(b);}
   }
+  function paintSaved(){if(!document.getElementById('badukSetup').classList.contains('hidden'))openStages();}
   function startStage(s){if(window.StoryGate&&!window.StoryGate(s,()=>startStage(s)))return;stage=s;N=9;markSize();start('arcade',Math.min(3,1+Math.floor((s-1)/3)));}
   function showStageEnd(){
     const el=document.getElementById('badukStageEnd');el.style.display='flex';el.innerHTML='';

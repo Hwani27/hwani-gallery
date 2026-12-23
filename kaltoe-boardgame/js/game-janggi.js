@@ -126,7 +126,7 @@ const Janggi=(function(){
   }
 
   let g3d=null;
-  function ensure(){if(ready)return;loadProgress();openSetup();ready=true;}
+  function ensure(){if(ready)return;loadProgress().then(paintSaved);openSetup();ready=true;}
   async function loadProgress(){
     const p=await Store.get('janggi_progress');
     if(p){stageCleared=p.cleared||1;stageBest=p.best||{};}
@@ -507,11 +507,11 @@ const Janggi=(function(){
   function openStages(){
     document.getElementById('janggiDiff').classList.add('hidden');
     document.getElementById('janggiStages').classList.remove('hidden');
-    document.getElementById('janggiProgress').textContent='· '+stageCleared+'단계까지';
+    document.getElementById('janggiProgress').textContent='· '+stageCleared+'단계 도전 중';
     const grid=document.getElementById('janggiStageGrid');grid.innerHTML='';
     for(let s=1;s<=10;s++){
       const cell2=document.createElement('div');
-      cell2.className='scell'+(s<stageCleared?' cleared':'');
+      cell2.className='scell'+(s<stageCleared||stageBest[s]!==undefined?' cleared':'');
       const lv=stageLevel(s);const lvName=lv===1?'초급':lv===2?'중급':'고급';
       const rec=stageBest[s]!==undefined?(Math.ceil(stageBest[s]/2)+'수'):lvName;
       cell2.innerHTML=s+'<small>'+rec+'</small>';
@@ -519,6 +519,7 @@ const Janggi=(function(){
       grid.appendChild(cell2);
     }
   }
+  function paintSaved(){if(!document.getElementById('janggiSetup').classList.contains('hidden')&&document.getElementById('janggiDiff').classList.contains('hidden'))openStages();}
   function startStage(s){if(window.StoryGate&&!window.StoryGate(s,()=>startStage(s)))return;stage=s;start('arcade',stageLevel(s));}
   function showStageEnd(){
     const el=document.getElementById('janggiStageEnd');el.innerHTML='';
