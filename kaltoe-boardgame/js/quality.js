@@ -39,12 +39,20 @@
     t.textContent='3D 판을 열지 못했어요';p.textContent='이 브라우저나 기기에서 3D 화면을 쓸 수 없어요. 앱이나 브라우저를 최신으로 바꾸거나, 다른 기기에서 열어 주세요.';
     k.type='button';k.textContent='확인';k.onclick=()=>b.remove();b.append(t,p,k);document.body.appendChild(b);
   }
-  let hooked=false;
+  let hooked=false,softOn=false;
   function hookRenderer(){
     if(hooked||!window.THREE)return;hooked=true;
     const Orig=THREE.WebGLRenderer;
     function GQRenderer(p){
-      let r;try{r=new Orig(p);}catch(e){glFail();throw e;}
+      let r;
+      const board=!(p&&(p.canvas||p.alpha));          // 캐릭터 그림(canvas·alpha)은 스스로 2D 그림으로 바꾼다
+      if(board&&window.Soft3D&&softOn){r=new Soft3D(p);}
+      else try{r=new Orig(p);}catch(e){
+        if(!board)throw e;
+        if(!window.Soft3D){glFail();throw e;}
+        softOn=true;THREE.PMREMGenerator=Soft3D.PMREM;r=new Soft3D(p);
+        setTimeout(()=>toast('3D 대신 간단한 그림으로 보여 드려요'),600);
+      }
       const spr=r.setPixelRatio.bind(r);
       r.setPixelRatio=function(v){r.__gqReq=v;const L=LEVELS[GQ.level],d=window.devicePixelRatio||1;spr(L.ss?Math.min(L.pr,Math.max(v,d*L.ss)):Math.min(v,L.pr,d));};
       const rnd=r.render.bind(r);let cnt=0;

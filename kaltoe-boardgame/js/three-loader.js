@@ -33,6 +33,14 @@
       (document.body || document.documentElement).appendChild(veil);
     }, 150);
   }
+  function hasGL() {
+    try {
+      var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!g) return false;
+      var x = g.getExtension && g.getExtension('WEBGL_lose_context'); if (x && x.loseContext) x.loseContext();   // 확인만 하고 바로 돌려준다
+      return true;
+    } catch (e) { return false; }
+  }
   function hideVeil() {
     if (veilT) { clearTimeout(veilT); veilT = null; }
     if (veil && veil.parentNode) veil.parentNode.removeChild(veil);
@@ -49,8 +57,16 @@
       el.src = base() + 'three.min.js';
       el.async = true;
       el.onload = function () {
+        if (!window.THREE) { hideVeil(); P = null; reject(new Error('three.min.js loaded but THREE is missing')); return; }
+        // WebGL 이 없는 기기: 판을 CPU 로 그려 주는 soft3d.js 를 마저 받는다 (게임 화면에서만)
+        if (window.GAME_ID && window.GAME_ID !== 'home' && !hasGL()) {
+          var s2 = document.createElement('script');
+          s2.src = base() + 'soft3d.js'; s2.async = true; s2.onload = s2.onerror = ready;
+          document.head.appendChild(s2);
+        } else ready();
+      };
+      function ready() {
         hideVeil();
-        if (!window.THREE) { P = null; reject(new Error('three.min.js loaded but THREE is missing')); return; }
         // 화질(GQ)처럼 three가 있어야 준비되는 모듈이 이 신호를 듣는다
         try { window.dispatchEvent(new Event('three-ready')); } catch (e) {}
         resolve(window.THREE);

@@ -1869,6 +1869,8 @@ dict: {
 "왼쪽부터 상과 마를 놓는 순서예요. 첫 수를 둔 뒤에는 바꿀 수 없어요.": "Order of Elephants (E) and Horses (H) from the left. You can’t change it after the first move.",
 "초는 둘 곳이 없어 한 수 쉬어요": "Cho has no move and passes",
 "한은 둘 곳이 없어 한 수 쉬어요": "Han has no move and passes",
-"둘 다 둘 곳이 없어요 — 무승부": "Neither side can move — draw"
+"둘 다 둘 곳이 없어요 — 무승부": "Neither side can move — draw",
+"10단계": "10 levels",
+"3D 대신 간단한 그림으로 보여 드려요": "Showing a simple picture instead of 3D"
 }
 };
