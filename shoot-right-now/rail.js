@@ -670,7 +670,7 @@
       #mgStory .sDlg.en{flex-direction:row-reverse}
       #mgStory .sPort{flex:none;width:96px;height:120px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#3a4a32,#1c2418);border:2px solid var(--c,#c9b871);box-shadow:0 6px 20px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
       #mgStory .sDlg.en .sPort{background:linear-gradient(180deg,#5a2420,#24100e)}
-      #mgStory .sPort img{width:100%;height:100%;object-fit:cover;image-rendering:auto}
+      #mgStory .sPort img{width:100%;height:100%;object-fit:cover;image-rendering:auto}#mgStory .sPort{position:relative}#mgStory .sPort img+img{position:absolute;inset:0;opacity:0}#mgStory .sPort.open img+img{opacity:1}#mgStory .sPort.open img:first-child{opacity:0}
       #mgStory .sPort .rd{font-size:44px}
       #mgStory .sBody{flex:1;min-width:0;min-height:96px;position:relative;background:rgba(8,12,8,.84);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px 16px 16px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #mgStory .sDlg.en .sBody{border-color:rgba(224,87,74,.5)}
@@ -4164,7 +4164,7 @@
     const u = p.mesh && p.mesh.userData;
     if (u && u.kSkin && !p.deadFace) {
       p.deadFace = 1;
-      try { u.kMeshes.forEach((m) => { m.material = deadMat(m.material); }); } catch (e) {}
+      try { u.kMeshes.forEach((m) => { m.material = deadMat(m.material); }); u.faceDead = 1; } catch (e) {}
     }
     if (!u || !u.head || !u.faceKey || p.deadFace) return;
     p.deadFace = 1;
@@ -4500,7 +4500,7 @@
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
     /* (v180) 1024 px and drawn smooth. A phone short of memory gets it at half size. */
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=182", (q) => {
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=183", (q) => {
       if (!(navigator.deviceMemory && navigator.deviceMemory <= 2) || !q.image || q.image.width <= 512) return;
       try { const cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(q.image, 0, 0, 512, 512); q.image = cv; q.needsUpdate = true; } catch (e) {}
     });
@@ -4583,6 +4583,14 @@
         /* (v179) the legs' outer faces lay in the very plane of the tunic's, and the hips
            flickered between the two at every step: the legs come in by a hair */
         ["leg-left", "leg-right"].forEach((n) => { const o = g.scene.getObjectByName(n); if (o && o.geometry) o.geometry.scale(0.975, 1, 0.975).translate(n === "leg-left" ? -0.005 : 0.005, 0, 0); });
+        /* (v183) the front of the head gets corners of its own, one texture-width along:
+           the skins repeat, so nothing shows, and the shader knows a face when it sees one */
+        const hd = g.scene.getObjectByName("head");
+        if (hd && hd.geometry) {
+          const q = hd.geometry.index ? hd.geometry.toNonIndexed() : hd.geometry, uv = q.attributes.uv, on = (i) => { const x = uv.getX(i) * 1024, y = (uv.getY(i) - Math.floor(uv.getY(i))) * 1024; return x > 131 && x < 254 && y > 129 && y < 253; };
+          for (let i = 0; i < uv.count; i += 3) if (on(i) && on(i + 1) && on(i + 2)) for (let j = i; j < i + 3; j++) uv.setX(j, uv.getX(j) + 1);
+          hd.geometry = q;
+        }
         KCH.src = g.scene; KCH.ready = true;
         /* (v109) R9 — the single auxiliary portrait renderer is created here,
            at boot, and reused for every portrait */
@@ -4676,7 +4684,7 @@
           const g = kenneyPerson("ally", { uni: uni });
           if (!g) return null;
           g.rotation.y = -0.35;
-          if (pose === "cheer") { g.userData.armL.rotation.set(-2.9, 0, -0.2); g.userData.armR.rotation.set(-0.5, 0, 0.3); if (g.userData.rifle) g.userData.rifle.visible = false; }
+          if (pose === "cheer") { setMood(g.userData, "laugh"); g.userData.armL.rotation.set(-2.9, 0, -0.2); g.userData.armR.rotation.set(-0.5, 0, 0.3); if (g.userData.rifle) g.userData.rifle.visible = false; }
           S.add(g);
           C.position.set(0, 1.12, 4.9); C.lookAt(0, 0.93, 0);
           shootIt();
@@ -4704,7 +4712,7 @@
           const g = kenneyPerson(sp.role || "ally", { uni: sp.uni, skin: sp.skin });
           if (!g) return null;
           const head = g.userData.kHead;
-          kAcc(g, sp.acc);
+          kAcc(g, sp.acc); if (sp.mood) setMood(g.userData, sp.mood);
           g.rotation.y = sp.flip ? 0.3 : -0.3;
           /* every role to the same height, so a colonel's portrait is not a
              close-up of his collar */
@@ -5168,36 +5176,59 @@
     let r = R.cache.get(m);
     if (r) return r;
     r = m.clone();
-    r.onBeforeCompile = rimShader(R, false);
+    r.onBeforeCompile = rimShader(R, -1);
     r.customProgramCacheKey = () => R.key;
     RIM_OF.set(r, R);
     R.cache.set(m, r);
     return r;
   }
-  /* (v180) the face of a man who goes down is painted in the same picture, half a
-     width to the right of the living one: his head only looks up its colours over
-     there. Same shader program as before he fell, so nothing compiles mid-fight. */
-  const RIM_OF = new WeakMap(), DEADM = new WeakMap(), DEADS = new WeakSet(), RIM_OFF = { value: 0 };
-  function deadMat(m) {
-    const R = m && RIM_OF.get(m);
-    if (!R || DEADS.has(m)) return m;
-    let d = DEADM.get(m);
-    if (d) return d;
-    d = m.clone();
-    d.onBeforeCompile = rimShader(R, true);
+  /* (v183) every other face of the same man is a tile beside his living one (MOODS in
+     tools/paint-skins.py, in this order). A mood is the same material with the front of
+     the head looking elsewhere: same shader program, so nothing compiles mid-fight. */
+  const FACES = ["dead", "blink", "talk", "smile", "smiletalk", "laugh", "shout", "grit", "oh", "worry", "worrytalk", "smirk", "smirktalk", "calm", "calmtalk", "softblink"];
+  const RIM_OF = new WeakMap(), MOODM = new WeakMap(), MOODB = new WeakMap(), RIM_OFF = { value: 0 };
+  const faceAt = (i) => i < 0 ? new T.Vector2(0, 0) : new T.Vector2((383 + 128 * (i % 4)) / 1024 - 1, (128 * (i >> 2) - 127) / 1024);
+  function moodMat(m, name) {
+    const b = MOODB.get(m) || m, R = b && RIM_OF.get(b), i = FACES.indexOf(name);
+    if (!R || i < 0) return b;
+    let l = MOODM.get(b);
+    if (!l) MOODM.set(b, (l = []));
+    if (l[i]) return l[i];
+    const d = l[i] = b.clone();
+    d.onBeforeCompile = rimShader(R, i);
     d.customProgramCacheKey = () => R.key;
-    RIM_OF.set(d, R); DEADS.add(d);
-    DEADM.set(m, d);
+    RIM_OF.set(d, R); MOODB.set(d, b);
     return d;
   }
-  function rimShader(R, dead) {
+  const deadMat = (m) => moodMat(m, "dead");
+  function setMood(u, name) {
+    const l = u && u.kMeshes; if (!l || u.faceDead || (u.moodN === name && u.moodM === l[0].material)) return;
+    l.forEach((m) => { m.material = moodMat(m.material, name); });
+    u.moodN = name; u.moodM = l[0].material;
+  }
+  /* what a mood looks like: mouth shut, mouth open (turn about while he talks), eyes shut */
+  const MOOD = {
+    n: ["", ["talk", ""], "blink"], c: ["calm", ["calmtalk", "calm"], "softblink"], s: ["smile", ["smiletalk", "smile"], "softblink"], g: ["laugh", ["laugh", "smiletalk"], ""],
+    a: ["grit", ["shout", "grit"], ""], t: ["grit", ["grit", "talk"], ""], p: ["oh", ["oh", "worrytalk"], "softblink"], w: ["worry", ["worrytalk", "worry"], "softblink"],
+    k: ["smirk", ["smirktalk", "smirk"], "softblink"], h: ["shout", ["shout", "shout"], ""], x: ["dead", ["dead", "dead"], ""]
+  };
+  function faceTick(u, mood, talk, now) {
+    const M = MOOD[mood] || MOOD.n;
+    if (!(u.bkT > now - 9)) u.bkT = now + Math.random() * 4;
+    let f = M[0];
+    if (talk) { const q = Math.floor(now * 8.5 + (u.bkP || (u.bkP = Math.random() * 9))), w = Math.sin(q * 12.9898) * 43758.5453; f = M[1][w - Math.floor(w) < 0.62 ? 0 : 1]; }
+    else if (now > u.bkT) { if (now > u.bkT + 0.13) u.bkT = now + 1.8 + Math.random() * 3.6; else if (M[2]) f = M[2]; }
+    setMood(u, f);
+  }
+  window.__face = (u, n) => setMood(u, n); window.__FACES = FACES;
+  function rimShader(R, face) {
     return (sh) => {
       sh.uniforms.uRimCol = R.col;
-      sh.uniforms.uRimK = dead ? RIM_OFF : R.k;
+      sh.uniforms.uRimK = face === 0 ? RIM_OFF : R.k;
       sh.uniforms.uRimPw = R.pw;
-      sh.uniforms.uDead = { value: dead ? 0.5 : 0 };
-      sh.vertexShader = "uniform float uDead;\n" + sh.vertexShader.replace("#include <uv_vertex>",
-        "#include <uv_vertex>\n#ifdef USE_UV\n\tif ( uDead > 0.0 && fract( uv.y ) < 0.37 && uv.x > 0.0 && uv.x < 0.5 ) vUv.x += uDead;\n#endif");
+      sh.uniforms.uFace = { value: faceAt(face) };
+      sh.vertexShader = "uniform vec2 uFace;\n" + sh.vertexShader.replace("#include <uv_vertex>",
+        "#include <uv_vertex>\n#ifdef USE_UV\n\tif ( uv.x > 1.0 ) vUv += uFace;\n#endif");
       sh.fragmentShader = "uniform vec3 uRimCol;uniform float uRimK;uniform float uRimPw;\n" + sh.fragmentShader.replace(
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
         "float rimF = pow( 1.0 - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 ), uRimPw );\n" +
@@ -5305,7 +5336,7 @@
     if (v) return v;
     v = m.clone();
     v.skinning = true;
-    if (RIM_OF.has(m)) RIM_OF.set(v, RIM_OF.get(m)); if (DEADS.has(m)) DEADS.add(v);
+    if (RIM_OF.has(m)) RIM_OF.set(v, RIM_OF.get(m));
     if (m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) v.onBeforeCompile = m.onBeforeCompile;
     if (m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey) v.customProgramCacheKey = m.customProgramCacheKey;
     SKIN_VAR.set(m, v);
@@ -23687,6 +23718,8 @@
       if (u.rifle) u.rifle.visible = ak > 0.18 || ex > 0.3;
       kRifle(p, -0.04 + (1 - ak) * 1.2 + rc * 0.25 + st * 0.40, 0);
       if (u.kHead) u.kHead.rotateX(-st * 0.38);
+      /* (v183) near enough to see it: teeth set when he is hit, a shout as he fires */
+      if (dE < 26) faceTick(u, st > 0.05 ? "t" : rc > 0.1 ? "h" : p.role === "boss" && p.state !== "fire" ? "k" : "n", false, performance.now() / 1000); else if (u.moodN) setMood(u, "");
     }
 
     /* keep the visible top around for the tag and for the hit test */
@@ -23736,6 +23769,7 @@
       if (p.mesh.userData.kN) {
         /* hands up, knees a little bent, trembling */
         kHandsUp(p.mesh.userData, p.bob * 2, 1.2);
+        faceTick(p.mesh.userData, "w", false, performance.now() / 1000);
         if (p.body) { p.body.rotation.x = 0.08; p.body.position.y = -0.04 + Math.sin(p.bob * 9) * 0.008; }
       }
       /* (v101) 민간인 표식: 청록 칩은 머리(든 손) 위, 청록 링은 발밑 */
@@ -25628,13 +25662,13 @@
   const STORY = { on: false, el: null, i: 0, typing: 0, full: "", skipRadio: false, lastStage: 0 };
   function storySeen(id) { try { return (JSON.parse(localStorage.getItem("srn_story") || "[]")).indexOf(id) >= 0; } catch (e) { return false; } }
   function storyMark(id) { try { const a = JSON.parse(localStorage.getItem("srn_story") || "[]"); if (a.indexOf(id) < 0) a.push(id); localStorage.setItem("srn_story", JSON.stringify(a)); } catch (e) {} }
-  function storyArt(c, who) {
+  function storyArt(c, who, mood) {
     if (!c || c.radio || !window.MGAvatar || !window.MGAvatar.bust) return null;
     if (c.player) {
       const uni = (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army";
-      return window.MGAvatar.bust({ role: "ally", uni: uni }, who);
+      return window.MGAvatar.bust(Object.assign({ role: "ally", uni: uni }, mood ? { mood: mood } : null), mood ? "" : who);
     }
-    return window.MGAvatar.bust(Object.assign({ flip: !!c.enemy }, c.art), who);
+    return window.MGAvatar.bust(Object.assign({ flip: !!c.enemy }, c.art, mood ? { mood: mood } : null), mood ? "" : who);
   }
   /* ================= (v170) acted scenes =================
      Some openings are played by the cast instead of told in speech bubbles:
@@ -25656,7 +25690,9 @@
     a.pose = (n) => { a.p = n; if (n === "aim") a.aim = 1; else if (n !== "aim") a.aim = 0; a.low = n === "kneel" ? 1 : 0; return a; };
     a.head = (p, y) => { a.hd = [p, y]; };
     a.arm = (s, e) => { a.arms[s] = e; };
+    a.mood = (n) => { a.md = n; return a; };            /* a letter of MOOD, until the next cut */
     if (a.s !== 1) m.scale.multiplyScalar(a.s);
+    a.base = who === "civ" || who === "civ2";
     if (op.mute) a.who = "";                    /* an extra: does not nod along with someone else's line */
     a.face = (o) => { a.yaw = Math.atan2(o.x - a.x, o.z - a.z); return a; };
     a.gun = (v) => { if (u.rifle) u.rifle.visible = v; return a; };
@@ -25697,6 +25733,7 @@
       if (a.p === "proud" && u.rifle) { u.rifle.visible = false; N["arm-left"].quaternion.setFromEuler(_ce.set(0.25, 0, 0.75)); }
       ["L", "R"].forEach((s) => { const e = a.arms[s]; if (e) N[s === "L" ? "arm-left" : "arm-right"].quaternion.setFromEuler(_ce.set(e[0], e[1], -e[2])); });
       const h = Math.min(1, dt * 9); a.hc[0] += (a.hd[0] - a.hc[0]) * h; a.hc[1] += (a.hd[1] - a.hc[1]) * h;
+      faceTick(u, a.p === "die" ? "x" : a.jolt > 0.05 ? "p" : a.rec > 0.15 ? "h" : a.md || (a.tremble > 0.2 || a.p === "hide" || a.base ? "w" : a.p === "cheer" ? "g" : a.p === "wave" ? "s" : "n"), a.talk > 0 && now < a.hush, now);
       const nod = a.talk > 0 ? Math.sin(now * 11) * 0.035 + Math.sin(now * 6.3) * 0.03 : 0;
       N.head.quaternion.multiply(_cq.setFromEuler(_ce.set(a.hc[0] + nod + a.jolt * 0.35, a.hc[1], a.talk > 0 ? Math.sin(now * 4.1) * 0.03 : 0)));
       if (a.talk > 0) N.torso.quaternion.multiply(_cq.setFromEuler(_ce.set(Math.sin(now * 5.2) * 0.018, Math.sin(now * 2.6) * 0.03, 0)));
@@ -25777,6 +25814,7 @@
       CINE.set.add = function (o) { if (o.isGroup && !(o.userData && o.userData.kenney)) CINE.big.push(o); return was.apply(this, arguments); };
       const keep = [breakables.length, wallList.length, lampPools.length];
       CINE.shots = window.MGCine[stageId].build(C); delete CINE.set.add;
+      { const l = (window.MGCine.moods || {})[stageId] || []; let n = 0; CINE.shots.forEach((sh) => (sh.say || []).forEach((q) => { q.md = l[n++] || ""; })); }
       window.__cineMs = Math.round(performance.now() - T0);
       CINE.big = CINE.big.filter((g) => g.userData && (g.userData.gear || g.userData.jet || g.userData.actor));
       breakables.length = keep[0]; wallList.length = keep[1]; lampPools.length = keep[2];   /* the props are scenery: nothing of theirs stays in the fight */
@@ -25806,7 +25844,7 @@
   function cineCut(i) {
     const sh = CINE.shots[i];
     if (!sh) { storyEnd(true); return; }
-    CINE.i = i; CINE.t = 0; CINE.big.forEach((g) => { g.userData.mv = null; }); CINE.ev = (sh.ev || []).map((e) => [e[0], e[1], 0]); CINE.shake = 0;
+    CINE.i = i; CINE.t = 0; CINE.big.forEach((g) => { g.userData.mv = null; }); CINE.ev = (sh.ev || []).map((e) => [e[0], e[1], 0]); CINE.shake = 0; CINE.men.forEach((a) => { a.md = null; });
     try { if (sh.on) sh.on(); } catch (e) { window.__cineErr = String(e && e.stack || e); }
     CINE.men.forEach((a) => { a.talk = 0; a.m.rotation.y = a.yaw; });
   }
@@ -25825,6 +25863,8 @@
     const ln = (sh.say || []).find((l) => t >= l[0] && t < (l[4] || sh.t));
     if (ln !== ui.line) {
       ui.line = ln || null; ui.sub.classList.toggle("on", !!ln); CINE.men.forEach((a) => { a.talk = ln && a.who === ln[1] ? 1 : 0; });
+      /* his face for the line, and how the others take it: "w" or "g/kim:s,me:s" */
+      if (ln) { const q = (ln.md || "").split("/"), set = (w, n) => CINE.men.forEach((a) => { if (a.who === w && n) a.md = n; }); set(ln[1], q[0]); (q[1] || "").split(",").forEach((e) => { const v = e.split(":"); if (v[1]) set(v[0], v[1]); }); const hush = sec + 0.4 + (STORY.ko ? ln[2].length * 0.115 : ln[3].length * 0.055); CINE.men.forEach((a) => { a.hush = hush; }); }
       if (ln) { const c = (window.MGStory && window.MGStory.cast[ln[1]]) || {}; ui.sub.style.setProperty("--c", c.col || "#c9b871"); ui.who.textContent = STORY.ko ? c.ko : c.en; ui.txt.textContent = STORY.ko ? ln[2] : ln[3]; ui.sub.classList.toggle("radio", !!c.radio); gun(c.radio ? "radio" : "tick"); }
     }
     ui.card.classList.toggle("show", !!sh.card && t > 0.35 && t < sh.card);
@@ -25870,6 +25910,10 @@
     cineStrike();
   }
 
+  /* the two pictures of one line: mouth shut and mouth open */
+  function storyFaces(c, ln) {
+    try { const M = MOOD[ln.md] || MOOD.n, a = storyArt(c, ln.who, M[0]), b = storyArt(c, ln.who, M[1][M[1][0] === M[0] ? 1 : 0]); return a && b ? [a, b] : a ? [a] : null; } catch (e) { return null; }
+  }
   function storyStart(force) {
     const S = window.MGStory, ep = S && S.eps && S.eps[stageId];
     STORY.skipRadio = false;
@@ -25899,7 +25943,7 @@
     if (STORY.el) { try { STORY.el.remove(); } catch (e) {} STORY.el = null; }
     STORY.ko = ko; STORY.ep = ep; STORY.i = -1; STORY.on = true; STORY.onDone = onDone || null; STORY.cls = cls || ""; STORY.credits = false;
     /* start the portraits rendering now so they are ready by their line */
-    ep.lines.forEach((l) => { try { storyArt(S.cast[l.who], l.who); } catch (e) {} });
+    ep.lines.forEach((l, i) => { const c = S.cast[l.who]; if (!c || c.radio || c.narr) return; try { storyArt(c, l.who); } catch (e) {} if (l.md) setTimeout(() => { if (STORY.on) storyFaces(c, l); }, 90 + i * 110); });
     const el = document.createElement("div");
     el.id = "mgStory";
     if (cls) el.className = "k-" + cls;
@@ -25934,7 +25978,7 @@
     if (STORY.cardT) { clearTimeout(STORY.cardT); STORY.cardT = 0; }
     if (STORY.typing) {
       /* first tap finishes the line */
-      clearInterval(STORY.typing); STORY.typing = 0;
+      clearInterval(STORY.typing); STORY.typing = 0; el.querySelector(".sPort").classList.remove("open");
       el.querySelector(".sText").textContent = STORY.full;
       el.querySelector(".sNext").classList.add("on");
       return;
@@ -25960,8 +26004,8 @@
     const put = () => {
       if (c.radio) { port.innerHTML = '<span class="rd">📻</span>'; return true; }
       if (c.narr) { port.innerHTML = ""; return true; }
-      const src = storyArt(c, ln.who);
-      if (src) { port.innerHTML = '<img alt="" src="' + src + '">'; return true; }
+      const l = storyFaces(c, ln);
+      if (l) { port.innerHTML = l.map((q) => '<img alt="" src="' + q + '">').join(""); port.classList.toggle("open", false); return true; }
       port.innerHTML = ""; return false;
     };
     if (!put()) { let n = 0; const iv = setInterval(() => { if (put() || ++n > 20 || !STORY.on) clearInterval(iv); }, 250); }
@@ -25976,6 +26020,7 @@
     STORY.typing = setInterval(() => {
       const k = Math.floor((performance.now() - tStart) / rate) + 1;
       tEl.textContent = txt.slice(0, k);
+      if (!c.radio && !c.narr) { const q = Math.sin(Math.floor((performance.now() - tStart) / 115) * 12.9898) * 43758.5453; port.classList.toggle("open", k < txt.length && q - Math.floor(q) < 0.6); }
       if (k >= txt.length) { clearInterval(STORY.typing); STORY.typing = 0; el.querySelector(".sNext").classList.add("on"); }
     }, 30);
     try { if (!c.narr) gun(c.radio ? "radio" : "tick"); } catch (e) {}
@@ -31668,7 +31713,7 @@
       if (u.armL) u.armL.rotation.x = -Math.sin(r.ph) * 0.4;
       if (u.armR) u.armR.rotation.x = Math.sin(r.ph) * 0.4;
       if (u.body) u.body.position.y = Math.abs(Math.sin(r.ph)) * 0.04;
-      if (u.kN) { kApply(u, "walk", r.ph / (Math.PI * 2), K_LEGS, 1); kHandsUp(u, r.ph * 0.7, 0.6); }
+      if (u.kN) { kApply(u, "walk", r.ph / (Math.PI * 2), K_LEGS, 1); kHandsUp(u, r.ph * 0.7, 0.6); setMood(u, "worry"); }
       /* (v101) 피난민 머리 위 청록 "민간인" 칩 따라가기 */
       try { placeCivTag({ mesh: r.m, visTop: r.m.position.y + 2.55 * (r.m.scale.x || 1), y: r.m.position.y, e: u }, ctx, true); } catch (e) {}
       if ((r.m.position.x - cam.x) * fw[0] + (r.m.position.z - cam.z) * fw[1] < -6 || Math.hypot(r.m.position.x - cam.x, r.m.position.z - cam.z) > 90) { if (u._civTag) u._civTag.remove(); r.m.parent && r.m.parent.remove(r.m); return false; }

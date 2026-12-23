@@ -6,9 +6,9 @@ stitched at twice the old size (weave, folds, pockets, seams, laces, fingers).
 
 SRC_DIR must hold the flat 512 px skins as they were BEFORE v164
 (git show 5e947f21:shoot-right-now/models/characters/skins/NAME.webp): their
-colours and camouflage are kept, everything else is painted here. The face of
-a man who goes down sits in the same picture, 512 px to the right of the living
-one, so there are no -dead files any more (see deadMat in rail.js)."""
+colours and camouflage are kept, everything else is painted here. The other
+faces of the same man (>_<, a blink, a smile, a shout ...) are a sheet of 128 px
+tiles in the upper right quarter of the picture: MOODS here, FACES in rail.js."""
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -182,8 +182,17 @@ def hand(s, A, y0, glove=None):
 
 # ---------------------------------------------------------------- heads
 K = 4                                    # drawn four times too large, then brought down
-def head(kind, dead, rng):
+# (v183) the faces a man can make: brows, eyes, mouth. Tile n of the sheet in
+# the skin's upper right corner (four across, 128 px each); rail.js looks them
+# up by the same order in FACES. "own" is the brow the person was born with.
+MOODS = [("dead",) * 3, ("own", "shut", "own"), ("own", "open", "talk"), ("soft", "open", "smile"),
+         ("soft", "open", "smiletalk"), ("soft", "happy", "laugh"), ("angry", "open", "shout"), ("angry", "squint", "grit"),
+         ("high", "wide", "oh"), ("sad", "open", "frown"), ("sad", "open", "frowntalk"), ("sly", "lid", "smirk"),
+         ("sly", "lid", "smirktalk"), ("soft", "open", "flat"), ("soft", "open", "talk"), ("soft", "shut", "flat")]
+def head(kind, mood, rng):
     """the strip right-front-left, the back, the crown and the chin, as one 512 x 384 picture"""
+    dead = mood is not None and mood[0] == "dead"
+    brow, eye, lips = mood or ("own", "open", "own")
     W, H = 512 * K, 384 * K
     im = Image.new("RGB", (W, H), SKIN); d = ImageDraw.Draw(im)
     R = lambda x0, y0, x1, y1, c: d.rectangle((x0 * K, y0 * K, x1 * K - 1, y1 * K - 1), fill=tuple(int(v) for v in c))
@@ -233,24 +242,70 @@ def head(kind, dead, rng):
             P([(cx + sg * 14, 170), (cx + sg * 36, 162), (cx + sg * 37, 166), (cx + sg * 15, 175)], HAIR)
         RR(cx - 16, 213, cx + 16, 240, (112, 26, 24), 6); RR(cx - 12, 216, cx + 12, 221, (238, 232, 222), 2); RR(cx - 11, 229, cx + 11, 238, (196, 74, 70), 5)
     else:
+        ink = (30, 22, 20)
+        L = lambda pts, c, w: (d.line([(x * K, y * K) for x, y in pts], fill=c, width=int(w * K), joint="curve"), [d.ellipse(((x - w / 2) * K, (y - w / 2) * K, (x + w / 2) * K, (y + w / 2) * K), fill=c) for x, y in (pts[0], pts[-1])])
+        arc = lambda hw, y0, y1, n=14: [(cx + hw * (2 * i / n - 1), y1 + (y0 - y1) * (2 * i / n - 1) ** 2) for i in range(n + 1)]     # corners at y0, middle at y1
         for sg in (-1, 1):
             ex = cx + sg * 23
-            RR(ex - 13, 180, ex + 13, 202, (192, 138, 101), 6)                     # the socket
-            RR(ex - 12, 183, ex + 12, 201, (244, 241, 234), 5)
-            ix = ex - sg * 3.5
-            RR(ix - 7, 182, ix + 7, 201, (52, 32, 22), 5); RR(ix - 4, 186, ix + 4, 198, (12, 10, 10), 3); RR(ix - 5, 194, ix + 5, 199, (92, 58, 36), 3); RR(ix - 3, 186, ix + 3, 196, (12, 10, 10), 3)
-            RR(ix - 4.5, 184.5, ix - .5, 188.5, (255, 255, 255), 1.6)
-            R(ex - 13, 181, ex + 13, 184, (30, 22, 20)); P([(ex + sg * 11, 181), (ex + sg * 16, 180), (ex + sg * 12, 186)], (30, 22, 20))
-            R(ex - 9, 201, ex + 9, 202.4, (176, 122, 88))
-            if woman: P([(ex + sg * 11, 181), (ex + sg * 18, 176), (ex + sg * 13, 185)], (24, 18, 18))
-            if kind == "soldier":   P([(cx + sg * 7, 175), (cx + sg * 9, 181), (cx + sg * 38, 173), (cx + sg * 37, 167)], HAIR)       # drawn down to the nose
-            else:                   P([(cx + sg * 9, 168), (cx + sg * 10, 173), (cx + sg * 37, 178), (cx + sg * 36, 173)], HAIR)       # lifted in the middle
+            if eye in ("shut", "happy"):
+                RR(ex - 13, 182, ex + 13, 202, (203, 150, 111), 7)
+                pts = [(ex + 11.5 * t, 194 + (3.5 if eye == "shut" else -8) * (1 - t * t) + (0 if eye == "shut" else 3)) for t in [q / 6 - 1 for q in range(13)]]
+                L(pts, ink, 3.2 if eye == "shut" else 4)
+                if woman: L([(ex + sg * 11, pts[-1][1]), (ex + sg * 16, pts[-1][1] - 3)], (24, 18, 18), 2)
+            else:
+                up, lo = {"wide": (176.5, 204), "squint": (185, 200)}.get(eye, (183, 201))
+                RR(ex - 13, up - 3, ex + 13, lo + 1, (192, 138, 101), 6)                     # the socket
+                RR(ex - 12, up, ex + 12, lo, (244, 241, 234), 5)
+                ix = ex - sg * (3.5 if eye != "wide" else 2); t = up - 1 if eye != "wide" else 181.5; b = lo if eye != "wide" else 199.5
+                RR(ix - 7, t, ix + 7, b, (52, 32, 22), 5); RR(ix - 4, t + 4, ix + 4, b - 3, (12, 10, 10), 3); RR(ix - 5, b - 7, ix + 5, b - 2, (92, 58, 36), 3); RR(ix - 3, t + 4, ix + 3, b - 5, (12, 10, 10), 3)
+                RR(ix - 4.5, t + 2.5, ix - .5, t + 6.5, (255, 255, 255), 1.6)
+                if eye == "lid": RR(ex - 13, 181, ex + 13, 189, (201, 148, 109), 3); up = 189
+                R(ex - 13, up - 2, ex + 13, up + 1, ink); P([(ex + sg * 11, up - 2), (ex + sg * 16, up - 3), (ex + sg * 12, up + 3)], ink)
+                R(ex - 9, lo, ex + 9, lo + 1.4, (176, 122, 88))
+                if woman: P([(ex + sg * 11, up - 2), (ex + sg * 18, up - 7), (ex + sg * 13, up + 2)], (24, 18, 18))
+            bw = brow if brow != "own" else "frown" if kind == "soldier" else "sad"
+            if bw == "sly": bw = "frown" if sg < 0 else "cocked"
+            P([(cx + sg * x, y) for x, y in {
+                "frown": ((7, 175), (9, 181), (38, 173), (37, 167)),                 # drawn down to the nose
+                "angry": ((6, 178), (9, 185), (38, 172), (37, 165)),
+                "sad": ((9, 168), (10, 173), (37, 178), (36, 173)),                  # lifted in the middle
+                "soft": ((9, 172), (9, 176.5), (22, 173.5), (37, 177), (37, 172.5), (22, 168.5)),
+                "cocked": ((9, 171), (9, 176), (24, 171), (38, 175), (38, 170), (24, 165)),
+                "high": ((9, 167), (9, 171.5), (22, 168), (37, 172), (37, 167.5), (22, 163))}[bw]], HAIR)
         # the mouth
-        if kind == "soldier": RR(cx - 14, 223, cx + 14, 228, (128, 66, 52), 2); R(cx - 12, 225, cx + 12, 226, (86, 38, 32)); R(cx - 9, 229.5, cx + 9, 231, (188, 134, 100))
-        elif woman: RR(cx - 11, 221, cx + 11, 229, (186, 84, 78), 3.6); R(cx - 9, 224.6, cx + 9, 225.8, (122, 44, 44)); RR(cx - 5, 226.4, cx + 4, 227.8, (222, 132, 122), .7)
-        else: RR(cx - 12, 222, cx + 12, 227.5, (150, 82, 66), 2.6); R(cx - 10, 224, cx + 10, 225.2, (98, 44, 38))
-        if woman:
-            for sg in (-1, 1): RR(cx + sg * 32 - 8, 207, cx + sg * 32 + 8, 216, (224, 154, 126), 4.5)
+        red, dk, tooth, tong = ((186, 84, 78), (98, 30, 32), (240, 235, 226), (198, 84, 78)) if woman else ((128, 66, 52), (90, 30, 27), (238, 232, 222), (184, 78, 70))
+        def hole(top, bot, teeth=4.5, low=False):
+            """an open mouth: its outline, the dark, the upper teeth, the tongue"""
+            pts = top + bot[::-1]; m = Image.new("L", im.size, 0); q = ImageDraw.Draw(m); q.polygon([(x * K, y * K) for x, y in pts], fill=255)
+            t = Image.new("RGB", im.size, dk); e = ImageDraw.Draw(t); y1 = max(y for _, y in bot); xs = [x for x, _ in pts]; mx = (min(xs) + max(xs)) / 2; w = max(xs) - min(xs)
+            e.ellipse(((mx - w * .33) * K, (y1 - 6) * K, (mx + w * .33) * K, (y1 + 9) * K), fill=tong)
+            if teeth: e.polygon([(x * K, y * K) for x, y in top] + [(x * K, (y + teeth) * K) for x, y in top[::-1]], fill=tooth)
+            if low: e.rectangle(((mx - w * .3) * K, (y1 - 3.4) * K, (mx + w * .3) * K, y1 * K), fill=tooth)
+            im.paste(t, (0, 0), m); L(pts + pts[:1], red, 2)
+        flat = lambda hw, y: [(cx + hw * (q / 5 - 1), y) for q in range(11)]
+        if lips == "own" or (lips == "flat" and woman):
+            if kind == "soldier": RR(cx - 14, 223, cx + 14, 228, (128, 66, 52), 2); R(cx - 12, 225, cx + 12, 226, (86, 38, 32)); R(cx - 9, 229.5, cx + 9, 231, (188, 134, 100))
+            elif woman: RR(cx - 11, 221, cx + 11, 229, (186, 84, 78), 3.6); R(cx - 9, 224.6, cx + 9, 225.8, (122, 44, 44)); RR(cx - 5, 226.4, cx + 4, 227.8, (222, 132, 122), .7)
+            else: RR(cx - 12, 222, cx + 12, 227.5, (150, 82, 66), 2.6); R(cx - 10, 224, cx + 10, 225.2, (98, 44, 38))
+        elif lips == "flat": L(arc(12, 223.6, 225.4), (112, 54, 44), 3); R(cx - 7, 229.5, cx + 7, 231, (188, 134, 100))
+        elif lips == "talk": hole(arc(11, 221, 219.5), arc(11, 222, 235), 4)
+        elif lips == "smile": L(arc(16, 220, 228), (120, 54, 44) if not woman else (186, 70, 68), 3.4); [L([(cx + sg * 17.5, 217.5), (cx + sg * 18.5, 222)], (176, 122, 88), 1.6) for sg in (-1, 1)]
+        elif lips == "smiletalk": hole(arc(15, 219, 221.5), arc(15, 219.5, 236))
+        elif lips == "laugh": hole(arc(20, 215, 219), arc(20, 215.5, 243), 5.5)
+        elif lips == "shout": hole(arc(16, 215.5, 213), arc(17, 229, 245), 5, True)
+        elif lips == "grit":
+            RR(cx - 18, 217, cx + 18, 233, red, 5); RR(cx - 16, 219, cx + 16, 231, tooth, 3.5); R(cx - 16, 224.6, cx + 16, 225.8, (120, 84, 76))
+            for q in range(-2, 3): R(cx + q * 6 - .5, 219, cx + q * 6 + .5, 231, (150, 118, 108))
+        elif lips == "oh": hole([(cx - 8 * np.cos(q * np.pi / 10), 227 - 10 * np.sin(q * np.pi / 10)) for q in range(11)], [(cx - 8 * np.cos(q * np.pi / 10), 227 + 11 * np.sin(q * np.pi / 10)) for q in range(11)], 0)
+        elif lips == "frown": L(arc(13, 230, 223.5), (118, 54, 46) if not woman else (176, 70, 68), 3.2)
+        elif lips == "frowntalk": hole(arc(13, 226, 219.5), arc(14, 234, 235), 4)
+        elif lips in ("smirk", "smirktalk"):
+            up = [(cx - 12, 226.5), (cx - 6, 227.2), (cx, 226.8), (cx + 6, 225), (cx + 12, 221.6), (cx + 16.5, 217.5)]
+            if lips == "smirk": L(up, (118, 54, 46), 3.3)
+            else: hole([(x, y - 3) for x, y in up], [(cx - 12, 225.5), (cx - 6, 231), (cx, 233.5), (cx + 7, 233), (cx + 13, 228), (cx + 16.5, 216)], 4)
+            L([(cx + 18, 214.5), (cx + 20, 219)], (176, 122, 88), 1.6)
+        if woman or lips in ("smile", "smiletalk", "laugh"):
+            for sg in (-1, 1): RR(cx + sg * (32 if woman else 36) - 8, 207, cx + sg * (32 if woman else 36) + 8, 216, (224, 154, 126) if woman else (221, 154, 118), 4.5)
     # the nose
     RR(cx - 6, 184, cx + 5, 208, (205, 152, 112), 3); RR(cx + 2, 188, cx + 7, 210, (180, 128, 92), 2); RR(cx - 7, 203, cx + 7, 211, (208, 154, 114), 4)
     RR(cx - 5, 200, cx - 1, 205, (232, 184, 146), 2)
@@ -377,11 +432,13 @@ def paint(name, style):
     elif style == "civ":
         for L in LEG:                                                     # the source's own shoes: a sole and a toe line
             for r in L.values(): s.mul(r[0], r[1], r[3] - 4, r[3], 0.55); s.mul(r[0], r[1], r[3] - 6, r[3] - 5, 1.08)
-    # heads, the living one and the one that has gone down
+    # the head, and the sheet of faces beside it
     kind = FACE.get(name, "soldier")
-    s.a[0:384, 0:512] = head(kind, False, np.random.default_rng(7)); s.a[0:384, 512:1024] = head(kind, True, np.random.default_rng(7))
+    s.a[0:384, 0:512] = head(kind, None, np.random.default_rng(7))
+    for i, m in enumerate(MOODS):                               # only the front of the head: 129..257 x 127..255, its neighbours' edges for a margin
+        x, y = 512 + 128 * (i % 4), 128 * (i // 4); s.a[y:y + 128, x:x + 128] = head(kind, m, np.random.default_rng(7))[127:255, 129:257]
     bleed(s)
-    Image.fromarray(np.clip(s.a, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + ".webp"), "WEBP", quality=80, method=6)
+    Image.fromarray(np.clip(s.a, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + ".webp"), "WEBP", quality=74, method=6)
 
 def bleed(s):
     """grow every face outwards over the empty ground, so that a far, small picture of the skin never mixes the ground into its edges"""
@@ -389,7 +446,7 @@ def bleed(s):
     F = list(TOR.values()) + [r for A in ARM for r in A.values()] + [r for L in LEG for r in L.values()]
     F += [(771, 830, 803, 862), (835, 894, 803, 862), (483, 542, 803, 862), (547, 606, 803, 862), (770, 830, 537, 596), (835, 894, 537, 596), (482, 541, 537, 596), (546, 605, 537, 596)]
     for x0, x1, y0, y1 in F: m[y0 + 1:y1 - 1, x0 + 1:x1 - 1] = True
-    m[0:384] = True
+    m[0:384] = True; m[384:512, 512:] = True
     a = s.a
     for _ in range(14):
         for ax, sh in ((1, 1), (1, -1), (0, 1), (0, -1)):
