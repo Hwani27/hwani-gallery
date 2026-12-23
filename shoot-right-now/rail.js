@@ -18293,6 +18293,7 @@
   }
   /* 처음 한 번: 버튼을 꾹 누르라는 유도 칩 (기기당 1회) */
   function coverGuide() {
+    if (TUT.on && TUT.step <= 3) return;   /* (v167) the training says it itself, a moment later */
     try { if (localStorage.getItem("srn_cover") === "1") return; } catch (e) {}
     if (coverEls && coverEls.hold) return;
     coverDom();
@@ -18450,7 +18451,7 @@
     if (ended || contOpen || finishing || pauseOpen || invulT > 0 || window.__railGod) return;
     hitTaken++;
     let dd = Math.max(1, Math.round(dmg * (DIFF.dmg || 1)));
-    if (TUT.on && TUT.step <= 2) dd = Math.max(1, Math.round(dd * 0.35));   // softened while learning
+    if (TUT.on && TUT.step <= 3) dd = Math.max(1, Math.round(dd * 0.35));   // softened while learning
     if (armor > 0) { const a = Math.min(armor, Math.ceil(dd * 0.7)); armor -= a; dd -= a; }
     hp -= dd;
     if (hp > 0 && hp < HPMAX * 0.35 && !barkHurt) { barkHurt = true; bark("hurt", 300); }
@@ -23054,6 +23055,16 @@
     if (p.ai === "sniper") { stepSniper(p, ctx, dt); return; }
     if (p.ai === "fieldSniper") { stepFieldSniper(p, ctx, dt); return; }
     const cam = ctx.camera.position;
+    /* (v167) the first squad comes out one man at a time */
+    if (TUT.on && TUT.step <= 2) {
+      if (tutHold(p)) {
+        p.state = "hidden"; p.stateT = 0.45; p.expose = 0; p.aim = p.aimMax; p.burstN = 0; p.warnOn = 0; p.warnT = 0;
+        if (p.e._tag) p.e._tag.style.display = "none";
+        posePost(p, cam, dt);
+        return;
+      }
+      tutPace(p, dt);
+    }
 
     if (p.role === "hostage") {
       p.mesh.rotation.y = Math.atan2(cam.x - p.x, cam.z - p.z);
@@ -23879,75 +23890,157 @@
     }
   }
 
-  /* (v35) first-run training: six short coach cards over the first real
-     mission. Each one waits for the thing it teaches (a shot, a kill, a
-     reload, a grenade) or times out, points at the button it is about, and
-     enemy fire is softened until the reload lesson is done. Shown once
+  /* (v35) first-run training, (v167) taught inside the fight. There is no card
+     to read first: the opening squad comes out one man at a time and each
+     lesson is a few words pinned to the thing itself. The first man only
+     stands there to be shot, the second shows the head, the third is let as
+     far as his red ring (time slows for that one beat), then the rest of the
+     squad comes in and the words move to the reload and grenade buttons, the
+     civilian and the boss's weak spot. Every step ends when it has been done
+     or after a while, the wave clock waits for the first three, and enemy
+     fire is softened until the cover lesson is over. Shown once
      (localStorage srn_tut); never in practice. */
-  const TUT = { on: false, checked: false, step: 0, t: 0, el: null, arrow: null, ev: {} };
+  const TUT = { on: false, checked: false, step: 0, t: 0, el: null, ev: {}, squad: null, focus: null, held: 0 };
   const TKO = () => (document.documentElement.lang || "ko").startsWith("ko");
+  const tutTouch = () => (navigator.maxTouchPoints || 0) > 1 || (window.matchMedia && matchMedia("(pointer: coarse)").matches);
+  const tutFoe = (p) => !!(p && p.live && p.mesh && p.e && p.e.alive !== false && p.role !== "hostage" && !p.drone);
+  const tutUp = (p) => tutFoe(p) && !p.air && (p.state === "peek" || p.state === "fire") && p.expose > 0.5;
+  /* a point on a man: k 1 = head, 0.6 = chest */
+  function tutAt(p, k) {
+    if (!p || !p.mesh) return null;
+    const hg = k >= 1 && p.mesh.userData && p.mesh.userData.headG;
+    if (hg) return hg.getWorldPosition(new T.Vector3()).setY(hg.getWorldPosition(new T.Vector3()).y + 0.12);
+    const top = p.visTop !== undefined ? p.visTop : p.y + 1.7;
+    return new T.Vector3(p.mesh.position.x, p.y + (top - p.y) * k, p.mesh.position.z);
+  }
   const TUT_STEPS = [
-    { id: "shoot", ko: "<b>화면을 탭</b>하면 그곳으로 쏴요<br><small>꾹 누른 채 드래그하면 조준이 따라가요</small>", en: "<b>Tap the screen</b> to shoot there<br><small>Hold and drag to keep aiming</small>", tap: 1, done: (e) => e.fire >= 2 },
-    { id: "enemy", ko: "적 머리 위 <b>게이지가 차면</b> 적이 쏴요. 먼저 맞히세요!<br><small>머리를 맞히면 헤드샷 · 점수 2배</small>", en: "When the <b>gauge</b> over an enemy fills, he fires. Hit him first!<br><small>Headshots score double</small>", when: () => posts.some((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage" && (p.state === "fire" || p.state === "peek")), done: (e, t) => MS.kills >= 1 || t > 9 },
-    { id: "counter", ko: "<b>붉은 링</b>은 곧 쏜다는 신호예요. 그 순간 맞히면 <b>카운터!</b> 한 방<br><small>급하면 재장전 버튼을 <b>꾹</b> — 엄폐하면 총알은 엄폐물에 박히고 탄창도 자동으로 채워져요</small>", en: "A <b>red ring</b> means he is about to fire — hit him right then for a <b>COUNTER!</b><br><small>In trouble, <b>hold</b> the reload button: cover stops his bullets and reloads you</small>", force: 24, when: () => posts.some((p) => p.warnOn && p.warnT > 0), done: (e, t) => e.cover >= 1 || e.counter >= 1 || t > 13 },
-    { id: "reload", ko: "<b>재장전</b> 버튼으로 탄창을 갈아요<br><small>키보드는 R</small>", en: "<b>Reload</b> with this button<br><small>R on a keyboard</small>", el: "railReload", force: 18, when: () => weapon === "pistol" && bullets <= Math.ceil(clipMax * 0.5), done: (e, t) => e.reload >= 1 || t > 10 },
-    { id: "nade", ko: "<b>수류탄</b>: 엄폐물 뒤에 숨은 적에게 던져요<br><small>키보드는 G</small>", en: "<b>Grenade</b>: for enemies hiding behind cover<br><small>G on a keyboard</small>", el: "railNade", force: 20, when: () => grenades > 0 && posts.filter((p) => p.live && p.e && p.e.alive !== false && p.role !== "hostage").length >= 2, done: (e, t) => e.nade >= 1 || t > 8 },
-    /* (v98) 무기 교체 단계는 첫 훈련에서 뺐다 — 특수무기를 처음 주울 때 swapGuide() 칩이 한 번 알려 준다.
-       (예전에는 force 12초로 특수무기가 없어도 흐린 버튼을 가리켰다) */
-    { id: "civ", ko: "<b>청록 표식이 붙은 손 든 민간인은 쏘지 마세요!</b><br><small>청록 = 민간인 · 주황 = 적 · 맞히면 −300점</small>", en: "<b>Don't shoot anyone with a cyan marker and hands up!</b><br><small>Cyan = civilian · Orange = enemy · −300 pts</small>", force: 25, when: () => posts.some((p) => p.live && p.role === "hostage") || (AMB.refs && AMB.refs.length > 0), done: (e, t) => t > 4.5 },
-    { id: "boss", ko: "<b>보스전!</b> 보스마다 약점이 달라요. 무전 안내를 잘 들어보세요<br><small>전차는 앞쪽 흡기구, 헬기는 로터, 드론은 편대부터</small>", en: "<b>Boss fight!</b> Every boss has a different weak point — listen to the radio<br><small>Tank: front intake · Gunship: rotor · Drones: the swarm first</small>", when: () => phase === "boss", done: (e, t) => t > 6 },
-    { id: "end", ko: "훈련 끝! 이제 작전을 완수하세요", en: "Training done — finish the mission!", done: (e, t) => t > 2.6 }
+    { id: "shoot", ko: "<b>여기를 눌러</b> 쏘세요", en: "<b>Tap here</b> to fire", koPc: "<b>적을 겨누고 클릭</b>하세요", enPc: "<b>Aim at him and click</b>", ring: 1,
+      when: () => tutPick(), at: () => tutAt(TUT.focus, 0.68), done: (e, t) => !tutFoe(TUT.focus) || t > 20 },
+    { id: "head", ko: "<b>머리</b>를 맞히면 점수 두 배", en: "<b>Headshots</b> score double", ring: 1,
+      when: () => tutPick(), at: () => tutAt(TUT.focus, 1), done: (e, t) => !tutFoe(TUT.focus) || t > 11 },
+    { id: "counter", ko: "<b>빨간 링</b>이 뜨면 쏘기 직전!<br>그때 맞히면 카운터", en: "<b>Red ring</b>: he is about to fire.<br>Hit him then for a counter",
+      when: () => tutPick(), at: () => tutAt(TUT.focus, 1), done: (e, t) => !tutFoe(TUT.focus) || e.counter >= 1 || t > 13 },
+    { id: "cover", ko: "<b>톡</b> 누르면 재장전<br><b>꾹</b> 누르면 숨기", en: "<b>Tap</b> to reload<br><b>Hold</b> to take cover", koPc: "<b>R</b> 재장전<br><b>Space 꾹</b> 숨기", enPc: "<b>R</b> reloads<br><b>Hold Space</b> to hide", el: "railReload", force: 7,
+      when: () => (phase === "fight" || phase === "boss") && (weapon === "pistol" && bullets <= Math.ceil(clipMax * 0.5)), done: (e, t) => e.reload >= 1 || e.cover >= 1 || t > 9 },
+    { id: "nade", ko: "숨은 적에게는 <b>수류탄</b>", en: "<b>Grenade</b> whoever hides", koPc: "숨은 적에게는 <b>수류탄(G)</b>", enPc: "<b>Grenade (G)</b> whoever hides", el: "railNade", ring: 1, force: 20,
+      when: () => grenades > 0 && posts.filter((p) => tutFoe(p) && !p.air).length >= 2, at: () => { const p = posts.find((q) => tutFoe(q) && !q.air && q.expose < 0.5) || posts.find((q) => tutFoe(q) && !q.air); return p ? tutAt(p, 0.5) : null; }, done: (e, t) => e.nade >= 1 || t > 8 },
+    { id: "civ", ko: "손 든 사람은 <b>쏘지 마세요</b>", en: "Hands up: <b>do not shoot</b>",
+      when: () => posts.some((p) => p.live && p.role === "hostage" && p.mesh), at: () => tutAt(posts.find((p) => p.live && p.role === "hostage" && p.mesh), 1), done: (e, t) => t > 4.5 || !posts.some((p) => p.live && p.role === "hostage"), save: 1 },
+    { id: "boss", ko: "<b>여기가 약점</b>이에요", en: "<b>Weak spot</b> here", koAlt: "보스예요. <b>무전</b>이 약점을 알려 줘요", enAlt: "The boss. The <b>radio</b> tells you where to hit", ring: 1,
+      when: () => phase === "boss" && !!bossPost && !!bossPost.mesh && bossCamT <= -1.2,   /* after his nameplate */
+      at: () => tutWeak() || (bossPost && bossPost.mesh ? tutAt(bossPost, 1) : null), alt: () => !tutWeak(), done: (e, t) => t > 6 }
   ];
+  function tutWeak() {
+    const m = bossPost && bossPost.mesh, u = m && m.userData, w = u && ((u.weak && u.weak[0]) || (bossPost.air === "heli" && u.rotor));
+    return w ? w.getWorldPosition(new T.Vector3()) : null;
+  }
+  /* would his head, once up, be in plain sight? The boxes miss cabinets and signs, so ask the scenery */
+  function tutPlain(p, cam) {
+    if (!cam || !dress || !dress.root) return true;
+    const eye = cam.getWorldPosition(new T.Vector3());
+    return [1.6, 1.4].every((k) => {
+      const to = new T.Vector3(p.mesh.position.x, p.y + k, p.mesh.position.z);
+      if (blockedFromCamera(to, eye)) return false;
+      const d = to.sub(eye), L = d.length(), rc = new T.Raycaster(eye, d.normalize(), 1, L - 1.4);   /* his own cover stands right in front of him */
+      rc.camera = cam;
+      return !rc.intersectObject(dress.root, true).some((h) => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return !h.object.isSprite && !h.object.isPoints; });
+    });
+  }
+  /* the opening squad, nearest to straight ahead first. Riders and runners come last */
+  function tutPick() {
+    if (phase !== "fight") { TUT.focus = posts.find((p) => tutFoe(p) && !p.air) || posts.find(tutFoe) || null; return !!TUT.focus && !!chase; }
+    if (!TUT.squad && waveI === 0 && wave) {
+      const cam = window.__railCtx && window.__railCtx.camera, sx = (p) => { if (!cam) return 0; const v = new T.Vector3(p.mesh.position.x, 1.4, p.mesh.position.z).project(cam); return Math.abs(v.x) + (p.role === "weak" ? 0 : 1) + (p.car || (p.run && p.run.from) || p.ai || p.runner ? 2 : 0) + (tutPlain(p, cam) ? 0 : 2); };
+      TUT.squad = posts.filter((p) => tutFoe(p) && !p.air).map((p) => [sx(p), p]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+    }
+    if (!tutFoe(TUT.focus)) TUT.focus = (TUT.squad || []).find(tutFoe) || posts.find((p) => tutUp(p)) || null;
+    return tutUp(TUT.focus);
+  }
+  /* true while this man has to wait his turn */
+  function tutHold(p) {
+    if (!TUT.on || TUT.step > 2 || waveI !== 0 || phase !== "fight" || TUT.held > 45) return false;
+    if (p.air || p.role === "hostage" || p.role === "boss") return false;
+    if (!TUT.squad) tutPick();
+    if (!TUT.squad || TUT.squad.indexOf(p) < 0) return false;
+    return p !== (tutFoe(TUT.focus) ? TUT.focus : TUT.squad.find(tutFoe));
+  }
+  /* the man being taught on stays up, and does not shoot before his lesson */
+  function tutPace(p, dt) {
+    if (p !== TUT.focus || TUT.step > 2 || p.state !== "fire" || p.burstN > 0) return;
+    p.stateT = Math.max(p.stateT, 1);
+    if (TUT.step === 0) p.aim = p.aimMax;
+    else if (TUT.step === 1) p.aim = Math.max(p.aim, p.aimMax * 0.62);
+    else if (p.warnOn && !TUT.slowed) { TUT.slowed = 1; slowmo = Math.max(slowmo, 1.3); slowK = 0.3; }
+  }
   function tutStart() {
     TUT.on = false;
     if (practice || window.__noTut) return;
     try { if (localStorage.getItem("srn_tut") === "1") return; } catch (e) {}
-    TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.ev = { fire: 0, reload: 0, nade: 0, cover: 0, counter: 0, swap: 0, swapGet: 0 }; TUT.shown = false;
+    TUT.on = true; tutThisRun = true; TUT.step = 0; TUT.t = 0; TUT.wait = 0; TUT.ev = { fire: 0, reload: 0, nade: 0, cover: 0, counter: 0, swap: 0, swapGet: 0 }; TUT.shown = false;
+    TUT.squad = null; TUT.focus = null; TUT.held = 0; TUT.slowed = 0;
   }
   function tutEv(k) { if (TUT.on) TUT.ev[k] = (TUT.ev[k] || 0) + 1; }
   function tutHide() {
     if (TUT.el) { TUT.el.remove(); TUT.el = null; }
-    if (TUT.arrow) { TUT.arrow.remove(); TUT.arrow = null; }
-    if (TUT.tap) { TUT.tap.remove(); TUT.tap = null; }
+    if (TUT.ring) { TUT.ring.remove(); TUT.ring = null; }
   }
   function tutShow(S) {
     tutHide();
     if (!document.getElementById("railTutCss")) {
       const st = document.createElement("style"); st.id = "railTutCss";
-      st.textContent = "#railTut{position:fixed;left:50%;top:max(76px,calc(var(--sat) + 64px));transform:translateX(-50%);z-index:46;max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(10,16,10,.88);border:2px solid #e8c860;color:#fff;font:700 15px/1.4 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;animation:railTutIn .25s ease-out}" +
-        "#railTut small{font-weight:600;color:#d8d0a8;font-size:12px}#railTut .k{display:block;font:900 10px/1 ui-monospace,monospace;letter-spacing:.18em;color:#e8c860;margin-bottom:5px}" +
-        "@keyframes railTutIn{from{transform:translate(-50%,-10px) scale(.96)}}" +
-        "#railTutArrow{position:fixed;z-index:46;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:20px solid #e8c860;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));pointer-events:none;animation:railTutBob .7s ease-in-out infinite alternate}" +
-        "@media (max-width:620px){#railTut{top:max(112px,calc(var(--sat) + 106px))}}" +
-        "@keyframes railTutBob{to{margin-top:-10px}}" +
-        "#railTutTap{position:fixed;left:50%;top:52%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid #fff;z-index:46;pointer-events:none;animation:railTutTap 1.1s ease-out infinite}" +
-        "@keyframes railTutTap{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}";
+      st.textContent = "#railTut{position:fixed;left:0;top:0;z-index:46;width:max-content;max-width:min(62vw,250px);padding:8px 13px;border-radius:12px;background:rgba(10,16,10,.9);border:2px solid #e8c860;color:#fff;font:700 15px/1.35 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}" +
+        "#railTut b{color:#ffe07a}#railTut::after{content:'';position:absolute;left:var(--px,50%);bottom:-10px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid #e8c860}" +
+        "#railTut.dn::after{bottom:auto;top:-10px;border:8px solid transparent;border-top:0;border-bottom:10px solid #e8c860}" +
+        "#railTutRing{position:fixed;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:45;pointer-events:none}#railTutRing i{position:absolute;inset:0;border-radius:50%;border:3px solid #ffe07a;animation:railTutRing 1.1s ease-out infinite}" +
+        "@keyframes railTutRing{0%{transform:scale(1.35);opacity:0}35%{opacity:1}100%{transform:scale(.62);opacity:.15}}" +
+        "@media (prefers-reduced-motion:reduce){#railTutRing i{animation:none}}";
       document.head.appendChild(st);
     }
-    const ko = TKO();
-    const el = document.createElement("div"); el.id = "railTut";
-    el.innerHTML = '<span class="k">' + (ko ? "훈련 " : "TRAINING ") + (TUT.step + 1) + "/" + TUT_STEPS.length + "</span>" + (ko ? S.ko : S.en);
-    /* (v81) the "R / G on a keyboard" hints used to show on touch devices
-       that have no keyboard at all. */
-    if ((navigator.maxTouchPoints || 0) > 1) el.querySelectorAll("small").forEach((s) => { if (/키보드|keyboard/i.test(s.textContent)) s.remove(); });
-    document.body.appendChild(el); TUT.el = el;
-    if (S.tap) { const t = document.createElement("div"); t.id = "railTutTap"; document.body.appendChild(t); TUT.tap = t; }
+    const ko = TKO(), alt = S.alt && S.alt(), pc = !tutTouch();
+    const el = document.createElement("div"); el.id = "railTut"; el.setAttribute("role", "status");
+    el.innerHTML = alt ? (ko ? S.koAlt : S.enAlt) : ko ? ((pc && S.koPc) || S.ko) : ((pc && S.enPc) || S.en);
+    el.style.visibility = "hidden";
+    document.body.appendChild(el); TUT.el = el; TUT.box = null;
+    if (S.ring) { const q = document.createElement("div"); q.id = "railTutRing"; q.innerHTML = "<i></i>"; q.style.visibility = "hidden"; document.body.appendChild(q); TUT.ring = q; }
+    window.__tutSeen = (window.__tutSeen || []).concat([S.id]);
+  }
+  /* keep the words beside the thing they are about */
+  function tutPlace(ctx, S) {
+    const el = TUT.el;
+    if (!el) return;
+    let world = null, w = S.at ? S.at() : null;
+    if (w) { const v = w.clone().project(ctx.camera); if (v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02) world = { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; }
+    if (TUT.ring) { TUT.ring.style.visibility = world ? "" : "hidden"; if (world) TUT.ring.style.transform = "translate(" + world.x.toFixed(1) + "px," + world.y.toFixed(1) + "px)"; }
+    if (!TUT.box) TUT.box = { w: el.offsetWidth || 180, h: el.offsetHeight || 40 };
+    const B = TUT.box;
+    let ax, ay, ah;
     if (S.el) {
-      const target = document.getElementById(S.el);
-      if (target) {
-        const r = target.getBoundingClientRect();
-        const a = document.createElement("div"); a.id = "railTutArrow";
-        a.style.left = (r.left + r.width / 2 - 14) + "px"; a.style.top = (r.top - 30) + "px";
-        document.body.appendChild(a); TUT.arrow = a;
-      }
+      const t = document.getElementById(S.el), q = t && t.getBoundingClientRect();
+      if (!q || !q.width) { el.style.visibility = "hidden"; return; }
+      ax = q.left + q.width / 2; ay = q.top - 6; ah = q.height + 12;
+    } else {
+      if (!world) { el.style.visibility = "hidden"; return; }
+      ax = world.x; ay = world.y - (S.id === "shoot" ? 74 : 62); ah = S.id === "shoot" ? 140 : 100;   /* clear of the gauge over his head */
     }
+    let y = ay - B.h - 10, dn = false;
+    if (y < 84) { y = ay + ah + 10; dn = true; }
+    const x = Math.max(8, Math.min(innerWidth - B.w - 8, ax - B.w / 2));
+    el.classList.toggle("dn", dn);
+    el.style.setProperty("--px", Math.max(14, Math.min(B.w - 14, ax - x)).toFixed(0) + "px");
+    el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+    el.style.visibility = "";
   }
   function tutStep(ctx, dt) {
     if (ended || finishing) { tutHide(); TUT.on = false; return; }
-    if (pauseOpen || contOpen || phase === "intro") { if (TUT.el) TUT.el.style.opacity = "0"; return; }
+    if (pauseOpen || contOpen || phase === "intro") { if (TUT.el) TUT.el.style.opacity = "0"; if (TUT.ring) TUT.ring.style.opacity = "0"; return; }
     if (TUT.el) TUT.el.style.opacity = "";
+    if (TUT.ring) TUT.ring.style.opacity = "";
+    /* at the boss only the boss is left to teach */
+    if (phase === "boss" && TUT.step < TUT_STEPS.length - 1 && !TUT.shown) { TUT.step = TUT_STEPS.length - 1; TUT.wait = 0; }
     const S = TUT_STEPS[TUT.step];
     if (!S) { tutHide(); TUT.on = false; return; }
+    /* the wave clock waits while the first men are taught on, never for long */
+    if (TUT.step <= 2 && phase === "fight" && waveI === 0 && TUT.held <= 45) { TUT.held += dt; waveT += dt; }
     if (!TUT.shown) {
       TUT.wait = (TUT.wait || 0) + dt;
       if (S.when && !S.when() && !(S.force && TUT.wait > S.force)) return;
@@ -23956,14 +24049,15 @@
       tutShow(S);
     }
     TUT.t += dt;
+    tutPlace(ctx, S);
     const e = {}; Object.keys(TUT.ev).forEach((k) => { e[k] = TUT.ev[k] - (TUT.ev0[k] || 0); });
     if (S.done(e, TUT.t)) {
       tutHide();
       TUT.step++; TUT.shown = false;
-      if (TUT.step >= TUT_STEPS.length) {
-        TUT.on = false;
-        try { localStorage.setItem("srn_tut", "1"); } catch (err) {}
-      }
+      if (TUT.step <= 2) TUT.focus = tutFoe(TUT.focus) ? TUT.focus : null;
+      /* the fight itself has been taught by now: a player who leaves before the boss is not sent through it again */
+      if (S.save || TUT.step >= TUT_STEPS.length) { try { localStorage.setItem("srn_tut", "1"); } catch (err) {} }
+      if (TUT.step >= TUT_STEPS.length) TUT.on = false;
     }
   }
   window.__tut = TUT;

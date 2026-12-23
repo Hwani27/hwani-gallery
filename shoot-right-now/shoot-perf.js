@@ -15,7 +15,7 @@
     /* (v134) a stalled tab, the story overlay or a frame gap over half a
        second restarts the window: those used to read as "0 fps" */
     var gap = last ? t - last : 0; last = t;
-    if (!r || !r.active || document.hidden || !P || P.pref !== "mid" || storyOn() || gap > 500) { frames = 0; t0 = 0; return; }
+    if (!r || !r.active || document.hidden || !P || P.pref !== "mid" || storyOn() || (window.__tut && window.__tut.on && window.__tut.step <= 4) || gap > 500) { frames = 0; t0 = 0; return; }
     if (!t0) { t0 = t; frames = 0; return; }
     frames++;
     if (t - t0 >= 8000) {
