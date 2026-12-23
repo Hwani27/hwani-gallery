@@ -439,7 +439,7 @@
   function sum(str) { var h = 7; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h.toString(36); }
   function backupCode() {
     var o = { v: 1, at: Date.now(), k: {} };
-    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (isRecordKey(k)) o.k[k] = localStorage.getItem(k); } } catch (e) {}
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (isRecordKey(k) && !/~[bx]$/.test(k)) o.k[k] = localStorage.getItem(k); } } catch (e) {}
     var body = b64e(JSON.stringify(o));
     return 'KALTOE1.' + body + '.' + sum(body);
   }
