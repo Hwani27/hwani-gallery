@@ -5,7 +5,7 @@
   "use strict";
   var KEY = "srn_perf_asked";
   try { if (localStorage.getItem(KEY)) return; } catch (e) {}
-  var KO = !/en/i.test(document.documentElement.lang || "");
+  var KO = /^ko/i.test(document.documentElement.lang || "ko");
   var frames = 0, t0 = 0, last = 0, done = false;
   function storyOn() { var m = document.getElementById("mgStory"); if (!m) return false; var cs = getComputedStyle(m); return cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.05; }
   function tick(t) {

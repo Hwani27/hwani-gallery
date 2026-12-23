@@ -796,7 +796,7 @@
         if (a === "copy") {
           const ok = () => toast(ko ? "백업 코드를 복사했어요" : "Backup code copied"), no = () => { out.focus(); out.select(); let y = false; try { y = document.execCommand("copy"); } catch (er) {} if (y) ok(); else toast(ko ? "길게 눌러 직접 복사해 주세요" : "Press and hold to copy it yourself"); };
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, no); else no();
-        } else if (a === "send") navigator.share({ title: ko ? "지금 바로 쏴! 백업 코드" : "Shoot Right Now backup code", text: code }).catch(() => {});
+        } else if (a === "send") navigator.share({ title: ko ? "지금 바로 쏴! 백업 코드" : window.MGJA ? window.MGJA("Shoot Right Now backup code") : "Shoot Right Now backup code", text: code }).catch(() => {});
         else if (a === "undo") { const p = prevSave(); if (p) { b.disabled = true; swap(p); } }
         else if (ready) { chk.disabled = true; swap(ready); }
         else {

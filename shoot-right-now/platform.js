@@ -305,10 +305,21 @@
     [KO ? "실사 텍스처 — Poly Haven" : "Photo textures — Poly Haven", "CC0 1.0", "https://polyhaven.com"],
     [KO ? "녹음 효과음 (엔진 · 폭발) — CC0 음원" : "Recorded sound effects (engines, explosions) — CC0 audio", "CC0 1.0", ""]
   ];
+  var LANG = (document.documentElement.lang || "ko").slice(0, 2).toLowerCase();
+  function setLang(l) {
+    if (l === LANG) return;
+    try { localStorage.setItem("srn_lang", l); } catch (e) {}
+    location.href = { ko: "index.html", en: "en.html", ja: "ja.html" }[l] + location.search;
+  }
   function showSettings() {
     dialog("mgSettings",
       '<p class="k">SETTINGS</p><h3>' + (KO ? "설정 · 정보" : "Settings & info") + "</h3>" +
       '<div class="list">' +
+      /* (v188) 언어 고르기: 고른 언어는 srn_lang 에 남고, index.html 이 읽어 그 언어판을 연다 */
+      '<div class="lang" role="group" aria-label="' + (KO ? "언어" : "Language") + '">' + [["ko", "한국어"], ["en", "English"], ["ja", "日本語"]].map(function (l) {
+        var on = l[0] === LANG;
+        return '<button type="button" lang="' + l[0] + '" data-lang="' + l[0] + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : "") + ">" + l[1] + "</button>";
+      }).join("") + "</div>" +
       '<a class="row" href="' + PRIVACY + '" target="_blank" rel="noopener"><span>' + (KO ? "개인정보처리방침" : "Privacy policy") + '</span><i>›</i></a>' +
       '<button class="row" type="button" data-a="lic"><span>' + (KO ? "오픈소스 라이선스" : "Open-source licenses") + '</span><i>›</i></button>' +
       '<button class="row" type="button" data-a="backup"><span>' + (KO ? "기록 백업 · 옮기기" : "Back up & move record") + '</span><i>›</i></button>' +
@@ -318,6 +329,8 @@
       '<div class="foot"><button type="button" data-a="close" class="primary">' + (KO ? "닫기" : "CLOSE") + "</button></div>",
       function (m, close) {
         m.addEventListener("click", function (e) {
+          var g = e.target.closest && e.target.closest("[data-lang]");
+          if (g) { e.preventDefault(); e.stopPropagation(); setLang(g.getAttribute("data-lang")); return; }
           var b = e.target.closest && e.target.closest("[data-a]");
           if (e.target === m) { close(); return; }
           if (!b) return;
@@ -650,6 +663,10 @@
       ".mgPlatDlg .foot button.primary{border-color:#c9b871;background:linear-gradient(180deg,#4c5c2d,#2b3520)}",
       ".mgPlatDlg .foot button.danger{border-color:#c9705a;color:#ffd2c6}",
       ".mgPlatDlg .list{display:grid;gap:8px;margin-top:6px}",
+      ".mgPlatDlg .lang{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}",
+      ".mgPlatDlg .lang button{min-width:0;min-height:48px;padding:0 4px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-weight:800;font-size:14px;line-height:1;cursor:pointer}",
+      ".mgPlatDlg .lang button.on{border-color:#e2cd8c;background:rgba(226,205,140,.18);color:#ffe9a8}",
+      ".mgPlatDlg .lang button:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}",
       ".mgPlatDlg .row{display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-weight:800;font-size:15px;line-height:1;cursor:pointer;text-decoration:none;touch-action:manipulation}",
       ".mgPlatDlg .row i{font-style:normal;color:#c9b871;font-size:20px}",
       ".mgPlatDlg .row.danger span{color:#ffd2c6}",
