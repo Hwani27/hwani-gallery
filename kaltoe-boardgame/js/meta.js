@@ -71,13 +71,15 @@ const Meta = (function () {
   // ---- 단계별 메뉴 열기: 처음엔 '바로 한 판'과 '오늘의 문제'만, 판을 둘수록 하나씩 열린다 ----
   const UNLOCK = [   // [필요 횟수(대국+문제), 열리는 것들, 이름]
     [1, ['attend', 'stats', 'chest'], '출석 체크 · 코인'],
-    [2, ['card:arcade', 'overtime'], '승진 도전 · 오늘의 특근'],
+    [2, ['card:arcade', 'overtime'], '오늘의 특근'],
     [3, ['rush', 'card:pvp'], ID === 'uno' ? '하우스룰' : '퍼즐 러시'],
     [5, ['friend', 'invite'], '친구 대국'],
     [7, ['other'], '다른 게임'],
   ].filter(u => !(window.APP_MODE && u[1][0] === 'other'));
   const GATED = {}; UNLOCK.forEach(([n, acts]) => acts.forEach(a => { GATED[a] = n; }));
-  const progressN = () => (d.finished || 0) + (d.daily.total || 0) + (d.practice.solved || 0);
+  // 합본 앱에서는 전적처럼 메뉴 열기도 여섯 게임이 함께 센다 — 오목을 열 판 둔 사람이 장기에서 출석을 다시 여는 일이 없게
+  const sharedN = () => APP ? Object.values((d.records && d.records.byGame) || {}).reduce((a, r) => a + (r.w || 0) + (r.l || 0) + (r.d || 0), 0) : 0;
+  const progressN = () => Math.max((d.finished || 0) + (d.daily.total || 0) + (d.practice.solved || 0), sharedN());
   const isOpen = a => !(a in GATED) || progressN() >= GATED[a] || !!(d.unlocked && d.unlocked[a]);
   function unlock(a) { d.unlocked = d.unlocked || {}; if (!d.unlocked[a]) { d.unlocked[a] = 1; save(); renderHub(); } }
   let fresh = {};
@@ -401,11 +403,13 @@ const Meta = (function () {
       if (a === 'train') { if (ID === 'baduk') G.openLife(); else { const c = setup.querySelector('#modeCards [data-mode="training"]'); if (c) c.click(); } return; }
       hubParts.forEach(p => { if (p.act === a) p.click(b); });
       if (a === 'daily' && daily) daily.open(st.solvedToday);
+      // 문제 자료는 첫 화면 뒤에 온다 — 바로 누르면 잠깐 기다렸다가 시작
+      if (a === 'practice') { let k = 0; (function w() { if (daily) daily.open(true); else if (++k < 50) setTimeout(w, 160); })(); }
       if (a === 'rank') { const t = T(); if (t && window.PLATFORM === 'toss') t.openLeaderboard().then(ok => { if (!ok) toast('순위는 토스 앱에서 볼 수 있어요'); }); else if (typeof recordSheet === 'function') recordSheet(); }
     });
   }
   // ---- 회사 생활: 메뉴 목록(menuMode)으로 바뀌며 갈 곳이 없어진 출석·사원증·상자·러시·초대·업적·테마·코인·코드 입력을 한 곳에 ----
-  const LIFE = ['chest', 'attend', 'league', 'career', 'rush', 'invite'];
+  const LIFE = ['kaltoe', 'chest', 'attend', 'league', 'career', 'rush', 'invite'];
   const LIFE_MORE = [['collection', '📚 도감'], ['ach', '🏅 업적'], ['theme', '🎨 테마'], ['coins', '🪙 코인'], ['code', '⌨️ 코드 입력']];
   function lifeSide() {
     const cp = d.chest && d.chest.pending;
@@ -420,7 +424,7 @@ const Meta = (function () {
     let h = '';
     LIFE.forEach(a => { const p = hubParts.find(x => x.act === a); if (!p || !isOpen(a)) return; try { h += p.html() || ''; } catch (e) {} });
     const nl = nextLock(); if (nl) h += `<div class="tg-lock">🔒 <b>${nl[2]}</b> · ${nl[0] - progressN()}판 더 두면 열려요</div>`;
-    const more = LIFE_MORE.filter(([a]) => (a !== 'theme' || ID !== 'uno') && hubParts.some(p => p.act === a));
+    const more = LIFE_MORE.filter(([a]) => (a !== 'theme' || ID !== 'uno') && (a !== 'coins' || isOpen('stats')) && hubParts.some(p => p.act === a));
     if (more.length) h += `<div class="tg-life-row">${more.map(([a, l]) => `<button type="button" data-act="${a}">${l}</button>`).join('')}</div>`;
     box.innerHTML = h || '<p class="tg-life-empty">한 판 두면 출석 체크와 코인이 열려요.</p>';
     if (window.Cast3D) box.querySelectorAll('canvas.cast-id').forEach(cv => { const g = (d.growth && d.growth.career) || 1; Cast3D.draw2d(cv, Math.max(1, g)); });
@@ -440,6 +444,9 @@ const Meta = (function () {
     friend: SV('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.3c2.7-.3 4.6 1.4 5 4.2"/>'),
     local: SV('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 12h12"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6"/>'),
     tabletop: SV('<rect x="8.5" y="2.5" width="7" height="19" rx="2"/><path d="M4 8l2-2 2 2M4 16l2 2 2-2"/><path d="M20 8l-2-2-2 2M20 16l-2 2-2-2"/>'),
+    rematch: SV('<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4.5 4-5.5 4-11 3.5 1.5 5 4.2 5 6.5.8-.5 1.3-1.300 1.5-2.300 1.700 1.800 2.500 4 2.500 6.300 0 3.700-2.500 6.500-6.500 6.500z"/>'),
+    overtime: SV('<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>'),
+    practice: SV('<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/><path d="M14 7l3 3M4 21.500h16"/>'),
     resume: SV('<path d="M8 5.5v13l10-6.5z"/>'),
     life: SV('<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3"/>', 22),
     train: SV('<path d="M9.5 3.5h5M10 3.5v5.2L5 18a1.8 1.8 0 0 0 1.6 2.5h10.8A1.8 1.8 0 0 0 19 18l-5-9.3V3.5"/><path d="M7.6 14h8.8"/>'),
@@ -480,9 +487,14 @@ const Meta = (function () {
     // 문제 모음: 예전 모드 카드(.modes)를 이 목록으로 바꾸며 갈 곳이 없어졌던 체스 트레이닝과 바둑 사활 문제집
     if (ID === 'chess') rows += row('train', '트레이닝', '전술 13가지, 오프닝 8가지, 명국 6판');
     else if (ID === 'baduk') rows += row('train', '사활 문제집', '살리기·잡기 40문제');
+    // 갈 곳이 없어졌던 것들: 오목·체스·장기의 연습 문제, 재대결, 오늘의 특근
+    if (commute) rows += row('practice', '연습 문제', '쉬운 문제부터 차례로 풀어요', badge(d.practice.solved ? d.practice.solved + '문제' : ''));
+    const fun = window.Fun && Fun.today ? Fun.today() : null;
+    if (fun && fun.rematch) rows += row('rematch', '재대결 신청', `<span>${fun.rematch}</span> <span>· 이기면 코인 50</span>`, badge('수락'));
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
     rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
+    if (fun && fun.ot && isOpen('overtime')) rows += row('overtime', '오늘의 특근', fun.done ? '완료! 내일 새 특근이 열려요' : `${fun.ot} <span>· 코인 60 + 상자</span>`, badge(fun.done ? '완료' : ''));
     rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
     rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');
     if (window.Tabletop && Tabletop.ok && Tabletop.ok()) rows += row('tabletop', '테이블탑 2인', '폰을 탁자에 두고 마주 앉아 대전');
