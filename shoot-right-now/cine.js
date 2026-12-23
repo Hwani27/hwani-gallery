@@ -888,5 +888,32 @@
     }
   };
 
+  /* (v183) the speaker's face for each line above, in order, and after a slash how
+     the others take it (letters: MOOD in rail.js). "-" is a radio voice. */
+  S.moods = {
+    6: ["-", "w", "c/kim:w", "k", "k/kim:w", "n/kim:w", "t", "a"],
+    7: ["w", "k", "n", "w", "s/civ:w", "-", "a/kim:p"],
+    8: ["-", "c", "p", "s/kim:c", "a/kim:p,park:t", "n"],
+    9: ["-", "n", "k", "w", "n", "t", "g/me:s,kang:s", "s"],
+    10: ["-", "s", "s/kim:s", "g/kim:g,me:s,kang:s", "k", "n", "c"],
+    21: ["-", "a", "w", "w", "n", "a"],
+    17: ["-", "p", "n", "n", "n", "a/kim:p,park:t,me:t"],
+    11: ["-", "w", "n/kim:w", "k/kim:p,park:p", "g/kim:s,me:s", "-", "s"],
+    12: ["-", "w/park:k", "k/kim:w", "n", "p", "a/kim:t,park:t,me:t"],
+    14: ["-", "w", "s/kim:w", "k", "n", "a"],
+    1: ["s", "k/kim:s", "-", "n", "g", "a/civ:p"],
+    18: ["-", "w", "n/kim:w", "t", "c", "n"],
+    16: ["-", "n", "s", "k/kim:p", "k", "n", "s"],
+    22: ["-", "n", "w", "n/kim:w", "n"],
+    2: ["-", "c", "w", "n/kim:w", "a", "k"],
+    3: ["-", "w", "c/kim:c", "n", "n"],
+    13: ["-", "c", "c", "k", "n", "n", "n"],
+    20: ["-", "p", "p/kim:p", "n", "w", "n"],
+    4: ["-", "w", "c/kim:w", "a", "k"],
+    15: ["-", "p", "k/kim:p", "k", "n", "n"],
+    19: ["-", "a", "w", "n"],
+    23: ["-", "n", "n", "c", "t"],
+    5: ["-", "n", "s", "g/kim:s,me:s,kang:s", "k", "n", "a"]
+  };
   window.MGCine = S;
 })();

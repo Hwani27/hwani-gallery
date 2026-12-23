@@ -357,5 +357,21 @@
       L("narr", "그해 봄, 서울의 벚꽃은 유난히 일찍 피었다.", "That spring, the cherry blossoms in Seoul came out early.")
     ] }
   };
+  /* (v183) the face on the portrait for each line, in order (letters: MOOD in rail.js). */
+  const FACE = {
+    eps: {
+      1: "sk-nga", 2: "-cwnak", 3: "-wcnn", 4: "-wcak", 5: "-nsgkna", 6: "-wckknta", 7: "wknws-", 8: "-cpsan", 9: "-nkwntg", 10: "-ssknc", 11: "-wnkg-", 12: "-wknpa",
+      13: "-ccknnn", 14: "-wskna", 15: "-pkknn", 16: "-nskkns", 17: "-pnn", 18: "-wntcn", 19: "-anw", 20: "-pnwn", 21: "-aww", 22: "-nwnn", 23: "-nnct", 24: "-gkw-cs"
+    },
+    ends: {
+      6: "-wcn", 7: "-wc", 8: "sssc", 9: "-ss", 10: "gsn", 11: "--s", 21: "-s", 17: "-n", 12: "ggn", 14: "psn", 1: "-gs", 18: "-sc", 16: "-gs", 22: "-c",
+      2: "swn", 3: "ss-", 13: "ssn", 20: "--", 4: "-kt", 15: "-ssn", 19: "-n", 23: "--", 5: "cns", 24: "-sggs-s"
+    },
+    chapters: { 1: "--pn-", 2: "-sgtn", 3: "--pgcss-" }
+  };
+  const wear = (sc, str) => { if (sc && str) sc.lines.forEach((l, i) => { const q = str[i]; if (q && q !== "-") l.md = q; }); };
+  Object.keys(FACE.ends).forEach((k) => wear(ENDS[k], FACE.ends[k]));
+  Object.keys(FACE.chapters).forEach((k) => wear(CHAPTERS[k], FACE.chapters[k]));
+  Object.keys(FACE.eps).forEach((k) => wear(EPS[k], FACE.eps[k]));
   window.MGStory = { cast: CAST, eps: EPS, ends: ENDS, chapters: CHAPTERS };
 })();
