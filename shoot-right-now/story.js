@@ -69,7 +69,7 @@
     ] },
     21: { ep: 6, ko: "강릉", en: "GANGNEUNG", when: "동해안 남하 · 강릉 해변", whenEn: "THE SOUTHWARD PUSH · GANGNEUNG BEACH", lines: [
       L("hq", "동해안을 따라 내려오는 적을 강릉 해변에서 막아라. 항구가 넘어가면 남쪽이 무너진다.", "Hold the east coast at Gangneung beach. If the harbour falls, the south falls with it."),
-      L("cha", "솔숲 사이로 적 오토바이가 보인다. 바다 쪽으로 몰아낸다.", "Enemy bikes between the pines. Drive them toward the sea."),
+      L("cha", "오토바이 부대는 솔숲을 돌아라. 놈들을 바다로 몰아낸다.", "Bikes, go around through the pines. Drive them into the sea."),
       L("park", "방파제 뒤에 피난민이 있다. 먼저 빼낸다.", "Civilians behind the breakwater. We pull them out first."),
       L("kim", "바닷바람이 짠데도… 이 항구는 지켜야 해요.", "The sea wind is salty… but this harbour has to hold.")
     ] },
@@ -77,7 +77,7 @@
       L("hq", "동해안을 남하하는 적을 울산·포항 공업지대에서 막아라. 제철소를 넘겨주지 마라.", "Hold the Ulsan and Pohang industrial belt against the southward push. Do not give up the mills."),
       L("kim", "용광로 불빛이… 밤인데도 하늘이 훤하네요.", "The furnaces… at night and the sky is still bright."),
       L("park", "조선소 크레인 밑으로 붙는다. 컨테이너 사이는 한 명씩 간다.", "We hug the shipyard cranes. Through the containers, one at a time."),
-      L("kang", "저 불빛이 적의 공장이다. 끄고 간다.", "That glow is their factory. We put it out.")
+      L("kang", "저 불을 지키려고 여기까지 왔다. 한 발짝도 내주지 않는다.", "We came this far to keep that fire. We don't give up one step.")
     ] },
     12: { ep: 9, ko: "인천 상륙작전", en: "THE INCHEON LANDING", when: "20XX년 9월 15일 · 인천 앞바다", whenEn: "SEPTEMBER 15, 20XX · OFF INCHEON", lines: [
       L("hq", "상륙작전 개시. 전 상륙정, 해안으로!", "The landing has begun. All craft, make for the beach!"),

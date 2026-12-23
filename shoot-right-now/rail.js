@@ -7292,6 +7292,7 @@
       if (!o.isMesh || !o.material) return;
       (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
         if (!m.map || imgs.indexOf(m.map.image) < 0) return;
+        if (m.userData.winU && !m.userData.winU.value.isVector3) delete m.userData.winU;   /* a clone of a lit wall carries only a JSON copy of it, and no shader */
         if (m.userData.winU) { m.userData.winU.value.set(W ? W[0] : 0, W ? W[1] : 0, m.userData.winU.value.z); n++; return; }
         if (!W || m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) return;
         const u = m.userData.winU = { value: new T.Vector3(W[0], W[1], (n * 7.31) % 50) };
@@ -25381,25 +25382,30 @@
      that is thrown away afterwards; nothing in the mission is moved. */
   const CINE = { on: false, set: null, shots: null, i: -1, t: 0, men: [], ctx: null, stage: 0, last: 0, shake: 0, hid: [], blob: null };
   function cineReady() { return !!(window.MGCine && window.MGCine[stageId] && KCH.ready && !BOSSRUN && !SIDE && !SURV && !practice && !window.__noStory && !window.__noCine); }
-  function cineMan(C, who, x, z, yaw) {
+  function cineMan(C, who, x, z, yaw, opt) {
+    const op = opt || {};
     const uni = who === "me" ? (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army" : null;
-    const m = SQUAD[who] ? squadPerson(who) : who === "me" ? kenneyPerson("ally", { uni: uni }) : who === "rok" ? kenneyPerson("ally", { skin: "rok" }) : makeSoldier(who === "civ" ? "hostage" : who === "cha" ? "boss" : who === "nkt" ? "tough" : "weak");
+    const m = SQUAD[who] ? squadPerson(who) : who === "me" ? kenneyPerson("ally", { uni: uni }) : who === "rok" ? kenneyPerson("ally", { skin: "rok" }) : (who === "civ" || who === "civ2") ? kenneyPerson("hostage", { skin: op.skin }) : makeSoldier(who === "cha" ? "boss" : who === "nkt" ? "tough" : "weak");
     if (who === "cha") dressCommander(m);
-    const u = m.userData, a = { who: who, m: m, u: u, x: x, z: z, y: 0.3, yaw: yaw || 0, p: who === "civ" ? "free" : "hold", aim: 0, ph: Math.random() * 6, tremble: 0, hd: [0, 0], hc: [0, 0], arms: {}, to: null, low: 0, jolt: 0, talk: 0, host: null, rec: 0 };
+    const u = m.userData, a = { who: who, m: m, u: u, x: x, z: z, y: 0.3, yaw: yaw || 0, p: who === "civ" || who === "civ2" ? "free" : "hold", s: (op.s || 1) * (C.even ? { civ: 0.78, civ2: 0.78, nk: 0.88, nkt: 0.8, cha: 0.8 }[who] || 1 : 1), kid: op.s || 1, aim: 0, ph: Math.random() * 6, tremble: 0, hd: [0, 0], hc: [0, 0], arms: {}, to: null, low: 0, jolt: 0, talk: 0, host: null, rec: 0 };
     a.at = (nx, nz, ny) => { a.x = nx; a.z = nz; if (ny != null) a.yaw = a.m.rotation.y = ny; a.to = null; a.host = null; a.y = 0.3; a.arms = {}; a.hd = [0, 0]; a.hc = [0, 0]; a.tremble = 0; a.low = a.p === "kneel" ? 1 : 0; return a; };
     a.go = (nx, nz, v) => { a.to = [nx, nz, v]; a.yaw = Math.atan2(nx - a.x, nz - a.z); return a; };
     a.stop = () => { a.to = null; };
     a.pose = (n) => { a.p = n; if (n === "aim") a.aim = 1; else if (n !== "aim") a.aim = 0; a.low = n === "kneel" ? 1 : 0; return a; };
     a.head = (p, y) => { a.hd = [p, y]; };
     a.arm = (s, e) => { a.arms[s] = e; };
+    if (a.s !== 1) m.scale.multiplyScalar(a.s);
+    if (op.mute) a.who = "";                    /* an extra: does not nod along with someone else's line */
+    a.face = (o) => { a.yaw = Math.atan2(o.x - a.x, o.z - a.z); return a; };
+    a.gun = (v) => { if (u.rifle) u.rifle.visible = v; return a; };
     a.flinch = () => { a.jolt = 1; };
     a.ride = (g, dx, dy, dz) => { a.host = [g, dx, dy, dz]; };
     a.fire = () => { if (!u.muzzle) return; a.rec = 1; const v = u.muzzle.getWorldPosition(new T.Vector3()), f = new T.Vector3(Math.sin(m.rotation.y), 0.01, Math.cos(m.rotation.y)); try { muzzleFlash(CINE.ctx, v); tracerTo(CINE.ctx, v, v.clone().addScaledVector(f, 26), 0xffe08a); } catch (e) {} if (Math.random() < 0.5) gun("rifle"); };
-    const b = new T.Mesh(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), C.blobMat()); b.renderOrder = 1; a.b = b; CINE.set.add(b);
+    const b = new T.Mesh(new T.PlaneGeometry(1.5 * a.s, 1.5 * a.s).rotateX(-Math.PI / 2), C.blobMat()); b.renderOrder = 1; a.b = b; CINE.set.add(b);
     m.position.set(x, a.y, z); m.rotation.y = a.yaw; m.traverse((o) => { o.userData.noBlock = 1; }); CINE.set.add(m); CINE.men.push(a);
     return a;
   }
-  const _ce = new T.Euler(), _cq = new T.Quaternion();
+  const _ce = new T.Euler(), _cq = new T.Quaternion(), _cv = new T.Vector3();
   function cineManStep(a, dt, now) {
     const u = a.u, m = a.m;
     if (!m.visible) { a.b.visible = false; return; }
@@ -25410,7 +25416,7 @@
     }
     let dy = a.yaw - m.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.rotation.y += dy * Math.min(1, dt * 8);
     a.ph += sp > 3 ? sp * dt * 2.3 : sp * dt * 2.7;
-    if (a.host) { const g = a.host[0], v = g.localToWorld(new T.Vector3(a.host[1], a.host[2] - 0.95, a.host[3])); m.position.copy(v); m.rotation.y = g.rotation.y; } else {
+    if (a.host) { const g = a.host[0], v = g.localToWorld(new T.Vector3(a.host[1], a.host[2] - 0.95, a.host[3])); m.position.copy(v); m.rotation.y = g.rotation.y + (a.turn || 0); } else {
       a.jolt = Math.max(0, a.jolt - dt * 1.6);
       m.position.set(a.x, a.y - a.low * 0.34, a.z);
     }
@@ -25418,6 +25424,11 @@
       const N = u.kN, k = a.ph / 6.2832, run = sp > 3;
       kApply(u, "idle", now * 0.32 + a.x * 0.37, K_BODY, 1);
       if (sp > 0) kApply(u, run ? "sprint" : "walk", k, K_BODY, 1);
+      if (a.p === "sit" || a.p === "drive" || a.p === "die") kApply(u, a.p, a.p === "die" ? 0.999 : 0, K_BODY, 1);
+      if (a.p === "carry") { N["arm-left"].quaternion.setFromEuler(_ce.set(-1.35, 0, 0.12)); N["arm-right"].quaternion.setFromEuler(_ce.set(-1.35, 0, -0.12)); }
+      if (a.p === "salute") { N["arm-right"].quaternion.setFromEuler(_ce.set(-2.15, -0.5, -0.75)); }
+      if (a.p === "cheer") { const q = Math.sin(now * 9 + a.x) * 0.25; N["arm-left"].quaternion.setFromEuler(_ce.set(-2.8 + q, 0, 0.3)); N["arm-right"].quaternion.setFromEuler(_ce.set(-2.8 - q, 0, -0.3)); }
+      if (a.p === "hide") { N["arm-left"].quaternion.setFromEuler(_ce.set(-2.6, 0, -0.35)); N["arm-right"].quaternion.setFromEuler(_ce.set(-2.6, 0, 0.35)); }
       if (a.low && !a.to) { N["leg-left"].quaternion.setFromEuler(_ce.set(-1.25, 0, 0)); N["leg-right"].quaternion.setFromEuler(_ce.set(0.55, 0, 0)); }
       if (u.rifle && u.rifle.visible) { kApply(u, "holding-both", 0, K_ARMS, 1); kApply(u, "holding-both-shoot", 0.4, K_UPPER, a.aim); const lo = (1 - a.aim) * 0.5; if (lo > 0.01) ["arm-left", "arm-right"].forEach((q) => N[q].quaternion.premultiply(_cq.setFromEuler(_ce.set(lo, 0, 0)))); }   /* at ease the rifle hangs lower, clear of his face */
       if (a.p === "wave") { N["arm-right"].quaternion.setFromEuler(_ce.set(-2.5 + Math.sin(now * 7) * 0.45, 0, -0.3)); }
@@ -25434,15 +25445,52 @@
     }
     a.b.visible = !a.host; a.b.position.set(m.position.x, 0.335, m.position.z);
   }
+  /* what the script may ask the workshop for: name -> a group standing at 0,0 */
+  const CINE_PROPS = {
+    apc: () => makeAPCModel(), jeep: () => makeAllyJeep(), craft: () => makeAllyCraft(), raft: () => makeAllyRaft(), boat: () => makeEnemyBoat(),
+    heli: () => makeHeliModel(), allyHeli: () => makeAllyHeli(), art: (g, k) => makeArtModel(k || "spg"), moto: () => makeMotorbike(), drone: () => { const d = makeDroneModel("kami"); d.scale.setScalar(2.1); return d; },
+    army: (g) => { makeArmyTruck(g, 0, 0, 0); }, bus: (g, n) => { makeCityBus(g, 0, 0, 0, n || "143"); }, wreck: (g, o) => { makeWreckCar(g, 0, 0, 0, o); }, police: (g) => { makePoliceCar(g, 0, 0, 0); }, porter: (g) => { makePorterTruck(g, 0, 0, 0); },
+    car: (g, k, sc) => makeRailcar(k, sc), flag: (g, k, w, h) => { makeFlagPlane(g, k || "kr", 0, 0, 0, w || 2.4, h || 1.6, 0, true); }, drum: (g) => makeBarrel(0, 0, 0), barrier: (g) => makeBarrier(0, 0),
+    observatory: (g, sc) => { lmObservatory(g, 0, 0, sc || 1); }, pagoda: (g, sc, n) => { lmPagoda(g, 0, 0, sc || 1, n || 5); }, tower: (g) => { lmGuardTower(g, 0, 0, 0); }, gate: (g, t, sub, col) => { lmGate(g, 0, 0, 0, t, sub, col); },
+    fence: (g, x0, z0, x1, z1) => { lmFence(g, x0, z0, x1, z1); }, tree: (g, h, tint) => { const V = voxBatch(); voxTreeRaw(V, 0, 0, 0, h || 3.4, 7, { rx: 1.6, ry: 1.2, cube: 0.5, tint: tint }); V.flush(g, "cineTree"); }, pine: (g, h) => { const V = voxBatch(); voxPine(V, 0, 0, 0, h || 6, 3); V.flush(g, "cinePine"); }
+  };
   function cineKit(ctx) {
     const put = (g, x, z, ry) => { g.position.x = x; g.position.z = z; if (ry != null) g.rotation.y = ry; CINE.set.add(g); return g; };
     const C = {
       blobMat() { if (!CINE.blob) { const c = document.createElement("canvas"); c.width = c.height = 64; const q = c.getContext("2d"), gr = q.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(0,0,0,.62)"); gr.addColorStop(0.55, "rgba(0,0,0,.34)"); gr.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); CINE.blob = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); } return CINE.blob; },
-      man: (who, x, z, yaw) => cineMan(C, who, x, z, yaw),
+      man: (who, x, z, yaw, o) => cineMan(C, who, x, z, yaw, o),
       tank(x, z, ry) { const g = put(makeTankModel(), x, z, ry); g.position.y = 0.3; const b = new T.Mesh(new T.PlaneGeometry(5.6, 9.4).rotateX(-Math.PI / 2), C.blobMat()); b.position.y = 0.04; g.add(b); return g; },
       jet() { const g = makeJet(); CINE.set.add(g); return g; },
-      truck: (x, z, ry) => put(makeTruck(x, z), x, z, ry),
-      jeep: (x, z, ry) => { const g = put(makeAllyJeep(), x, z, ry); g.position.y = 0.3; return g; },
+      truck: (x, z, ry) => C.own(put(makeTruck(x, z), x, z, ry)),
+      own: (g) => { g.userData.actor = 1; return g; },
+      /* any prop of the workshop, as an actor: shown and hidden with the shot */
+      prop(name, x, z, ry, ...a) { const g = new T.Group(), q = CINE_PROPS[name](g, ...a); if (q) g.add(q); g.position.y = 0.3; g.userData.in = q || g.children[0]; return C.own(put(g, x || 0, z || 0, ry || 0)); },
+      train(kinds, scheme, x, z, ry) { const g = new T.Group(); kinds.forEach((k, i) => { const c = makeRailcar(k, scheme); c.position.set(0, -0.12, -i * 11.8); g.add(c); }); g.position.y = 0.3; return C.own(put(g, x, z, ry)); },
+      /* a board with words; ko and en are picked by the page's language */
+      board(ko, en, sub, bg, w, h, x, y, z, ry) {
+        const key = "cb" + (isKO() ? ko : en) + bg, t = ctex(key, 1024, Math.round(1024 * h / w), (q, W, H) => { q.fillStyle = bg; q.fillRect(0, 0, W, H); q.strokeStyle = "rgba(255,255,255,.85)"; q.lineWidth = 10; q.strokeRect(16, 16, W - 32, H - 32); q.fillStyle = "#fff"; q.textAlign = "center"; q.textBaseline = "middle"; const tx = isKO() ? ko : en, F = "Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif"; let fs = Math.round(H * (sub ? 0.46 : 0.56)); q.font = "900 " + fs + "px " + F; while (q.measureText(tx).width > W - 110 && fs > 20) { fs -= 4; q.font = "900 " + fs + "px " + F; } q.fillText(tx, W / 2, H * (sub ? 0.42 : 0.53)); if (sub) { q.font = "800 " + Math.round(H * 0.17) + "px " + F; q.fillText(sub, W / 2, H * 0.78); } }, { smooth: true });
+        const g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: 0.8 })), b = new T.Mesh(new T.BoxGeometry(w + 0.12, h + 0.12, 0.1), SOL.metalDark); b.position.z = -0.07; g.add(m); g.add(b); if (y < 4) [-1, 1].forEach((q) => { const p = new T.Mesh(new T.BoxGeometry(0.12, y, 0.12), SOL.metalDark); p.position.set(q * (w / 2 - 0.2), -y / 2, -0.08); g.add(p); }); g.position.y = y + 0.3; return C.own(put(g, x, z, ry || 0));
+      },
+      /* rails and ties along z */
+      track(x, z, len, ry) { const g = new T.Group(), K = vkit(g); for (let i = 0; i < len / 0.8; i++) K.box(2.6, 0.08, 0.26, 0, 0.04, -len / 2 + i * 0.8, SOL.woodDark || SOL.wood); [-0.75, 0.75].forEach((q) => K.box(0.09, 0.12, len, q, 0.13, 0, SOL.metalDark)); K.done(); g.position.y = 0.3; return C.own(put(g, x, z, ry)); },
+      /* a searchlight: a cone hanging from its lamp; turn it with .rotation */
+      beam(x, y, z, len, r) { const g = new T.Group(), c = new T.Mesh(new T.ConeGeometry(r || 2.2, len || 18, 18, 1, true).translate(0, -(len || 18) / 2, 0), new T.MeshBasicMaterial({ color: 0xe6eeff, transparent: true, opacity: 0.13, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false })); g.add(c); g.position.y = y; return C.own(put(g, x, z)); },
+      /* a flat card in someone's hand: a photo, an order, a map */
+      card(w, h, hex, draw) { const t = draw ? ctex("cc" + hex + w, 256, Math.round(256 * h / w), draw, { smooth: true }) : null, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, color: t ? 0xffffff : new T.Color(hex).convertSRGBToLinear(), side: T.DoubleSide, roughness: 0.9 })), g = new T.Group(); g.add(m); CINE.set.add(g); return C.own(g); },
+      go(g, vx, vy, vz) { g.userData.mv = [vx, vy, vz]; return g; },
+      flash(a, col) { flashScreen(a, col || "#fff"); },
+      smoke(x, y, z, k, hex, vy) { smokePuff(ctx, x, y, z, k || 0.7, hex == null ? 0xd8d8d4 : hex, 0.4, 2.2, (Math.random() - 0.5) * 0.7, vy == null ? 1.2 : vy, (Math.random() - 0.5) * 0.7); },
+      road: (z) => cityX(z),
+      ground: 0.3,
+      /* ---- cameras that find their subject: each returns (k, t) => mark ---- */
+      even: false,   /* true: enemies and civilians stand as tall as our men (the fight makes them bigger to hit) */
+      eye: (a) => (a.u.kN ? a.u.kN.head.getWorldPosition(_cv).y + 0.27 * a.kid : a.y + 1.46),
+      /* a face: ang 0 is straight on, + is his left side */
+      face: (a, ang, d, o) => (k) => { const q = o || {}, y = C.eye(a), w = a.m.rotation.y + (ang || 0), D = (d || 1.9) * 1.32 * (1 - (q.push == null ? 0.1 : q.push) * k), px = a.m.position.x, pz = a.m.position.z, sx = (q.dx || 0); return [px + Math.sin(w) * D, y + (q.dy || 0), pz + Math.cos(w) * D, px + Math.cos(w) * sx, y - 0.08 + (q.ly || 0), pz - Math.sin(w) * sx, q.f || 36]; },
+      /* two people from the side; side 1 or -1 */
+      two: (a, b, side, d, o) => (k) => { const q = o || {}, ax = a.m.position.x, az = a.m.position.z, bx = b.m.position.x, bz = b.m.position.z, L = Math.hypot(bx - ax, bz - az) || 1, nx = (bz - az) / L * (side || 1), nz = -(bx - ax) / L * (side || 1), D = (d || 2.6) * (1 - (q.push == null ? 0.08 : q.push) * k), y = (C.eye(a) + C.eye(b)) / 2, m = q.at == null ? 0.5 : q.at, sl = (q.slide || 0) * (k - 0.5), cx = ax + (bx - ax) * m, cz = az + (bz - az) * m; return [cx + nx * D + (bx - ax) / L * sl, y + (q.dy || 0.05), cz + nz * D + (bz - az) / L * sl, cx, y - 0.06, cz, q.f || 40]; },
+      /* past one man's shoulder to the other's face */
+      over: (a, b, side, o) => (k) => { const q = o || {}, ax = a.m.position.x, az = a.m.position.z, bx = b.m.position.x, bz = b.m.position.z, L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, s2 = (side || 1) * (q.off || 1.08), D = (q.d || 1.75) - 0.15 * k; return [ax - dx * D + dz * s2, C.eye(a) + (q.dy == null ? 0.14 : q.dy), az - dz * D - dx * s2, bx + dz * s2 * 0.12, C.eye(b) - 0.1, bz - dx * s2 * 0.12, q.f || 36]; },
       bags: (x, z, w, rows) => put(makeSandbags(x, z, w, rows || 4), x, z),
       jersey: (x, z, len) => put(makeJersey(x, z, len), x, z),
       crate(x, z, ry, y) { const g = new T.Group(), K = vkit(g); K.box(0.72, 0.56, 0.56, 0, 0.28, 0, SOL.oliveDark); [-0.24, 0.24].forEach((e) => K.box(0.05, 0.58, 0.58, e, 0.28, 0, SOL.wood)); K.box(0.2, 0.05, 0.02, 0, 0.36, 0.29, SOL.gold); K.done(); g.position.y = 0.3 + (y || 0); return put(g, x, z, ry); },
@@ -25463,9 +25511,11 @@
     try {
       const C = cineKit(ctx), was = CINE.set.add; CINE.big = [];
       CINE.set.add = function (o) { if (o.isGroup && !(o.userData && o.userData.kenney)) CINE.big.push(o); return was.apply(this, arguments); };
+      const keep = [breakables.length, wallList.length, lampPools.length];
       CINE.shots = window.MGCine[stageId].build(C); delete CINE.set.add;
       window.__cineMs = Math.round(performance.now() - T0);
-      CINE.big = CINE.big.filter((g) => g.userData && (g.userData.gear || g.userData.jet));
+      CINE.big = CINE.big.filter((g) => g.userData && (g.userData.gear || g.userData.jet || g.userData.actor));
+      breakables.length = keep[0]; wallList.length = keep[1]; lampPools.length = keep[2];   /* the props are scenery: nothing of theirs stays in the fight */
     } catch (e) { window.__cineErr = String(e && e.stack || e); cineStrike(); return false; }
     return true;
   }
@@ -25492,7 +25542,7 @@
   function cineCut(i) {
     const sh = CINE.shots[i];
     if (!sh) { storyEnd(true); return; }
-    CINE.i = i; CINE.t = 0; CINE.ev = (sh.ev || []).map((e) => [e[0], e[1], 0]); CINE.shake = 0;
+    CINE.i = i; CINE.t = 0; CINE.big.forEach((g) => { g.userData.mv = null; }); CINE.ev = (sh.ev || []).map((e) => [e[0], e[1], 0]); CINE.shake = 0;
     try { if (sh.on) sh.on(); } catch (e) { window.__cineErr = String(e && e.stack || e); }
     CINE.men.forEach((a) => { a.talk = 0; a.m.rotation.y = a.yaw; });
   }
@@ -25516,6 +25566,13 @@
     ui.card.classList.toggle("show", !!sh.card && t > 0.35 && t < sh.card);
     ui.fade.style.opacity = String(sh.fade === "in" || sh.fade === "both" ? Math.max(0, 1 - t / 1.1) : 0);
     if (sh.fade === "out" || sh.fade === "both") { const f = Math.max(0, (t - sh.t + 0.55) / 0.55); if (f > 0) ui.fade.style.opacity = String(Math.min(1, f)); }
+    CINE.big.forEach((g) => {
+      const u = g.userData, v = u.mv, i = u.in && u.in.userData; if (!g.visible) return;
+      if (v) { g.position.x += v[0] * dt; g.position.y += v[1] * dt; g.position.z += v[2] * dt; const w = Math.hypot(v[0], v[2]) * dt / 0.42; [u, i].forEach((q) => { if (q && q.wheels) q.wheels.forEach((o) => { o.rotation.x += w; }); }); }
+      if (i && i.rotor) i.rotor.rotation.y += dt * 30;
+      if (i && i.rotors) i.rotors.forEach((o) => { o.rotation.y += dt * 40; });
+    });
+    if (CINE.shots.light && ctx.renderer) ctx.renderer.toneMappingExposure = (window.__baseExposure || 1) * (sh.light || CINE.shots.light);
     CINE.set.updateMatrixWorld(true);
     CINE.men.forEach((a) => { try { cineManStep(a, dt, sec); } catch (e) { window.__cineErr = String(e && e.stack || e); } });
     /* the camera: a move between two marks, a breath of hand-held, a wider lens
@@ -25528,10 +25585,20 @@
     const asp = innerWidth / Math.max(1, innerHeight), wide = Math.max(1, Math.min(1.75, 1.3 / asp));
     cam.fov = 2 * Math.atan(Math.tan((v[6] || 42) * Math.PI / 360) * wide) * 180 / Math.PI; cam.near = 0.12;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    /* a lamp stands beside the camera, or faces are lost in shade and after dark: the
+       stage's own moon light is borrowed for it, so no shader has to change */
+    const fl = CINE.shots.lamp == null ? 0.5 : CINE.shots.lamp, mo = ctx.LT && ctx.LT.moon;
+    if (fl && mo) {
+      if (!CINE.moon) CINE.moon = [mo.intensity, mo.color.getHex(), mo.position.clone()];
+      mo.intensity = sh.lamp == null ? fl : sh.lamp; mo.color.setHex(0xffe6cc);
+      _cv.set(v[0] - v[3], v[1] - v[4], v[2] - v[5]).normalize(); mo.position.set(_cv.x * 20 - _cv.z * 9, _cv.y * 20 + 11, _cv.z * 20 + _cv.x * 9);
+    }
   }
   function cineStop() {
     if (!CINE.on) return;
     CINE.on = false; CINE.hid.forEach((o) => { o.visible = true; }); CINE.hid = [];
+    if (CINE.shots && CINE.shots.light && CINE.ctx && CINE.ctx.renderer && window.__baseExposure) CINE.ctx.renderer.toneMappingExposure = window.__baseExposure;
+    if (CINE.moon) { const mo = CINE.ctx.LT.moon; mo.intensity = CINE.moon[0]; mo.color.setHex(CINE.moon[1]); mo.position.copy(CINE.moon[2]); CINE.moon = null; }
     if (CINE.ctx && CINE.ctx.camera) { CINE.ctx.camera.fov = viewFov(); CINE.ctx.camera.updateProjectionMatrix(); }
     try { if (window.GunSFX && window.GunSFX.stopLoops) window.GunSFX.stopLoops(); } catch (e) {}
     cineStrike();
