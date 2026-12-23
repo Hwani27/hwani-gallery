@@ -106,7 +106,15 @@
     if (keys.length) FRAG = new RegExp(keys.map(esc).join('|'), 'g');
   }
 
+  // 영어: 사전 틀에 1이 들어가면 '1 moves' 가 된다. 한 개일 때는 단수로 (+1 coins → +1 coin, 21 moves 는 그대로)
+  var ONE = /(^|[^\d.,/])1 (more )?(?:(move|coin|card|day|turn|game|puzzle|friend|badge|chest|player|achievement|hint|win|square|point|pt|swap)s|(box)es|(tr)ies)(?![A-Za-z-])/g;
+  function one(s) { return s.replace(ONE, function (m, p, more, w, box, tr) { return p + '1 ' + (more || '') + (w || box || 'try'); }); }
+
   function core(c) {
+    var s = core0(c);
+    return lang === 'en' && s.indexOf('1 ') >= 0 ? one(s) : s;
+  }
+  function core0(c) {
     if (Object.prototype.hasOwnProperty.call(EX, c)) return EX[c];
     // 만원 금액은 원 단위로 바꿔 쓴다 (1,800만원 → ₩18M, +40만원 → +₩0.4M)
     // 게임 속 연봉(만원)은 원화 환산 대신 미국 연봉처럼 보이게: 1만원 = $12.5 (4,000만원 → $50,000, 사장급 12,000만원 → $150,000)
