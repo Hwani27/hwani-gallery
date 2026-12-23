@@ -572,7 +572,7 @@ const Janggi=(function(){
     hintMove=dec(best);badMove=dec(played);draw();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintMove=null;badMove=null;review=null;draw();}
-  function markHint(w){if(w<0)return;hintMove=[((w&127)/9)|0,(w&127)%9,((w>>7)/9)|0,(w>>7)%9];draw();}
+  function markHint(w){if(w===-2){hintMove=null;draw();return;}if(w<0)return;hintMove=[((w&127)/9)|0,(w&127)%9,((w>>7)/9)|0,(w>>7)%9];draw();}
   return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},startStage,startMail,startPuzzle,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,quickPass,startCpu:(lv)=>start('cpu',lv),
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn==='b')return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;click(r,c);},
     board:()=>board&&ENCB(board),

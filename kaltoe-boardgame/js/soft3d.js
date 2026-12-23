@@ -34,7 +34,7 @@
     var self = this, cv = (p && p.canvas) || document.createElement('canvas'), ctx = cv.getContext('2d');
     if (!ctx) throw new Error('no 2d context');
     var cssW = 300, cssH = 150, pr = 1, W = 0, H = 0, img = null, C = null, Z = null, small = null;
-    var lastEnd = 0, cost = 0, mq = .6, timer = 0, cur = null, sig = 0, sigF = NaN;
+    var lastEnd = 0, cost = 0, mq = .6, timer = 0, cur = null, sig = 0, sigF = NaN, camS = NaN, camAt = 0, costF = 0;
     self.isSoft3D = true; self.domElement = cv;
     self.shadowMap = { enabled: false, type: 0, needsUpdate: false }; self.capabilities = { isWebGL2: false, maxTextureSize: 4096, getMaxAnisotropy: function () { return 1; } };
     self.info = { memory: { geometries: 0, textures: 0 }, programs: [], render: {}, reset: function () {} };
@@ -59,12 +59,15 @@
     self.render = function (sc, cam) {
       if (!sc || !cam) return;
       cur = [sc, cam]; sig = sign(sc, cam);
+      var p = cam.position, cs = p.x * 3.1 + p.y * 5.3 + p.z * 7.7; if (abs(cs - camS) > 1e-3 || camS !== camS) { camS = cs; camAt = now(); }
+      var still = now() - camAt > 700;                     // 카메라가 멈췄다: 표시만 움직이니 또렷하게, 대신 느긋하게
       if (!lastEnd) return go(true);
       if (sig === sigF) return later(900, true);     // 자리는 그대로: 가끔 한 번만 새로
-      var wait = lastEnd + min(240, cost * 2) - now();
-      if (wait > 0) return later(max(16, wait), false);
+      if (still && costF > 140) still = false;
+      var wait = lastEnd + (still ? max(60, costF * 2.2) : min(240, cost * 2)) - now();
+      if (wait > 0) return later(max(16, wait), still);
       if (timer) { clearTimeout(timer); timer = 0; }
-      go(false);
+      go(still);
     };
 
     function size(full) {
@@ -77,7 +80,7 @@
     function draw(scene, camera, full) {
       var t0 = now();
       try { size(full); paint(scene, camera, full); } catch (e) { if (!self.__warned) { self.__warned = true; console.warn('soft3d', e); } }
-      lastEnd = now(); cost = lastEnd - t0; if (!full) mq = cost > 80 ? max(.32, mq * .82) : cost < 30 ? min(.75, mq * 1.08) : mq; self.lastCost = cost;
+      lastEnd = now(); cost = lastEnd - t0; if (full) costF = cost; if (!full) mq = cost > 80 ? max(.32, mq * .82) : cost < 30 ? min(.75, mq * 1.08) : mq; self.lastCost = cost;
     }
 
     function paint(scene, camera, full) {
@@ -106,7 +109,8 @@
             var m = ms ? ms[gr[q].materialIndex || 0] : o.material;
             if (!m || m.visible === false || m.isShaderMaterial || (m.transparent && m.opacity <= .003)) continue;
             var it = { o: o, m: m, q: gr[q], z: z, ro: o.renderOrder || 0 };
-            (m.transparent || o.isSprite ? trs : ops).push(it);
+            it.ol = !m.transparent && m.side === 1 && !m.map && !!m.isMeshBasicMaterial;      // 말 테두리: 계단이 도드라지지 않게 옅게
+            (m.transparent || o.isSprite || it.ol ? trs : ops).push(it);
             if (o.castShadow && !m.transparent && o.isMesh) casters.push(it);
           }
         }
@@ -228,7 +232,8 @@
 
       ops.concat(trs).forEach(function (it) {
         var o = it.o, m = it.m, g = o.geometry, p = g.attributes.position; if (!p) return;
-        var S = setup(m, o), col = m.color || { r: 1, g: 1, b: 1 }, q, r;
+        var S = setup(m, o); if (it.ol) { S.blend = true; S.op = .5; }
+        var col = m.color || { r: 1, g: 1, b: 1 }, q, r;
         if (o.isSprite) {
           var e = o.matrixWorld.elements, sx = sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]), sy = sqrt(e[4] * e[4] + e[5] * e[5] + e[6] * e[6]), cr = Math.cos(m.rotation || 0), sr = Math.sin(m.rotation || 0);
           for (q = 0; q < 4; q++) {

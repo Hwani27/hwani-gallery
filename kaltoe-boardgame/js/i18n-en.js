@@ -683,7 +683,7 @@ dict: {
 "실력에 맞는 상대와 한 판": "Play a rival at your level",
 
 /* ---------- quality / resume / review ---------- */
-"울트라": "Ultra", "높음": "High", "중간": "Medium", "낮음": "Low", "자동 (": "Auto (", "성능에 맞춰 화질을": "Graphics adjusted to", "(으)로 조정했어요": " for smoother play",
+"울트라": "Ultra", "높음": "High", "중간": "Medium", "낮음": "Low", "자동 (": "Auto (", "성능에 맞춰 화질을": "Graphics adjusted to", "으로 조정했어요": " for smoother play",
 "화질:": "Graphics:", "⚙️ 화질:": "⚙️ Graphics:", "화질 설정 (자동/울트라/높음/중간/낮음)": "Graphics (Auto/Ultra/High/Medium/Low)",
 "이어서 두기 ·": "Resume ·", "이어둔 대국이 없어요": "No saved game", "이어둔 대국을 불러오지 못했어요": "Couldn't load the saved game",
 "{0}에 두면 바로 오목이었어요": "Playing {0} would have made five in a row",
@@ -1871,6 +1871,7 @@ dict: {
 "한은 둘 곳이 없어 한 수 쉬어요": "Han has no move and passes",
 "둘 다 둘 곳이 없어요 — 무승부": "Neither side can move — draw",
 "10단계": "10 levels",
-"3D 대신 간단한 그림으로 보여 드려요": "Showing a simple picture instead of 3D"
+"3D 대신 간단한 그림으로 보여 드려요": "Showing a simple picture instead of 3D",
+"아직 둔 수가 없어요": "No moves yet"
 }
 };
