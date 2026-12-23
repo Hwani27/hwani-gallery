@@ -185,6 +185,7 @@
       dk = { ov, w };
       ov.addEventListener('click', e => {
         if (e.target === ov || (e.target.closest && e.target.closest('.dk-x,.dk-close'))) { closeDesk(); return; }
+        if (!dk || dk.ov !== ov) return;   // 닫히는 중에 누른 것은 무시
         const b = e.target.closest && e.target.closest('[data-dk]');
         if (!b) {   // 소품 칸을 누르면 사기 전에 책상에 올려 본다. 다시 누르면 내린다
           const c = e.target.closest && e.target.closest('.dk-item'); if (!c || deskOf(w).placed[c.dataset.id]) return;
