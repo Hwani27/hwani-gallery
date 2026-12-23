@@ -28,7 +28,7 @@
   clock(); setInterval(clock, 20000);
   // 게임 줄 아이콘 (선 아이콘, 글자색을 따른다)
   const SV = a => '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + a + '</svg>';
-  const GICON = {
+  const GICON = window.HOME_ICONS = {
     omok: SV('<path d="M4 8h16M4 12h16M4 16h16M8 4v16M12 4v16M16 4v16"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="16" cy="8" r="2.6" fill="#1e1812"/>'),
     janggi: SV('<path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7z"/><path d="M9 10h6M12 8v8M9.5 14h5"/>'),
     baduk: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><circle cx="9.2" cy="9.2" r="2.3" fill="currentColor"/><circle cx="14.8" cy="14.8" r="2.3" fill="#1e1812"/>'),
@@ -125,14 +125,17 @@
     const grid = ov.querySelector('#dkGrid');
     grid.innerHTML = DESK().map(it => {
       const owned = !!d.owned[it.id], on = owned && !!d.placed[it.id];
-      return `<div class="dk-item${owned ? ' own' : ''}${on ? ' on' : ''}" data-id="${it.id}">` +
+      const lack = owned ? 0 : Math.max(0, it.price - (w.points || 0));
+      return `<div class="dk-item${owned ? ' own' : ''}${on ? ' on' : ''}${dk.see === it.id ? ' see' : ''}" data-id="${it.id}">` +
         `<span class="dk-ic">${it.ic}</span><span class="dk-t"><b>${it.name}</b><small>${it.desc}</small></span>` +
         (owned ? `<button type="button" class="dk-b${on ? ' on' : ''}" data-dk="toggle" data-id="${it.id}">${on ? '✓ 배치 중' : '배치하기'}</button>`
-               : `<button type="button" class="dk-b buy" data-dk="buy" data-id="${it.id}">🪙 ${it.price.toLocaleString()} · 구매</button>`) + '</div>';
+               : `<button type="button" class="dk-b buy${lack ? ' lack' : ''}" data-dk="buy" data-id="${it.id}">${lack ? `🪙 ${it.price.toLocaleString()} · ${lack.toLocaleString()} 모자라요` : `🪙 ${it.price.toLocaleString()} · 구매`}</button>`) + '</div>';
     }).join('');
     const info = ov.querySelector('#dkInfo');
-    const placed = placedIds(w);
-    if (info) info.textContent = placed.length ? placed.length + '종 배치 중' : '아직 텅 빈 책상이에요';
+    const seen = dk.see && !d.placed[dk.see] ? DESK().find(x => x.id === dk.see) : null;   // 사기 전에 책상에 올려 본 소품
+    const placed = placedIds(w).concat(seen ? [seen.id] : []);
+    if (info && seen) info.innerHTML = '<span>미리 보기</span> · <span>' + seen.name + '</span>';
+    else if (info) info.textContent = placed.length ? placed.length + '종 배치 중' : '아직 텅 빈 책상이에요';
     paintLinks(w);
     const cv = ov.querySelector('canvas.dk-cv');
     if (cv && window.Cast3D) {
@@ -173,7 +176,7 @@
         '<div class="dk-box" role="dialog" aria-modal="true" aria-label="내 책상 꾸미기">' +
           '<div class="dk-head"><b>🪑 내 책상 꾸미기</b><span class="dk-coin">🪙 <b id="dkCoins">0</b></span><button type="button" class="dk-x" aria-label="닫기">✕</button></div>' +
           '<div class="dk-stage"><canvas class="dk-cv" id="dkCv" width="360" height="240" aria-hidden="true"></canvas><span class="dk-badge" id="dkInfo"></span></div>' +
-          '<p class="dk-hint">소품을 사면 3D 책상에 바로 배치돼요 · 사원증과 사무실 로비에도 함께 보여요</p>' +
+          '<p class="dk-hint"><span>소품을 누르면 책상에 올려 볼 수 있어요.</span> <span>사면 사원증과 사무실 로비에도 함께 보여요.</span></p>' +
           '<div class="dk-grid" id="dkGrid"></div>' +
           '<div class="dk-note" id="dkNote"></div>' +
           '<button type="button" class="dk-close">닫기</button>' +
@@ -182,7 +185,14 @@
       dk = { ov, w };
       ov.addEventListener('click', e => {
         if (e.target === ov || (e.target.closest && e.target.closest('.dk-x,.dk-close'))) { closeDesk(); return; }
-        const b = e.target.closest && e.target.closest('[data-dk]'); if (!b) return;
+        const b = e.target.closest && e.target.closest('[data-dk]');
+        if (!b) {   // 소품 칸을 누르면 사기 전에 책상에 올려 본다. 다시 누르면 내린다
+          const c = e.target.closest && e.target.closest('.dk-item'); if (!c || deskOf(w).placed[c.dataset.id]) return;
+          dk.see = dk.see === c.dataset.id ? '' : c.dataset.id; paintDesk();
+          const st = ov.querySelector('.dk-stage'), bx = ov.querySelector('.dk-box'); if (dk.see && st && bx.scrollTop > st.offsetTop + st.offsetHeight / 2) st.scrollIntoView({ block: 'start', behavior: document.documentElement.classList.contains('a11y-motion') ? 'auto' : 'smooth' });
+          return;
+        }
+        dk.see = '';
         if (b.dataset.dk === 'buy') buyDesk(b.dataset.id); else if (b.dataset.dk === 'toggle') toggleDesk(b.dataset.id);
       });
       paintDesk(true);
