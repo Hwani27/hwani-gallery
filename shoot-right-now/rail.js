@@ -4500,7 +4500,7 @@
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
     /* (v180) 1024 px and drawn smooth. A phone short of memory gets it at half size. */
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=180", (q) => {
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=181", (q) => {
       if (!(navigator.deviceMemory && navigator.deviceMemory <= 2) || !q.image || q.image.width <= 512) return;
       try { const cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(q.image, 0, 0, 512, 512); q.image = cv; q.needsUpdate = true; } catch (e) {}
     });
