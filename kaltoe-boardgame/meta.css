@@ -385,6 +385,11 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 .tg-life{width:100%;margin:6px 0 4px;gap:10px}
 .tg-life>*{width:100%;box-sizing:border-box}
 .tg-life-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.tg-life-row button:last-child:nth-child(odd){grid-column:1/-1}
+/* 출석 도장 7칸은 한 줄로: 좁은 화면에서 6일차와 상이 둘째 줄로 떨어지던 것 */
+.tg-life .tg-attend{flex-direction:column;align-items:stretch;gap:10px}
+.tg-life .tg-at-d{margin:0;max-width:none;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.tg-life .tg-at-d i,.tg-life .tg-attend.done .tg-at-d i{width:100%;height:34px;border-radius:10px;font-size:14px}
 .tg-life-row button{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .tg-life-empty{margin:4px 0 0;font-size:14px;line-height:1.5;opacity:.75;text-align:center}
 

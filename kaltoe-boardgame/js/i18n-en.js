@@ -1873,6 +1873,13 @@ dict: {
 "10단계": "10 levels",
 "3D 대신 간단한 그림으로 보여 드려요": "Showing a simple picture instead of 3D",
 "아직 둔 수가 없어요": "No moves yet",
-"총 {n}수": "Total {n} moves", "총 1수": "1 move in total"
+"총 {n}수": "Total {n} moves", "총 1수": "1 move in total",
+"힌트 받고 풀기": "Solve with a hint",
+"문제를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요": "Couldn't load the puzzle. Please try again in a moment",
+"한 번 더 보면 길이 보여요. 막히면 첫 수 힌트를 받아 보세요.": "Look once more and you may see it. If you are stuck, take a first-move hint.",
+"힌트로 풀었어요. 오늘 {m}/3": "Solved with a hint. {m}/3 today",
+"{n}초 만에 풀었어요. 오늘 {m}/3": "Solved in {n}s. {m}/3 today",
+"한 번 더 보면 길이 보여요.": "Look once more and you may see it.",
+"💡 첫 수 힌트": "💡 First-move hint"
 }
 };
