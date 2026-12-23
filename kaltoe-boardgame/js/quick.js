@@ -96,7 +96,7 @@
         '<div class="qk-games">' + ORDER.map(function (id) {
           var G = GAMES[id], on = id === g;
           return '<button type="button" data-g="' + id + '"' + (on ? ' class="on"' : '') + '>' +
-            '<i>' + G.ic + '</i><b>' + G.name + '</b><small>' + G.sub + '</small></button>';
+            '<i>' + ((window.HOME_ICONS && HOME_ICONS[id]) || G.ic) + '</i><b>' + G.name + '</b><small>' + G.sub + '</small></button>';
         }).join('') + '</div>' +
         '<h4>난이도</h4>' +
         '<div class="qk-lv">' + [1, 2, 3].map(function (n) {

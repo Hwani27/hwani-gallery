@@ -1918,6 +1918,10 @@ dict: {
 "CPU 어려움": "CPU Hard",
 "{n}단계": "Lv.{n}",
 "곧 달성": "Almost there",
-"저장이 깨져서 직전 기록으로 되살렸어요": "Your save was damaged, so we restored the last good one"
+"저장이 깨져서 직전 기록으로 되살렸어요": "Your save was damaged, so we restored the last good one",
+"🪙 {0} · {1} 모자라요": "🪙 {0} · need {1} more",
+"미리 보기": "Preview",
+"소품을 누르면 책상에 올려 볼 수 있어요.": "Tap an item to try it on your desk.",
+"사면 사원증과 사무실 로비에도 함께 보여요.": "Buy it and it also shows on your ID card and in the lobby."
 }
 };

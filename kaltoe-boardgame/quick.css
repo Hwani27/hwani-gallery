@@ -175,3 +175,14 @@ body.qk-setup .qk-hud,body.qk-res-on .qk-hud{opacity:0;pointer-events:none}
 .qk-ra button.pri{grid-column:1/-1;border:0;min-height:56px;font-size:16px;color:#2a1d08;
   background:linear-gradient(180deg,#ffe39a,#d6a440);box-shadow:0 12px 26px rgba(214,164,64,.32)}
 .qk-ra button:active{transform:scale(.97)}
+/* 95차: 다섯 종목을 3칸 + 2칸으로 꽉 차게, 넓은 화면에서는 한 줄로 놓고 창을 가운데에 */
+.qk-games{grid-template-columns:repeat(6,minmax(0,1fr))}
+.qk-games button{grid-column:span 2}.qk-games button:nth-child(n+4){grid-column:span 3}
+.qk-games button i svg{display:block;width:26px;height:26px;margin:1px 0 3px;color:#f0cf7a}
+@media (min-width:760px) and (min-height:560px){
+  .qk-sheet{align-items:center}
+  .qk-sheet .qk-box{width:min(620px,100%);max-width:620px;border-radius:26px}
+  .qk-sheet .qk-grab{display:none}
+  .qk-games{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .qk-games button,.qk-games button:nth-child(n+4){grid-column:auto}
+}
