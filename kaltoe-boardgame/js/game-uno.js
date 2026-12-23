@@ -107,7 +107,7 @@ const Uno=(function(){
     lamp.castShadow=true;lamp.shadow.mapSize.set(_SHADOW_SIZE,_SHADOW_SIZE);lamp.shadow.bias=-0.0004;lamp.shadow.radius=4;
     scene.add(lamp);scene.add(lamp.target);
     const fill=new THREE.DirectionalLight(0xcfe0ff,.3);fill.position.set(-6,7,-5);scene.add(fill);
-    const pad=new THREE.Mesh(new THREE.CircleGeometry(30,48),new THREE.MeshStandardMaterial({color:0x14110e,roughness:1}));
+    const pad=new THREE.Mesh(new THREE.CircleGeometry(90,64),new THREE.MeshStandardMaterial({color:0x14110e,roughness:1}));
     pad.rotation.x=-Math.PI/2;pad.position.y=-0.56;pad.receiveShadow=true;scene.add(pad);
     tableGroup=new THREE.Group();scene.add(tableGroup);
     cardGroup=new THREE.Group();scene.add(cardGroup);

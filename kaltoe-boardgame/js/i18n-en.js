@@ -1916,6 +1916,7 @@ dict: {
 "CPU 쉬움": "CPU Easy",
 "CPU 보통": "CPU Normal",
 "CPU 어려움": "CPU Hard",
-"{n}단계": "Lv.{n}"
+"{n}단계": "Lv.{n}",
+"곧 달성": "Almost there"
 }
 };

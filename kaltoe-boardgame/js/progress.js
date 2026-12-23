@@ -53,34 +53,34 @@ const Progress = (function () {
     ['dan', ID === 'chess' ? '플래티넘 진입' : '입단', ID === 'chess' ? '플래티넘 리그 도달' : '첫 단 달성', 80, 'rate', null, 0], ['games100', '백전노장', '100판 완주', 60, 'play', 'games', 100],
     // 29차: 50종으로. 새 저장 항목 없이 이미 쌓인 전적·문제·복기 기록만 읽는다 (묶음, 재는 값, 목표)
     ['games10', '적응 완료', '10판 완주', 5, 'play', 'games', 10],
-    ['games30', '단골 손님', '30판 완주', 5, 'play', 'games', 30],
-    ['games200', '판 위의 달인', '200판 완주', 15, 'play', 'games', 200],
-    ['games300', '정년 보장', '300판 완주', 20, 'play', 'games', 300],
+    ['games30', '단골 손님', '30판 완주', 15, 'play', 'games', 30],
+    ['games200', '판 위의 달인', '200판 완주', 80, 'play', 'games', 200],
+    ['games300', '정년 보장', '300판 완주', 100, 'play', 'games', 300],
     ['wins5', '몸풀기 끝', 'CPU를 5번 이기기', 5, 'win', 'wins', 5],
-    ['wins10', '두 자릿수 승리', 'CPU를 10번 이기기', 5, 'win', 'wins', 10],
-    ['wins25', '승리의 맛', 'CPU를 25번 이기기', 10, 'win', 'wins', 25],
-    ['wins50', '승부사', 'CPU를 50번 이기기', 15, 'win', 'wins', 50],
-    ['wins100', '백승 클럽', 'CPU를 100번 이기기', 20, 'win', 'wins', 100],
-    ['wins200', '이백승 클럽', 'CPU를 200번 이기기', 25, 'win', 'wins', 200],
-    ['streak5', '5연승', 'CPU를 5번 연속 이기기', 10, 'win', 'streak', 5],
-    ['streak7', '7연승', 'CPU를 7번 연속 이기기', 15, 'win', 'streak', 7],
-    ['streak15', '15연승', 'CPU를 15번 연속 이기기', 25, 'win', 'streak', 15],
+    ['wins10', '두 자릿수 승리', 'CPU를 10번 이기기', 10, 'win', 'wins', 10],
+    ['wins25', '승리의 맛', 'CPU를 25번 이기기', 20, 'win', 'wins', 25],
+    ['wins50', '승부사', 'CPU를 50번 이기기', 40, 'win', 'wins', 50],
+    ['wins100', '백승 클럽', 'CPU를 100번 이기기', 60, 'win', 'wins', 100],
+    ['wins200', '이백승 클럽', 'CPU를 200번 이기기', 100, 'win', 'wins', 200],
+    ['streak5', '5연승', 'CPU를 5번 연속 이기기', 25, 'win', 'streak', 5],
+    ['streak7', '7연승', 'CPU를 7번 연속 이기기', 40, 'win', 'streak', 7],
+    ['streak15', '15연승', 'CPU를 15번 연속 이기기', 90, 'win', 'streak', 15],
     ['upset', '하극상', '레이팅이 200 이상 높은 상대 이기기', 10, 'win', null, 0],
     ['rate1100', '실력 상승', '레이팅 1100 도달', 5, 'rate', 'best', 1100],
-    ['rate1250', '탄탄한 실력', '레이팅 1250 도달', 10, 'rate', 'best', 1250],
-    ['rate1600', '고수의 길', '레이팅 1600 도달', 20, 'rate', 'best', 1600],
-    ['rate1800', '최고의 실력', '레이팅 1800 도달', 30, 'rate', 'best', 1800],
+    ['rate1250', '탄탄한 실력', '레이팅 1250 도달', 20, 'rate', 'best', 1250],
+    ['rate1600', '고수의 길', '레이팅 1600 도달', 100, 'rate', 'best', 1600],
+    ['rate1800', '최고의 실력', '레이팅 1800 도달', 140, 'rate', 'best', 1800],
     ['puz1', '첫 정답', '문제 1개 풀이', 5, 'puz', 'puz', 1],
     ['puz10', '문제 풀이 습관', '문제 10개 풀이', 5, 'puz', 'puz', 10],
-    ['puz25', '문제 탐구자', '문제 25개 풀이', 10, 'puz', 'puz', 25],
-    ['puz100', '문제 박사', '문제 100개 풀이', 20, 'puz', 'puz', 100],
-    ['puz200', '문제 은행', '문제 200개 풀이', 30, 'puz', 'puz', 200],
+    ['puz25', '문제 탐구자', '문제 25개 풀이', 30, 'puz', 'puz', 25],
+    ['puz100', '문제 박사', '문제 100개 풀이', 80, 'puz', 'puz', 100],
+    ['puz200', '문제 은행', '문제 200개 풀이', 120, 'puz', 'puz', 200],
     ['star3', '완벽한 풀이', '오늘의 문제에서 별 3개 받기', 10, 'puz', 'star', 3],
     ['daily3', '사흘 개근', '오늘의 문제 3일 연속', 5, 'puz', 'day', 3],
-    ['daily14', '보름 가까이', '오늘의 문제 14일 연속', 15, 'puz', 'day', 14],
+    ['daily14', '보름 가까이', '오늘의 문제 14일 연속', 70, 'puz', 'day', 14],
     ['review1', '첫 복기', 'AI 복기 1번', 5, 'etc', 'review', 1],
-    ['review20', '복기 장인', 'AI 복기 20번', 15, 'etc', 'review', 20],
-    ['friend5', '단짝', '친구 대국에서 5번 승리', 10, 'etc', 'friend', 5],
+    ['review20', '복기 장인', 'AI 복기 20번', 40, 'etc', 'review', 20],
+    ['friend5', '단짝', '친구 대국에서 5번 승리', 40, 'etc', 'friend', 5],
   ];
   ['잼꼬마', '잼인턴', '잼사원', '잼대리', '잼과장', '잼차장', '잼부장', '잼이사', '잼상무', '잼사장'].forEach((n, i) =>
     ACH.push(['opp' + (i + 1), i === 9 ? '최종 보스 격파' : n + ' 격파', n + ' 이기기', [5, 5, 5, 5, 10, 10, 15, 15, 20, 30][i], 'opp', 'opp:' + n, 1]));
@@ -195,6 +195,8 @@ const Progress = (function () {
     if (ID === 'chess') G.start('cpu', 10 + s); else G.start('cpu', 10 + s);
     if (window.Monetize) Monetize.log('rated_start', { strength: s, rating: p().r });
   }
+  // 레이팅은 1000에서 시작하니 막대도 거기서부터 잰다 (시작하자마자 91%로 보이던 것)
+  const achRatio = (a, v) => { const lo = a[5] === 'best' ? START : 0; return Math.max(0, Math.min(1, (v - lo) / (a[6] - lo))); };
   function achSheet() {
     const box = document.createElement('div'); const s = p();
     const nDone = ACH.filter(a => s.ach[a[0]]).length;
@@ -203,13 +205,16 @@ const Progress = (function () {
     ACH_GROUPS.forEach(([g, gn]) => {
       const L = ACH.filter(a => a[4] === g), hd = document.createElement('p'); hd.className = 'tg-note'; hd.style.marginTop = '14px';
       hd.innerHTML = `<b>${gn}</b> <span>${L.filter(a => s.ach[a[0]]).length} / ${L.length}</span>`; ACH_BOX.appendChild(hd);
-      L.slice().sort((x, y) => (x[6] || 1e9) - (y[6] || 1e9)).forEach(a => { const done = !!s.ach[a[0]], bar = !done && a[5] && a[6] > 1, v = bar ? Math.min(a[6], achVal(a[5])) : 0;
+      L.slice().sort((x, y) => (x[6] || 1e9) - (y[6] || 1e9)).forEach(a => ACH_BOX.appendChild(achRow(a))); });
+    function achRow(a) { const done = !!s.ach[a[0]], bar = !done && a[5] && a[6] > 1, v = bar ? Math.min(a[6], achVal(a[5])) : 0;
         const row = document.createElement('div'); row.className = 'tg-row' + (done ? '' : ' dim');
-        row.innerHTML = `<span class="t"><b>${done ? '🏅' : '🔒'} ${a[1]}</b><small>${a[2]}</small>${bar ? `<small>${v} / ${a[6]}</small><span class="tg-prog"><i style="width:${Math.round(v / a[6] * 100)}%"></i></span>` : ''}</span><span class="tg-pill ${done ? 'win' : ''}">+${a[3]}</span>`; ACH_BOX.appendChild(row); });
-    });
+        row.innerHTML = `<span class="t"><b>${done ? '🏅' : '🔒'} ${a[1]}</b><small>${a[2]}</small>${bar ? `<small>${v} / ${a[6]}</small><span class="tg-prog"><i style="width:${Math.round(achRatio(a, v) * 100)}%"></i></span>` : ''}</span><span class="tg-pill ${done ? 'win' : ''}">🪙 +${a[3]}</span>`; return row; }
+    // 곧 달성: 조금이라도 진행한 것 중 가장 가까운 세 개를 맨 위에
+    const near = ACH.filter(a => !s.ach[a[0]] && a[5] && a[6] > 1).map(a => [achRatio(a, achVal(a[5])), a]).filter(x => x[0] >= .3 && x[0] < 1).sort((x, y) => y[0] - x[0]).slice(0, 3);
+    if (near.length) { const hd = document.createElement('p'); hd.className = 'tg-note'; hd.style.marginTop = '14px'; hd.innerHTML = '<b>곧 달성</b>'; ACH_BOX.firstChild.after(hd, ...near.map(x => { const el = achRow(x[1]); el.classList.remove('dim'); return el; })); }
     const h = document.createElement('p'); h.className = 'tg-note'; h.innerHTML = '<b>이번 주 미션</b>'; box.appendChild(h);
     const w = wk(); MISSIONS.forEach(m => { const v = Math.min(m[2], w[m[0]] || 0); const row = document.createElement('div'); row.className = 'tg-row';
-      row.innerHTML = `<span class="t"><b>${v >= m[2] ? '✅' : '🎯'} ${m[1]}</b><small>${v} / ${m[2]}</small><span class="tg-prog"><i style="width:${Math.round(v / m[2] * 100)}%"></i></span></span><span class="tg-pill ${v >= m[2] ? 'win' : ''}">+${m[3]}</span>`; box.appendChild(row); });
+      row.innerHTML = `<span class="t"><b>${v >= m[2] ? '✅' : '🎯'} ${m[1]}</b><small>${v} / ${m[2]}</small><span class="tg-prog"><i style="width:${Math.round(v / m[2] * 100)}%"></i></span></span><span class="tg-pill ${v >= m[2] ? 'win' : ''}">🪙 +${m[3]}</span>`; box.appendChild(row); });
     box.appendChild(ACH_BOX);
     Meta.sheet('업적·주간 미션', box);
   }
