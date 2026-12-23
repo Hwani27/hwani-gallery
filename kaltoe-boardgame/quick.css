@@ -3,7 +3,11 @@
    모든 선택자는 qk- 로 시작해 다른 화면과 부딪히지 않는다. */
 
 /* ---------- 홈: 「승진 도전」 옆 두 칸 ---------- */
-.qkrow{display:grid;grid-template-columns:1.02fr .98fr;gap:10px;margin:0 0 12px}
+.qkrow{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:10px;margin:0 0 12px}
+.qkrow .hpromo .ct{min-width:0}
+/* 영어·일본어·중국어는 글이 길어 한 줄에 안 들어간다: 자르지 말고 두 줄로 */
+html:not([lang="ko"]) .qkrow .hpromo b,html:not([lang="ko"]) .qk-tile em{white-space:normal}
+html:not([lang="ko"]) .qkrow .hpromo b{font-size:15px!important;line-height:1.25}
 .qkrow .hpromo{margin:0;padding:13px 12px;border-radius:18px;min-height:76px}
 .qkrow .hpromo small{font-size:12px}
 .qkrow .hpromo b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

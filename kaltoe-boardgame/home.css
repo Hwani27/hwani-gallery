@@ -292,3 +292,9 @@ body{background:transparent!important}
 @media (max-aspect-ratio:1/1){html:not(.platform-toss) body>.obg>.obg-st,html:not(.platform-toss) body>.obg>canvas{transform:translateY(17%) scale(1.34)}}
 .hlink i{color:#e9d6a6}
 #hId .worn{color:#ffe39a;font-weight:900}#hId .worn i{font-style:normal}
+
+/* 단추 글꼴을 본문과 맞춤 · 승진 도전 카드의 '· 10단계' · 긴 외국어 제목은 두 줄까지 */
+button{font-family:inherit}
+.hpromo b i{font-style:normal}.hpromo b i::before{content:" · "}
+html:not([lang="ko"]) .hlink b{white-space:normal;font-size:13.5px;line-height:1.2}
+html[lang="en"] .hs>*>:first-child{display:block}html[lang="en"] .hs>*>:first-child::first-letter{text-transform:uppercase}

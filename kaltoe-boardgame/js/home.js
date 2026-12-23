@@ -275,7 +275,7 @@
     }
     const ladderGame = (rsGame && rsGame.id) || (last && last.id) || 'omok';
     const ladderName = (GAMES.find(g => g.id === ladderGame) || GAMES[0] || { name: '오목' }).name;
-    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName} · 10단계</b><em>잼꼬마부터 잼사장까지</em></span><span class="cg">▶</span>`;
+    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName}<i>10단계</i></b><em>잼꼬마부터 잼사장까지</em></span><span class="cg">▶</span>`;
     promo.onclick = () => go(ladderGame, 'ladder');
     // 처음 온 사람에게는 「처음이라면 · 오목부터 한 판」 하나만 — 같은 오목으로 가는 큰 버튼이 두 개 겹치지 않게
     promo.hidden = !rsGame && !last;
