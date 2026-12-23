@@ -85,6 +85,7 @@
      MGProfile (profile.js) at the start of every mission */
   let HPMAX = 100, LIVES0 = 3, continues = 0, practice = false, contOpen = false;
   let taT = 0;   /* (v161) seconds actually spent fighting and moving, for the time attack board */
+  let EPI = false;   /* (v171) the epilogue is up: nothing is recorded, nothing is paid */
   let BOSSRUN = false, bossRunT = 0, bossRunMs = 0;   /* (v154) 보스 재도전 */
   /* (v51) rewarded ads: one revive per stage and one supply doubler per stage.
      adReviveUsed is what stops an endless string of revives; pending flags keep
@@ -160,10 +161,11 @@
     CHX = null;
     BOSSRUN = !!window.__bossRun && String(window.__bossRun) === String(stageId);
     bossRunT = 0; bossRunMs = 0;
-    try { CHX = !BOSSRUN && !SIDE && P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
+    EPI = !!(STAGE && STAGE.epi && !SIDE && !SURV);
+    try { CHX = !BOSSRUN && !EPI && !SIDE && P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
     window.__chx = CHX ? CHX.id : "";
     /* a rematch takes nothing out of the depot */
-    try { LOAD = BOSSRUN || SIDE || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
+    try { LOAD = BOSSRUN || EPI || SIDE || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
     try {
       DIFF = (P && P.diffDef) || DIFF;
       diffKey = (P && P.diff) || "normal";
@@ -6967,6 +6969,14 @@
       hemi: [0.55, 0xc4ced8, 0x6e6e66], amb: [0.18, 0xb4c0cc], key: [1.35, 0xe4e8ec], rim: [0.28, 0xbac4cc], moon: [0.14, 0xa8b4c4],
       exposure: 0.94, cloud: [0xa8b0b8, 0x5c646c, 0.55], wx: null
     },
+    /* (v171) the epilogue: a clear blue noon with a blush low over the roofs */
+    spring: {
+      sky: ["#2a6fbe", "#4289d0", "#62a4e0", "#84bcea", "#a8d2f2", "#d6e2f2"],
+      bg: 0xa8cdec, fog: 0xc0d8ec, fogNear: 84, fogFar: 340,
+      sun: [34, 40, 40], sunDisc: null,
+      hemi: [0.46, 0xd6e6f6, 0x8a7a74], amb: [0.12, 0xe8d4dc], key: [1.72, 0xfff0d8], rim: [0.42, 0xffc8d8], moon: [0.09, 0xb8c8e8],
+      exposure: 0.95, cloud: [0xffffff, 0xd8c8d4, 0.42], wx: null
+    },
     morning: {
       sky: ["#375a84", "#5d7fa3", "#93a8bd", "#cfb9ac", "#dcbca6", "#e3cdb9"],
       bg: 0xc4b4a5, fog: 0xc8b9ab, fogNear: 58, fogFar: 280,
@@ -7026,6 +7036,7 @@
     day: { bloom: 0.22, vig: 0.28, sat: 0.94, con: 1.10, tint: [0.012, 0.014, -0.008] },
     war: { bloom: 0.28, vig: 0.31, sat: 0.98, con: 1.13, tint: [0.08, 0.02, -0.045] },
     dusk: { bloom: 0.27, vig: 0.32, sat: 0.96, con: 1.11, tint: [0.07, 0.012, -0.02] },
+    spring: { bloom: 0.24, vig: 0.24, sat: 1.05, con: 1.06, tint: [0.03, 0.004, 0.012] },
     morning: { bloom: 0.23, vig: 0.29, sat: 0.94, con: 1.10, tint: [0.045, 0.02, -0.025] },
     overcast: { bloom: 0.21, vig: 0.30, sat: 0.90, con: 1.10, tint: [0.0, 0.014, 0.018] },
     snow: { bloom: 0.21, vig: 0.31, sat: 0.88, con: 1.09, tint: [-0.03, 0.006, 0.036] },
@@ -7241,7 +7252,7 @@
   }
 
   function startWeather(ctx, kind) {
-    const N = kind === "rain" ? 2000 : kind === "snow" ? 1600 : 420;
+    const N = kind === "rain" ? 2000 : kind === "snow" ? 1600 : kind === "petal" ? 720 : 420;
     const BX = kind === "rain" ? 34 : 46, BY = kind === "rain" ? 24 : 22, BZ = kind === "rain" ? 44 : 56;
     const pos = new Float32Array(N * 3);
     const R = rng(kind === "rain" ? 555 : kind === "snow" ? 991 : 337);
@@ -7259,6 +7270,9 @@
         gr.addColorStop(1, "rgba(235,245,255,.95)");
         g.fillStyle = gr;
         g.fillRect(w / 2 - 1.5, 0, 3, h);
+      } else if (kind === "petal") {
+        g.fillStyle = "#ffc6da"; g.beginPath(); g.moveTo(5, 25); g.quadraticCurveTo(4, 8, 22, 4); g.lineTo(21, 10); g.lineTo(28, 9); g.quadraticCurveTo(26, 26, 5, 25); g.fill();
+        g.fillStyle = "rgba(226,120,160,.55)"; g.beginPath(); g.moveTo(5, 25); g.quadraticCurveTo(10, 14, 19, 12); g.quadraticCurveTo(14, 21, 5, 25); g.fill();
       } else {
         const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
         const col = kind === "snow" ? "255,255,255" : "255,230,168";
@@ -7269,8 +7283,8 @@
       }
     }, { smooth: true });
     tex.magFilter = T.LinearFilter;
-    const mat = new T.PointsMaterial({ map: tex, size: kind === "snow" ? 0.13 : kind === "rain" ? 0.42 : 0.09, sizeAttenuation: true, transparent: true, opacity: kind === "snow" ? 0.9 : kind === "rain" ? 0.6 : 0.75, depthWrite: false, fog: true, /* v90 */
-      blending: kind === "snow" ? T.NormalBlending : T.AdditiveBlending });
+    const mat = new T.PointsMaterial({ map: tex, size: kind === "snow" ? 0.13 : kind === "rain" ? 0.42 : kind === "petal" ? 0.23 : 0.09, sizeAttenuation: true, transparent: true, opacity: kind === "snow" ? 0.9 : kind === "rain" ? 0.6 : kind === "petal" ? 0.95 : 0.75, depthWrite: false, fog: true, /* v90 */
+      blending: kind === "snow" || kind === "petal" ? T.NormalBlending : T.AdditiveBlending });
     const pts = new T.Points(geo, mat);
     pts.frustumCulled = false;
     pts.userData.noBlock = 1;
@@ -7294,13 +7308,14 @@
     const W = weather, cam = ctx.camera.position;
     W.t += dt;
     const a = W.pts.geometry.attributes.position, p = a.array;
-    const fall = W.kind === "snow" ? 1.3 : W.kind === "rain" ? 11.5 : 0.12;
-    const sway = W.kind === "snow" ? 0.45 : W.kind === "rain" ? 0.18 : 0.25;
+    const fall = W.kind === "snow" ? 1.3 : W.kind === "rain" ? 11.5 : W.kind === "petal" ? 0.62 : 0.12;
+    const sway = W.kind === "snow" ? 0.45 : W.kind === "rain" ? 0.18 : W.kind === "petal" ? 1.1 : 0.25;
     for (let i = 0; i < W.N; i++) {
       const j = i * 3, sd = W.seeds[i];
       p[j] += Math.sin(W.t * 0.7 + sd) * sway * dt;
       p[j + 1] -= fall * dt * (0.7 + (sd % 1) * 0.6);
-      if (W.kind !== "snow" && W.kind !== "rain") p[j + 1] += Math.sin(W.t * 0.5 + sd * 2) * 0.1 * dt;
+      if (W.kind === "petal") p[j] += 0.35 * dt;
+      else if (W.kind !== "snow" && W.kind !== "rain") p[j + 1] += Math.sin(W.t * 0.5 + sd * 2) * 0.1 * dt;
       p[j + 2] += Math.cos(W.t * 0.6 + sd) * sway * 0.6 * dt;
       if (p[j + 1] < 0.3) p[j + 1] += W.BY;
       if (p[j + 1] > W.BY) p[j + 1] -= W.BY;
@@ -8921,6 +8936,53 @@
     spots: [[-4.6, 9.8], [0.6, 9.2], [5.8, 9.8]]
   };
 
+  /* (v171) the epilogue's six stops: the same corners as 1-1, fewer and other men */
+  const WAVES_E = [
+    { id: 1, name: "plaza", hold: [0, 5.6], yaw: 0, look: [0, 1.45, 16.5], time: 28,
+      radio: "정면에 잔당! 꽃수레 뒤를 봐라!", radioEn: "Holdouts ahead! Check behind the flower carts!",
+      picks: [[-5.0, 7.2, "ammo"], [5.2, 8.0, "supply"]],
+      members: [
+        { role: "weak", lat: -7.2, dep: 10.6, cover: "crate" }, { role: "weak", lat: -2.4, dep: 12.4, cover: "sandbag" }, { role: "weak", lat: 2.6, dep: 10.4, cover: "crate" },
+        { role: "tough", lat: 6.8, dep: 12.0, cover: "barrier" }, { role: "weak", lat: 0.4, dep: 13.6, cover: "crate", run: { from: [-3.0, 26.2], dur: 4.0, delay: 2.4 } }, { role: "hostage", lat: 4.8, dep: 15.4 }
+      ] },
+    { id: 15, name: "junction", hold: [-4.8, 23.0], yaw: 0, look: [-0.5, 1.6, 34.0], time: 26,
+      radio: "숭례문 대로로 오토바이가 달아난다! 놓치지 마라!", radioEn: "Bikes running up Sungnyemun Boulevard! Don't lose them!",
+      picks: [[-2.6, 6.4, "smg"]],
+      members: [
+        { role: "weak", lat: 2.0, dep: 9.4, cover: "sandbag" }, { role: "tough", lat: 6.6, dep: 11.4, cover: "barrier" }, { role: "throw", lat: 4.0, dep: 13.2, cover: "crate" },
+        { role: "weak", lat: -1.6, dep: 13.4, cover: "sandbag", bike: true, run: { from: [-3.0, 52.0], dur: 2.6, delay: 0.8 } },
+        { role: "weak", lat: 9.0, dep: 13.0, cover: "crate", bike: true, run: { from: [3.0, 54.0], dur: 3.0, delay: 2.6 } }
+      ] },
+    { id: 2, name: "alley", hold: [-13.6, 24.0], yaw: -Math.PI / 2, look: [-22, 1.5, 24.0], time: 28,
+      radio: "골목 안에 아이들이 숨어 있다. 쏘기 전에 꼭 확인해라!", radioEn: "There are children hiding in the alley. Look before you shoot!",
+      picks: [[-2.1, 5.6, "ammo"], [2.1, 6.4, "life"]],
+      members: [
+        { role: "weak", lat: -2.55, dep: 6.4, cover: "door" }, { role: "weak", lat: 2.55, dep: 9.0, cover: "door" }, { role: "tough", lat: -0.6, dep: 11.4, cover: "crates" },
+        { role: "sniper", lat: -2.4, dep: 9.4, elev: 3.05, cover: "rail" }, { role: "hostage", lat: 1.4, dep: 14.6 }
+      ] },
+    { id: 3, name: "yard", hold: [-38.4, 31.2], yaw: 0, look: [-39, 1.5, 41.5], time: 28,
+      radio: "마당에 무전기가 켜져 있다. 전쟁이 끝났다고 알려 줬는데도 버틴다!", radioEn: "Their radio in the yard is on. They heard the war is over, and still they hold!",
+      picks: [[-5.0, 8.0, "grenade"], [5.0, 8.8, "ammo"]],
+      members: [
+        { role: "tough", lat: -6.6, dep: 9.4, cover: "sandbag" }, { role: "weak", lat: -2.8, dep: 12.0, cover: "barrier" }, { role: "throw", lat: 0.8, dep: 9.0, cover: "bunker" },
+        { role: "weak", lat: 4.4, dep: 12.2, cover: "sandbag" }, { role: "shield", lat: 7.0, dep: 9.8, cover: "" }
+      ] },
+    { id: 5, name: "backstreet", hold: [-39, 63], yaw: 0, look: [-38, 1.6, 74.0], time: 26,
+      radio: "작년 여름에 물러섰던 그 골목이다. 오늘은 우리가 앞으로 간다!", radioEn: "This is the street we backed out of last summer. Today we walk forward!",
+      picks: [[-4.6, 6.0, "ammo"], [4.2, 6.4, "shotgun"]],
+      members: [
+        { role: "weak", lat: -5.0, dep: 8.4, cover: "crate" }, { role: "tough", lat: 1.8, dep: 9.8, cover: "barrier" }, { role: "weak", lat: -1.6, dep: 10.8, cover: "sandbag" },
+        { role: "throw", lat: 5.4, dep: 9.0, cover: "crates" }, { role: "hostage", lat: 3.4, dep: 11.4 }
+      ] },
+    { id: 6, name: "avenue", hold: [-28, 69.2], yaw: Math.PI / 2, look: [-14, 1.6, 69.6], time: 30,
+      radio: "숭례문이 보인다! 이 길만 지나면 서울역이다!", radioEn: "I can see Sungnyemun! Seoul Station is just past this street!",
+      picks: [[-2.8, 5.8, "supply"], [2.8, 6.4, "life"]],
+      members: [
+        { role: "weak", lat: -3.2, dep: 8.4, cover: "barrier" }, { role: "tough", lat: 2.8, dep: 9.6, cover: "sandbag" }, { role: "weak", lat: -1.0, dep: 12.0, cover: "crate" },
+        { role: "shield", lat: 0.8, dep: 14.6, cover: "" }, { role: "sniper", lat: 3.6, dep: 15.4, cover: "crates" }, { role: "weak", lat: -3.6, dep: 14.4, cover: "barrier" }
+      ] }
+  ];
+
   /* ============================================================
      STAGE 2 — DMZ · 판문점(JSA)
      The rail runs north up an unpaved tactical road between the double
@@ -9762,6 +9824,20 @@
         { t: 2.2, text: "지프로 국경 도로를 돌파해 압록강, 백두산 천지까지 진격하라!", textEn: "Break through the border road by jeep and push on to the Yalu and Heaven Lake on Paektu!" }
       ],
       bossRadio: "천지 전망대에 적 총사령관 확인! 경호원을 쓰러뜨리고 사령관을 제압하라!", bossRadioEn: "Enemy supreme commander confirmed at the Heaven Lake overlook! Drop the guards, then take down the commander!"
+    },
+    /* (v171) THE EPILOGUE: after the ending, the street of 1-1 again, in blossom.
+       Opened by the ending, outside the 23 of the war: it pays nothing, keeps no
+       record and counts for no medal (EPI below). */
+    24: {
+      id: 24, epi: true, music: "seoul", label: KO ? "에필로그" : "EPILOGUE", clock: 400, path: PATH1, waves: WAVES_E, boss: BOSS1,
+      dress: "seoulSpring", bossKind: "sniper", bossHp: 30, bossEscort: "shield", bossName: ["마지막 저격수", "THE LAST SNIPER"],
+      introDur: 4.4,
+      introCam: [[9.0, 11.5, -26.0, 0, 7.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
+      introLines: [
+        { t: 0.4, text: "다시 봄. 서울, 숭례문 가는 길.", textEn: "Spring again. Seoul, the road to Sungnyemun." },
+        { t: 2.2, text: "항복을 모르는 잔당이 벚꽃길에 숨었다. 마지막이다, 조심해서 가자.", textEn: "Holdouts who never heard of the surrender are hiding under the blossoms. One last time. Careful." }
+      ],
+      bossRadio: "광장에 저격수 한 명! 저 사람이 마지막이다. 붉은 조준선을 조심해라!", bossRadioEn: "One sniper on the plaza! He is the last of them. Watch for the red laser!"
     },
     /* (plan, UNVERIFIED) 3-4 NAMPO SEA LOCK: a lock gate across the dike road just
        short of Pyongyang. Geometry kept on the land strip (z > -62): the lock is
@@ -13342,10 +13418,10 @@
     const dk = STAGE && STAGE.dress;
     /* (v141) Quaternius GLB flora per stage: snow on Paektu and Pyongyang, pine and
        oak in the DMZ and at Panmunjom, broadleaf/autumn in Seoul and the cities */
-    floraBegin(dk === "dmz" ? "dmz" : dk === "pyongyang" || dk === "paektu" ? "snow" : dk === "summit" ? "summer" : dk === "citygen" ? "city" : "autumn");
+    floraBegin(dk === "dmz" ? "dmz" : dk === "pyongyang" || dk === "paektu" ? "snow" : dk === "summit" ? "summer" : dk === "citygen" ? "city" : dk === "seoulSpring" ? "cherry" : "autumn");
     const out = SIDE === "snipe" ? dressSnipe(ctx) : SIDE ? dressRange(ctx) : STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
       : STAGE && STAGE.dress === "citygen" ? dressCity(ctx)
-      : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : dressStage1(ctx);
+      : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : STAGE && STAGE.dress === "seoulSpring" ? springify(ctx, dressStage1(ctx)) : dressStage1(ctx);
     try { if (out && out.root) floraFlush(out.root); } catch (e) { window.__floraErr = String(e && e.stack || e); }
     try { flushDetail(null); } catch (e) { window.__detErr = String(e); }
     try { applyRelief(ctx.scene); } catch (e) { window.__reliefErr = String(e && e.stack || e); }
@@ -13574,11 +13650,12 @@
     /* trees on both sidewalks */
     const VT = voxBatch();
     const trunks = [];
-    [[-12.6, -8.0], [-12.8, -1.2], [12.6, 6.2], [12.6, 17.4], [-12.6, 22.4], [12.6, -14.0], [-12.6, -16.0],
-     [6.0, 32.0], [-6.0, 36.0], [6.0, 44.0], [-6.0, 50.0], [6.0, 58.0], [6.0, 70.0], [-23.0, 74.6], [-36.0, 74.6],
-     [-46.2, 40.5], [-46.2, 48.5], [-31.4, 34.0]].forEach(([x, z], i) => {
+    /* (v171) the two that stood inside the corner blocks (6, 32) and (-6, 36) are gone: only their crowns stuck out of the wall */
+    (STAGE.dress === "seoulSpring" ? [[12.6, -1.4], [-12.6, 6.4], [12.6, 12.2], [6.0, 51.0], [-6.0, 43.6], [6.0, 64.4], [-6.0, 56.6], [-46.2, 44.4], [-46.2, 53.0], [-31.4, 39.6]] : []).concat([[-12.6, -8.0], [-12.8, -1.2], [12.6, 6.2], [12.6, 17.4], [-12.6, 22.4], [12.6, -14.0], [-12.6, -16.0],
+     [6.0, 44.0], [-6.0, 50.0], [6.0, 58.0], [6.0, 70.0], [-23.0, 74.6], [-36.0, 74.6],
+     [-46.2, 40.5], [-46.2, 48.5], [-31.4, 34.0]]).forEach(([x, z], i) => {
       const h = 3.2 + (i % 3) * 0.5;
-      voxTree(VT, x, 0.3, z, h, 31 + i * 7, { rx: 1.6 + (i % 2) * 0.3, ry: 1.25 });
+      voxTree(VT, x, 0.3, z, h, 31 + i * 7, { rx: 1.6 + (i % 2) * 0.3, ry: 1.25, tint: STAGE.dress === "seoulSpring" ? [0xf2b8d0, 0xe8a0c0, 0xfad0e0] : undefined });
       trunks.push([x, z]);
     });
     VT.flush(S, "streetTrees");
@@ -13646,10 +13723,12 @@
     /* (v46) the cars nobody drove away: burnt shells along the kerbs, so the
        street has been fought over before the player arrives. They stand on
        the pavement, out of the rail, and stop a round like a wall. */
+    if (STAGE.dress !== "seoulSpring") {   /* the street has been cleared by the spring */
     makeWreckCar(S, 11.9, -5.2, 0.08);
     makeWreckCar(S, 12.0, 2.2, -0.05, { paint: 1 });
     makeWreckCar(S, 12.3, 20.7, 0.1, { tilt: -0.04 });
     makeWreckCar(S, -33.2, 51.4, 0.42, { paint: 1, tilt: 0.07 });
+    }
     /* projecting shop signs: the boards stick out over the pavement and take
        the sun, so the shop band gains a side and a shadow */
     makeBladeSign(S, -13.06, 4.95, -12.4, 0, 0);
@@ -19560,7 +19639,7 @@
   function afterResult(cleared, go) {
     const run = () => { interPending = false; try { go(); } catch (err) {} };
     if (interPending) return;
-    if (!shouldShowInterstitial(cleared)) {
+    if (EPI || !shouldShowInterstitial(cleared)) {   /* the epilogue carries no ad */
       window.__adInterstitialSkip = (!cleared && "not-cleared") || (tutThisRun || TUT.on ? "tutorial" : (adRewardedOnResult ? "rewarded" : (isFirstOperation() ? "first-op" : (window.__adInter && window.__adInter.blocked ? "cooldown" : "no-bridge"))));
       run();
       return;
@@ -19574,7 +19653,7 @@
     } catch (e) { window.__adErr = String(e); run(); }
   }
   function canOfferReviveAd() {
-    return !adReviveUsed && !!(window.MGAds && window.MGAds.available());
+    return !adReviveUsed && !EPI && !!(window.MGAds && window.MGAds.available());
   }
   function pauseForAd() {
     /* freeze the mission for the length of the ad; t0 is the clock's origin,
@@ -19843,7 +19922,7 @@
     /* (v20) rank XP and the stage record, then a still for the share card */
     let rec = null;
     try {
-      rec = !window.MGProfile || BOSSRUN ? null
+      rec = !window.MGProfile || BOSSRUN || EPI ? null
         : SURV ? window.MGProfile.recordSurvival({ wave: survWave, score: score, wall: survWall, wallMax: survWallMax, noBreach: !survHurtWall, diff: diffKey, practice: practice, continues: continues, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, acc: shotsFired ? shotsHit / shotsFired : 0 })
         : window.MGProfile.record({ stage: stageId, cleared: !!cleared, score: score, stars: nStars, diff: diffKey, practice: practice, continues: continues, sf: [s1 ? 1 : 0, s1 && s2 ? 1 : 0, s1 && s3 ? 1 : 0], chal: !!CHX, time: CHX || adReviveUsed ? 0 : taT, kills: MS.kills, heads: MS.heads, bikes: MS.bikes, combo: bestCombo, noHit: hitTaken === 0, acc: shotsFired ? shotsHit / shotsFired : 0, broken: brokenN, got: got });
     } catch (e) { window.__recErr = String(e); }
@@ -19854,10 +19933,10 @@
     const ORD = [6, 7, 8, 9, 10, 21, 17, 11, 12, 14, 1, 18, 16, 22, 2, 3, 13, 20, 4, 15, 19, 23, 5];
     const NM = { 1: ["서울 수복", "RETAKE SEOUL"], 2: ["DMZ·판문점", "DMZ & PANMUNJOM"], 3: ["평화의 집", "PEACE HOUSE"], 4: ["평양 진입", "INTO PYONGYANG"], 5: ["압록강·백두산", "YALU & PAEKTU"],
       6: ["서울 함락", "FALL OF SEOUL"], 7: ["대전", "DAEJEON"], 8: ["대구", "DAEGU"], 9: ["광주", "GWANGJU"], 10: ["경주", "GYEONGJU"], 11: ["부산", "BUSAN"], 12: ["인천 상륙작전", "INCHEON LANDING"],
-      13: ["개성공단", "KAESONG"], 14: ["한강 도하", "HAN RIVER CROSSING"], 15: ["흥남", "HEUNGNAM"], 16: ["수원 화성", "SUWON HWASEONG"], 17: ["울산·포항", "ULSAN & POHANG"], 19: ["원산", "WONSAN"], 18: ["의정부·동두천", "UIJEONGBU & DONGDUCHEON"], 20: ["남포 서해갑문", "NAMPO SEA LOCK"], 21: ["강릉", "GANGNEUNG"], 22: ["철원 평야", "CHEORWON PLAIN"], 23: ["신의주", "SINUIJU"] };
+      13: ["개성공단", "KAESONG"], 14: ["한강 도하", "HAN RIVER CROSSING"], 15: ["흥남", "HEUNGNAM"], 16: ["수원 화성", "SUWON HWASEONG"], 17: ["울산·포항", "ULSAN & POHANG"], 24: ["에필로그 · 다시, 봄", "EPILOGUE · SPRING"], 19: ["원산", "WONSAN"], 18: ["의정부·동두천", "UIJEONGBU & DONGDUCHEON"], 20: ["남포 서해갑문", "NAMPO SEA LOCK"], 21: ["강릉", "GANGNEUNG"], 22: ["철원 평야", "CHEORWON PLAIN"], 23: ["신의주", "SINUIJU"] };
     const oi = ORD.indexOf(stageId);
-    const nId = oi >= 0 && oi < ORD.length - 1 ? ORD[oi + 1] : 0;
-    const nx = cleared && nId && !BOSSRUN ? [nId, "다음 작전 · " + NM[nId][0], "NEXT · " + NM[nId][1]] : null;
+    const nId = oi >= 0 && oi < ORD.length - 1 ? ORD[oi + 1] : stageId === 5 ? 24 : 0;
+    const nx = cleared && nId && !BOSSRUN ? [nId, (nId === 24 ? "🌸 " : "다음 작전 · ") + NM[nId][0], (nId === 24 ? "🌸 " : "NEXT · ") + NM[nId][1]] : null;
     const nextB = nx ? "<button class=primary data-act=next data-stage=" + nx[0] + ">" + (ko ? nx[1] : nx[2]) + "</button>" : "";
     adRewardedOnResult = false;
     /* (v51) a failed run offers one sponsored revive, once per stage */
@@ -19872,7 +19951,7 @@
        itself is the number right under the title, so the title need not repeat it) */
     const svHead = ko ? "기지 방어 종료" : "BASE DEFENSE OVER";
     const head = SURV ? svHead : cleared
-      ? ({ 6: ko ? "철수 성공 · 시민 대피 완료" : "WITHDRAWAL COMPLETE", 7: ko ? "지연전 성공 · 대전" : "DAEJEON HELD", 8: ko ? "방어 성공 · 대구" : "DAEGU HELD", 9: ko ? "방어 성공 · 광주" : "GWANGJU HELD",
+      ? ({ 24: ko ? "모두 집으로" : "EVERYONE HOME", 6: ko ? "철수 성공 · 시민 대피 완료" : "WITHDRAWAL COMPLETE", 7: ko ? "지연전 성공 · 대전" : "DAEJEON HELD", 8: ko ? "방어 성공 · 대구" : "DAEGU HELD", 9: ko ? "방어 성공 · 광주" : "GWANGJU HELD",
           10: ko ? "방어 성공 · 경주" : "GYEONGJU HELD", 17: ko ? "제철소 확보 · 울산·포항" : "ULSAN & POHANG SECURED", 19: ko ? "해변 확보 · 원산" : "WONSAN SECURED", 18: ko ? "산악 도로 확보 · 의정부" : "THE MOUNTAIN ROAD HELD", 20: ko ? "서해갑문 확보 · 남포" : "NAMPO LOCK HELD", 21: ko ? "해안 확보 · 강릉" : "GANGNEUNG SECURED", 22: ko ? "평야 확보 · 철원" : "CHEORWON PLAIN SECURED", 23: ko ? "국경 확보 · 신의주" : "SINUIJU SECURED", 11: ko ? "최후 방어선 사수 · 부산" : "THE PERIMETER HOLDS", 12: ko ? "상륙 성공 · 인천 탈환" : "INCHEON RETAKEN", 13: ko ? "개성공단 탈환 · 관리위원회 확보" : "KAESONG RETAKEN", 14: ko ? "한강 도하 성공 · 용산 진입" : "THE HAN IS CROSSED", 15: ko ? "흥남 확보 · 부두 장악" : "HEUNGNAM SECURED", 16: ko ? "수원 화성 탈환 · 남북 연결" : "HWASEONG RETAKEN · LINK-UP" }[stageId]) || (stageId === 2 ? (ko ? "작전 성공 · JSA 확보" : "MISSION CLEAR · JSA SECURED") : stageId === 3 ? (ko ? "작전 성공 · 판문각 확보" : "MISSION CLEAR · PANMUNGAK SECURED") : stageId === 4 ? (ko ? "작전 성공 · 평양 광장 확보" : "MISSION CLEAR · SQUARE SECURED") : stageId === 5 ? (ko ? "최종 작전 성공 · 총사령관 제압" : "FINAL MISSION · LEADER DOWN")  : (ko ? "서울 수복 · 숭례문 탈환" : "SEOUL RETAKEN"))
       : (ko ? "작전 실패" : "MISSION FAILED");
     /* (v126) 작전 실패 때 '다음엔 이렇게' 한 줄: 명중률·엄폐 사용을 보고 가장 도움 될 요령을 골라요 */
@@ -19921,7 +20000,7 @@
     }
     const dName = window.MGProfile ? (ko ? DIFF.ko : DIFF.en) : "";
     /* (v75) the three star goals, met or not, right under the stars */
-    const sg = practice ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
+    const sg = practice || EPI ? "" : '<div class=sgoal><i class="' + (s1 ? "ok" : "") + '">' + (s1 ? "✓ " : "✗ ") + (ko ? "작전 성공" : "Clear") + '</i><i class="' + (s1 && s2 ? "ok" : "") + '">' + (s1 && s2 ? "✓ " : "✗ ") + (ko ? "보급 60%" : "Supply 60%") + " " + got + "/" + tot + '</i><i class="' + (s1 && s3 ? "ok" : "") + '">' + (s1 && s3 ? "✓ " : "✗ ") + (ko ? "목숨 지키기" : "No life lost") + "</i></div>";
     const chB = (rec && rec.chal && window.MGAds && window.MGAds.available()) ? "<button class=ad data-act=chdbl type=button>🎬 <b>" + (ko ? "광고 보고 오늘의 작전 보상 2배" : "WATCH AD · DOUBLE TODAY'S REWARD") + "</b></button>" : "";
     /* (v101) 이번 판에 민간인을 쏘았으면 결과 카드에 사살 수를 분명히 적는다 */
     const civHtml = hostageHits > 0 ? "<p class=civKill>" + (ko ? "민간인 사살 " : "CIVILIANS SHOT ") + hostageHits + "<small>" + (ko ? "−" + civPenalty.toLocaleString() + "점 · 쏘지 마세요" : "−" + civPenalty.toLocaleString() + " pts · hold fire") + "</small></p>" : "";
@@ -19953,7 +20032,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : EPI ? "<p class=rkNext>🌸 " + (ko ? "에필로그 · 보상과 기록은 없어요" : "EPILOGUE · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + taHtml + civHtml + failTip + hgHtml + rankHtml +
@@ -19994,7 +20073,7 @@
       else { afterResult(!!cleared, () => { window.MG && window.MG.toTitle(); }); }
     });
     document.body.appendChild(box);
-    if (!BOSSRUN) { try { starShow(box, nStars); } catch (e) {} }
+    if (!BOSSRUN && !EPI) { try { starShow(box, nStars); } catch (e) {} }
     /* (v27) your soldier on the card: cheering on a clear */
     try {
       const uni = (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army";
@@ -25071,7 +25150,7 @@
     if (!force && STORY.lastStage === stageId) return false;
     STORY.lastStage = stageId;
     const ko = (document.documentElement.lang || "").startsWith("ko");
-    const card = { top: "EPISODE " + ep.ep + " · " + (STAGE.label || ""), title: ko ? ep.ko : ep.en, sub: ko ? ep.when : ep.whenEn, tag: "EP." + ep.ep + " " + (ko ? ep.ko : ep.en) };
+    const card = { top: STAGE.epi ? "EPILOGUE" : "EPISODE " + ep.ep + " · " + (STAGE.label || ""), title: ko ? ep.ko : ep.en, sub: ko ? ep.when : ep.whenEn, tag: "EP." + ep.ep + " " + (ko ? ep.ko : ep.en) };
     /* (v170) acted where there is a scene for it; the bubbles everywhere else,
        and when the story is replayed in the middle of a fight */
     if (!(phase === "intro" && cineOpen(card))) storyOpen(ep, card, "", null);
@@ -25239,6 +25318,7 @@
     heli: [["park", "헬기다! 꼬리 날개를 노려!", "Gunship! Go for the tail rotor!"], ["kim", "하, 하늘에서 쏩니다!", "Th-they're shooting from the sky!"]],
     boss: [["kang", "적 지휘부다! 전원 집중 사격!", "That's their command! Everyone, focus fire!"], ["park", "큰 놈 나왔다. 수류탄 아끼지 마!", "Here's the big one. Don't save your grenades!"]],
     hurt: [["kang", "부상당했나? 엄호한다, 버텨!", "Are you hit? I'll cover you — hang on!"], ["kim", "괜찮으세요?! 제가 막을게요!", "Are you okay?! I'll hold them!"]],
+    epi_boss: [["kang", "저 사람만 막으면 정말 끝이다. 서두르지 마.", "Stop him and it's really over. Don't rush."], ["kim", "마지막이에요… 숨 고르고 갈게요!", "This is the last one… breathing, then going!"]],
     chaseJeep: [["kim", "꽉 잡으세요! 밟습니다!", "Hold on! Flooring it!"]],
     chaseWall: [["kim", "성벽에서 쏴요! 수학여행 때 걷던 길인데!", "They're shooting off the wall! I walked that on a school trip!"], ["park", "여장 틈으로 머리 내밀 때를 노려!", "Wait for heads between the crenels!"]],
     chaseBoat: [["kim", "우욱… 해안까지 얼마나 남았죠…", "Urgh… how far to the beach…"]],
@@ -25250,7 +25330,7 @@
   let barkT = 0, barkHide = 0, barkHurt = false;
   function bark(kind, delay) {
     if (practice || STORY.on) return;
-    const pool = BARKS[kind];
+    const pool = (EPI && BARKS["epi_" + kind]) || BARKS[kind];
     if (!pool || !pool.length) return;
     const now = performance.now();
     if (kind === "wave" && now - barkT < 9000) return;
@@ -30011,6 +30091,78 @@
     return D;
   }
 
+
+  /* (v171) SPRING ON THE STREET OF 1-1: the wrecks are gone, the trees are pink,
+     flags on a line, a welcome across the road, flower beds and a flower cart,
+     petals in the air and along the kerbs. Everything of a kind is one mesh. */
+  function springify(ctx, D) {
+    if (!D || !D.root) return D;
+    const S = D.root, R = rng(324);
+    applyMood(ctx, S, D.sky, D.clouds, "spring");
+    /* beds and the cart */
+    const K = neKit(), FL = [0xf06a9a, 0xffd24a, 0xffffff, 0xe8483a, 0xb07ae0, 0xff9a4a];
+    const bed = (x, z, w, ry) => {
+      const c = Math.cos(ry || 0), n = Math.sin(ry || 0), at = (lx, lz) => [x + lx * c + lz * n, z - lx * n + lz * c], p0 = at(0, 0);
+      K.b(w, 0.42, 0.8, p0[0], 0.6, p0[1], 0x8a5a34, 0, ry).b(w + 0.08, 0.08, 0.88, p0[0], 0.8, p0[1], 0xa87444, 0, ry).b(w - 0.12, 0.1, 0.66, p0[0], 0.84, p0[1], 0x4a7a34, 0, ry);
+      for (let i = 0; i < w * 11; i++) { const q = at((R() - 0.5) * (w - 0.2), (R() - 0.5) * 0.6), h = 0.12 + R() * 0.2, sz = 0.1 + R() * 0.06; K.b(0.03, h, 0.03, q[0], 0.88 + h / 2, q[1], 0x3f7a30).b(sz, 0.07, sz, q[0], 0.9 + h, q[1], FL[(R() * FL.length) | 0], 0, R() * 3).b(sz * 0.4, 0.09, sz * 0.4, q[0], 0.91 + h, q[1], 0xffe08a); }
+    };
+    [[11.9, -5.2, 2.6, Math.PI / 2], [12.3, 20.2, 2.4, Math.PI / 2], [-12.2, -3.6, 2.6, Math.PI / 2], [-12.3, 13.4, 2.2, Math.PI / 2], [-33.2, 51.4, 2.4, 0.42], [-46.0, 45.0, 2.4, Math.PI / 2], [-31.2, 73.9, 2.6, 0], [-14.6, 74.0, 2.6, 0], [6.4, 66.0, 2.4, Math.PI / 2], [-7.0, 72.6, 2.4, Math.PI / 2]].forEach((q) => bed(q[0], q[1], q[2], q[3]));
+    const cart = (x, z, ry) => {
+      const c = Math.cos(ry), n = Math.sin(ry), P = (w, h, d, lx, y, lz, hex, rx) => K.b(w, h, d, x + lx * c + lz * n, y, z - lx * n + lz * c, hex, rx || 0, ry);
+      P(2.2, 0.5, 1.0, 0, 0.95, 0, 0x5a8a7a); P(2.26, 0.07, 1.06, 0, 1.22, 0, 0xf4efe2);
+      [-1.02, 1.02].forEach((lx) => [-0.44, 0.44].forEach((lz) => P(0.07, 1.35, 0.07, lx, 1.9, lz, 0xf4efe2)));
+      for (let i = 0; i < 8; i++) P(0.31, 0.06, 1.5, -1.09 + i * 0.31, 2.62, 0, i % 2 ? 0xffffff : 0xf07aa4);
+      for (let i = 0; i < 8; i++) P(0.31, 0.24, 0.04, -1.09 + i * 0.31, 2.48, 0.75, i % 2 ? 0xffffff : 0xf07aa4);
+      [-0.75, 0.75].forEach((lx) => { K.c(0.34, 0.34, 0.09, x + lx * c + 0.54 * n, 0.64, z - lx * n + 0.54 * c, 0x6b4a2c, 14, Math.PI / 2, ry); });
+      for (let b = 0; b < 5; b++) { P(0.3, 0.3, 0.3, -0.84 + b * 0.42, 1.4, 0.2, 0xb8c2c6); for (let i = 0; i < 9; i++) P(0.11, 0.1, 0.11, -0.84 + b * 0.42 + (R() - 0.5) * 0.32, 1.66 + R() * 0.2, 0.2 + (R() - 0.5) * 0.32, FL[b]); }
+    };
+    cart(12.0, 2.2, -Math.PI / 2 - 0.1); cart(-34.4, 40.6, -0.5);
+    /* flags on a line: over the avenue twice, over the alley, over the yard */
+    const CO = [0xd8382e, 0xffffff, 0x2a5ac0, 0xffd24a, 0x2fa86a];
+    const line = (x0, y0, z0, x1, y1, z1, sag) => {
+      const L = Math.hypot(x1 - x0, z1 - z0), m = Math.round(L / 0.62), ry = Math.atan2(-(z1 - z0), x1 - x0);
+      let px = x0, py = y0, pz = z0;
+      for (let i = 1; i <= m; i++) {
+        const k = i / m, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k, y = y0 + (y1 - y0) * k - sag * 4 * k * (1 - k), d = Math.hypot(x - px, y - py, z - pz);
+        K.b(d, 0.025, 0.025, (x + px) / 2, (y + py) / 2, (z + pz) / 2, 0x3a3a3a, 0, ry, 0);
+        if (i < m) K.b(0.34, 0.2, 0.012, x, y - 0.11, z, CO[i % 5], 0, ry).b(0.18, 0.16, 0.012, x, y - 0.28, z, CO[i % 5], 0, ry);
+        px = x; py = y; pz = z;
+      }
+    };
+    line(-13, 7.4, 8, 13, 7.4, 9.4, 1.1); line(-13, 7.8, -6, 13, 7.8, -4.6, 1.1); line(-13, 7.2, 27.4, 13, 7.2, 27.4, 0.8);
+    line(-17, 5.8, 20.5, -18, 5.8, 27.5, 0.5); line(-23, 5.8, 20.5, -24.4, 5.8, 27.5, 0.5); line(-48, 6.4, 41, -30, 6.4, 42.4, 0.9);
+    line(-46, 6.6, 75.2, -20.6, 6.6, 64.7, 0.9); line(-7, 7.6, 60, 7, 7.6, 61, 0.7); line(-7, 7.6, 44, 7, 7.6, 45, 0.7);
+    const deco = K.to(S, 0, 0, 0); deco.name = "springDeco"; deco.userData.noBlock = 1; deco.castShadow = false;
+    /* what the street says */
+    const cloth = (key, a, b, bg, w, h, x, y, z, ry) => {
+      const t = ctex("spring-" + key + (KO ? "k" : "e"), 1024, 256, (g, W, H) => {
+        g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, 14, W, 5); g.fillRect(0, H - 19, W, 5);
+        const r2 = rng(key.length * 31); for (let i = 0; i < 26; i++) { const x2 = r2() < 0.5 ? r2() * 150 : W - r2() * 150, y2 = 34 + r2() * (H - 68); g.fillStyle = ["#ffd0e0", "#ffb0cc", "#ffffff"][i % 3]; for (let k = 0; k < 5; k++) { const a2 = k * 1.257; g.beginPath(); g.arc(x2 + Math.cos(a2) * 9, y2 + Math.sin(a2) * 9, 7, 0, 7); g.fill(); } g.fillStyle = "#ffd24a"; g.beginPath(); g.arc(x2, y2, 4, 0, 7); g.fill(); }
+        g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+        const F = "Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif"; let fs = 104; g.font = "900 " + fs + "px " + F; while (g.measureText(a).width > W - 330 && fs > 40) { fs -= 4; g.font = "900 " + fs + "px " + F; } g.fillText(a, W / 2, b ? 108 : 130);
+        if (b) { g.font = "800 38px " + F; g.fillText(b, W / 2, 196); }
+      }, { smooth: true });
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: 0.9, side: T.FrontSide })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.noBlock = 1; S.add(m);
+      const bk = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ color: new T.Color(bg).convertSRGBToLinear(), roughness: 0.9 })); bk.position.set(x, y, z); bk.rotation.y = ry + Math.PI; bk.userData.noBlock = 1; S.add(bk);
+    };
+    cloth("home", "집에 온 걸 환영합니다", "WELCOME HOME", "#d2467a", 9.0, 2.25, 0, 6.5, 19.0, Math.PI);
+    cloth("spring", "다시, 봄", "SEOUL · SPRING", "#2f6ab0", 6.4, 1.6, -39, 6.2, 57.4, Math.PI);
+    cloth("station", "서울역 귀향 열차", "HOMEWARD TRAINS · SEOUL STATION", "#2f8a5a", 7.4, 1.85, 0, 6.9, 70.0, Math.PI);
+    /* fallen petals along the kerbs and under the trees */
+    const pt = ctex("petalFall", 256, 256, (g, W, H) => { const r3 = rng(77); g.clearRect(0, 0, W, H); for (let i = 0; i < 520; i++) { const x = r3() * W, y = r3() * H, d = Math.hypot(x - W / 2, y - H / 2) / (W / 2); if (d > 0.55 + r3() * 0.45) continue; g.fillStyle = ["#ffd3e2", "#f7b0ca", "#ffe6ee", "#eb9cba"][i & 3]; g.save(); g.translate(x, y); g.rotate(r3() * 6); g.beginPath(); g.ellipse(0, 0, 5.4, 3.4, 0, 0, 7); g.fill(); g.restore(); } }, { smooth: true });
+    const geos = [], lay = (x, y, z, w) => { const q = new T.PlaneGeometry(w, w); q.rotateX(-Math.PI / 2); q.rotateY(R() * 6); q.translate(x, y, z); geos.push(q); };
+    for (let i = 0; i < 44; i++) lay((i % 2 ? 1 : -1) * (8.6 + R() * 1.2), 0.322 + i * 0.0002, -20 + i * 0.9, 1.8 + R() * 2);
+    for (let i = 0; i < 26; i++) lay((i % 2 ? 1 : -1) * (11.4 + R() * 1.0), 0.408 + i * 0.0002, -18 + i * 1.5, 2.2 + R() * 1.4);
+    for (let i = 0; i < 12; i++) lay((i % 2 ? 1 : -1) * 4.4, 0.323 + i * 0.0002, 31 + i * 3.6, 2.4 + R());
+    for (let i = 0; i < 10; i++) lay(-15 - i * 1.5, 0.324 + i * 0.0002, i % 2 ? 21.9 : 26.2, 1.6 + R());
+    for (let i = 0; i < 14; i++) lay(-46 + R() * 15, 0.325 + i * 0.0002, 33 + i * 1.7, 2 + R() * 1.6);
+    for (let i = 0; i < 14; i++) lay(-44 + i * 2.8, 0.326 + i * 0.0002, i % 2 ? 73.2 : 66.6, 2 + R() * 1.4);
+    const pm = new T.Mesh(mergeGeos(geos), new T.MeshStandardMaterial({ map: pt, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); geos.forEach((q) => q.dispose());
+    pm.name = "petals"; pm.userData.noBlock = 1; pm.receiveShadow = true; S.add(pm);
+    clearWeather(ctx); startWeather(ctx, "petal");
+    return D;
+  }
+
   /* ---------------- the helicopter ---------------- */
 
   /* (v47) air clearance for anything that flies. A gunship used to sweep the
@@ -32338,6 +32490,20 @@
           else B.forEach((p) => { p.k = Math.max(0, 1 - (u.t - 0.7) / 2.1); p.vx *= 1 - dt * 1.3; p.vz *= 1 - dt * 1.3; if (p.k <= 0) { p.on = 0; p.y = -9; } });
         });
       } },
+    /* the epilogue: let the balloons go */
+    24: { ko: "풍선 묶음의 줄을 끊어 주세요", en: "Cut the balloons loose", hit: [1.6, 1.7, 1.2, 0, 1.0, 0],
+      make: (s, g) => {
+        const K = neKit(); K.b(1.3, 0.62, 0.8, 0, 0.42, 0, 0xf07aa4).b(1.36, 0.08, 0.86, 0, 0.74, 0, 0xffffff).b(1.36, 0.08, 0.86, 0, 0.14, 0, 0xffffff); [-0.42, 0.42].forEach((x) => K.c(0.16, 0.16, 0.9, x, 0.16, 0, 0x3a3230, 12, Math.PI / 2)); K.b(0.24, 0.3, 0.24, 0, 0.92, 0, 0xd8482c).b(0.26, 0.05, 0.26, 0, 0.94, 0, 0xffe08a); K.to(g);
+        const B = neKit(), C = [0xe8483a, 0xffd24a, 0x3a8ae0, 0xf07aa4, 0x40b070, 0xff9a4a, 0xb07ae0]; for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 0.18 + 0.62 * Math.sqrt(i / 15), x = Math.cos(a) * r, z = Math.sin(a) * r * 0.8, y = 2.5 + (1 - r) * 0.7 + (i % 3) * 0.16; B.s(0.27, x, y, z, C[i % 7], 10).c(0.04, 0.01, 0.07, x, y - 0.29, z, C[i % 7], 6); const L = Math.hypot(x, y - 1.35, z); B.c(0.008, 0.008, L, x / 2, (y - 0.3 + 1.05) / 2, z / 2, 0xe8e4da, 3, Math.atan2(z, y - 1.35), 0, -Math.atan2(x, y - 1.35)); }
+        s.bal = new T.Group(); g.add(s.bal); B.to(s.bal);
+        const q = neKit(); q.b(0.09, 0.012, 0.13, 0, 0, 0, 0xffffff); s.con = neBits(s, q.geo(), 90, 0); s.con.P.forEach((p, i) => { if (s.con.m && s.con.m.setColorAt) s.con.m.setColorAt(i, new T.Color(C[i % 7]).convertSRGBToLinear()); });
+      },
+      fire: (ctx, s) => { s.dur = 7; gun("ting"); setTimeout(() => gun("comboUp", 5), 120); neMind(neFoes(), 4.2, "look", { x: s.x, y: 11, z: s.z });
+        s.con.P.forEach((p, i) => { const a = i * 2.4, v = 1.4 + (i % 5) * 0.7; Object.assign(p, { on: 1, x: s.x, y: 1.6, z: s.z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 5.2 + (i % 7) * 0.7, g: 4.6, k: 1, rx: i, ry: a, r: 0.34 }); }); },
+      step: (ctx, s, dt) => {
+        s.bal.position.y += dt * (1.1 + s.t * 1.1); s.bal.position.x += dt * Math.sin(s.t * 1.3) * 0.3; s.bal.rotation.y += dt * 0.4; if (s.t > 6.6) s.bal.visible = false;
+        s.con.P.forEach((p) => { p.vx *= 1 - dt * 1.1; p.vz *= 1 - dt * 1.1; if (p.vy < -1.3) p.vy = -1.3; if (s.t > 5.4) p.k = Math.max(0, p.k - dt); });
+      } },
     /* 2-1 Incheon: a container on a quay crane */
     12: { ko: "매달린 컨테이너를 떨어뜨려요", en: "Drop the hanging container", hit: [2.7, 1.4, 1.4, 0, 4.0, 0],
       make: (s, g) => {
@@ -33093,7 +33259,7 @@
         : STAGE.artKind === "spg" ? ["적 자주포", "SELF-PROPELLED GUN"]
         : ["적 다연장 진지", "ROCKET ARTILLERY"]
     };
-    const bn = BN[STAGE.bossKind] || BN.man;
+    const bn = STAGE.bossName || BN[STAGE.bossKind] || BN.man;
     return isKO() ? bn[0] : bn[1];
   }
   function bossFocusStart(p) {
