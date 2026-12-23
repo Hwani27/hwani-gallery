@@ -1,0 +1,29 @@
+tevy — Low-Floor City Bus (lod2)
+=================================
+
+Source : https://tevy.dev/models/city-bus  (page: License CC0 1.0 · "All assets are CC0 1.0.")
+File   : https://tevy.dev/models/city-bus/v1/lod2.glb  (pinned v1 · 2026-10-27 · 4,036 tris · 93 KB GLB)
+Author : tevy.dev  (https://tevy.dev)
+License: CC0 1.0 Universal (Public Domain Dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
+         No attribution required; personal, educational and commercial use allowed.
+
+Model  : "Generic two-axle low-floor city bus, 12.0 m long, 2.55 m wide and 3.10 m tall."
+         Plain teal with a light grey roof, a long glass band, a flat windscreen, two glazed double doors,
+         rows of seats inside. Moving parts: wheel_FL, wheel_FR, wheel_RL, wheel_RR, steering_wheel.
+         Dimensions 2.89 x 3.1 x 12.4 m (v1).
+
+File here: shuttle-bus.glb  (26,060 B = 25.5 KB · 4,036 triangles · KHR_draco_mesh_compression)
+  Converted from the pinned lod2.glb by games/byeoljaguk/scripts/polish-models/shuttle-bus.mjs:
+  - decoded EXT_meshopt_compression + KHR_mesh_quantization to Float32; dropped the KTX2 tire normal map;
+  - baked the 19 material base colours into vertex colours (COLOR_0) and merged into meshes:
+      body         2,430 tris  opaque, 1 draw call (bus_body)
+      glass           38 tris  translucent alpha blend (bus_glass)
+      lights_front    16 tris  emissive lamp faces (bus_lights, drawn unlit/MeshBasic in the app)
+      lights_rear     16 tris  emissive lamp faces (bus_lights)
+      wheel_FL/FR  324 tris ea.  pivot at the wheel centre (node translation kept), spin around X
+      wheel_RL/RR  444 tris ea.  pivot at the wheel centre (node translation kept), spin around X
+  - re-compressed with Draco (KHR_draco_mesh_compression · position 14 · normal 10 · colour 8 bits).
+  Geometry shape and triangle count are the original tevy LOD2.
+
+Credit recorded in games/byeoljaguk/CREDITS.md.
