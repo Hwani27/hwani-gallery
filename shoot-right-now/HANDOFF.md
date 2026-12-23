@@ -1,8 +1,17 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v181, 2026-12-23)
+# 지금 바로 쏴! — 공동작업 인수인계 (v182, 2026-12-23)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v182 변경 요약 (2026-12-23, 1-1 시내버스 tevy 저상버스 + 한글 텍스처)
+
+- 사용자 지시로 1-1(서울 함락)의 시내버스를 **tevy Low-Floor City Bus**(tevy.dev/models/city-bus, CC0 1.0, LOD2 4,036 tris, 원본 lod2.glb 95,636 B)로 교체했다. `makeCityBus`가 세우는 버스 전부(1-1 `143`, 1-2 `152`, 1-3 `410`, 1-4 `518`, 1-6 `313`, 2-2 `503`, 시네마틱·작업장 소품)가 같은 GLB를 쓴다.
+- **동봉 파일**: `models/ext/tevy_city_bus_lod2.glb`(108,812 B). 원본은 `EXT_meshopt_compression`과 KTX2 타이어 노멀(`KHR_texture_basisu`)을 요구해 r128 GLTFLoader가 못 읽으므로, meshopt만 풀고 KTX2 타이어 노멀을 뺐다(`KHR_mesh_quantization`은 유지, r128이 지원). 출처·크레딧은 `models/CREDITS.md`.
+- **한글 텍스처만 입힘**(`tevyBusLiveryTex`·`tevyBusBoardTex`·`tevyBusRearTex` → `CanvasTexture` 평면 4장): 앞 LED 행선판 `143 서울역`(다른 노선은 `시내순환`), 옆면은 문·휠 아치를 피한 구간에 `시내버스`·`서울버스`·노선 배지 `143`(라임 벨트+흰 로커), +X 쪽은 `서울버스`·`서울역 방면`, 뒷면 노선판 `143`. 차체·창·의자·램프·바퀴는 모델 그대로(유리 transmission만 이 파이프라인에서 굳어 보여 어두운 반투명 유리로 바꿈).
+- **접지**: `Box3().setFromObject(model)`의 `min.y`를 모델 원점에 정확히 0으로 맞춰 그룹 y=0.3(도로)에 상자 버스를 둔 때와 같은 높이로 닿는다. 검증값 `window.__tevyBus.last.groundGap = 0`.
+- **바퀴**: 분리 노드 `wheel_FL/FR/RL/RR`을 보관해 차체가 앞(+Z)으로 간 거리/0.479 m만큼 `stepCityBusWheels()`가 굴린다(FR·RR은 노드가 Y로 180° 뒤집혀 있어 굴림축 sign을 뒤집음). 서 있는 버스는 0. 그룹 `userData.keep=1`로 베이크·용접이 GLB 파츠를 떼가지 않게 했다. 상자 버스는 GLB를 못 읽을 때의 폴백으로 남고(벽 판정용 `userData.wall` 상자는 계속 `wallList`에 있음), GLB가 오면 숨긴다.
+- 스크립트 `?v=182`(스킨 포함), sw.js CACHE → `srn-v182`.
 
 ## v181 변경 요약 (2026-12-23, 콧구멍 지우기)
 

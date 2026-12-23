@@ -4500,7 +4500,7 @@
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
     /* (v180) 1024 px and drawn smooth. A phone short of memory gets it at half size. */
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=181", (q) => {
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=182", (q) => {
       if (!(navigator.deviceMemory && navigator.deviceMemory <= 2) || !q.image || q.image.width <= 512) return;
       try { const cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(q.image, 0, 0, 512, 512); q.image = cv; q.needsUpdate = true; } catch (e) {}
     });
@@ -8568,7 +8568,222 @@
        box, so a round still stops on the bus instead of passing through it. */
     mergeStatic(g);
     g.userData.contactBlob = { rx: 1.6, rz: 5.6 }; /* v118 */
+    /* (v182) tevy 저상버스로 교체 — 상자 버스는 GLB를 못 읽을 때의 폴백·벽 판정용
+       (userData.wall 상자는 wallList에 남는다)으로 그대로 둔다. */
+    g.userData.keep = 1; /* (v182) 베이크·용접이 이 그룹과 새 GLB 파츠를 떼가지 않게 */
+    const sid = stageId, rte = route || "143";
+    glbTemplate(GLB_BUS_TEVY, GLB_BUS_TEVY_URL, (tpl) => {
+      if (stageId !== sid || !g.parent || g.userData.tevyBus) return;
+      let ok = false;
+      try { ok = tevyBusBuild(g, tpl, rte, sid); } catch (e) { window.__tevyBusErr = String(e && e.stack || e); }
+      if (ok) g.userData.tevyBus = 1; else window.__tevyBus.failed++;
+    }, () => { window.__tevyBus.failed++; });
     return g;
+  }
+
+  /* (v182) 1-1 시내버스 — tevy Low-Floor City Bus (tevy.dev/models/city-bus, CC0 1.0).
+     원본 lod2.glb(95,636 B · 4,036 tris · wheel_FL/FR/RL/RR·steering_wheel 노드 분리)는
+     EXT_meshopt_compression과 KTX2 타이어 노멀(KHR_texture_basisu)을 요구해 이 페이지의
+     r128 GLTFLoader가 그대로 읽지 못한다. meshopt만 풀고 타이어 노멀을 뺀 사본을
+     models/ext/tevy_city_bus_lod2.glb(108,812 B)로 동봉했다(KHR_mesh_quantization은
+     r128이 지원한다). 차체·창·의자·램프는 모델 그대로 두고 한글 텍스처만 CanvasTexture
+     평면으로 입힌다: 앞 LED 행선판 '143 서울역', 옆면 '서울버스'·'시내버스'·노선 배지
+     '143', 뒷면 노선판 '143'. GLB가 도착하면 상자 버스는 숨기고, 못 읽으면 상자 버스가
+     그대로 남는다. */
+  const GLB_BUS_TEVY = "tevy_city_bus_lod2";
+  const TEVY_BUS = { buses: [], wheelR: 0.479 };
+  window.__tevyBus = { built: 0, failed: 0, last: null, spin: 0 };
+
+  function tevyBusFont(px) {
+    return '900 ' + px + 'px "Noto Sans CJK KR","Noto Sans KR","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  }
+  function tevyBusRR(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
+  /* 옆면 띠(2048×128 = 11.96 m×0.74 m): 창 아래 청록 패널 중 문·휠 아치를 피한
+     구간에만 그린다(나머지는 투명). side "L"은 문 쪽(-X, 캔버스 왼쪽=뒤)이고
+     "R"은 반대쪽(+X, 캔버스 왼쪽=앞)이다. */
+  function tevyBusLiveryTex(side, route) {
+    const key = "tevyBusLivery" + side + "_" + route;
+    if (MT[key]) return MT[key];
+    return ctex(key, 2048, 128, (g, w, h) => {
+      const pxm = (z) => side === "L" ? (z + 5.98) / 11.96 * w : (5.98 - z) / 11.96 * w;
+      const segs = side === "L" ? [[-5.65, -3.55], [-2.10, -0.32], [1.08, 2.55], [3.92, 4.50]] : [[3.95, 5.65], [-2.10, 2.50], [-5.65, -3.55]];
+      const segPx = segs.map(([a, b]) => { const x0 = Math.min(pxm(a), pxm(b)), x1 = Math.max(pxm(a), pxm(b)); return [Math.round(x0) + 2, Math.round(x1) - 2]; });
+      segPx.forEach(([x0, x1]) => {
+        const bw = x1 - x0;
+        g.fillStyle = "#9fd34a"; g.fillRect(x0, 4, bw, 9);       /* 라임 벨트 */
+        g.fillStyle = "#f2f5ee"; g.fillRect(x0, h - 18, bw, 14); /* 흰 로커 */
+      });
+      const white = "#f7fbf3";
+      const text = (str, x0, x1, px) => {
+        g.fillStyle = white; g.textAlign = "center"; g.textBaseline = "middle"; g.font = tevyBusFont(px);
+        g.fillText(str, (x0 + x1) / 2, h * 0.44);
+      };
+      const badge = (x0, x1) => {
+        const bw = Math.min(x1 - x0 - 10, 210), bh = 78, bx = (x0 + x1 - bw) / 2, by = (h - bh) / 2 - 2;
+        g.fillStyle = "#f4f7f2"; tevyBusRR(g, bx, by, bw, bh, 12); g.fill();
+        g.strokeStyle = "#0c6e72"; g.lineWidth = 4; tevyBusRR(g, bx + 4, by + 4, bw - 8, bh - 8, 9); g.stroke();
+        g.fillStyle = "#0c6e72"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = tevyBusFont(58);
+        g.fillText(route, bx + bw / 2, by + bh / 2 + 2);
+      };
+      if (side === "L") {
+        text("시내버스", segPx[0][0], segPx[0][1], 54);
+        text("서울버스", segPx[1][0], segPx[1][1], 62);
+        badge(segPx[2][0], segPx[2][1]);
+      } else {
+        badge(segPx[0][0], segPx[0][1]);
+        text("서울버스", segPx[1][0], segPx[1][1], 82);
+        text(route === "143" ? "서울역 방면" : "시내운행", segPx[2][0], segPx[2][1], 42);
+      }
+    }, { smooth: true });
+  }
+  /* 앞 LED 행선판(512×64) — 검은 패널에 노선(호박색)과 행선지(크림색), 점 행렬 */
+  function tevyBusBoardTex(route) {
+    const key = "tevyBusBoard_" + route;
+    if (MT[key]) return MT[key];
+    return ctex(key, 512, 64, (g, w, h) => {
+      const dest = route === "143" ? "서울역" : "시내순환";
+      g.fillStyle = "#0a0c0d"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#101314"; tevyBusRR(g, 3, 3, w - 6, h - 6, 8); g.fill();
+      g.textBaseline = "middle"; g.textAlign = "left";
+      g.font = tevyBusFont(46); const w1 = g.measureText(route).width;
+      g.font = tevyBusFont(44); const w2 = g.measureText(dest).width;
+      const gap = 30, x0 = (w - (w1 + w2 + gap)) / 2;
+      g.fillStyle = "#ffb340"; g.font = tevyBusFont(46); g.fillText(route, x0, h / 2 + 2);
+      g.fillStyle = "#ffe6b0"; g.font = tevyBusFont(44); g.fillText(dest, x0 + w1 + gap, h / 2 + 2);
+      g.fillStyle = "rgba(0,0,0,.32)";
+      for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1, h);
+      for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
+    }, { smooth: true });
+  }
+  /* 뒷면 노선판(256×96) */
+  function tevyBusRearTex(route) {
+    const key = "tevyBusRear_" + route;
+    if (MT[key]) return MT[key];
+    return ctex(key, 256, 96, (g, w, h) => {
+      g.fillStyle = "#101314"; tevyBusRR(g, 2, 2, w - 4, h - 4, 8); g.fill();
+      g.strokeStyle = "#c9b46a"; g.lineWidth = 3; tevyBusRR(g, 7, 7, w - 14, h - 14, 6); g.stroke();
+      g.fillStyle = "#ffe6b0"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = tevyBusFont(50);
+      g.fillText(route, w / 2, h / 2 + 2);
+    }, { smooth: true });
+  }
+
+  /* GLB 클론을 상자 버스 자리에 앉힌다: x·z 중심 정렬, Box3().min.y를 0에 정확히 맞춤,
+     한글 텍스처 데칼 평면 4장, 바퀴 4노드 수집. 실패하면 false(상자 버스 유지). */
+  function tevyBusBuild(g, tpl, route, sid) {
+    const model = glbCloneScene(tpl.scene);
+    try { glbDequant(model); } catch (e) { window.__tevyBusDequantErr = String(e && e.stack || e); }
+    model.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(model);
+    const size = bb.getSize(new T.Vector3());
+    if (!(size.z > 5 && size.x > 1.5 && size.y > 1.5)) return false;
+    /* 창(transmission)은 이 포스트 파이프라인에서 불투명 회색으로 굳어 보여서
+       기존 버스와 같은 어두운 반투명 유리로 바꾼다. 나머지 재질은 모델 색 그대로. */
+    const glassMat = new T.MeshPhysicalMaterial({ color: 0x1d3944, roughness: 0.06, metalness: 0.3, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.0 });
+    const seen = new Map();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.userData.noBlock = 1;
+      o.receiveShadow = true;
+      const one = (m) => {
+        if (!m) return m;
+        if (seen.has(m)) return seen.get(m);
+        if (m.name === "glass") { seen.set(m, glassMat); return glassMat; }
+        const nm = m.clone();
+        nm.side = T.DoubleSide;
+        if (nm.envMapIntensity != null) nm.envMapIntensity = 0.6;
+        nm.needsUpdate = true;
+        seen.set(m, nm);
+        return nm;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      const isGlass = o.material === glassMat;
+      o.castShadow = !isGlass;
+      if (isGlass) o.renderOrder = 2;
+    });
+    /* 한글 텍스처 데칼 — 모델 원본 좌표(차체 x ±1.2735, 창 아래 띠 y 0.43–1.17,
+       앞 행선판 z 5.922, 뒷면 노선판 z -5.992)에 평면을 띄운다. */
+    const decalStd = (tex) => new T.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const decalLed = (tex) => new T.MeshBasicMaterial({ map: tex });
+    const addDecal = (w, h, mat, px, py, pz, ry) => {
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+      m.position.set(px, py, pz);
+      if (ry) m.rotation.y = ry;
+      m.userData.noBlock = 1;
+      m.raycast = function () {};
+      model.add(m);
+      return m;
+    };
+    addDecal(11.96, 0.74, decalStd(tevyBusLiveryTex("L", route)), -1.2735, 0.80, 0, -Math.PI / 2);
+    addDecal(11.96, 0.74, decalStd(tevyBusLiveryTex("R", route)), 1.2735, 0.80, 0, Math.PI / 2);
+    addDecal(1.90, 0.17, decalLed(tevyBusBoardTex(route)), 0, 2.70, 5.922, 0);
+    addDecal(0.60, 0.22, decalLed(tevyBusRearTex(route)), 0, 1.30, -5.992, Math.PI);
+    /* 상자 버스 자리(그룹 원점)에 x·z 중심을 맞추고, Box3().min.y를 0에 맞춰
+       바퀴가 도로(그룹 y=0.3)에 정확히 닿게 한다. */
+    model.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+    g.add(model);
+    /* 상자 버스(폴백·벽 판정용 userData.wall 상자 포함)는 숨긴다. r128 레이캐스트와
+       wallBoxes는 visible을 보지 않으므로 벽 판정은 그대로다. */
+    g.children.forEach((c) => { if (c !== model) c.visible = false; });
+    /* 바퀴 4노드 — 주행 거리만큼 굴러가게 보관(stepCityBusWheels). FR·RR은 노드가
+       Y로 180° 뒤집혀 있어 굴림 축 sign을 뒤집어 준다. */
+    const axis = new T.Vector3(1, 0, 0);
+    const wheels = [], base = [], flip = [];
+    ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"].forEach((n) => {
+      const w = model.getObjectByName(n);
+      if (!w) return;
+      wheels.push(w);
+      const q = w.quaternion.clone(); base.push(q);
+      flip.push(new T.Vector3(1, 0, 0).applyQuaternion(q).x < 0 ? -1 : 1);
+    });
+    g.updateMatrixWorld(true);
+    const wb = new T.Box3().setFromObject(model);
+    const gw = new T.Vector3(); g.getWorldPosition(gw);
+    const rec = { g, model, route, wheels, base, flip, axis, spin: 0, radius: TEVY_BUS.wheelR, last: gw.clone() };
+    TEVY_BUS.buses.push(rec);
+    window.__tevyBus.built++;
+    window.__tevyBus.last = {
+      stage: sid, route, wheels: wheels.length,
+      min: [+wb.min.x.toFixed(4), +wb.min.y.toFixed(4), +wb.min.z.toFixed(4)],
+      max: [+wb.max.x.toFixed(4), +wb.max.y.toFixed(4), +wb.max.z.toFixed(4)],
+      size: [+(wb.max.x - wb.min.x).toFixed(3), +(wb.max.y - wb.min.y).toFixed(3), +(wb.max.z - wb.min.z).toFixed(3)],
+      groundGap: +(wb.min.y - gw.y).toFixed(5),   /* 0 = 도로(그룹 y)에 정확히 접지 */
+      boxHidden: g.children.every((c) => c === model || c.visible === false)
+    };
+    try { (window.__tevyBus.all = window.__tevyBus.all || []).push(window.__tevyBus.last); } catch (e) {}
+    return true;
+  }
+
+  /* 바퀴 굴림: 차체가 자기 앞(+Z) 방향으로 간 거리만큼 4바퀴를 회전한다.
+     서 있는 버스는 움직임이 0이라 그대로 서 있다. */
+  const _tvbV = new T.Vector3(), _tvbQ = new T.Quaternion();
+  function stepCityBusWheels() {
+    const list = TEVY_BUS.buses;
+    if (!list.length) return;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i], g = b.g;
+      if (!g || !g.parent || !b.wheels.length) continue;
+      g.getWorldPosition(_tvbV);
+      const dx = _tvbV.x - b.last.x, dz = _tvbV.z - b.last.z;
+      if (Math.abs(dx) + Math.abs(dz) < 1e-6) continue;
+      b.last.set(_tvbV.x, _tvbV.y, _tvbV.z);
+      const yaw = g.rotation.y || 0;
+      const fwd = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+      if (Math.abs(fwd) < 1e-6) continue;
+      b.spin += fwd / b.radius;
+      for (let k = 0; k < b.wheels.length; k++) {
+        const w = b.wheels[k];
+        w.quaternion.copy(b.base[k]);
+        _tvbQ.setFromAxisAngle(b.axis, b.spin * b.flip[k]);
+        w.quaternion.multiply(_tvbQ);
+      }
+      window.__tevyBus.spin = +b.spin.toFixed(3);
+    }
   }
 
   /* ---- cover props in Seoul materials: concrete, not sandbags ---- */
@@ -12385,6 +12600,11 @@
   const GLB_CAR_SPORT_URL = extGlb("car_sportscar_quaternius.glb");    /* SportsCar — 주황 */
   const GLB_CAR_SPORT2_URL = extGlb("car_sportscar2_quaternius.glb");  /* SportsCar2 — 흰색 */
   const GLB_CAR_TAXI_URL = extGlb("car_taxi_quaternius.glb");          /* Taxi */
+  /* (v182) 1-1 시내버스 — tevy Low-Floor City Bus LOD2 (CC0 1.0, tevy.dev/models/city-bus).
+     원본 https://tevy.dev/models/city-bus/v1/lod2.glb(95,636 B, EXT_meshopt_compression +
+     KTX2 타이어 노멀)를 meshopt만 풀고 타이어 노멀 KTX2를 뺀 사본을
+     models/ext/tevy_city_bus_lod2.glb(108,812 B)로 동봉했다(r128 GLTFLoader가 바로 읽는다). */
+  const GLB_BUS_TEVY_URL = extGlb("tevy_city_bus_lod2.glb");
   /* (v141) Quaternius Ultimate Nature Pack (CC0 1.0) — ten low-poly GLBs bundled in
      models/ext/: two green pines, a snow-capped pine, a broadleaf, an autumn
      broadleaf, three rocks (plain / moss / snow) and two bushes. They replace the
@@ -25211,6 +25431,8 @@
     if (knocked.length) stepKnocked(dt);
     stepBoomLight(dt);
     try { stepBoomCarFx(dt, ctx.camera); } catch (e) { window.__boomFxStepErr = String(e && e.stack || e); }
+    /* (v182) 주행하는 버스가 있으면 바퀴 4노드를 굴린다(서 있는 버스는 0) */
+    try { stepCityBusWheels(); } catch (e) { window.__tevyBusStepErr = String(e && e.stack || e); }
     if (lampPools.length) stepLampPools(nowMs);
     if (columns.length) stepColumns(ctx, dt);
     if (FXL.length) stepFxl(dt);

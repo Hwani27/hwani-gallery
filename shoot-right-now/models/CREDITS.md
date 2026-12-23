@@ -14,6 +14,7 @@
 | 폭발 차량 7종 `ext/car_normal1_quaternius.glb` · `ext/car_normal2_quaternius.glb` · `ext/car_cop_quaternius.glb` · `ext/car_suv_quaternius.glb` · `ext/car_sportscar_quaternius.glb` · `ext/car_sportscar2_quaternius.glb` · `ext/car_taxi_quaternius.glb` (`ext/`, v144 동봉) | [Quaternius Cars Pack](https://quaternius.com/packs/cars.html) — [poly.pizza/bundle/FE5IWe6OMk](https://poly.pizza/bundle/FE5IWe6OMk) GLB 번들(7종, 정적 메시, 재질 색만). NormalCar1(파란 세단, 2,954 tris) · NormalCar2(하늘색 소형, 3,124) · Cop(경찰 세단, 3,232) · SUV(3,294) · SportsCar(주황, 3,066) · SportsCar2(흰색, 3,148) · Taxi(3,278). 미리보기의 검은 경찰 SUV는 `Patreon Exclusive` 표시라 **쓰지 않았다**(번들에도 없다) | Quaternius | CC0 1.0 |
 | 나무·바위·덤불 10종 `ext/nature_*.glb` (`ext/`, v141 동봉) | [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) — Pine Tree 1(1,920 tris) · Pine Tree 2(1,692) · Pine Tree Snow 1(1,920) · Common Tree 1(2,888) · Common Tree Autumn 1(2,888) · Rock 1(70) · Rock Moss 4(128) · Rock Snow 4(188) · Bush 1(364) · Bush 2(268). 공식 배포처(itch.io `150+ LowPoly Nature Models`)의 OBJ/MTL을 변환해 GLB로 동봉 (텍스처 없음, 정점 y=0 접지, MTL Kd 색 그대로). 10종 합계 680,832 B | Quaternius (quaternius.com) | CC0 1.0 |
 | 산업 건물 16종 + 컨테이너 3종 + 급수탑 1종 `ext/ind_*.glb` · 팔레트 `ext/ind_colormap.webp` (`ext/`, v171 동봉) | [City Kit (Industrial)](https://kenney.nl/assets/city-kit-industrial) — building-a/b/c/e/f/g/h/i/j/k/l/m/n/o/s/t(공장·창고), shipping-container-a/b/c, water-tower. GLB 37종 중 20종을 선별해 좌표 int16·법선 int8·UV uint16(KHR_mesh_quantization), TANGENT·중복 재질 제거로 40% 크기로 줄였고, 512×512 팔레트(colormap)는 `ind_colormap.webp` 한 장으로 공유한다(게임에서 단일 재질 `indMat`). 20 GLB + 팔레트 합계 820,856 B | Kenney (www.kenney.nl) | CC0 1.0 |
+| 시내버스 `ext/tevy_city_bus_lod2.glb` (`ext/`, v182 동봉) | [tevy Low-Floor City Bus](https://tevy.dev/models/city-bus) — 원본 [lod2.glb](https://tevy.dev/models/city-bus/v1/lod2.glb) v1, 4,036 tris, 95,636 B. 분리 노드 `wheel_FL/FR/RL/RR`·`steering_wheel`·`body`·`glass_*`·`interior`·`roof_equipment`. 원본은 `EXT_meshopt_compression`과 KTX2 타이어 노멀(`KHR_texture_basisu`)을 요구해 r128 GLTFLoader가 읽지 못하므로, meshopt만 풀고 타이어 노멀 KTX2를 뺀 사본(108,812 B, `KHR_mesh_quantization` 유지)을 동봉했다 | tevy.dev | CC0 1.0 Universal |
 
 v144부터 폭발 차량 7종(Quaternius Cars Pack, CC0 1.0)이 `models/ext/`에 함께 동봉된다.
 (v110~v143의 별자국 같은 출처 SUV·Cybertruck 2종, CC BY 4.0은 v144에서 뺐다.)
@@ -39,6 +40,17 @@ v171부터 Kenney City Kit (Industrial)(CC0 1.0, <https://kenney.nl/assets/city-
 대체하며, 512×512 팔레트(colormap)는 `ind_colormap.webp` 한 장으로 공유한다.
 원본 ZIP에 든 License.txt(CC0 1.0 Universal)가 원출처 표시다.
 파일을 못 읽으면 기존 상자 블록·색 상자·원통 급수탑으로 폴백한다.
+
+v182부터 1-1을 비롯한 시내버스가 tevy Low-Floor City Bus(CC0 1.0,
+<https://tevy.dev/models/city-bus>, 원본 `https://tevy.dev/models/city-bus/v1/lod2.glb` 95,636 B,
+4,036 tris)로 바뀐다. 원본 GLB는 meshopt 압축(`EXT_meshopt_compression`)과 KTX2 타이어 노멀
+(`KHR_texture_basisu`)을 요구하는데 이 앱의 three.js r128 GLTFLoader는 그것들을 풀 수 없어,
+빌드 전에 `@gltf-transform` + `meshoptimizer`로 meshopt만 풀고 KTX2 타이어 노멀을 뺀
+사본을 `models/ext/tevy_city_bus_lod2.glb`(108,812 B)로 동봉했다. GLB 원본의
+`asset.copyright`("CC0 1.0, https://tevy.dev")도 그대로 남아 있다.
+차체·창·의자·램프는 모델 그대로이고, 한글 텍스처(앞 LED 행선판 '143 서울역', 옆면
+'서울버스·시내버스·노선 143', 뒷면 '143')만 버스 코드가 `CanvasTexture`로 그려 입힌다.
+파일을 못 읽으면 기존 상자 버스가 그대로 남는다.
 
 ## 텍스처 (v66)
 
