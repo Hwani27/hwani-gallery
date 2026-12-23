@@ -142,7 +142,7 @@ const Story = (function () {
       const dots = lines.map((_, k) => k === i ? '●' : '○').join(' ');
       const dock = el.querySelector('.sc-dock');
       dock.innerHTML = (nar ? '<div class="sc-nar"><span class="sc-nar-tx"></span></div>'
-        : `<div class="sc-bub${w === '나' ? ' me' : ''}${onair ? ' pa' : ''}${lineMood ? ' em-' + lineMood : ''}"><b>${who.name}</b><p></p></div>`) +
+        : `<div class="sc-bub${partner ? '' : ' solo'}${w === '나' ? ' me' : ''}${onair ? ' pa' : ''}${lineMood ? ' em-' + lineMood : ''}"><b>${who.name}</b><p></p></div>`) +
         '<div class="sc-hint"></div>' +
         `<div class="sc-bar"><span class="sc-place">${sc.place}</span><button type="button" class="sc-skip">건너뛰기</button></div>`;
       const bub = dock.querySelector('.sc-bub');
