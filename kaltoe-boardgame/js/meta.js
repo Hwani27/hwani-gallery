@@ -395,8 +395,6 @@ const Meta = (function () {
     hub.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (fresh[a]) { delete fresh[a]; }
       if (a === 'friend' && !isOpen('friend')) { const left = (GATED.friend || 5) - progressN(); toast(Math.max(1, left) + '판 더 두면 친구 대국이 열려요'); return; }
-      // 자유 대국에서 고른 13·19줄이 레이팅전·특근·재대결·친구 대국까지 따라가지 않게 (이 넷은 9줄 기준)
-      if (ID === 'baduk' && /^(rated|overtime|rematch|friend)$/.test(a) && G.size() !== 9) G.setSize(9);
       if (a === 'records') { recordSheet(); return; }
       if (a === 'collection') { openCollection(); return; }
       if (a === 'rules') { openRules(); return; }
@@ -495,12 +493,13 @@ const Meta = (function () {
     if (commute) rows += row('practice', '연습 문제', '쉬운 문제부터 차례로 풀어요', badge(d.practice.solved ? d.practice.solved + '문제' : ''));
     const fun = window.Fun && Fun.today ? Fun.today() : null;
     if (fun && fun.rematch) rows += row('rematch', '재대결 신청', `<span>${fun.rematch}</span> <span>· 이기면 코인 50</span>`, badge('수락'));
+    const bdn = ID === 'baduk' && G.size && G.size() !== 9 ? `<span>${G.size()}줄</span> · ` : '';   // 바둑: 아래에서 고른 판 크기를 목록에도
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
     rows += row('quick', card ? '바로 한 판' : '자유 대국', card ? '인원·난이도·하우스룰 고르기' : ID === 'baduk' ? '판 크기와 난이도를 골라 한 판' : '난이도를 골라 편하게 한 판');
-    rows += row('rated', '레이팅전', '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
+    rows += row('rated', '레이팅전', bdn + '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
     if (fun && fun.ot && isOpen('overtime')) rows += row('overtime', '오늘의 특근', fun.done ? '완료! 내일 새 특근이 열려요' : `${fun.ot} <span>· 코인 60 + 상자</span>`, badge(fun.done ? '완료' : ''));
-    rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
+    rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : bdn + '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
     rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');
     if (window.Tabletop && Tabletop.ok && Tabletop.ok()) rows += row('tabletop', '테이블탑 2인', '폰을 탁자에 두고 마주 앉아 대전');
     const colCards = Object.keys((d.growth && d.growth.cards) || {}).length;
@@ -558,7 +557,7 @@ const Meta = (function () {
     if (ID === 'uno' && typeof Uno !== 'undefined' && Uno.rulesSheet) { Uno.rulesSheet(); return; }
     if (window.RulesTour) RulesTour.open(ID);
   }
-  // 자유 대국: 난이도(바둑은 판 크기도)를 골라 두기 — 예전 모드 카드가 목록으로 바뀌며 바둑 13·19줄과 원카드 인원 고르기로 가는 길이 없어졌었다
+  // 자유 대국: 난이도(바둑은 판 크기도)를 골라 두기 — 예전 모드 카드가 목록으로 바뀌며 난이도 고르기와 원카드 인원 고르기로 가는 길이 없어졌었다
   const QUICK = { lv: 0, n: 9 };
   function quickSheet(local) {
     if (ID === 'uno') { Uno.quickSheet(); return; }
@@ -567,6 +566,7 @@ const Meta = (function () {
     const box = document.createElement('div'); box.className = 'tg-quick';
     const seg = (t, k, list) => `<p class="tg-note"><b>${t}</b></p><div class="tg-seg" role="group" aria-label="${t}">${list.map(([v, l, s]) => `<button type="button" data-q="${k}" data-v="${v}" aria-pressed="${QUICK[k] === v}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>`;
     let h = '';
+    if (ID === 'baduk') QUICK.n = g.size();
     if (ID === 'baduk') h += seg('판 크기', 'n', [[9, '9줄', '10분쯤'], [13, '13줄', '20분쯤'], [19, '19줄', '넉넉히']]);
     if (!local) h += seg('난이도', 'lv', [[1, '쉬움', '처음이라면'], [2, '보통', '규칙은 아는 분'], [3, '어려움', '제대로 승부']]);
     box.innerHTML = h + '<button type="button" class="ye-share" data-go>시작하기</button>';
