@@ -50,10 +50,10 @@ const Othello=(function(){
   function paintLadder(){
     const grid=document.getElementById('othelloStageGrid');if(!grid)return;
     const box=document.getElementById('othelloStages');if(box)box.classList.remove('hidden');
-    const pr=document.getElementById('othelloProgress');if(pr)pr.textContent='· '+stageCleared+'단계까지';
+    const pr=document.getElementById('othelloProgress');if(pr)pr.textContent='· '+stageCleared+'단계 도전 중';
     grid.innerHTML='';
     for(let s=1;s<=10;s++){
-      const cell2=document.createElement('div');cell2.className='scell'+(s<stageCleared?' cleared':'');
+      const cell2=document.createElement('div');cell2.className='scell'+(s<stageCleared||stageBest[s]!==undefined?' cleared':'');
       const lvName=s<=3?'초급':s<=7?'중급':'고급';
       const rec=stageBest[s]!==undefined?(stageBest[s]+'수'):lvName;
       cell2.innerHTML=s+'<small>'+rec+'</small>';
