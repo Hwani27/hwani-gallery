@@ -274,12 +274,14 @@ function JanggiWorker(self){
       const v=-search(d-1,-b,-a,ply+1);unmake(m);if(stop)return 0;
       if(v>best)best=v;
       if(v>a){a=v;if(a>=b){if(!B[m>>7]){KILL[ply]=KILL[ply]||[0,0];if(KILL[ply][0]!==m){KILL[ply][1]=KILL[ply][0];KILL[ply][0]=m;}}break;}}}
-    if(!legal)return -MATE+ply;                           // no legal move = loss (game rule)
+    if(!legal){                                           // 장군이면 외통, 아니면 한 수 쉼(장기는 둘 곳이 없다고 지지 않는다)
+      if(illegalFor(side)||ply>40)return -MATE+ply;
+      side^=8;const v=-search(d-1,-b,-a,ply+1);side^=8;return v;}
     return best;}
   function think(d){
     B.set(d.board);side=d.side;ST.length=0;KILL.length=0;nodes=0;stop=false;
     const ms0=[];for(const m of genAll(side,[])){make(m);if(!illegalFor(side^8))ms0.push(m);unmake(m);}
-    if(!ms0.length)return {move:-1};
+    if(!ms0.length){const mate=illegalFor(side);return {move:-1,mate,score:mate?-MATE:evaluate()};}
     const t0=Date.now();deadline=t0+(d.inThread?Math.min(d.ms,700):d.ms);
     if(d.noise>0){const sc=[];for(const m of ms0){make(m);sc.push(-search(Math.max(0,d.maxDepth-1),-MATE*2,MATE*2,1)+Math.random()*d.noise);unmake(m);}
       let bi=0;sc.forEach((v,i)=>{if(v>sc[bi])bi=i;});return {move:ms0[bi],depth:d.maxDepth};}

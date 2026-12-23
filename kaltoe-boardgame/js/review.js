@@ -47,7 +47,7 @@ const Review = (function () {
       const post = m.board.slice(), f = m.played & 127, t = m.played >> 7; post[t] = post[f]; post[f] = 0;
       const rp = await run(post, m.side ^ 8, { maxDepth: 2, ms: 220 });
       if (!rp) continue;
-      const sb = rb.score, sp = rp.move < 0 ? MATE : -rp.score, loss = sb - sp;
+      const sb = rb.score, sp = -rp.score, loss = sb - sp;
       const piece = HAN[m.board[rb.move & 127] & 7] || '기물';
       if (sb > MATE - 1000 && sp < MATE - 1000) out.push({ i, best: rb.move, played: m.played, sev: 3 + loss / 1e6, text: `${ro(piece)} 외통을 만들 수 있었어요` });
       else if (sp < -(MATE - 1000) && sb > -(MATE - 1000)) out.push({ i, best: rb.move, played: m.played, sev: 2.5 + loss / 1e6, text: `이 수 뒤에 외통을 당해요. ${eul(piece)} 움직여 막아야 했어요` });
