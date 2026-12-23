@@ -153,7 +153,8 @@
     var hit = cache.get(s);
     if (hit !== undefined) return hit;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
-    var r = m[1] + core(m[2]) + m[3];
+    var body = core(m[2]);
+    var r = (/^[,.!?;:、。，]/.test(body) && !/^[,.!?;:]/.test(m[2]) ? '' : m[1]) + body + m[3];   // 쉼표·마침표로 시작하게 되면 앞 빈칸을 없앤다
     if (HANGUL.test(r) && !KEEP_HANGUL[s] && I.miss.length < 200 && I.miss.indexOf(s) < 0) I.miss.push(s);   // 사전에 없는 문구 (개발용: I18N.miss)
     if (cache.size > 4000) cache.clear();
     cache.set(s, r);
