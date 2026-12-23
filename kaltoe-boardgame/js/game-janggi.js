@@ -348,7 +348,7 @@ const Janggi=(function(){
     start(s.mode,s.level);stage=s.stage||0;
     lay=Array.isArray(s.lay)?[s.lay[0]&3,s.lay[1]&3]:[0,0];board=fresh();   // 예전 저장에는 상차림이 없다
     replaying=true;
-    try{for(const m of s.moves){if(over)break;if(!legalMoves(board,m[0],m[1]).some(x=>x[0]===m[2]&&x[1]===m[3]))break;doMove(m[0],m[1],m[2],m[3]);}}
+    try{for(const m of s.moves){if(over)break;if(isPass(m))continue;if(!legalMoves(board,m[0],m[1]).some(x=>x[0]===m[2]&&x[1]===m[3]))break;doMove(m[0],m[1],m[2],m[3]);}}
     finally{replaying=false;}
     draw();status();
     if(!over&&vsCPU()&&turn==='b')setTimeout(cpuTurn,400);
@@ -397,6 +397,18 @@ const Janggi=(function(){
     if(mode==='arcade')setTimeout(showStageEnd,700);
     try{window.Resume&&Resume.clear();}catch(e){}
   }
+  // 한 수 쉼: 장군이 아닌데 둘 곳이 없으면 지는 게 아니라 차례만 넘긴다. 기보에는 궁이 제자리에 있는 수로 남아 순서가 어긋나지 않는다
+  const isPass=m=>m[0]===m[2]&&m[1]===m[3];
+  function passTurn(){
+    const k=findGen(board,turn);history.push(clone(board));mlog.push([k[0],k[1],k[0],k[1]]);
+    const who=turn==='r'?'초는':'한은';turn=turn==='r'?'b':'r';
+    if(!allMoves(board,turn).length){drawGame('둘 다 둘 곳이 없어요 — 무승부');return;}
+    if(repetitionCount()>=3){drawGame('동일 국면 3회 반복 — 무승부');return;}
+    if(replaying)return;
+    status();draw();banner(who+' 둘 곳이 없어 한 수 쉬어요');setTimeout(()=>{if(!over)hideBanner();},2200);
+    try{window.Resume&&Resume.touch();}catch(e){}
+    if(vsCPU()&&turn==='b')setTimeout(cpuTurn,900);
+  }
   function doMove(r,c,rr,cc){
     history.push(clone(board));mlog.push([r,c,rr,cc]);
     const wasCapture=!!board[rr][cc];
@@ -406,7 +418,10 @@ const Janggi=(function(){
     turn=turn==='r'?'b':'r';if(!replaying){draw();startPulse();}
     // check end
     const mv=allMoves(board,turn);
-    if(!mv.length){over=true;endGame(turn);return;}
+    if(!mv.length){
+      if(inCheck(board,turn)){over=true;endGame(turn);return;}
+      if(!(mode==='puzzle'&&turn==='b'&&redMoves()>=puzzle.limit)){passTurn();return;}
+    }
     if(repetitionCount()>=3){drawGame('동일 국면 3회 반복 — 무승부');return;}
     if(materialDraw(board)){drawGame('빅장 — 무승부');return;}
     if(mode==='puzzle'&&turn==='b'&&redMoves()>=puzzle.limit){over=true;status('문제 종료');endPuzzle(false,'limit');return;}
@@ -519,18 +534,18 @@ const Janggi=(function(){
     try{window.Resume&&Resume.touch();}catch(e){}}
   function restart(){if(!mode){openSetup();return;} if(mode==='mail')return; if(mode==='puzzle'){startPuzzle(puzzle.code,puzzle.limit,puzzle.onEnd);return;} if(mode==='arcade')startStage(stage); else start(mode,level);}
   function undo(){if(review)return;document.getElementById('janggiStageEnd').style.display='none';if(!history||!history.length)return;
-    if(mode==='mail'){if(!mail.locked||over)return;board=history.pop();mlog.pop();turn=mail.color;mail.locked=false;sel=null;legal=[];
+    if(mode==='mail'){if(!mail.locked||over)return;board=history.pop();while(isPass(mlog.pop())&&history.length)board=history.pop();turn=mail.color;mail.locked=false;sel=null;legal=[];
       lastMove=mlog.length?mlog[mlog.length-1].slice():null;try{mail.hook&&mail.hook({moves:exportMoves(),over:false,undo:true});}catch(e){}draw();status();return;}
     over=false;hideBanner();hintMove=null;
-    const cpu=vsCPU();let idx;
-    do{idx=history.length-1;board=history.pop();mlog.pop();}while(cpu&&idx%2===1&&history.length);
-    turn = vsCPU()?'r':(turn==='r'?'b':'r');sel=null;legal=[];
+    const cpu=vsCPU();let idx,ps;
+    do{idx=history.length-1;board=history.pop();ps=isPass(mlog.pop());}while((cpu&&idx%2===1||ps)&&history.length);
+    turn = vsCPU()?'r':(idx%2===0?'r':'b');sel=null;legal=[];
     lastMove=null;draw();status();try{window.Resume&&Resume.touch();}catch(e){}}
   const encM=m=>(m[0]*9+m[1])*90+m[2]*9+m[3], decM=v=>{const f=(v/90)|0,t=v%90;return [(f/9)|0,f%9,(t/9)|0,t%9];};
   function exportMoves(){return mlog.map(encM);}
   function startMail(moves,myColor,hook){
     mail={color:myColor,locked:false,hook};start('mail',2);replaying=true;
-    try{for(const v of moves){if(over)break;const m=decM(v);if(!legalMoves(board,m[0],m[1]).some(x=>x[0]===m[2]&&x[1]===m[3]))break;doMove(m[0],m[1],m[2],m[3]);}}
+    try{for(const v of moves){if(over)break;const m=decM(v);if(isPass(m))continue;if(!legalMoves(board,m[0],m[1]).some(x=>x[0]===m[2]&&x[1]===m[3]))break;doMove(m[0],m[1],m[2],m[3]);}}
     finally{replaying=false;}
     mail.locked=!over&&turn!==myColor;draw();status();
   }
