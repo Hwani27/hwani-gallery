@@ -275,20 +275,19 @@
     }
     const ladderGame = (rsGame && rsGame.id) || (last && last.id) || 'omok';
     const ladderName = (GAMES.find(g => g.id === ladderGame) || GAMES[0] || { name: '오목' }).name;
-    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName}<i>10단계</i></b><em>잼꼬마부터 잼사장까지</em></span><span class="cg">▶</span>`;
+    const ladderAt = (ladderOf(w).find(r => r.g.id === ladderGame) || { next: 0 }).next;
+    promo.innerHTML = `<span class="ct"><small>승진 도전</small><b>${ladderName}<i>${ladderAt >= 10 ? '완주' : (ladderAt + 1) + '단계'}</i></b><em>잼꼬마부터 잼사장까지</em></span><span class="cg">▶</span>`;
     promo.onclick = () => go(ladderGame, 'ladder');
     // 처음 온 사람에게는 「처음이라면 · 오목부터 한 판」 하나만 — 같은 오목으로 가는 큰 버튼이 두 개 겹치지 않게
     promo.hidden = !rsGame && !last;
     const cont = $('#hCont');
     if (rsGame) {
-      const MODES = { cpu: 'CPU', arcade: '스테이지', pvp: '2인', training: '트레이닝' };
-      const LVS = { 1: '쉬움', 2: '보통', 3: '어려움' };
-      const mode = rs.mode === 'arcade' ? '스테이지 ' + (rs.stage || 1) : [MODES[rs.mode] || '', LVS[rs.level] || ''].filter(Boolean).join(' ');
-      cont.innerHTML = `<span class="ci">${rsGame.ic}</span><span class="ct"><small>이어서 두기</small><b>${rsGame.name}</b><em>${[mode, rs.moves.length + '수 진행'].filter(Boolean).join(' · ')}</em></span><span class="cg">▶</span>`;
+      const mode = (x => x.mode === 'arcade' ? '승진 도전 ' + (x.stage || 1) + '단계' : x.mode === 'pvp' ? '같이 두기' : x.mode === 'cpu' ? (x.level > 10 ? 'CPU ' + (x.level - 10) + '단계' : 'CPU ' + ({ 1: '쉬움', 2: '보통', 3: '어려움' }[x.level] || '')).trim() : x.mode === 'training' ? '트레이닝' : '')(rs);
+      cont.innerHTML = `<span class="ci">${GICON[rsGame.id] || rsGame.ic}</span><span class="ct"><small>이어서 두기</small><b>${rsGame.name}</b><em>${[mode, rs.moves.length + '수 진행'].filter(Boolean).map(t => '<span>' + t + '</span>').join(' · ')}</em></span><span class="cg">▶</span>`;
       cont.hidden = false; cont.onclick = () => go(rsGame.id, 'resume', '?resume=1');
     } else if (last) {
       const s = games[last.id];
-      cont.innerHTML = `<span class="ci">${last.ic}</span><span class="ct"><small>이어서 하기</small><b>${last.name}</b>${s && s.rank ? `<em>${s.rank} · 레이팅 ${s.r}</em>` : ''}</span><span class="cg">▶</span>`;
+      cont.innerHTML = `<span class="ci">${GICON[last.id] || last.ic}</span><span class="ct"><small>이어서 하기</small><b>${last.name}</b>${s && s.rank ? `<em>${s.rank} · 레이팅 ${s.r}</em>` : ''}</span><span class="cg">▶</span>`;
       cont.hidden = false; cont.onclick = () => go(last.id, 'continue');
     } else {
       cont.innerHTML = `<span class="ci">🎲</span><span class="ct"><small>처음이라면</small><b>오목부터 한 판</b><em>규칙이 가장 쉬워요</em></span><span class="cg">▶</span>`;
