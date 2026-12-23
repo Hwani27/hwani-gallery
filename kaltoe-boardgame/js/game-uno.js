@@ -71,10 +71,10 @@ const Uno=(function(){
   let quiet=false, replaying=false;
   const SX=new Proxy({},{get:(_,k)=>(...a)=>{ if(quiet||typeof SFX==='undefined'||typeof SFX[k]!=='function')return; return SFX[k](...a); }});
   /* 3D 엔진(three.min.js 589KB)은 첫 화면을 그린 뒤 뒤에서 받아요. 그 전에 판을 열면 받는 대로 이어서 열어요. */
-  function needThree(retry){ if(window.THREE) return false;
+  function needThree(retry){ if(window.threeReady?threeReady():window.THREE) return false;
     if(window.loadThree) window.loadThree().then(()=>{ try{ retry(); }catch(e){ console.error(e); } }, ()=>{ try{ banner('3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시작해 주세요.'); }catch(e){} });
     return true; }
-  function ensure(){ if(ready)return; if(window.THREE) setupScene(); else if(window.loadThree) window.loadThree({quiet:true}).then(()=>{ if(!inited) setupScene(); }, ()=>{}); loadProgress().then(paintSaved); openSetup(); ready=true; }
+  function ensure(){ if(ready)return; if(window.threeReady?threeReady():window.THREE) setupScene(); else if(window.loadThree) window.loadThree({quiet:true}).then(()=>{ if(!inited) setupScene(); }, ()=>{}); loadProgress().then(paintSaved); openSetup(); ready=true; }
 
   // ---------- 3D scene (implements the shared-renderer instance contract) ----------
   let scene,camera,raycaster,mouse,tableGroup,cardGroup,markGroup;

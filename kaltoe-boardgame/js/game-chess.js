@@ -1924,7 +1924,7 @@ let _booted=false;
 let _sceneP=null;
 function buildScene(){
   if(scene)return;
-  initThree();
+  try{initThree();}catch(e){scene=null;throw e;}   // 반쯤 만들다 만 장면이 남아 다음 판이 빈 화면으로 열리지 않게
   // The screen's display:none→visible toggle can leave clientWidth/clientHeight
   // stale for this synchronous tick; re-measure once layout has settled so the
   // renderer isn't locked to a smaller-than-actual resolution (causes blur/aliasing).
@@ -1934,8 +1934,8 @@ function buildScene(){
 function whenScene(fn){
   if(scene){fn();return;}
   if(!_sceneP)_sceneP=window.loadThree().then(()=>{_sceneP=null;buildScene();},
-    ()=>{_sceneP=null;showMsg("3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");});
-  _sceneP.then(()=>{try{fn();}catch(e){console.error("[chess]",e);}},()=>{});
+    ()=>{_sceneP=null;const t="3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요";if(window.Meta&&Meta.toast)Meta.toast(t);else showMsg(t);});
+  _sceneP.then(()=>{if(!scene)return;try{fn();}catch(e){console.error("[chess]",e);}},e=>{console.error("[chess]",e);_sceneP=null;});
 }
 function paintChessLadder(){
   let box=document.getElementById('chessLadder');

@@ -96,7 +96,7 @@ const Othello=(function(){
   let mail=null, review=null;
   function ensure(){ if(ready)return; ready=true; loadProgress(); openSetup(); }
   function setupCanvas(){
-    if(!window.THREE){
+    if(!(window.threeReady?threeReady():window.THREE)){
       if(!canvasP) canvasP=window.loadThree().then(()=>{canvasP=null;if(!g3d)setupCanvas();},
         ()=>{canvasP=null;banner('3D 엔진을 불러오지 못했어요. 잠시 뒤 다시 시작해 주세요.');setTimeout(()=>{if(!over)hideBanner();},2400);});
       return;
