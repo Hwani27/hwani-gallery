@@ -687,6 +687,12 @@
       #mgStory .sRoll li{font-size:15px;font-weight:700;line-height:2;color:#e8e2d0}
       #mgStory .sRoll small{margin-top:28px;font-size:12px;color:#9a9480}
       @keyframes mgRollUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+      #mgStory .sFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+      #mgStory .sSub{position:absolute;left:calc(var(--sal) + 16px);right:calc(var(--sar) + 16px);bottom:calc(9vh + 16px + var(--sab));text-align:center;opacity:0;transition:opacity .22s;pointer-events:none;text-shadow:0 0 4px #000,0 1px 3px #000,0 2px 14px rgba(0,0,0,.9)}
+      #mgStory .sSub.on{opacity:1}#mgStory .sSub b{display:block;margin-bottom:5px;font-size:14px;font-weight:900;color:var(--c,#c9b871)}
+      #mgStory .sSub span{display:inline-block;max-width:680px;font-size:20px;font-weight:700;line-height:1.45;word-break:keep-all;text-wrap:balance}#mgStory .sSub.radio span{font-size:19px;color:#e6f6e6}
+      html.srn-bigsub #mgStory .sSub span{font-size:25px}html.srn-bigsub #mgStory .sSub b{font-size:17px}
+      #mgStory.k-cine .sCard h2{font-size:52px;letter-spacing:.02em}
       #mgStory .sEp{position:absolute;top:calc(9vh + 18px + var(--sat));left:calc(var(--sal) + 16px);font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
       body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railCivTag,body.mgStoryOn #railCivRemind,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
@@ -15280,6 +15286,7 @@
     safe("bake", () => { if (bakeSnap) bakeStatic(); });
     yield 0.35;
     safe("sweep", () => { if (resSweepT && !LOADS.n) { clearTimeout(resSweepT); resSweepT = 0; sweepRes(S, sweepPrev); } });
+    safe("cine", () => { if (STORY.lastStage !== stageId) cineBuild(ctx); }); yield 0.4;
     safe("prep", prep);
     yield 0.45;
     safe("compile", () => warmCompileNow(ctx));
@@ -24024,7 +24031,8 @@
     return _dbgAll;
   }
   const _pv = new T.Vector3(), _pv2 = new T.Vector3();
-  function frame(ctx) {
+  function frame(ctx) { frameBody(ctx); if (CINE.on) { try { cineStep(ctx); } catch (e) { window.__cineErr = String(e && e.stack || e); storyEnd(true); } } }
+  function frameBody(ctx) {
     if (!armed || !active || !ctx || !ctx.scene || !ctx.camera) return;
     const cam = ctx.camera;
     /* (v63) the sky domes ride with the camera, inside its far plane: a
@@ -24888,6 +24896,170 @@
     }
     return window.MGAvatar.bust(Object.assign({ flip: !!c.enemy }, c.art), who);
   }
+  /* ================= (v170) acted scenes =================
+     Some openings are played by the cast instead of told in speech bubbles:
+     cine.js holds the script, this is the crew. The scene runs in the
+     mission's own street while the stage clock stands still. A tap goes to the
+     next shot, 건너뛰기 ends it at any moment. Everything lives in one group
+     that is thrown away afterwards; nothing in the mission is moved. */
+  const CINE = { on: false, set: null, shots: null, i: -1, t: 0, men: [], ctx: null, stage: 0, last: 0, shake: 0, hid: [], blob: null };
+  function cineReady() { return !!(window.MGCine && window.MGCine[stageId] && KCH.ready && !BOSSRUN && !SIDE && !SURV && !practice && !window.__noStory && !window.__noCine); }
+  function cineMan(C, who, x, z, yaw) {
+    const uni = who === "me" ? (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army" : null;
+    const m = SQUAD[who] ? squadPerson(who) : who === "me" ? kenneyPerson("ally", { uni: uni }) : who === "rok" ? kenneyPerson("ally", { skin: "rok" }) : makeSoldier(who === "civ" ? "hostage" : who === "cha" ? "boss" : who === "nkt" ? "tough" : "weak");
+    if (who === "cha") dressCommander(m);
+    const u = m.userData, a = { who: who, m: m, u: u, x: x, z: z, y: 0.3, yaw: yaw || 0, p: who === "civ" ? "free" : "hold", aim: 0, ph: Math.random() * 6, tremble: 0, hd: [0, 0], hc: [0, 0], arms: {}, to: null, low: 0, jolt: 0, talk: 0, host: null, rec: 0 };
+    a.at = (nx, nz, ny) => { a.x = nx; a.z = nz; if (ny != null) a.yaw = a.m.rotation.y = ny; a.to = null; a.host = null; a.y = 0.3; a.arms = {}; a.hd = [0, 0]; a.hc = [0, 0]; a.tremble = 0; a.low = a.p === "kneel" ? 1 : 0; return a; };
+    a.go = (nx, nz, v) => { a.to = [nx, nz, v]; a.yaw = Math.atan2(nx - a.x, nz - a.z); return a; };
+    a.stop = () => { a.to = null; };
+    a.pose = (n) => { a.p = n; if (n === "aim") a.aim = 1; else if (n !== "aim") a.aim = 0; a.low = n === "kneel" ? 1 : 0; return a; };
+    a.head = (p, y) => { a.hd = [p, y]; };
+    a.arm = (s, e) => { a.arms[s] = e; };
+    a.flinch = () => { a.jolt = 1; };
+    a.ride = (g, dx, dy, dz) => { a.host = [g, dx, dy, dz]; };
+    a.fire = () => { if (!u.muzzle) return; a.rec = 1; const v = u.muzzle.getWorldPosition(new T.Vector3()), f = new T.Vector3(Math.sin(m.rotation.y), 0.01, Math.cos(m.rotation.y)); try { muzzleFlash(CINE.ctx, v); tracerTo(CINE.ctx, v, v.clone().addScaledVector(f, 26), 0xffe08a); } catch (e) {} if (Math.random() < 0.5) gun("rifle"); };
+    const b = new T.Mesh(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), C.blobMat()); b.renderOrder = 1; a.b = b; CINE.set.add(b);
+    m.position.set(x, a.y, z); m.rotation.y = a.yaw; m.traverse((o) => { o.userData.noBlock = 1; }); CINE.set.add(m); CINE.men.push(a);
+    return a;
+  }
+  const _ce = new T.Euler(), _cq = new T.Quaternion();
+  function cineManStep(a, dt, now) {
+    const u = a.u, m = a.m;
+    if (!m.visible) { a.b.visible = false; return; }
+    let sp = 0;
+    if (a.to) {
+      const dx = a.to[0] - a.x, dz = a.to[1] - a.z, d = Math.hypot(dx, dz), s = a.to[2] * dt;
+      if (d <= s) { a.x = a.to[0]; a.z = a.to[1]; a.to = null; if (a.p !== "free") a.yaw = Math.abs(a.yaw) > 2 ? a.yaw : 0; } else { a.x += dx / d * s; a.z += dz / d * s; sp = a.to[2]; }
+    }
+    let dy = a.yaw - m.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.rotation.y += dy * Math.min(1, dt * 8);
+    a.ph += sp > 3 ? sp * dt * 2.3 : sp * dt * 2.7;
+    if (a.host) { const g = a.host[0], v = g.localToWorld(new T.Vector3(a.host[1], a.host[2] - 0.95, a.host[3])); m.position.copy(v); m.rotation.y = g.rotation.y; } else {
+      a.jolt = Math.max(0, a.jolt - dt * 1.6);
+      m.position.set(a.x, a.y - a.low * 0.34, a.z);
+    }
+    if (u.kN) {
+      const N = u.kN, k = a.ph / 6.2832, run = sp > 3;
+      kApply(u, "idle", now * 0.32 + a.x * 0.37, K_BODY, 1);
+      if (sp > 0) kApply(u, run ? "sprint" : "walk", k, K_BODY, 1);
+      if (a.low && !a.to) { N["leg-left"].quaternion.setFromEuler(_ce.set(-1.25, 0, 0)); N["leg-right"].quaternion.setFromEuler(_ce.set(0.55, 0, 0)); }
+      if (u.rifle && u.rifle.visible) { kApply(u, "holding-both", 0, K_ARMS, 1); kApply(u, "holding-both-shoot", 0.4, K_UPPER, a.aim); const lo = (1 - a.aim) * 0.5; if (lo > 0.01) ["arm-left", "arm-right"].forEach((q) => N[q].quaternion.premultiply(_cq.setFromEuler(_ce.set(lo, 0, 0)))); }   /* at ease the rifle hangs lower, clear of his face */
+      if (a.p === "wave") { N["arm-right"].quaternion.setFromEuler(_ce.set(-2.5 + Math.sin(now * 7) * 0.45, 0, -0.3)); }
+      if (a.p === "proud" && u.rifle) { u.rifle.visible = false; N["arm-left"].quaternion.setFromEuler(_ce.set(0.25, 0, 0.75)); }
+      ["L", "R"].forEach((s) => { const e = a.arms[s]; if (e) N[s === "L" ? "arm-left" : "arm-right"].quaternion.setFromEuler(_ce.set(e[0], e[1], -e[2])); });
+      const h = Math.min(1, dt * 9); a.hc[0] += (a.hd[0] - a.hc[0]) * h; a.hc[1] += (a.hd[1] - a.hc[1]) * h;
+      const nod = a.talk > 0 ? Math.sin(now * 11) * 0.035 + Math.sin(now * 6.3) * 0.03 : 0;
+      N.head.quaternion.multiply(_cq.setFromEuler(_ce.set(a.hc[0] + nod + a.jolt * 0.35, a.hc[1], a.talk > 0 ? Math.sin(now * 4.1) * 0.03 : 0)));
+      if (a.talk > 0) N.torso.quaternion.multiply(_cq.setFromEuler(_ce.set(Math.sin(now * 5.2) * 0.018, Math.sin(now * 2.6) * 0.03, 0)));
+      if (a.tremble > 0) { const q = a.tremble * 0.035; N.torso.quaternion.multiply(_cq.setFromEuler(_ce.set(Math.sin(now * 47) * q, 0, Math.sin(now * 39) * q))); N.head.quaternion.multiply(_cq.setFromEuler(_ce.set(Math.sin(now * 53) * q, 0, 0))); }
+      if (a.jolt > 0) N.torso.quaternion.multiply(_cq.setFromEuler(_ce.set(a.jolt * 0.4, 0, 0)));
+      a.rec = Math.max(0, a.rec - dt * 9);
+      if (u.rifle && u.rifle.visible) kRifle({ mesh: m }, -0.04 + 0.5 * (1 - a.aim) + a.rec * 0.12, 0);
+    }
+    a.b.visible = !a.host; a.b.position.set(m.position.x, 0.335, m.position.z);
+  }
+  function cineKit(ctx) {
+    const put = (g, x, z, ry) => { g.position.x = x; g.position.z = z; if (ry != null) g.rotation.y = ry; CINE.set.add(g); return g; };
+    const C = {
+      blobMat() { if (!CINE.blob) { const c = document.createElement("canvas"); c.width = c.height = 64; const q = c.getContext("2d"), gr = q.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(0,0,0,.62)"); gr.addColorStop(0.55, "rgba(0,0,0,.34)"); gr.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); CINE.blob = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); } return CINE.blob; },
+      man: (who, x, z, yaw) => cineMan(C, who, x, z, yaw),
+      tank(x, z, ry) { const g = put(makeTankModel(), x, z, ry); g.position.y = 0.3; const b = new T.Mesh(new T.PlaneGeometry(5.6, 9.4).rotateX(-Math.PI / 2), C.blobMat()); b.position.y = 0.04; g.add(b); return g; },
+      jet() { const g = makeJet(); CINE.set.add(g); return g; },
+      truck: (x, z, ry) => put(makeTruck(x, z), x, z, ry),
+      jeep: (x, z, ry) => { const g = put(makeAllyJeep(), x, z, ry); g.position.y = 0.3; return g; },
+      bags: (x, z, w, rows) => put(makeSandbags(x, z, w, rows || 4), x, z),
+      jersey: (x, z, len) => put(makeJersey(x, z, len), x, z),
+      crate(x, z, ry, y) { const g = new T.Group(), K = vkit(g); K.box(0.72, 0.56, 0.56, 0, 0.28, 0, SOL.oliveDark); [-0.24, 0.24].forEach((e) => K.box(0.05, 0.58, 0.58, e, 0.28, 0, SOL.wood)); K.box(0.2, 0.05, 0.02, 0, 0.36, 0.29, SOL.gold); K.done(); g.position.y = 0.3 + (y || 0); return put(g, x, z, ry); },
+      showOnly(l) { const s = new Set(l.map((a) => a.m || a)); CINE.men.forEach((a) => { a.m.visible = s.has(a.m); }); CINE.big.forEach((g) => { g.visible = s.has(g); }); },
+      boom(x, y, z, k) { try { boomFx(ctx, x, y, z); smokeColumn(ctx, x, y, z, k || 1.4); boomFlash(ctx, x, y, z, 1); } catch (e) { window.__cineErr = String(e && e.stack || e); } gun("boom"); },
+      dust(x, z) { smokePuff(ctx, x, 0.5, z, 0.5 + Math.random() * 0.4, 0x9a8468, 0.3, 1.1, (Math.random() - 0.5), 0.5, 1.2); },
+      shake(k) { CINE.shake = Math.max(CINE.shake, k); },
+      sfx: (n, a, b) => gun(n, a, b)
+    };
+    return C;
+  }
+  /* build the set and the cast behind the loading screen, so that their shaders
+     and textures are ready with the street's */
+  function cineBuild(ctx) {
+    const T0 = performance.now(); cineStrike();
+    if (!cineReady()) return false;
+    CINE.set = new T.Group(); CINE.set.name = "cine"; CINE.men = []; CINE.ctx = ctx; CINE.stage = stageId; CINE.shots = null; ctx.scene.add(CINE.set);
+    try {
+      const C = cineKit(ctx), was = CINE.set.add; CINE.big = [];
+      CINE.set.add = function (o) { if (o.isGroup && !(o.userData && o.userData.kenney)) CINE.big.push(o); return was.apply(this, arguments); };
+      CINE.shots = window.MGCine[stageId].build(C); delete CINE.set.add;
+      window.__cineMs = Math.round(performance.now() - T0);
+      CINE.big = CINE.big.filter((g) => g.userData && (g.userData.gear || g.userData.jet));
+    } catch (e) { window.__cineErr = String(e && e.stack || e); cineStrike(); return false; }
+    return true;
+  }
+  function cineStrike() {
+    if (CINE.set && CINE.set.parent) CINE.set.parent.remove(CINE.set);
+    CINE.set = null; CINE.shots = null; CINE.men = []; CINE.big = []; CINE.on = false; CINE.stage = 0;
+  }
+  function cineOpen(card) {
+    if (!CINE.shots || CINE.stage !== stageId || !CINE.shots.length) return false;
+    const ko = isKO(), el = document.createElement("div");
+    if (STORY.el) { try { STORY.el.remove(); } catch (e) {} }
+    el.id = "mgStory"; el.className = "k-cine";
+    el.innerHTML = '<div class="sFade"></div><div class="sBar t"></div><div class="sBar b"></div><div class="sCard"><p>' + card.top + "</p><h2>" + card.title + "</h2><small>" + (card.sub || "") + '</small></div><div class="sSub"><b></b><span></span></div><button class="sSkip" type="button">' + (ko ? "건너뛰기 ▸▸" : "SKIP ▸▸") + "</button>";
+    document.body.appendChild(el); document.body.classList.add("mgStoryOn");
+    STORY.el = el; STORY.on = true; STORY.onDone = null; STORY.cls = "cine"; STORY.ko = ko; STORY.typing = 0; STORY.cardT = 0;
+    CINE.on = true; CINE.i = -1; CINE.last = 0; CINE.shake = 0; CINE.hid = []; CINE.set.visible = true; CINE.ui = { fade: el.querySelector(".sFade"), card: el.querySelector(".sCard"), sub: el.querySelector(".sSub"), who: el.querySelector(".sSub b"), txt: el.querySelector(".sSub span"), line: null };
+    CINE.ui.fade.style.opacity = "1";
+    requestAnimationFrame(() => el.classList.add("in"));
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (e.target && e.target.closest && e.target.closest(".sSkip")) storyEnd(); else cineNext(); });
+    cineCut(0);
+    window.__cine = CINE;
+    return true;
+  }
+  function cineCut(i) {
+    const sh = CINE.shots[i];
+    if (!sh) { storyEnd(true); return; }
+    CINE.i = i; CINE.t = 0; CINE.ev = (sh.ev || []).map((e) => [e[0], e[1], 0]); CINE.shake = 0;
+    try { if (sh.on) sh.on(); } catch (e) { window.__cineErr = String(e && e.stack || e); }
+    CINE.men.forEach((a) => { a.talk = 0; a.m.rotation.y = a.yaw; });
+  }
+  function cineNext() { if (CINE.on && CINE.t > 0.35) cineCut(CINE.i + 1); }
+  /* after the stage's own frame: move the cast, then take the camera */
+  function cineStep(ctx) {
+    const now = performance.now(), dt = Math.min(0.05, (now - (CINE.last || now)) / 1000) || 0.016; CINE.last = now;
+    let sh = CINE.shots[CINE.i]; CINE.t += dt;
+    if (CINE.t >= sh.t) { cineCut(CINE.i + 1); if (!CINE.on) return; sh = CINE.shots[CINE.i]; }
+    const t = CINE.t, k = Math.min(1, t / sh.t), cam = ctx.camera, ui = CINE.ui, sec = now / 1000;
+    /* the mission's own people wait outside the frame */
+    const hide = (o) => { if (o && o.visible) { if (CINE.hid.indexOf(o) < 0) CINE.hid.push(o); o.visible = false; } };
+    posts.forEach((p) => { hide(p.mesh); }); if (dress && dress.ally) hide(dress.ally.isObject3D ? dress.ally : dress.ally.mesh); AMB.refs.forEach((q) => hide(q.m)); cam.children.forEach((o) => { if (o.type !== "PointLight" && !o.isLight) hide(o); });
+    try { CINE.ev.forEach((e) => { if (!e[2] && t >= e[0]) { e[2] = 1; e[1](); } }); if (sh.step) sh.step(k, t, dt); } catch (e) { window.__cineErr = String(e && e.stack || e); }
+    /* subtitles */
+    const ln = (sh.say || []).find((l) => t >= l[0] && t < (l[4] || sh.t));
+    if (ln !== ui.line) {
+      ui.line = ln || null; ui.sub.classList.toggle("on", !!ln); CINE.men.forEach((a) => { a.talk = ln && a.who === ln[1] ? 1 : 0; });
+      if (ln) { const c = (window.MGStory && window.MGStory.cast[ln[1]]) || {}; ui.sub.style.setProperty("--c", c.col || "#c9b871"); ui.who.textContent = STORY.ko ? c.ko : c.en; ui.txt.textContent = STORY.ko ? ln[2] : ln[3]; ui.sub.classList.toggle("radio", !!c.radio); gun(c.radio ? "radio" : "tick"); }
+    }
+    ui.card.classList.toggle("show", !!sh.card && t > 0.35 && t < sh.card);
+    ui.fade.style.opacity = String(sh.fade === "in" || sh.fade === "both" ? Math.max(0, 1 - t / 1.1) : 0);
+    if (sh.fade === "out" || sh.fade === "both") { const f = Math.max(0, (t - sh.t + 0.55) / 0.55); if (f > 0) ui.fade.style.opacity = String(Math.min(1, f)); }
+    CINE.set.updateMatrixWorld(true);
+    CINE.men.forEach((a) => { try { cineManStep(a, dt, sec); } catch (e) { window.__cineErr = String(e && e.stack || e); } });
+    /* the camera: a move between two marks, a breath of hand-held, a wider lens
+       when the phone is held upright */
+    let v;
+    if (typeof sh.cam === "function") v = sh.cam(k, t); else { const e = sh.ease === "out" ? 1 - (1 - k) * (1 - k) : k * k * (3 - 2 * k), a = sh.cam[0], b = sh.cam[1]; v = a.map((q, i) => q + (b[i] - q) * e); }
+    const h = sh.hand || 0, hx = (Math.sin(sec * 1.7) + Math.sin(sec * 2.9 + 1)) * h * 0.5, hy = (Math.sin(sec * 2.1 + 2) + Math.sin(sec * 3.7)) * h * 0.5, sk = CINE.shake; CINE.shake = Math.max(0, sk - dt * (0.4 + sk));
+    cam.position.set(v[0] + hx + (Math.random() - 0.5) * sk, v[1] + hy + (Math.random() - 0.5) * sk, v[2]);
+    cam.lookAt(v[3] + hx * 1.6, v[4] + hy * 1.6 + (Math.random() - 0.5) * sk * 0.6, v[5]);
+    const asp = innerWidth / Math.max(1, innerHeight), wide = Math.max(1, Math.min(1.75, 1.3 / asp));
+    cam.fov = 2 * Math.atan(Math.tan((v[6] || 42) * Math.PI / 360) * wide) * 180 / Math.PI; cam.near = 0.12;
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  }
+  function cineStop() {
+    if (!CINE.on) return;
+    CINE.on = false; CINE.hid.forEach((o) => { o.visible = true; }); CINE.hid = [];
+    if (CINE.ctx && CINE.ctx.camera) { CINE.ctx.camera.fov = viewFov(); CINE.ctx.camera.updateProjectionMatrix(); }
+    try { if (window.GunSFX && window.GunSFX.stopLoops) window.GunSFX.stopLoops(); } catch (e) {}
+    cineStrike();
+  }
+
   function storyStart(force) {
     const S = window.MGStory, ep = S && S.eps && S.eps[stageId];
     STORY.skipRadio = false;
@@ -24899,7 +25071,10 @@
     if (!force && STORY.lastStage === stageId) return false;
     STORY.lastStage = stageId;
     const ko = (document.documentElement.lang || "").startsWith("ko");
-    storyOpen(ep, { top: "EPISODE " + ep.ep + " · " + (STAGE.label || ""), title: ko ? ep.ko : ep.en, sub: ko ? ep.when : ep.whenEn, tag: "EP." + ep.ep + " " + (ko ? ep.ko : ep.en) }, "", null);
+    const card = { top: "EPISODE " + ep.ep + " · " + (STAGE.label || ""), title: ko ? ep.ko : ep.en, sub: ko ? ep.when : ep.whenEn, tag: "EP." + ep.ep + " " + (ko ? ep.ko : ep.en) };
+    /* (v170) acted where there is a scene for it; the bubbles everywhere else,
+       and when the story is replayed in the middle of a fight */
+    if (!(phase === "intro" && cineOpen(card))) storyOpen(ep, card, "", null);
     STORY.skipRadio = true;
     window.__story = { stage: stageId, lines: ep.lines.length };
     return true;
@@ -24944,6 +25119,7 @@
   }
   function storyNext() {
     if (!STORY.on || !STORY.el) return;
+    if (CINE.on) { cineNext(); return; }
     const el = STORY.el;
     if (STORY.cardT) { clearTimeout(STORY.cardT); STORY.cardT = 0; }
     if (STORY.typing) {
@@ -25003,7 +25179,8 @@
     if (!cb) storyMark(stageId);
     const el = STORY.el; STORY.el = null;
     document.body.classList.remove("mgStoryOn");
-    if (!cb && phase === "intro") introT0 = performance.now();
+    const acted = CINE.on; if (acted) cineStop();
+    if (!cb && phase === "intro") introT0 = performance.now() - (acted ? Math.max(0, (STAGE.introDur || 3.6) - 1.3) * 1000 : 0);   /* the scene ended at the wall: only the last of the fly-in is left */
     frame._t = performance.now();
     if (el) { if (quiet) el.remove(); else { el.classList.add("out"); setTimeout(() => el.remove(), 480); } }
     if (cb) { try { cb(); } catch (e) { window.__storyErr = String(e); } }
@@ -30420,7 +30597,7 @@
      fin and the burner behind. It passes high overhead, three at a time. */
   function makeJet() {
     return onceModel("jet", () => {
-      const g = new T.Group(), K = vkit(g), S = (c, r, m) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), roughness: r, metalness: m });
+      const g = new T.Group(); g.userData.jet = 1; const K = vkit(g), S = (c, r, m) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), roughness: r, metalness: m });
       const b = S(0x7c8694, 0.55, 0.3), d = S(0x4a525c, 0.6, 0.3), gl = S(0x1c2a36, 0.15, 0.6), w = S(0xdfe3e6, 0.6, 0.1), n = 10;
       const o = (z, rx, ry, y) => { const l = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283; l.push([Math.sin(a) * rx, y + Math.cos(a) * ry, z]); } return l; };
       K.loft([o(6.6, 0.03, 0.03, 0), o(5.6, 0.26, 0.24, 0.02), o(4.2, 0.48, 0.44, 0.06), o(2.4, 0.62, 0.62, 0.1), o(0.4, 0.78, 0.68, 0.04), o(-2.4, 0.74, 0.64, 0), o(-4.2, 0.6, 0.56, 0), o(-5.0, 0.48, 0.48, 0)], b);
