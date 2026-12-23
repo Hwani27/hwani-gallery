@@ -4164,7 +4164,7 @@
     const u = p.mesh && p.mesh.userData;
     if (u && u.kSkin && !p.deadFace) {
       p.deadFace = 1;
-      try { const dm = kMat(u.kSkin, true); u.kMeshes.forEach((m) => { m.material = dm; }); } catch (e) {}
+      try { u.kMeshes.forEach((m) => { m.material = deadMat(m.material); }); } catch (e) {}
     }
     if (!u || !u.head || !u.faceKey || p.deadFace) return;
     p.deadFace = 1;
@@ -4499,15 +4499,16 @@
   const KCH = { ready: false, src: null, tex: {}, mat: {}, dead: {}, kit: {} };
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=164");
-    t.flipY = false; t.encoding = T.sRGBEncoding; t.magFilter = T.NearestFilter;
+    /* (v180) 1024 px and drawn smooth. A phone short of memory gets it at half size. */
+    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=180", (q) => {
+      if (!(navigator.deviceMemory && navigator.deviceMemory <= 2) || !q.image || q.image.width <= 512) return;
+      try { const cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(q.image, 0, 0, 512, 512); q.image = cv; q.needsUpdate = true; } catch (e) {}
+    });
+    t.flipY = false; t.encoding = T.sRGBEncoding;
     t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
     return (KCH.tex[k] = t);
   };
-  const kMat = (k, dead) => {
-    const C = dead ? KCH.dead : KCH.mat, key = k + (dead ? "-dead" : "");
-    return C[k] || (C[k] = new T.MeshStandardMaterial({ map: kTex(key), roughness: 0.98, metalness: 0.0, envMapIntensity: 0.0 }));
-  };
+  const kMat = (k) => KCH.mat[k] || (KCH.mat[k] = new T.MeshStandardMaterial({ map: kTex(k), roughness: 0.98, metalness: 0.0, envMapIntensity: 0.0 }));
   /* (v32) the rig's own animations, sampled by hand: each clip's rotation
      tracks become interpolants, and a pose is written straight onto the
      joints after the old controller has set them — a whole clip, or only the
@@ -4569,7 +4570,7 @@
     u.rifle.position.set(_kv.x + 0.02 * s, _kv.y + 0.13 * s, _kv.z + 0.12 * s);
     u.rifle.rotation.set(pitch || 0, Math.PI, roll || 0);
   }
-  window.__mkSoldier = (r, o) => kenneyPerson(r, o);   /* (v164) test hook: one of each in a row */
+  window.__deadFace = (p) => deathFace(p); window.__mkSoldier = (r, o) => kenneyPerson(r, o);   /* (v164) test hook: one of each in a row */
   window.__mkVehicle = (k) => { const S = { add() {} }; return k === "apc" ? makeAPCModel() : k === "army" ? makeArmyTruck(S, 0, 0, 0) : k === "jeep" ? makeJeep(0, 0, 0) : k === "ally" ? makeAllyJeep() : k === "truck" ? makeTruck(0, 0) : k === "tank" ? makeTankModel() : k === "boat" ? makeEnemyBoat() : k === "drone" ? makeDroneModel(0) : k === "kami" ? makeDroneModel("kami") : k === "jet" ? makeJet() : k === "porter" ? makePorterTruck(S, 0, 0, 0) : k === "wreck" ? makeWreckCar(S, 0, 0, 0, {}) : makeArtModel(k); };   /* (v166) test hook */
   window.__kPose = { pose: (...a) => posePost(...a), hands: (...a) => kHandsUp(...a), kApply: (...a) => kApply(...a), kRifle: (...a) => kRifle(...a), K_BODY, K_ARMS, K_UPPER, K_LEGS, K_TOP };
   const kKit = (hex, r) => KCH.kit[hex] || (KCH.kit[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear(), roughness: r == null ? 0.82 : r, metalness: 0.05 }));
@@ -4581,13 +4582,13 @@
         try { kPrep(g.animations || []); } catch (e) { window.__kAnimErr = String(e); }
         /* (v179) the legs' outer faces lay in the very plane of the tunic's, and the hips
            flickered between the two at every step: the legs come in by a hair */
-        ["leg-left", "leg-right"].forEach((n) => { const o = g.scene.getObjectByName(n); if (o && o.geometry) o.geometry.scale(0.975, 1, 0.975); });
+        ["leg-left", "leg-right"].forEach((n) => { const o = g.scene.getObjectByName(n); if (o && o.geometry) o.geometry.scale(0.975, 1, 0.975).translate(n === "leg-left" ? -0.005 : 0.005, 0, 0); });
         KCH.src = g.scene; KCH.ready = true;
         /* (v109) R9 — the single auxiliary portrait renderer is created here,
            at boot, and reused for every portrait */
         try { window.MGAvatar && window.MGAvatar.boot && window.MGAvatar.boot(); } catch (e) {}
       }, undefined, () => {});
-      ["nk", "nkt", "rok", "civ1", "civ2", "civ3", "civ4", "nko"].forEach((k) => { kMat(k); kMat(k, true); });
+      ["nk", "nkt", "rok", "civ1", "civ2", "civ3", "civ4", "nko"].forEach((k) => { kMat(k); });
     } catch (e) {}
   })();
   /* a Kalashnikov-pattern rifle in blocks: wood stock and handguard, curved
@@ -5167,10 +5168,36 @@
     let r = R.cache.get(m);
     if (r) return r;
     r = m.clone();
-    r.onBeforeCompile = (sh) => {
+    r.onBeforeCompile = rimShader(R, false);
+    r.customProgramCacheKey = () => R.key;
+    RIM_OF.set(r, R);
+    R.cache.set(m, r);
+    return r;
+  }
+  /* (v180) the face of a man who goes down is painted in the same picture, half a
+     width to the right of the living one: his head only looks up its colours over
+     there. Same shader program as before he fell, so nothing compiles mid-fight. */
+  const RIM_OF = new WeakMap(), DEADM = new WeakMap(), DEADS = new WeakSet(), RIM_OFF = { value: 0 };
+  function deadMat(m) {
+    const R = m && RIM_OF.get(m);
+    if (!R || DEADS.has(m)) return m;
+    let d = DEADM.get(m);
+    if (d) return d;
+    d = m.clone();
+    d.onBeforeCompile = rimShader(R, true);
+    d.customProgramCacheKey = () => R.key;
+    RIM_OF.set(d, R); DEADS.add(d);
+    DEADM.set(m, d);
+    return d;
+  }
+  function rimShader(R, dead) {
+    return (sh) => {
       sh.uniforms.uRimCol = R.col;
-      sh.uniforms.uRimK = R.k;
+      sh.uniforms.uRimK = dead ? RIM_OFF : R.k;
       sh.uniforms.uRimPw = R.pw;
+      sh.uniforms.uDead = { value: dead ? 0.5 : 0 };
+      sh.vertexShader = "uniform float uDead;\n" + sh.vertexShader.replace("#include <uv_vertex>",
+        "#include <uv_vertex>\n#ifdef USE_UV\n\tif ( uDead > 0.0 && fract( uv.y ) < 0.37 && uv.x > 0.0 && uv.x < 0.5 ) vUv.x += uDead;\n#endif");
       sh.fragmentShader = "uniform vec3 uRimCol;uniform float uRimK;uniform float uRimPw;\n" + sh.fragmentShader.replace(
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
         "float rimF = pow( 1.0 - clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 ), uRimPw );\n" +
@@ -5181,9 +5208,6 @@
         "outgoingLight += uRimCol * ( rimF * rimFar + 0.04 ) * uRimK;\n" +
         "gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
     };
-    r.customProgramCacheKey = () => R.key;
-    R.cache.set(m, r);
-    return r;
   }
   /* (v109) one draw per material per joint: the code-built boxes (caps,
      stars, pouches, rifle parts) that hang off the same bone and share a
@@ -5281,6 +5305,7 @@
     if (v) return v;
     v = m.clone();
     v.skinning = true;
+    if (RIM_OF.has(m)) RIM_OF.set(v, RIM_OF.get(m)); if (DEADS.has(m)) DEADS.add(v);
     if (m.onBeforeCompile !== T.Material.prototype.onBeforeCompile) v.onBeforeCompile = m.onBeforeCompile;
     if (m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey) v.customProgramCacheKey = m.customProgramCacheKey;
     SKIN_VAR.set(m, v);
@@ -14952,10 +14977,10 @@
     let sl = armTexC[uni];
     if (!sl) {
       const k = img.naturalWidth / 1024;
-      const cv = document.createElement("canvas"); cv.width = 32; cv.height = 48;
-      const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+      const cv = document.createElement("canvas"); cv.width = 64; cv.height = 128;
+      const g = cv.getContext("2d"); g.imageSmoothingEnabled = true;
       /* the right arm's front face, cuff and hand left out */
-      g.drawImage(img, 549 * k, 606 * k, 54 * k, 112 * k, 0, 0, 32, 48);
+      g.drawImage(img, 549 * k, 606 * k, 54 * k, 112 * k, 0, 0, 64, 128);
       const hc = document.createElement("canvas"); hc.width = 4; hc.height = 4;
       const hg = hc.getContext("2d"); hg.drawImage(img, 560 * k, 748 * k, 30 * k, 12 * k, 0, 0, 4, 4);
       const d = hg.getImageData(0, 0, 4, 4).data; let r = 0, gg = 0, b = 0;
@@ -14964,7 +14989,7 @@
     }
     mats.forEach((m) => {
       const t = new T.CanvasTexture(sl.cv);
-      t.encoding = T.sRGBEncoding; t.magFilter = T.NearestFilter; t.wrapS = t.wrapT = T.RepeatWrapping;
+      t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.wrapS = t.wrapT = T.RepeatWrapping;
       const rp = m.userData.rep || [1, 1];
       t.repeat.set(Math.max(1, Math.round(rp[0] * 0.5)), Math.max(1, Math.round(rp[1] * 0.5)));
       if (m.map && m.map !== t) m.map.dispose && m.userData.ownMap && m.map.dispose();
@@ -16161,7 +16186,7 @@
     if (u.kenney) {
       /* (v27) the block-character commander: white dress-uniform skin with
          medals and a red sash, a parade cap, gold epaulettes, a gilded rifle */
-      kMat("cmd"); kMat("cmd", true);
+      kMat("cmd");
       const cm = rimMat(kMat("cmd"));
       u.kMeshes.forEach((m) => { m.material = cm; });
       u.kSkin = "cmd";
