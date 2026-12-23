@@ -1910,6 +1910,7 @@ dict: {
 "제대로 승부": "a real fight",
 "9줄": "9×9",
 "13줄": "13×13",
-"19줄": "19×19"
+"19줄": "19×19",
+"선배님, 큰 판은 귀퉁이부터예요! 초록 동그라미가 있는 화점에 두어 보세요.": "On a big board, start in a corner! Tap the star point with the green circle."
 }
 };

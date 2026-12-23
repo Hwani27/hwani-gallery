@@ -967,7 +967,10 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 body:has(#uno.active) .tg-toast{bottom:calc(214px + var(--sab,0px))}
 body:has(#uno.active) .tg-bubble{top:calc(162px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))}
 /* 첫 수 안내가 떠 있을 때 화질 알림은 그 위로 */
-body:has(.coach-card.show) #gqToast{bottom:calc(284px + var(--sab,0px))}
+body:has(#coachTut.show) .tg-toast{bottom:calc(218px + var(--sab,0px))!important}
+body:has(#uno.active):has(#coachTut.show) .tg-toast{bottom:calc(306px + var(--sab,0px))!important}
+body:has(.coach-card.show) #gqToast{bottom:calc(290px + var(--sab,0px))!important}
+body:has(#uno.active):has(.coach-card.show) #gqToast{bottom:calc(378px + var(--sab,0px))!important}
 
 /* 결과 창을 닫고 판을 볼 때, 예전 '다시 하기' 단추가 판 한가운데에 겹쳐 보이지 않게 (단추 일은 결과 창이 대신한다) */
 :is(#omokStageEnd,#janggiStageEnd,#badukStageEnd,#othelloStageEnd,#unoStageEnd,#chess #stageEnd){visibility:hidden!important;pointer-events:none!important}
@@ -1000,3 +1003,11 @@ body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(284px + var(--sab
 #badukSizeRow{align-items:center;gap:6px}
 #badukSizeRow .bdlab{flex:none;padding:0 6px 0 10px;font-size:14px;font-weight:800;color:#e9d6a6}
 #badukSizeRow .btn.on,#badukSizeRow .btn[aria-pressed="true"]{background:rgba(240,207,122,.24)!important;color:#ffe39a!important;box-shadow:0 0 0 1px #f0cf7a inset}
+
+/* 87차: 체스 색상 창 — 한쪽에 치우친 작은 창 대신 화면 가운데, 뒤 글자가 비치지 않게 */
+#chessMount .themebox{background:linear-gradient(180deg,#2b2319,#17120d)!important}
+#chessMount .themebox .tcustom label{display:flex;align-items:center;gap:10px}
+#chessMount .themebox .tcustom input[type=color]{margin-left:auto;width:44px;height:32px;padding:2px;border-radius:8px}
+#chessMount .themebox .tclose{min-height:46px;font-size:15px;font-weight:800;color:#f6eedb}
+@media (max-width:699px){#chessMount .themebox{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(440px,calc(100% - 24px))!important;top:calc(72px + var(--sat,env(safe-area-inset-top,0px)))!important;max-height:calc(100% - 150px)!important;padding:16px!important}
+#chessMount .themebox .tgrid button{min-height:48px;font-size:14px}}

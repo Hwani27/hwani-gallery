@@ -636,6 +636,12 @@ function themeBox(){
   let el=document.getElementById('themeBox');if(el)return el;
   el=document.createElement('div');el.id='themeBox';el.className='themebox';
   el.addEventListener('pointerdown',e=>e.stopPropagation());
+  // 창 바깥을 누르면 닫힌다 (그 누름으로 뒤의 단추가 눌리지 않게)
+  document.addEventListener('pointerdown',e=>{if(!el.classList.contains('show')||el.contains(e.target))return;
+    if(e.target.closest&&e.target.closest('#themeBtn,.ux-dock,.ux-sheet'))return;
+    el.classList.remove('show');e.preventDefault();e.stopPropagation();
+    const eat=ev=>{ev.preventDefault();ev.stopPropagation();};document.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eat,true),400);},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el.classList.contains('show')){el.classList.remove('show');e.stopPropagation();}},true);
   document.getElementById('app').appendChild(el);return el;
 }
 // ---------- board color themes ----------
