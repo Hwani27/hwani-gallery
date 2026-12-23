@@ -445,7 +445,7 @@ function makeBoard3D(opts){
   function setFlip(v){flip180=!!v;_invalidate(3);}
   function toggle2D(){view2D=!view2D;return view2D;}
   const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
-  let smRad;
+  let smRad, smFlip=0;
   // (세로 화면의 좌우는 돌을 크게 보이려고 판 테두리는 조금 넘치게 두되, 맨 가장자리 줄의 돌은 다 보이게 한다)
   // 가로 화면(태블릿·휴대폰 눕히기·PC)에서 판의 네 모서리가 모두 들어오는 가장 가까운 거리.
   // 예전에는 비율만 보고 거리를 정해 아랫줄 한두 줄이 화면 밖으로 나갔다.
@@ -453,7 +453,8 @@ function makeBoard3D(opts){
     for(const z of [-hz,hz]){const dz=z-tz,k=dz*s,yv=-dz*c;R=Math.max(R,(asp>=1.25?hx/.98:hx-.5)/(T*asp)+(asp>=1.25?k:k-.5*s*Math.sign(z)),Math.abs(yv)/(T*(yv>0?.88:.95))+k);}
     return R;}
   function updateCam(now){
-    const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = (view2D?0:cam.theta)+(flip180?Math.PI:0);
+    const tgtPhi = view2D?0.0001:cam.phi, tgtTheta = view2D?0:cam.theta;
+    smFlip+=((flip180?1:0)-smFlip)*0.15; if(Math.abs((flip180?1:0)-smFlip)<0.0008)smFlip=flip180?1:0;
     smPhi = smPhi===undefined?cam.phi:smPhi+(tgtPhi-smPhi)*0.15;
     smTheta = smTheta===undefined?cam.theta:smTheta+(tgtTheta-smTheta)*0.15;
     const _asp=camera.aspect;
@@ -461,7 +462,7 @@ function makeBoard3D(opts){
     // opts.fitWhole: 세로 화면에서도 판 전체(모서리까지)가 화면 안에 들어오게 기본 거리를 넓힌다 (오셀로처럼 모서리가 중요한 판)
     if(opts.fitWhole&&_asp<1.25){const _need=(Math.max(COLS,ROWS)*0.5+0.95)/(CAMRAD*Math.tan(FOV*Math.PI/360)*_asp);_fit=Math.max(_fit,Math.min(4.6,_need));}
     _fit=Math.max(_fit,_cornerRad(_asp,cam.phi-(_fit-1)*(opts.fitWhole?0.22:0.16))/CAMRAD);
-    let phi=Math.max(0.0001,smPhi-(_fit-1)*(opts.fitWhole?0.22:0.16)), theta=smTheta, rad=cam.rad*_fit;
+    let phi=Math.max(0.0001,smPhi-(_fit-1)*(opts.fitWhole?0.22:0.16)), theta=smTheta+Math.PI*smFlip, rad=cam.rad*_fit;
     if(scene.fog&&scene.fog.__fit!==_fit){scene.fog.__fit=_fit;const _sp=Math.max(COLS,ROWS);scene.fog.near=_sp*1.9*_fit;scene.fog.far=_sp*4.2*_fit;}
     // cinematic intro sweep: swing in from a low, wide angle (모션 줄이기면 바로 제자리)
     const k=_rm()?1:ease((now-introT0)/1700);
@@ -472,12 +473,12 @@ function makeBoard3D(opts){
     // 2D: fit the whole board under the HUD (top ~20% of the screen)
     const _H2=(ROWS+1.6)/0.8, _need=Math.max(_H2,(COLS+1.6)/Math.max(.3,camera.aspect))/2/Math.tan(FOV*Math.PI/360);
     const _tr=view2D?_need*(cam.rad/CAMRAD):rad; smRad=smRad===undefined?_tr:smRad+(_tr-smRad)*0.15; if(view2D)rad=smRad; else if(Math.abs(smRad-rad)>0.01){rad=smRad;}
-    const framing = (view2D? _H2*0.1 : ROWS*0.06);
+    const framing = (view2D? _H2*0.1 : ROWS*0.06)*(1-2*smFlip);
     // 화면 위 안내를 피하려고 판을 시야 앞쪽(카메라 반대 방향)으로 살짝 밀어 둔다 — 180° 회전해도 같은 쪽으로 밀린다
     let tx=cam.tgt.x-framing*Math.sin(theta), ty=cam.tgt.y, tz=cam.tgt.z-framing*Math.cos(theta);
     if(shakeAmp>0.0005){if(!_rm()){tx+=(Math.random()-.5)*shakeAmp;ty+=(Math.random()-.5)*shakeAmp*.6;tz+=(Math.random()-.5)*shakeAmp;}shakeAmp*=0.86;}
     camera.position.set(tx+rad*Math.sin(phi)*Math.sin(theta),ty+rad*Math.cos(phi),tz+rad*Math.sin(phi)*Math.cos(theta));
-    camera.up.set(0,1,0);camera.lookAt(tx,ty,tz);
+    camera.up.set(0,1,0);camera.lookAt(tx,ty,tz);if(smFlip)camera.rotateZ(-Math.PI*smFlip);
   }
   // linearise legacy sRGB-authored colours once per material (game code authors colours as sRGB hex)
   function linearize(root){root.traverse(o=>{const m=o.material;if(!m)return;(Array.isArray(m)?m:[m]).forEach(mm=>{

@@ -1872,6 +1872,7 @@ dict: {
 "둘 다 둘 곳이 없어요 — 무승부": "Neither side can move — draw",
 "10단계": "10 levels",
 "3D 대신 간단한 그림으로 보여 드려요": "Showing a simple picture instead of 3D",
-"아직 둔 수가 없어요": "No moves yet"
+"아직 둔 수가 없어요": "No moves yet",
+"총 {n}수": "Total {n} moves", "총 1수": "1 move in total"
 }
 };

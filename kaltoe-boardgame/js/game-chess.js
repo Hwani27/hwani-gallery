@@ -1579,7 +1579,7 @@ function renderSidePanels(){
   document.getElementById("scoreB").textContent = diff<0? "+"+(-diff) : "";
   // move log in pairs
   const ml=document.getElementById("movelog");ml.innerHTML="";
-  if(!moveLog.length){const e=document.createElement("div");e.className="mv";e.style.cssText="grid-column:1/-1;opacity:.75;font-family:inherit;white-space:normal";e.textContent="아직 둔 수가 없어요";ml.appendChild(e);}
+  if(!moveLog.length){const e=document.createElement("div");e.className="mv0";e.style.cssText="grid-column:1/-1;opacity:.75;font-family:inherit;white-space:normal";e.textContent="아직 둔 수가 없어요";ml.appendChild(e);}
   for(let i=0;i<moveLog.length;i+=2){
     const num=document.createElement("div");num.className="num";num.textContent=(i/2+1)+".";
     const w=document.createElement("div");w.className="mv";w.textContent=moveLog[i]||"";
@@ -1674,7 +1674,8 @@ function setFlip(v){ttFlip=!!v;_chInvalidate(3);}
 function updateCam(){
   // in 2D mode glide toward a top-down lock; in 3D follow user's orbit values
   const targetPhi = view2D ? 0.38 : camState.phi;   // "2D": nearly overhead, tilted just enough to show each piece's silhouette
-  const targetTheta = (view2D ? 0 : camState.theta) + (ttFlip ? Math.PI : 0);
+  const targetTheta = view2D ? 0 : camState.theta;
+  camState._flip=(camState._flip||0)+((ttFlip?1:0)-(camState._flip||0))*0.15; if(Math.abs((ttFlip?1:0)-camState._flip)<0.0008)camState._flip=ttFlip?1:0;
   // smooth transition
   camState._phi = camState._phi===undefined?camState.phi:camState._phi + (targetPhi-camState._phi)*0.15;
   camState._theta = camState._theta===undefined?camState.theta:camState._theta + (targetTheta-camState._theta)*0.15;
@@ -1686,7 +1687,7 @@ function updateCam(){
   const fitScale=Math.max(1,(5.7/Math.tan(hf))/DEFAULT_CAM.rad);
   let effRad = rad*fitScale - punchAmt;
   // v1: cinematic intro sweep + celebration orbit + light shake (view only)
-  let ph=phi, th=theta;
+  let ph=phi, th=theta+Math.PI*camState._flip;
   if(camera.aspect<1&&!view2D)ph=Math.max(0.3,ph-0.32*Math.min(1,(1-camera.aspect)/0.5));
   const _now=performance.now();
   const _ik=Math.min(1,Math.max(0,(_now-_chIntroT0)/1800)), _ie=1-Math.pow(1-_ik,3);
@@ -1697,7 +1698,7 @@ function updateCam(){
   if(_chShake>0.0005){tx+=(Math.random()-.5)*_chShake;ty+=(Math.random()-.5)*_chShake*.5;tz+=(Math.random()-.5)*_chShake;_chShake*=0.86;}
   camera.position.set(tx+effRad*Math.sin(ph)*Math.sin(th),ty+effRad*Math.cos(ph),tz+effRad*Math.sin(ph)*Math.cos(th));
   camera.up.set(0,1,0);
-  camera.lookAt(tx,ty,tz);
+  camera.lookAt(tx,ty,tz);if(camState._flip)camera.rotateZ(-Math.PI*camState._flip);     // 그림도 함께 돌려 판은 제자리, 기울기만 바뀌게
   try{const m=(sel&&board[sel[0]][sel[1]]&&board[sel[0]][sel[1]].c===turn)?pieceMeshes[sel[0]+","+sel[1]]:null;
     if(_v1Sel&&_v1Sel!==m&&_v1Sel.parent)_v1Sel.position.y=0;_v1Sel=m||null;
     if(m)m.position.y=0.16+Math.sin(_now*.006)*.04;}catch(e){}
