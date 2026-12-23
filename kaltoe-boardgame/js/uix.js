@@ -411,11 +411,18 @@ function tickUnoTop(){var top=$('#unoTop');if(!top)return;var bs=$$('b',top);var
 /* ================= 원카드 extras ================= */
 var unoInit=safe(function(){
   var hand=$('#unoHand');if(!hand||hand.dataset.uix)return;hand.dataset.uix='1';var prevN=0,lastRect=null,lastCls='',lastHTML='',lastT=0;
-  function layout(){var cards=$$('.uc',hand);var n=cards.length;if(!n){prevN=0;return;}
-    var cs=getComputedStyle(hand);var W=(hand.clientWidth||window.innerWidth)-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0)-30;var cw=cards[0].offsetWidth||64;var gap=6;var need=n*cw+(n-1)*gap;
-    var ov=need>W?((W-cw)/(n-1)-cw):gap;ov=Math.min(ov,gap);
-    var span=Math.min(40,n*4),mid=(n-1)/2;
-    cards.forEach(function(c,i){c.style.marginLeft=i?ov+'px':'0';var off=n>1?(i-mid)/mid:0;c.style.setProperty('--r',(off*span/2).toFixed(2)+'deg');c.style.setProperty('--dy',(Math.abs(off)*Math.abs(off)*Math.min(18,n*1.6)).toFixed(1)+'px');c.style.zIndex=String(i+1);});
+  function layout(){var cards=$$('.uc',hand);var n=cards.length;if(!n){prevN=0;document.documentElement.style.setProperty('--uh2','0px');return;}
+    var cs=getComputedStyle(hand);var full=(hand.clientWidth||window.innerWidth)-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);var cw=cards[0].offsetWidth||64,ch=cards[0].offsetHeight||cw*1.4;var gap=6;
+    // 부채꼴로 기울면 양 끝 카드가 바깥으로 밀려 나가요. 그만큼 폭을 남겨 화면 밖으로 잘리지 않게 해요(92차).
+    function fit(m){var span=Math.min(40,m*4),a=m>1?span/2*Math.PI/180:0,out=0.8*ch*Math.sin(a)+cw/2*Math.cos(a)+ch/2*Math.sin(a)-cw/2;return {span:span,ov:m>1?Math.min(gap,(full-2*out-cw)/(m-1)-cw):0};}
+    // 카드가 너무 많아 한 장의 보이는 폭이 28px 보다 좁아지면 두 줄로 놓아요. 뒷줄은 위로 올려 부서와 숫자가 보이게 해요.
+    var one=fit(n),two=n>=10&&cw+one.ov<28,n1=two?Math.ceil(n/2):n,f1=two?fit(n1):one,f2=two?fit(n-n1):null,rise=two?Math.round(ch*0.62):0;
+    var w1=n1*cw+(n1-1)*f1.ov,w2=two?(n-n1)*cw+(n-n1-1)*f1.ov:w1;
+    hand.classList.toggle('tight',two||(n>1&&cw+one.ov<cw*0.72));
+    document.documentElement.style.setProperty('--uh2',rise+'px');
+    cards.forEach(function(c,i){var back=two&&i<n1,k=two&&i>=n1?i-n1:i,m=two&&i>=n1?n-n1:n1,sp=two&&i>=n1?f2.span:f1.span,mid=(m-1)/2,off=m>1?(k-mid)/mid:0;
+      c.style.marginLeft=k?f1.ov+'px':(two&&i===n1?(-(w1+w2)/2).toFixed(1)+'px':'0');c.style.left=two?((w2-w1)/4).toFixed(1)+'px':'';
+      c.style.setProperty('--r',(off*sp/2).toFixed(2)+'deg');c.style.setProperty('--dy',(off*off*Math.min(18,m*1.6)-(back?rise:0)).toFixed(1)+'px');c.style.zIndex=String(i+1);});
     if(n>prevN&&prevN>0){cards.slice(prevN-n<0?prevN:0).forEach(function(c,j){c.classList.add('uix-in');c.style.animationDelay=(j*60)+'ms';});}
     if(n<prevN&&lastRect&&Date.now()-lastT<1500)flyCard();
     prevN=n;tickUnoTop();}

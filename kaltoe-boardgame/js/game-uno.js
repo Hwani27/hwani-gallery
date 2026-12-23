@@ -441,7 +441,8 @@ const Uno=(function(){
       d.className=cls;
       d.setAttribute('aria-label',cardName(card));
       const sp=SPECIAL[card.type];
-      d.innerHTML=(card.color==='wild'?'<em class="chips"><i></i><i></i><i></i><i></i></em>':'<em>'+DEPT_IC[card.color]+'</em>')+(sp?'<span class="sym sp"><i>'+sp.ic+'</i>'+(card.type==='draw2'||card.type==='wild4'?'<b>'+label+'</b>':'')+'<small>'+sp.t+'</small></span>':'<span class="sym">'+label+'</span>')+'<small class="br">'+label+'</small>';
+      if(sp)d.classList.add('sp');
+      d.innerHTML=(card.color==='wild'?'<em class="chips"><i></i><i></i><i></i><i></i></em>':'<em>'+DEPT_IC[card.color]+'</em>')+(sp?'<span class="sym sp"><i>'+sp.ic+'</i>'+(card.type==='draw2'||card.type==='wild4'?'<b>'+label+'</b>':'')+'<small>'+sp.t+'</small></span>':'<span class="sym">'+label+'</span>')+'<small class="br">'+label+'</small><u class="ix">'+(sp?sp.ic:label)+'</u>';
       d.onclick=()=>onCardClick(i);
       el.appendChild(d);
     });
