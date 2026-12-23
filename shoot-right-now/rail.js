@@ -164,8 +164,8 @@
     EPI = !!(STAGE && STAGE.epi && !SIDE && !SURV);
     try { CHX = !BOSSRUN && !EPI && !SIDE && P && P.challenge ? P.challenge(stageId) : null; } catch (e) { CHX = null; }
     window.__chx = CHX ? CHX.id : "";
-    /* a rematch takes nothing out of the depot */
-    try { LOAD = BOSSRUN || EPI || SIDE || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
+    /* (v174) 보스 재도전도 작전과 같이 보급 로드아웃(2번 슬롯·탄약)을 받는다 */
+    try { LOAD = EPI || SIDE || CHX && (CHX.fx.bare || CHX.fx.lives) ? null : (P && P.takeLoadout ? P.takeLoadout() : null); } catch (e) { LOAD = null; }
     try {
       DIFF = (P && P.diffDef) || DIFF;
       diffKey = (P && P.diff) || "normal";
@@ -16145,6 +16145,9 @@
     post.rocketT = 6;
     post.charge = 0;
     post.jam = 0;
+    post.stun = 0;
+    post.openT = 0;
+    post.pinned = 0;
     post.mesh.scale.multiplyScalar(1.45);
     post.orbitW = 0.5;
     bossPost = post;
@@ -16384,7 +16387,7 @@
     post.coverG = bossCovers[1];
     post.state = "hidden";
     post.stateT = 1.1;
-    post.launchT = 3.4;
+    post.launchT = 1.8;   /* (v174) 첫 사출 3.4 → 1.8 s */
     post.exposeT = 0;
     post.waveN = 0;
     post.droneLast = 0;
@@ -16940,10 +16943,11 @@
       e: { kind: "boss", mesh: g, alive: true, hp: hp, h: 2.8, _tag: null },
       role: "boss", air: "art", isBoss: true, i: 1, gunKind: kind,
       x: p0.x, z: p0.z, y: 0.3, hpMax: hp, spotI: 1, live: false, state: "idle", stateT: 1.0,
-      aim: 2.6 * (DIFF.aim || 1), aimMax: 2.6 * (DIFF.aim || 1), burstN: 0, shotT: 0, expose: 1,
-      salvoT: 5.1, salvo: 0, tubes: kind === "coastal" ? 1 : kind === "spg" ? 2 : 4,
+      /* (v174) 짤짤이 완화(aim 2.6 → 3.1) · 첫 일제 5.1 → 4.0 s · 개방 창/제압 상태 추가 */
+      aim: 3.1 * (DIFF.aim || 1), aimMax: 3.1 * (DIFF.aim || 1), burstN: 0, shotT: 0, expose: 1,
+      salvoT: 4.0, salvo: 0, tubes: kind === "coastal" ? 1 : kind === "spg" ? 2 : 4,
       moveT: 9 + Math.random() * 4, jump: null, bob: 0, knock: 0, recoil: 0, hitFlash: 0,
-      dying: 0, visTop: 2.8, phaseN: 0, stun: 0, charge: 0
+      dying: 0, visTop: 2.8, phaseN: 0, stun: 0, charge: 0, jam: 0, openT: 0, pinned: 0
     };
     g.position.set(post.x, 0.3, post.z);
     if (SCENE) SCENE.add(g);
@@ -16963,6 +16967,7 @@
     if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
     if (p.e.alive === false) { stepDyingVehicle(p, ctx, dt); return; }
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 2.4);
+    if (p.openT > 0) p.openT = Math.max(0, p.openT - dt);
     if (p.stun > 0) p.stun -= dt;
     /* a mobile gun moves between firing beds; a fixed battery does not */
     if (p.gunKind !== "coastal" && p.stun <= 0) {
@@ -17042,24 +17047,37 @@
       if (p.salvoT <= 0 || p.salvoT < 0.001) {
         p.salvo = 1.7;
         p.salvoT = 999;
+        p.jam = 0;
         if (!p.salvoCalled) { p.salvoCalled = 1; radio(isKO() ? "적 포진지 준비! 포구가 빛나면 약점을 노려라!" : "Enemy battery taking aim — hit the vent!", 3000); }
       }
     }
     /* between salvos, a burst from the gun that is aimed at the player */
-    p.aim -= dt * seenK(p) * (p.lit ? 1.4 : 1);
-    if (p.burstN > 0) {
-      p.shotT -= dt;
-      if (p.shotT <= 0) {
-        try { enemyFire(ctx, p, p.burstN === 3 ? 12 : 0); } catch (e) {}
-        p.burstN--;
-        p.shotT = 0.26;
+    /* (v174) 스턴 동안에는 조준·버스트 정지(프리파이어 창) · 첫 발 12 → 15 */
+    if (p.stun <= 0) {
+      p.aim -= dt * seenK(p) * (p.lit ? 1.4 : 1);
+      if (p.burstN > 0) {
+        p.shotT -= dt;
+        if (p.shotT <= 0) {
+          try { enemyFire(ctx, p, p.burstN === 3 ? 15 : 0); } catch (e) {}
+          p.burstN--;
+          p.shotT = 0.26;
+        }
+      } else if (p.aim <= 0) {
+        p.burstN = 3;
+        p.shotT = 0.08;
+        p.aim = p.aimMax + 0.9;
+        p.pinned = 0;
       }
-    } else if (p.aim <= 0) {
-      p.burstN = 3;
-      p.shotT = 0.08;
-      p.aim = p.aimMax + 0.9;
     }
     p.visTop = p.y + 2.6;
+    /* (v174) 인간형과 같은 예고 창 링 */
+    {
+      const wl = p.burstN === 0 && p.salvo <= 0 && p.stun <= 0 && p.aim > 0 ? p.aim / Math.max(0.25, seenK(p) * (p.lit ? 1.4 : 1)) : 0;
+      p.warnT = wl;
+      if (wl > 0 && wl <= warnNow()) {
+        if (!p.warnOn) { p.warnOn = 1; try { onWarnStart(ctx, p); } catch (e) { window.__warnErr = String(e && e.stack || e); } }
+      } else p.warnOn = 0;
+    }
     const prog = Math.max(0, Math.min(1, 1 - p.aim / Math.max(0.001, p.aimMax)));
     try { placeTag(p, ctx, prog, true); } catch (e) {}
   }
@@ -17289,6 +17307,7 @@
           }, i * 150);
         }
         blastShake(ctx, p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, 1.6, 0.24);
+        p.jam = 0;
         p.rocketT = 8 + Math.random() * 2;
       }
       return;
@@ -17318,7 +17337,8 @@
     if (post) {
       post.live = true;
       post.state = "hidden";
-      post.stateT = 1.2;
+      /* (v174) 첫 노출까지의 데드타임 단축(human 1.2 → 0.6s) */
+      post.stateT = 0.6;
       post.expose = post.air ? 1 : 0;
       if (post.air === "heli") { post.state = "hover"; post.enterT = 0; }
       post.aim = post.aimMax;
@@ -17326,7 +17346,7 @@
       /* (v80) was `post.air === "apc" ? 3.2 : undefined`: the else branch
          overwrote the art boss's own 9–13 s moveT with undefined, so
          mlrs/spg never jumped between firing positions (NaN timer). */
-      if (post.air === "apc") post.moveT = 3.2;
+      if (post.air === "apc") post.moveT = 2.4;
     }
     if (STAGE.bossKind === "commander" && post) {
       /* two bodyguards step out in front of him (three for the last stand) */
@@ -17337,7 +17357,8 @@
         } catch (err) { window.__guardErr = String(err && err.stack || err); }
       });
     }
-    try { cutIn(bossName(post), (STAGE.label || "") + " · BOSS"); } catch (e) {}
+    /* (v174) '보스 재도전'은 컷인을 생략해 바로 싸운다 */
+    if (!BOSSRUN) { try { cutIn(bossName(post), (STAGE.label || "") + " · BOSS"); } catch (e) {} }
     try { gun("bossAlarm"); } catch (e) {}
     /* (v78) the stage's own variant: a searchlight for a night fight, and
        ground escorts that belong to this stretch of the line */
@@ -17350,9 +17371,42 @@
        stale Korean on these lines once #51 merges. */
     if (STAGE.bossRadio) radio(KO ? STAGE.bossRadio : (STAGE.bossRadioEn || STAGE.bossRadio), 4800);
     else if (STAGE.bossKind === "apc") radio(KO ? "중장갑 차량 확인! 호위 병력 분리, 측면을 노려라!" : "Heavy armor confirmed! The escorts are splitting off — hit the flank!", 4800);
+    /* (v174) 보스 아레나 1회성 보급: 좌/우 엄폐 부근에 탄약 상자 하나 */
+    try { bossArenaPickup(ctx); } catch (e) { window.__bossPickupErr = String(e && e.stack || e); }
     /* (v69) the entrance: a short push in on the boss with its name under it */
     try { bossFocusStart(post); } catch (e) { window.__bossFocusErr = String(e); }
     window.__railPhase = "boss";
+  }
+
+  /* (v174) 보스 아레나 1회성 보급 상자 — 판당 하나, startBoss 에서 좌/우 엄폐 앞에 놓는다 */
+  function bossArenaPickup(ctx) {
+    if (SIDE || !ctx || !ctx.scene) return null;
+    if (pickups.some((p) => p.bossArena)) return null;
+    /* 좌/우 엄폐 앞 후보를 훑는다: 벽·기존 보급품과 겹치지 않는 첫 자리 */
+    const tries = [[-4.4, 6.4], [4.4, 6.4], [-4.6, 7.6], [4.6, 7.6], [-3.2, 7.0], [3.2, 7.0], [-2.0, 6.0], [2.0, 6.0], [-5.2, 8.2], [5.2, 8.2], [-4.0, 5.2], [4.0, 5.2]];
+    const notes = [];
+    let q = null;
+    for (let i = 0; i < tries.length && !q; i++) {
+      const c = waveXY({ yaw: bossYaw, hold: bossHold }, tries[i][0], tries[i][1]);
+      const wall = insideWall(c.x, c.z, 0.45);
+      const near = pickups.some((p) => p.mesh && Math.hypot(p.mesh.position.x - c.x, p.mesh.position.z - c.z) < 1.6);
+      notes.push([tries[i][0], tries[i][1], wall, near]);
+      if (!wall && !near) q = c;
+    }
+    window.__bossPickupTry = notes;
+    if (!q) return null;
+    const kind = "ammo";
+    const y = 0.32 + 0.19;
+    let mesh = null;
+    try { mesh = makePickup(kind); } catch (e) { window.__bossPickupErr = String(e && e.message || e); }
+    if (!mesh) return null;
+    mesh.position.set(q.x, y, q.z);
+    mesh.userData.bob = Math.random() * 6;
+    mesh.userData.noBlock = 1;
+    ctx.scene.add(mesh);
+    pickups.push({ mesh: mesh, kind: kind, taken: false, y: y, bossArena: true });
+    window.__bossPickup = { kind: kind, x: +q.x.toFixed(2), y: y, z: +q.z.toFixed(2) };
+    return mesh;
   }
 
   function livingHostiles() {
@@ -18519,7 +18573,8 @@
     if (SURV) w -= Math.min(0.18, Math.max(0, survWave - 1) * 0.012);
     else {
       let idx = 0;
-      try { idx = Math.max(0, STAGES.findIndex((s) => s.id === stageId)); } catch (e) { idx = 0; }
+      /* (v174) STAGES 는 객체라 findIndex 가 늘 예외 → idx 0 이었다. 작전 순서로 찾아 후반 경고 창 축소를 살린다 */
+      try { idx = Math.max(0, STAGE_ORD.indexOf(stageId)); } catch (e) { idx = 0; }
       if (idx >= 8) w -= Math.min(0.14, (idx - 7) * 0.019);
     }
     return Math.max(0.6, w);
@@ -18529,6 +18584,11 @@
     const key = diffKey + "|" + (SURV ? "sv" + survWave : stageId);
     if (key !== _warnKey) { _warnKey = key; _warnVal = warnWindow(); }
     return _warnVal;
+  }
+  /* (v174) 보스가 경고 창에 있으면 호위·낙하병은 조준을 멈춘다(한 화면에 경고 하나) */
+  function bossWarnNow() {
+    const b = bossPost;
+    return !!(b && b.warnT > 0 && b.warnT <= warnNow());
   }
   let WR = null;
   function warnRig(p, ctx) {
@@ -20037,8 +20097,9 @@
     document.body.appendChild(box);
     slowmo = 1.4; slowK = 0.35;
     try { window.GunSFX && window.GunSFX.boom && window.GunSFX.boom(); } catch (e) {}
-    setTimeout(() => box.classList.add("out"), 2100);
-    setTimeout(() => box.remove(), 2700);
+    /* (v174) 등장 컷인 데드타임 단축 */
+    setTimeout(() => box.classList.add("out"), 1400);
+    setTimeout(() => box.remove(), 1900);
     void ko;
   }
   /* (v150) 결과 별: 하나씩 튀어나오며 소리가 난다. 움직임 줄이기 설정이면 바로 보인다. */
@@ -22300,10 +22361,11 @@
       const d = Math.hypot(qx - p.x, qz - p.z);
       if (d > ROCKET_R) return;
       any = true;
-      if (q.air === "apc" || q.air === "heli") {
+      /* (v174) RPG = 포병·요격: 포병(art)에도 12 피해 · 인간형 보스 6 유지 */
+      if (q.air === "apc" || q.air === "heli" || q.air === "art") {
         const bb = new T.Box3().setFromObject(q.mesh);
         const c = new T.Vector3(); bb.getCenter(c);
-        try { airDamage(ctx, q, c, bb, q.air === "apc" ? 18 : 10); } catch (e) { window.__rocketAirErr = String(e); }
+        try { airDamage(ctx, q, c, bb, q.air === "apc" ? 18 : q.air === "art" ? 12 : 10); } catch (e) { window.__rocketAirErr = String(e); }
         return;
       }
       if (q.role === "boss") {
@@ -22359,10 +22421,31 @@
     const cx = aimN.x, cy = aimN.y, asp = innerWidth / Math.max(1, innerHeight);
     let n = 0;
     posts.forEach((p) => {
-      if (!p || !p.mesh || p.air || p.drone || p.role === "boss" || p.role === "hostage" || p.commander || !p.e || p.e.alive === false) return;
-      if ((p.state !== "fire" && p.state !== "peek") || p.burstN > 0) return;
+      /* (v174) AR = 제압: 보스·지휘관·차량 보스도 조준이 늦춰진다(보스 상한 0.6 · 발당 0.04) */
+      if (!p || !p.mesh || p.drone || p.role === "hostage" || !p.e || p.e.alive === false) return;
+      const bossLike = p.role === "boss" || p.commander || !!p.isBoss;
+      if (!bossLike) {
+        if (p.air) return;
+        if ((p.state !== "fire" && p.state !== "peek") || p.burstN > 0) return;
+      } else {
+        if (p.burstN > 0 || !(p.aim > 0)) return;
+        if (!p.air) {
+          /* human boss/commander: only while he is up and aiming */
+          if (p.state !== "fire" && p.state !== "peek") return;
+        } else if ((p.stun || 0) > 0) return;
+      }
       _rv.set(p.mesh.position.x, (p.y || 0.3) + 1.1, p.mesh.position.z).project(ctx.camera);
       if (_rv.z > 1 || Math.hypot((_rv.x - cx) * asp, _rv.y - cy) > 0.6) return;
+      if (bossLike) {
+        if ((p.pinned || 0) >= 0.6) return;
+        const addB = 0.04;
+        p.aim += addB; p.pinned = (p.pinned || 0) + addB; n++;
+        if (p.pinned >= 0.5 && p.pinSaid !== (p.pinN || 0)) {
+          p.pinSaid = p.pinN || 0;
+          try { floatTxt((_rv.x * 0.5 + 0.5) * innerWidth, (-_rv.y * 0.5 + 0.5) * innerHeight - 26, KO ? "제압" : "PINNED", ""); } catch (e) {}
+        }
+        return;
+      }
       /* capped: he is held, never frozen, so one rifle cannot switch a street off */
       if ((p.pinned || 0) >= 1.2) return;
       const add = 0.13;
@@ -23461,7 +23544,8 @@
       }
     } else if (p.state === "fire") {
       p.expose = Math.min(1, p.expose + dt / 0.2);
-      p.aim -= dt * seenK(p);
+      /* (v174) 보스 경고 창 동안 호위·낙하병의 조준 진행을 멈춘다 */
+      if (!(p !== bossPost && bossWarnNow())) p.aim -= dt * seenK(p);
       if (p.burstN > 0) {
         /* the burst he actually fires: flash, tracer, recoil; only the first
            round of it carries the damage, so one attack still costs one hit */
@@ -23527,7 +23611,9 @@
     /* (v95) 조준 경고: "이 적이 몇 초 뒤에 쏘는가"를 한 값으로 모은다.
        화면 밖에서 쏘는 적은 seenK=0 이라 조준이 멈추므로 경고도 뜨지 않는다. */
     {
-      const wl = p.state === "fire" && p.burstN === 0 && p.aim > 0 ? p.aim / Math.max(0.25, seenK(p)) : 0;
+      /* (v174) 보스가 경고 중이면 호위·낙하병의 링은 꺼 둔다(겹침 방지) */
+      const holdWarn = p !== bossPost && bossWarnNow();
+      const wl = !holdWarn && p.state === "fire" && p.burstN === 0 && p.aim > 0 ? p.aim / Math.max(0.25, seenK(p)) : 0;
       p.warnT = wl;
       if (wl > 0 && wl <= warnNow()) {
         if (!p.warnOn) { p.warnOn = 1; try { onWarnStart(ctx, p); } catch (e) { window.__warnErr = String(e && e.stack || e); } }
@@ -30545,7 +30631,8 @@
       cx: p0.x, cz: p0.z, baseY: m.y || 8.6,
       orbitR: m.orbit || 5.0, orbitT: Math.random() * 6.28, orbitW: m.ow || 0.42,
       hpMax: hp, gunnerAlive: true,
-      aim: 2.8 * (DIFF.aim || 1), aimMax: 2.8 * (DIFF.aim || 1), burstN: 0, shotT: 0,
+      /* (v174) 기총 짤짤이 완화: 2.8 → 3.4 s */
+      aim: 3.4 * (DIFF.aim || 1), aimMax: 3.4 * (DIFF.aim || 1), burstN: 0, shotT: 0, stun: 0, openT: 0, pinned: 0,
       live: false, state: "hover", expose: 1, smokeT: 0,
       bob: Math.random() * 6, walk: 0, moving: false,
       fallV: 0, spin: 0, dying: 0, visTop: 0
@@ -30718,7 +30805,7 @@
     let ox, oz, oy, lean = 0;
     if (p.front && p.live !== false) {
       /* climb out first (over whatever it was hiding behind), then sweep */
-      p.enterT = Math.min(1, (p.enterT || 0) + dt / 2.6);
+      p.enterT = Math.min(1, (p.enterT || 0) + dt / 1.4);   /* (v174) 2.6 → 1.4 s */
       const sw = Math.sin(p.orbitT * 1.15) * p.sweep;
       const fw = 1.2 + Math.cos(p.orbitT * 0.83) * 2.4 - (p.isBoss ? Math.max(0, Math.sin(p.orbitT * 0.41)) * 3.5 : 0);
       ox = p.front.x + p.lat.x * sw + p.fwd.x * fw;
@@ -30780,8 +30867,13 @@
       try { p.lamp = heliLamp(p.mesh); window.__heliLamp = (window.__heliLamp || 0) + 1; } catch (e) { window.__lampErr = String(e); }
     }
     p.visTop = p.y + 2.3;
-    if (p.isBoss && p.live !== false && (p.enterT || 0) >= 1) heliRockets(ctx, p, dt);
+    /* (v174) 브레이크 스턴·약점 개방 창: 기절한 동안 기총·로켓 충전이 멈춘다 */
+    if (p.openT > 0) p.openT = Math.max(0, p.openT - dt);
+    if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+    const stunned = p.stun > 0;
+    if (p.isBoss && p.live !== false && (p.enterT || 0) >= 1 && !stunned) heliRockets(ctx, p, dt);
     if (p.live !== false) {
+      if (!stunned) {
       p.aim -= dt * seenK(p);
       /* (v52) the door gunner works in short bursts: the first round hurts,
          the rest are tracers that chew the wall by your shoulder */
@@ -30789,21 +30881,29 @@
         p.burstN = p.isBoss ? 4 : 3;
         p.shotT = 0.05;
         p.aim = p.aimMax + Math.random() * 0.9;
+        p.pinned = 0;
         window.__heliBurst = (window.__heliBurst || 0) + 1;
       }
       if (p.burstN > 0) {
         p.shotT -= dt;
         if (p.shotT <= 0) {
-          heliFire(ctx, p, p.burstN === (p.isBoss ? 4 : 3) ? (p.isBoss ? 11 : 8) : 0);
+          heliFire(ctx, p, p.burstN === (p.isBoss ? 4 : 3) ? (p.isBoss ? 13 : 8) : 0);
           p.burstN--;
           p.shotT = 0.17;
         }
+      }
       }
       if (p.e.hp <= 3) {
         p.smokeT -= dt;
         if (p.smokeT <= 0) { p.smokeT = 0.16; smokeAt(ctx, p.x + (Math.random() - 0.5), p.y + 0.5, p.z, 0x35322e); }
       }
-    }
+      /* (v174) 기총 경고 창: 마지막 warnNow() 동안 링이 뜬다 */
+      const wl = p.burstN === 0 && !(p.charge > 0) && p.stun <= 0 && p.aim > 0 ? p.aim / Math.max(0.25, seenK(p)) : 0;
+      p.warnT = wl;
+      if (wl > 0 && wl <= warnNow()) {
+        if (!p.warnOn) { p.warnOn = 1; try { onWarnStart(ctx, p); } catch (e) { window.__warnErr = String(e && e.stack || e); } }
+      } else p.warnOn = 0;
+    } else { p.warnT = 0; p.warnOn = 0; }
     const prog = p.gunnerAlive ? Math.max(0, Math.min(1, 1 - p.aim / Math.max(0.001, p.aimMax))) : 0;
     placeTag(p, ctx, prog, p.live !== false && p.gunnerAlive);
   }
@@ -31436,7 +31536,8 @@
       p.visTop = p.y + 2.2;
       if (p.chuteOn) p.visTop = p.y + 3.55;
       if (p.live !== false) {
-        p.aim -= dt * seenK(p);
+        /* (v174) 보스 경고 창 동안 낙하병의 조준 진행을 멈춘다 */
+        if (!(p !== bossPost && bossWarnNow())) p.aim -= dt * seenK(p);
         if (p.burstN > 0) {
           p.shotT -= dt;
           if (p.shotT <= 0) {
@@ -31770,11 +31871,12 @@
       e: { kind: "boss", mesh: g, alive: true, hp: hp, h: 2.8, _tag: null },
       role: "boss", air: "apc", isBoss: true, i: 1,
       x: p0.x, z: p0.z, y: 0.3,
-      hpMax: hp, spotI: 1, live: false, state: "hidden", stateT: 1.2,
+      hpMax: hp, spotI: 1, live: false, state: "hidden", stateT: 0.6,
       aim: 2.4 * (DIFF.aim || 1), aimMax: 2.4 * (DIFF.aim || 1), burstN: 0, shotT: 0, expose: 1,
-      jump: null, moveT: 3.2, bob: 0, walk: 0, moving: false,
+      jump: null, moveT: 2.4, bob: 0, walk: 0, moving: false,
       knock: 0, recoil: 0, visTop: 0,
-      tank: tank, cannonT: 6.5, charge: 0, jam: 0, stun: 0, phaseN: 0
+      /* (v174) moveT 3.2→2.4 · 첫 주포 6.5→5.0 s · 개방 창/제압 상태 추가 */
+      tank: tank, cannonT: 5.0, charge: 0, jam: 0, stun: 0, phaseN: 0, openT: 0, pinned: 0
     };
     g.position.set(post.x, 0.3, post.z);
     if (SCENE) SCENE.add(g);
@@ -31812,21 +31914,23 @@
       try { gun("bossAlarm"); } catch (e) {}
       phaseBanner("WARNING", p.phaseN === 1 ? (isKO() ? "2단계 · 적 증원 강하" : "PHASE 2 · REINFORCEMENTS") : (isKO() ? "최종 단계 · 전력 강하" : "FINAL PHASE · ALL IN"));
       if (p.commander) p.aimMax = Math.max(0.9, p.aimMax * 0.85);
-      const n = p.phaseN === 1 ? 2 : 3;
+      /* (v174) 동시 경고원 감소: 낙하병 2→3명을 정예(tough) 1명으로 · 연출·배너·링·히트스톱은 그대로 */
+      const n = 1;
       for (let i = 0; i < n; i++) {
-        const lat = (i - (n - 1) / 2) * 4.2 + (Math.random() - 0.5);
+        const lat = (Math.random() - 0.5) * 3.2;
         try {
-          const q = makeParaPost({ yaw: bossYaw, hold: bossHold }, { air: "para", role: "para", lat: lat, dep: 13 + Math.random() * 2, y: 7.6 + Math.random(), land: [lat * 1.1, 9.6 + Math.random()] }, 90 + i);
+          const q = makeParaPost({ yaw: bossYaw, hold: bossHold }, { air: "para", role: "tough", lat: lat, dep: 13 + Math.random() * 2, y: 7.6 + Math.random(), land: [lat * 1.1, 9.6 + Math.random()] }, 90 + i);
           q.live = true; q.state = "drop"; q.burstN = 0; q.aim = (q.aimMax || 2.4) * (0.8 + Math.random() * 0.4);
         } catch (err) { window.__escortErr = String(err && err.stack || err); }
       }
     }
   }
-  /* the main gun: every 7-9 s it lays on the player for 1.8 s with a growing
+  /* the main gun: every 7-9 s it lays on the player for 2.0 s with a growing
      glow at the muzzle; four rounds into the muzzle (or the vent) jam it,
      otherwise the shell lands for heavy damage */
   function stepCannon(p, ctx, dt) {
-    if (p.stun > 0) { p.stun -= dt; return; }
+    /* (v174) 스턴 감소는 stepBoss2 가 한 번만 한다 — 여기서는 멈추기만 */
+    if (p.stun > 0) return;
     if (p.charge > 0) {
       p.charge -= dt;
       const mz = p.mesh.userData.cannonMuzzle || p.mesh;
@@ -31837,7 +31941,7 @@
       mz.getWorldPosition(_mz);
       p.glow.visible = true;
       p.glow.position.copy(_mz);
-      const k = 1 - p.charge / 1.8;
+      const k = 1 - p.charge / 2.0;
       p.glow.scale.setScalar(0.6 + k * 2.4 + Math.sin(k * 40) * 0.2);
       p.glow.rotation.y += dt * 6;
       if (p.charge <= 0) {
@@ -31854,7 +31958,7 @@
     }
     p.cannonT -= dt;
     if (p.cannonT <= 0 && !p.jump) {
-      p.charge = 1.8;
+      p.charge = 2.0;
       p.jam = 0;
       radio(p.tank ? "적 전차 주포 조준! 포구를 쏴서 막아라!" : "적 장갑차 기관포 조준! 포구를 쏴서 막아라!", 2400);
       gun("dry");
@@ -31863,6 +31967,10 @@
 
   function stepBoss2(p, ctx, dt) {
     const cam = ctx.camera;
+    /* (v174) 브레이크 스턴·약점 개방 창: 스턴 동안에는 주포 충전·조준·버스트가 모두 멈춘다 */
+    if (p.openT > 0) p.openT = Math.max(0, p.openT - dt);
+    if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+    const stunned = p.stun > 0;
     stepCannon(p, ctx, dt);
     if (p.jump) {
       const j = p.jump;
@@ -31896,21 +32004,25 @@
         p.jump = { fx: p.x, fz: p.z, tx: np.x, tz: np.z, t: 0 };
       }
     }
-    /* a two-shot threat: the ring runs down, then two heavy rounds */
-    p.aim -= dt * seenK(p);
-    if (p.burstN > 0) {
-      p.shotT -= dt;
-      if (p.shotT <= 0) {
-        enemyFire(ctx, p, p.burstN === 2 ? 16 : 22);
-        p.burstN--;
-        p.shotT = 0.5;
+    /* a two-shot threat: the ring runs down, then two heavy rounds
+       (v174) HP 50% 이하에서는 3점사(16·22·22) — 스턴 중에는 조준·버스트 정지 */
+    if (!stunned) {
+      p.aim -= dt * seenK(p);
+      if (p.burstN > 0) {
+        p.shotT -= dt;
+        if (p.shotT <= 0) {
+          enemyFire(ctx, p, p.burstN === p.burstMax ? 16 : 22);
+          p.burstN--;
+          p.shotT = 0.5;
+        }
+      } else if (p.aim <= 0) {
+        p.burstMax = p.e.hp <= p.hpMax * 0.5 ? 3 : 2;
+        p.burstN = p.burstMax;
+        p.shotT = 0.04;
+        p.aim = p.aimMax + 0.7;
+        p.pinned = 0;
+        if (p.mesh.userData && p.mesh.userData.turret) p.recoil = 1;
       }
-    } else if (p.aim <= 0) {
-      p.burstN = 2;
-      p.burstMax = 2;
-      p.shotT = 0.04;
-      p.aim = p.aimMax + 0.7;
-      if (p.mesh.userData && p.mesh.userData.turret) p.recoil = 1;
     }
     p.mesh.position.set(p.x, p.y, p.z);
     p.mesh.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z);
@@ -31922,6 +32034,14 @@
       if (tu) tu.position.z = (tu.userData.recoilBaseZ != null ? tu.userData.recoilBaseZ : -0.4) - p.recoil * 0.12;
     }
     p.visTop = p.y + 2.2;
+    /* (v174) 인간형과 같은 예고 창: 마지막 warnNow() 초 동안 링이 뜨고, 그 안의 명중은 브레이크 카운터가 된다 */
+    {
+      const wl = p.burstN === 0 && !(p.charge > 0) && p.stun <= 0 && p.aim > 0 ? p.aim / Math.max(0.25, seenK(p)) : 0;
+      p.warnT = wl;
+      if (wl > 0 && wl <= warnNow()) {
+        if (!p.warnOn) { p.warnOn = 1; try { onWarnStart(ctx, p); } catch (e) { window.__warnErr = String(e && e.stack || e); } }
+      } else p.warnOn = 0;
+    }
     const prog = Math.max(0, Math.min(1, 1 - p.aim / Math.max(0.001, p.aimMax)));
     placeTag(p, ctx, prog, true);
   }
@@ -31951,19 +32071,23 @@
     const armoured = p.air === "apc" || p.air === "art";
     let dmg = armoured ? (crit ? 3 : 1) : 1;
     /* (v69) the gunship's rotor head is its weak point: 2 a round, gold mark */
+    let heliWeak = false;
     if (p.air === "heli" && p.isBoss) {
       const rot = p.mesh && p.mesh.userData && p.mesh.userData.rotor;
       if (rot) {
         rot.getWorldPosition(_mz);
         if (_mz.distanceTo(at) < 2.5) {
-          dmg = 2; crit = true;
+          const rmul = p.openT > 0 ? 4 : 2;
+          dmg = rmul; crit = true; heliWeak = true;
           const spw = screenOf(at, ctx.camera);
-          hitMark("weak", spw.x, spw.y, false, isKO() ? "로터 약점 ×2" : "ROTOR ×2");
-          floatTxt(spw.x + 24, spw.y - 18, "−2", "weak", isKO() ? "약점" : "WEAK");
+          hitMark("weak", spw.x, spw.y, false, isKO() ? "로터 약점 ×" + rmul : "ROTOR ×" + rmul);
+          floatTxt(spw.x + 24, spw.y - 18, "−" + rmul, "weak", isKO() ? "약점" : "WEAK");
           critCross();
           window.__weakHits = (window.__weakHits || 0) + 1;
         }
       }
+      /* (v174) 개방 창(openT) 배율: 헬기 로터 2→4 · 동체 1→2 */
+      if (!heliWeak && p.openT > 0) dmg *= 2;
     }
     if (armoured) {
       /* (v80) armour: 1 a round anywhere (was 0.5 — a pistol-only boss
@@ -31974,13 +32098,20 @@
         _wb.setFromObject(w).expandByScalar(0.35);
         if (_wb.containsPoint(at)) weak = true;
       });
-      dmg = weak ? 5 : 1;
-      if (weapon === "shotgun") dmg *= 0.5;
+      /* (v174) 개방 창(openT) 배율: 약점 5→10 · 몸통 1→2 */
+      const open = p.openT > 0;
+      dmg = weak ? (open ? 10 : 5) : (open ? 2 : 1);
+      /* (v174) 샷건 = 브레이크/근접 약점: 약점에 꽂힌 펠릿은 ×0.5 해제(5/펠릿), 몸통은 ×0.5 유지 */
+      if (weapon === "shotgun" && !weak) dmg *= 0.5;
       crit = weak;
       const sp = screenOf(at, ctx.camera);
-      if (p.charge > 0 && p.mesh.userData.cannonMuzzle) {
+      let nearMuzzle = false;
+      if (p.mesh.userData.cannonMuzzle) {
         p.mesh.userData.cannonMuzzle.getWorldPosition(_mz);
-        if (_mz.distanceTo(at) < 1.6 || weak) {
+        nearMuzzle = _mz.distanceTo(at) < 1.6;
+      }
+      if (p.charge > 0 && p.mesh.userData.cannonMuzzle) {
+        if (nearMuzzle || weak) {
           p.jam += 1;
           hitMark("block", sp.x, sp.y, false, "JAM " + p.jam + "/4");
           if (p.jam >= 4) {
@@ -31992,16 +32123,46 @@
             gun("boom");
           }
         }
+      } else if (p.warnOn && p.warnT > 0 && p.burstN === 0) {
+        /* (v174) 예고 창 브레이크 카운터: 약점 2 · 포구 근처 1 (펠릿마다 가산) → 4면 버스트 취소 + 개방 */
+        const j = weak ? 2 : (nearMuzzle ? 1 : 0);
+        if (j > 0) {
+          p.jam = (p.jam || 0) + j;
+          hitMark("block", sp.x, sp.y, false, "BREAK " + p.jam + "/4");
+          if (p.jam >= 4) {
+            p.burstN = 0; p.jam = 0; p.aim = p.aimMax + 0.7; p.stun = 1.4; p.openT = 1.6; p.pinned = 0; p.warnOn = 0; p.warnT = 0;
+            addPts(ctx, 300);
+            try { counterFx(ctx, p, weak); } catch (e) { window.__counterErr = String(e && e.stack || e); }
+            radio(isKO() ? "사격 중지! 약점이 열렸다, 지금 쏴라!" : "Burst stopped! The weak point is open — hit it now!", 3000);
+            window.__breaks = (window.__breaks || 0) + 1;
+          }
+        }
+      }
+      /* (v174) art 일제사격 브레이크 신설: 충전 중 약점 명중 jam += 2, 4 도달 시 일제 취소 + 개방 */
+      if (p.air === "art" && p.salvo > 0 && weak) {
+        p.jam = (p.jam || 0) + 2;
+        hitMark("block", sp.x, sp.y, false, "BREAK " + p.jam + "/4");
+        if (p.jam >= 4) {
+          p.salvo = 0; p.jam = 0;
+          if (p.glow) p.glow.visible = false;
+          p.salvoT = 13 + Math.random() * 3;
+          p.stun = 1.5; p.openT = 1.6; p.pinned = 0; p.warnOn = 0; p.warnT = 0;
+          addPts(ctx, 300);
+          try { counterFx(ctx, p, true); } catch (e) { window.__counterErr = String(e && e.stack || e); }
+          radio(isKO() ? "일제사격 중지! 포구가 열렸다!" : "Salvo stopped! The vent is open!", 3000);
+          window.__salvoBreaks = (window.__salvoBreaks || 0) + 1;
+        }
       }
       if (weak) {
-        hitMark("weak", sp.x, sp.y, false, isKO() ? "약점 ×5" : "WEAK ×5");
-        floatTxt(sp.x + 24, sp.y - 18, "−5", "weak", isKO() ? "약점" : "WEAK");
+        const wm = open ? 10 : 5;
+        hitMark("weak", sp.x, sp.y, false, isKO() ? "약점 ×" + wm : "WEAK ×" + wm);
+        floatTxt(sp.x + 24, sp.y - 18, "−" + wm, "weak", isKO() ? "약점" : "WEAK");
         critCross();
         hitStop = Math.max(hitStop, 0.04); shake = Math.max(shake, 0.22);
       }
       else if (!(p.charge > 0)) {
         hitMark("block", sp.x, sp.y, false, "ARMOR");
-        floatTxt(sp.x + 22, sp.y - 14, "−1", "armor");
+        floatTxt(sp.x + 22, sp.y - 14, "−" + (open ? 2 : 1), "armor");
       }
     }
     if (force != null) dmg = force;
@@ -32023,6 +32184,19 @@
         addPts(ctx, 300);
       }
     }
+    /* (v174) heli: 기총 경고 창 명중으로도 jam 적립(로터 2 · 동체 1) → 4면 버스트 취소 + aim 리셋 + 개방 */
+    if (p.air === "heli" && p.isBoss && !(p.charge > 0) && p.warnOn && p.warnT > 0 && p.burstN === 0) {
+      p.jam = (p.jam || 0) + (heliWeak ? 2 : 1);
+      const sp = screenOf(at, ctx.camera);
+      hitMark("block", sp.x, sp.y, false, "BREAK " + p.jam + "/4");
+      if (p.jam >= 4) {
+        p.burstN = 0; p.jam = 0; p.aim = p.aimMax + Math.random() * 0.9; p.stun = 1.4; p.openT = 1.6; p.pinned = 0; p.warnOn = 0; p.warnT = 0;
+        addPts(ctx, 300);
+        try { counterFx(ctx, p, heliWeak); } catch (e) { window.__counterErr = String(e && e.stack || e); }
+        radio(isKO() ? "기총 제압! 로터를 노려라!" : "Door gun suppressed! Go for the rotor!", 3000);
+        window.__breaks = (window.__breaks || 0) + 1;
+      }
+    }
     if (p.air === "heli") {
       grunt(false);
       if (p.e.hp <= 3 && p.gunnerAlive) {
@@ -32034,7 +32208,7 @@
     window.__lastDmg = { role: p.role, head: crit, dmg: dmg };
     /* (v119) airframe hits other than the rotor weak point (and not the armour
        branch above, which has its own popup) still show the number they dealt */
-    if (p.air === "heli" && p.e.hp > 0 && dmg > 0 && dmg < 2) {
+    if (p.air === "heli" && p.e.hp > 0 && dmg > 0 && !heliWeak) {
       try { const sp2 = screenOf(at, ctx.camera); floatTxt(sp2.x + 22, sp2.y - 14, "−" + (Math.abs(dmg - Math.round(dmg)) < 0.01 ? Math.round(dmg) : dmg.toFixed(1)), "armor"); } catch (e) {}
     }
     if ((p.air === "apc" || p.isBoss) && p.e.hp > 0 && !p.convoy) bossPhaseCheck(ctx, p);
@@ -33219,7 +33393,7 @@
       mesh: g, kind: kind, from: start, to: to, t: 0,
       dur: kind === "shell" ? 1.35 : 2.0,
       arc: kind === "shell" ? 2.2 : 1.0,
-      dmg: dmg != null ? dmg : (kind === "shell" ? 30 : 12),
+      dmg: dmg != null ? dmg : (kind === "shell" ? 34 : 12),
       trailT: 0, dead: false
     };
     bossShots.push(s);
@@ -33230,7 +33404,7 @@
     const from = new T.Vector3();
     if (muzzle && muzzle.getWorldPosition) muzzle.getWorldPosition(from);
     else from.set(p.x, p.y + 1.3, p.z);
-    const s = spawnBossShot(ctx, "shell", from, 30);
+    const s = spawnBossShot(ctx, "shell", from, 34);   /* (v174) 포탄 피해 30 → 34 */
     if (s) { flashScreen(0.35); blastShake(ctx, from.x, from.y, from.z, 1.6, 0.22); gun("boom"); try { burst(ctx.scene, from.x, from.y, from.z, true); } catch (e) {} }
     return s;
   }
@@ -33240,7 +33414,7 @@
       const pod = p.pods[side > 0 ? 1 : 0] || p.pods[0];
       if (pod && pod.getWorldPosition) pod.getWorldPosition(from);
     }
-    const s = spawnBossShot(ctx, "missile", from, 9);
+    const s = spawnBossShot(ctx, "missile", from, 10);   /* (v174) 4×9 → 4×10 */
     if (s) { try { gun("shotgun"); } catch (e) {} }
     return s;
   }
@@ -33490,7 +33664,8 @@
     return isKO() ? bn[0] : bn[1];
   }
   function bossFocusStart(p) {
-    bossCamT = 2.0; bossCamLen = 2.0; bossCamPost = p || null; bossCamK = 0;
+    /* (v174) 보스 등장 카메라 2.0s → 1.2s */
+    bossCamT = 1.2; bossCamLen = 1.2; bossCamPost = p || null; bossCamK = 0;
     const el = document.getElementById("railBossTag");
     if (el && p) {
       bossTagEl = el;
@@ -34105,7 +34280,11 @@
         crew: (posts || []).filter((q) => q.crew && q.e && q.e.alive !== false).length,
         drones: (posts || []).filter((q) => q.air === "drone" && q.e && q.e.alive !== false).length,
         beam: !!p.beam, lit: !!p.lit, laser: !!p.laser,
-        salvo: p.salvo != null ? +p.salvo.toFixed(2) : null
+        salvo: p.salvo != null ? +p.salvo.toFixed(2) : null,
+        /* (v174) 차량 보스 템포 검증용: 예고 창·브레이크·개방 창·스턴 */
+        warnT: +(p.warnT || 0).toFixed(3), warnOn: !!p.warnOn, jam: p.jam || 0, openT: +(p.openT || 0).toFixed(3),
+        stun: +(p.stun || 0).toFixed(3), pinned: +(p.pinned || 0).toFixed(3), burstN: p.burstN || 0, burstMax: p.burstMax || null,
+        charge: +(p.charge || 0).toFixed(3), aim: +(p.aim || 0).toFixed(3), aimMax: +(p.aimMax || 0).toFixed(3)
       };
     },
     clear: () => ({ moved: window.__railClear || null, props: PROPBOX.length, walls: wallBoxes.length, intro: window.__introFix || null, framed: window.__framedN }),
@@ -34649,7 +34828,7 @@
       try { fire(ctx); } catch (e) { return String(e && e.stack || e); }
       return { shot: true, role: best.role, warnT: +bw.toFixed(3), counter: (window.__counters || 0) - before, lastDmg: window.__lastDmg || null, last: window.__lastShot || null };
     },
-    combatFeel: () => ({ counters: window.__counters || 0, warns: window.__warnTotal || 0, warnFx: window.__warnFxN || 0, coverBlocks: window.__coverBlocks || 0, coverDry: window.__coverDry || 0, hp: hp, hits: hitTaken, err: window.__counterErr || window.__warnErr || null }),
+    combatFeel: () => ({ counters: window.__counters || 0, warns: window.__warnTotal || 0, warnFx: window.__warnFxN || 0, coverBlocks: window.__coverBlocks || 0, coverDry: window.__coverDry || 0, hp: hp, hits: hitTaken, breaks: window.__breaks || 0, salvoBreaks: window.__salvoBreaks || 0, bossPickup: window.__bossPickup || null, err: window.__counterErr || window.__warnErr || null }),
     reload: () => {
       if (!booted || !active || reloading || ended) return;
       /* (v53) a special weapon has no magazine: the button used to do
