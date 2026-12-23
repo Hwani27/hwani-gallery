@@ -962,4 +962,7 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 body:has(#uno.active) .tg-toast{bottom:calc(214px + var(--sab,0px))}
 body:has(#uno.active) .tg-bubble{top:calc(162px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))}
 /* 첫 수 안내가 떠 있을 때 화질 알림은 그 위로 */
-body:has(.coach-card.show) #gqToast{bottom:calc(250px + var(--sab,0px))}
+body:has(.coach-card.show) #gqToast{bottom:calc(284px + var(--sab,0px))}
+
+/* 결과 창을 닫고 판을 볼 때, 예전 '다시 하기' 단추가 판 한가운데에 겹쳐 보이지 않게 (단추 일은 결과 창이 대신한다) */
+:is(#omokStageEnd,#janggiStageEnd,#badukStageEnd,#othelloStageEnd,#unoStageEnd,#chess #stageEnd){visibility:hidden!important;pointer-events:none!important}

@@ -194,13 +194,15 @@ const Review = (function () {
   function end() { if (rpBar) { rpStop(); rpBar.style.display = 'none'; } G.endReview(); document.body.classList.remove('tg-reviewing'); if (bar) bar.style.display = 'none'; }
   const reviewing = () => document.body.classList.contains('tg-reviewing');
 
+  // 한 수도 두지 않고 끝난 판에는 복기·기보 단추를 두지 않는다
+  const movesIn = () => { try { const D = G.reviewData(); return !D || !D.moves || D.moves.length > 0; } catch (e) { return true; } };
   Meta.addResultButton((R, btn, last) => {
     if (!last || !['cpu', 'arcade', 'mail'].includes(last.info.mode)) return;
-    btn('', 'eye', 'AI 복기', 'review', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(false); run(); });
+    if (movesIn()) btn('', 'eye', 'AI 복기', 'review', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(false); run(); });
   });
   Meta.addResultButton((R, btn, last) => {
     if (!last || ID === 'uno' || last.info.mode === 'puzzle' || !G.reviewData) return;
-    btn('', 'next', '기보 보기', 'replay', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(false); replay(); });
+    if (movesIn()) btn('', 'next', '기보 보기', 'replay', () => { if (window.UIX && UIX.closeResult) UIX.closeResult(false); replay(); });
   });
   Meta.onBack(() => { if (reviewing()) { end(); return true; } return false; });
   return { run, replay, end };

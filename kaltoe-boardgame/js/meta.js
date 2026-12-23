@@ -211,7 +211,7 @@ const Meta = (function () {
   function resultStats(g, kind) {
     const r = lastResult; if (!r) return [];
     const out = [];
-    if (r.next) out.unshift('다음 상대 ' + r.next);
+    if (r.next && !(window.__kaltoeHero && window.__kaltoeHero.next)) out.unshift('다음 상대 ' + r.next);   // 제목 아래 줄에 이미 나온다
     if (r.rating) out.unshift((r.rating > 0 ? '+' : '') + r.rating + ' 레이팅');
     if (r.gained) out.unshift('+' + r.gained + ' 코인');
     if (r.streakBonus) out.unshift('🔥 ' + r.streakBonus.n + '연승 보너스 +' + r.streakBonus.coins);
@@ -279,6 +279,7 @@ const Meta = (function () {
     const r = lastResult;
     if (!r || r.info.mode !== 'arcade' || r.info.result === 'win' || r.info.result === 'draw') return;
     if (!window.Monetize || !Monetize.reward) return;
+    if (Monetize.adWord && !Monetize.adWord()) return;      // 광고가 없으면 '다시 하기'와 똑같은 단추라 두지 않는다
     btn('', 'play', (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '한 번 더', 'retry', () => {
       Monetize.reward('stage_retry').then(ok => {
         if (!ok) return;
@@ -353,7 +354,11 @@ const Meta = (function () {
   hubParts.push({ act: 'collection', html: () => '', click: openCollection });
 
   let hub = null;
+  // 사무실 배경(office-bg.js)이 아직 안 왔으면 목록을 먼저 그리지 않는다. 먼저 그리면 제목 카드가 뒤늦게 끼어들며 화면이 아래로 밀렸다
+  let pageReady = document.readyState === 'complete';
+  if (!pageReady) document.addEventListener('DOMContentLoaded', () => { pageReady = true; try { renderHub(); } catch (e) {} });
   function renderHub() {
+    if (!pageReady && !window.OfficeBg && menuMode()) return;
     if (!d) return;
     const setup = setupEl(); if (!setup) return;
     if (!hub) {
@@ -540,11 +545,11 @@ const Meta = (function () {
   }
 
   // ---- generic modal (puzzle results etc.) ----
-  let modalSeq = 0;
+  let modalSeq = 0, modalAt = 0;
   function modal({ icon, kicker, title, sub, chips, actions }) {
     let m = document.getElementById('tgModal');
     if (!m) { m = document.createElement('div'); m.id = 'tgModal'; m.className = 'tg-modal'; document.body.appendChild(m); }
-    const seq = ++modalSeq;
+    const seq = ++modalSeq; if (!modalAt) modalAt = Date.now();
     m.innerHTML = `<div class="tg-card"><div class="tg-emb">${icon}</div><div class="tg-k">${kicker || ''}</div><div class="tg-t"></div><div class="tg-s"></div>
       <div class="tg-chips">${(chips || []).map(c => `<span>${c}</span>`).join('')}</div><div class="tg-acts"></div></div>`;
     m.querySelector('.tg-t').textContent = title; m.querySelector('.tg-s').textContent = sub || '';
@@ -554,7 +559,7 @@ const Meta = (function () {
     requestAnimationFrame(() => { if (seq !== modalSeq) return; m.classList.add('show'); try { const pb = m.querySelector('.tg-acts button.pri') || m.querySelector('.tg-acts button'); if (pb) pb.focus({ preventScroll: true }); } catch (e) {} });
     if (typeof SFX !== 'undefined' && SFX.pop) SFX.pop();
   }
-  function closeModal() { modalSeq++; const m = document.getElementById('tgModal'); if (m) { if (m.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e) {} } m.classList.remove('show'); } }
+  function closeModal() { modalSeq++; if (modalAt) { const dt = Date.now() - modalAt; modalAt = 0; try { if (window.UIX && UIX.shiftClock) UIX.shiftClock(dt); } catch (e) {} } const m = document.getElementById('tgModal'); if (m) { if (m.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e) {} } m.classList.remove('show'); } }
   const modalOpen = () => { const m = document.getElementById('tgModal'); return !!(m && m.classList.contains('show')); };
 
   // ---- bottom sheet with arbitrary content ----

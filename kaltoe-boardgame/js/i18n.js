@@ -92,6 +92,7 @@
       if (/\{\w+\}/.test(k)) {
         var names = [];
         var src = '^' + esc(k).replace(/\\\{(\w+)\\\}/g, function (_, n) { names.push(n); return '([\\s\\S]+?)'; }) + '$';
+        if (k === '{2} 전{3}') src = '^([\\s\\S]*?\\d[^\\s]*) 전([^\\uAC00-\\uD7A3][\\s\\S]*?|)$';      // '3분 전' 처럼 숫자가 있을 때만
         TPL.push({ re: new RegExp(src), names: names, en: dict[k], lit: k.replace(/\{\w+\}/g, '').length });
       } else { EX[k] = dict[k]; if (k.length >= 2) keys.push(k); else if (dict[k] && !SGL_SKIP[k]) sgl.push(k); }
     }
@@ -111,6 +112,9 @@
     // 게임 속 연봉(만원)은 원화 환산 대신 미국 연봉처럼 보이게: 1만원 = $12.5 (4,000만원 → $50,000, 사장급 12,000만원 → $150,000)
     if (c.indexOf('만원') >= 0) c = c.replace(MANWON, function (_, sg, n) { return money(sg, +n.replace(/,/g, '')); });
     if (c.indexOf('\n') >= 0) return c.split('\n').map(tr).join('\n');
+    // 따옴표 안의 대사는 통째로 옮긴다 (안 그러면 낱말이 잘려 옮겨진다)
+    var qm = /^([^“]*)“([^“”]+)”([^“]*)$/.exec(c);
+    if (qm && Object.prototype.hasOwnProperty.call(EX, qm[2])) return (qm[1] ? tr(qm[1]) : '') + '“' + EX[qm[2]] + '”' + (qm[3] ? tr(qm[3]) : '');
     for (var i = 0; i < TPL.length; i++) {
       var m = TPL[i].re.exec(c);
       if (m) {
