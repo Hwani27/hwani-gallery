@@ -1,4 +1,4 @@
-/* ================= OTHELLO (오셀로 / 리버시) =================
+/* ================= REVERSI (리버시) =================
    8×8 3D 보드 · 흑/백 오목 돌 재활용 · 도미노처럼 순차 회전하는 3D 플립 애니메이션 · 착수 바운스·파동
    AI 1~10단계(초보 탐욕/랜덤 → 가중치 표 → 미니맥스/알파베타 + 모빌리티·안정돌) · 승진 도전 · 2인 대전 · 친구 대국 · AI 복기 */
 const Othello=(function(){
@@ -515,7 +515,7 @@ const Othello=(function(){
     if(!board||over)return;
     if(mode==='puzzle'){banner('문제 풀이 중에는 기권할 수 없어요');setTimeout(()=>{if(!over)hideBanner();},1500);return;}
     if(mode==='mail'){banner('친구 대국에서는 기권할 수 없어요');setTimeout(()=>{if(!over)hideBanner();},1500);return;}
-    const who=window.Meta&&Meta.NAME?Meta.NAME:'오셀로';
+    const who=window.Meta&&Meta.NAME?Meta.NAME:'리버시';
     if(!window.Meta||!Meta.modal){doResign();return;}
     Meta.modal({icon:'🏳️',kicker:who,title:'기권할까요?',sub:'지금 항복하면 이 판은 패배로 기록되고 대국 기록에 반영돼요.',
       actions:[{label:'계속 두기',fn:()=>{}},{label:'기권하기',fn:doResign}]});

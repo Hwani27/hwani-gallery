@@ -458,7 +458,7 @@ function makeBoard3D(opts){
     smPhi = smPhi===undefined?cam.phi:smPhi+(tgtPhi-smPhi)*0.15;
     smTheta = smTheta===undefined?cam.theta:smTheta+(tgtTheta-smTheta)*0.15;
     const _asp=camera.aspect;
-    let _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2.28/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
+    let _fit=_asp>=1.25?(_deskWide?(opts.camClose?Math.max(1,Math.min(1.9,2.9/_asp)):Math.max(1,Math.min(1.5,2/_asp))):1):Math.min(2.3,Math.pow(1.25/_asp,0.8));
     // opts.fitWhole: 세로 화면에서도 판 전체(모서리까지)가 화면 안에 들어오게 기본 거리를 넓힌다 (오셀로처럼 모서리가 중요한 판)
     if(opts.fitWhole&&_asp<1.25){const _need=(Math.max(COLS,ROWS)*0.5+0.95)/(CAMRAD*Math.tan(FOV*Math.PI/360)*_asp);_fit=Math.max(_fit,Math.min(4.6,_need));}
     _fit=Math.max(_fit,_cornerRad(_asp,cam.phi-(_fit-1)*(opts.fitWhole?0.22:0.16))/CAMRAD);

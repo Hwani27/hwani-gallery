@@ -6,7 +6,7 @@
   'use strict';
   if (!window.Meta || window.YearEnd) return;
   var KEY = 'kaltoe_year', FIRST = 2026;
-  var GN = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
+  var GN = { omok: '오목', othello: '리버시', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
   function today() { return Meta.kstKey(); }
   function read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function write(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }

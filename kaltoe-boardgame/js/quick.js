@@ -17,7 +17,7 @@
     janggi: { name: '장기', ic: '將', sub: '궁을 잡아라' },
     baduk:  { name: '바둑', ic: '◍', sub: '9줄 빠른 판' },
     chess:  { name: '체스', ic: '♛', sub: '킹을 체크메이트' },
-    othello:{ name: '오셀로', ic: '⚪', sub: '뒤집어서 더 많이' }
+    othello:{ name: '리버시', ic: '⚪', sub: '뒤집어서 더 많이' }
   };
   var ORDER = ['omok', 'othello', 'janggi', 'baduk', 'chess'];
   var LV = {

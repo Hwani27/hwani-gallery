@@ -8,7 +8,7 @@
 if(window.UIX&&window.UIX.__v)return;
 var UIX=window.UIX={__v:1};
 var BOARD=['chess','omok','othello','janggi','baduk','uno'];
-var NAME={chess:'3D 체스',omok:'오목',othello:'오셀로',janggi:'장기',baduk:'바둑',uno:'원카드',blockaction:'마인크래프트 마리오',blockfighter:'마인크래프트 파이터'};
+var NAME={chess:'3D 체스',omok:'오목',othello:'리버시',janggi:'장기',baduk:'바둑',uno:'원카드',blockaction:'마인크래프트 마리오',blockfighter:'마인크래프트 파이터'};
 var LVK={1:'쉬움',2:'보통',3:'어려움'};
 function $(s,r){return (r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}

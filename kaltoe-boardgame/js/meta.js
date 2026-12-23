@@ -3,7 +3,7 @@
    Game-agnostic: each game passes its object (Omok / Janggi / Baduk) to Meta.init(). ===== */
 const Meta = (function () {
   const ID = window.GAME_ID;
-  const NAME = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' }[ID] || ID;
+  const NAME = { omok: '오목', othello: '리버시', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' }[ID] || ID;
   const setupEl = () => document.getElementById(ID === 'chess' ? 'setup' : ID + 'Setup');
   const isHidden = el => !el || el.classList.contains('hidden') || el.style.display === 'none';
   const LV0 = { 1: '쉬움', 2: '보통', 3: '어려움' };
@@ -139,7 +139,7 @@ const Meta = (function () {
   }
   function recordSheet() {
     const recs = (d && d.records) || { byGame: {}, byOpp: {} };
-    const GN = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
+    const GN = { omok: '오목', othello: '리버시', janggi: '장기', baduk: '바둑', chess: '체스', uno: '원카드' };
     const ORDER = ['omok', 'othello', 'janggi', 'baduk', 'chess', 'uno'];
     const box = document.createElement('div');
     const games = Object.values(recs.byGame || {});
@@ -467,7 +467,7 @@ const Meta = (function () {
     baduk: ['BADUK', '바둑', '9줄부터 시작하는 집 짓기'],
     chess: ['CHESS', '체스', '킹을 체크메이트하면 이겨요'],
     uno: ['ONE CARD', '원카드', '한 장 남으면 칼퇴!를 외쳐요'],
-    othello: ['OTHELLO', '오셀로', '돌을 뒤집어 더 많이 차지하기']
+    othello: ['REVERSI', '리버시', '돌을 뒤집어 더 많이 차지하기']
   };
   // 오늘의 목표(daily-goals.js)가 등록돼 있으면 모드 메뉴 맨 위 목록 앞에 보여 줘요
   function goalsHtml() { const g = hubParts.find(p => p.act === 'goals'); if (!g) return ''; try { return g.html() || ''; } catch (e) { return ''; } }

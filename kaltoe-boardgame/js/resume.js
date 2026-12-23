@@ -13,7 +13,7 @@ const Resume = (function () {
   const LEGACY_KEY = 'resume_game';                 // 예전 공용 키 — 게임별 키로 옮긴 뒤 지운다
   const keyFor = g => 'resume_game_' + g;
   const MAX_AGE = 7 * 864e5;                 // 일주일 지난 대국은 이어두지 않는다
-  const NAMES = { omok: '오목', othello: '오셀로', janggi: '장기', baduk: '바둑', chess: '체스' };
+  const NAMES = { omok: '오목', othello: '리버시', janggi: '장기', baduk: '바둑', chess: '체스' };
   const MODES = { cpu: 'CPU', arcade: '스테이지', pvp: '2인', training: '트레이닝', puzzle: '문제' };
   let saved = null, resuming = false;
   let sessionActive = false;                        // 이 세션에서 실제로 둔 대국이 있는가

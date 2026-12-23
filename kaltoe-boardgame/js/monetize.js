@@ -95,7 +95,7 @@ const Monetize = (function () {
 
   const FREE = { hint: 3, review: 2 }, BONUS = { hint: 3, review: 1 }, LABEL = { hint: '힌트', review: 'AI 복기' };
   const COST = { hint: 30, review: 50 };   // 🪙 per use once the free ones are gone
-  const OTHER = [['omok', '⚫', '오목'], ['othello', '⚪', '오셀로'], ['janggi', '將', '장기'], ['baduk', '◍', '바둑'], ['chess', '♛', '체스']].filter(g => g[0] !== ID);
+  const OTHER = [['omok', '⚫', '오목'], ['othello', '⚪', '리버시'], ['janggi', '將', '장기'], ['baduk', '◍', '바둑'], ['chess', '♛', '체스']].filter(g => g[0] !== ID);
   let m = null;
   const today = () => Meta.kstKey(0);
   function state() {
