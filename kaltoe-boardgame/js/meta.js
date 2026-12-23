@@ -265,7 +265,6 @@ const Meta = (function () {
     return null;
   }
   function resultButtons(R, btn) {
-    offerRetry(R, btn);
     resultBtns.forEach(f => { try { f(R, btn, lastResult); } catch (e) { console.error(e); } });
     const r = lastResult; if (!r) return;
     // Phase 5: 결과 요약 복사(외부 링크 없음) · 다음 상대 원탭
@@ -279,21 +278,6 @@ const Meta = (function () {
       : r.info.mode === 'arcade' ? `${NAME} 스테이지 ${r.info.stage} 클리어! 너도 깰 수 있어?` : `${NAME} 한 판 이겼어요!`;
     btn('', 'share', '자랑하기', 'share', () => share(msg));
   }
-  // Registered below so a loss can offer the retry before the share button is the only extra.
-  function offerRetry(R, btn) {
-    const r = lastResult;
-    if (!r || r.info.mode !== 'arcade' || r.info.result === 'win' || r.info.result === 'draw') return;
-    if (!window.Monetize || !Monetize.reward) return;
-    if (Monetize.adWord && !Monetize.adWord()) return;      // 광고가 없으면 '다시 하기'와 똑같은 단추라 두지 않는다
-    btn('', 'play', (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '한 번 더', 'retry', () => {
-      Monetize.reward('stage_retry').then(ok => {
-        if (!ok) return;
-        if (window.UIX && UIX.closeResult) UIX.closeResult(true);
-        try { if (G.startStage) G.startStage(r.info.stage); else if (G.restart) G.restart(); } catch (e) {}
-      });
-    });
-  }
-
   async function share(msg) {
     if (window.I18N) msg = I18N.t(msg);   // 영어 모드: 공유 문구도 번역
     const t = T();
