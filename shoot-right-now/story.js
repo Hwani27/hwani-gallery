@@ -194,6 +194,15 @@
       L("cha", "따라올 테면 따라와라. 백두산에서 끝을 보자.", "Follow me if you dare. We finish this at Paektu."),
       L("me", "…끝을 보러 가겠습니다.", "…Then let's finish it."),
       L("kang", "전원 탑승! 출발!", "Everyone in! Go!")
+    ] },
+    24: { ep: 24, ko: "다시, 봄", en: "SPRING, AGAIN", when: "이듬해 봄 · 서울, 귀향 열차가 떠나는 날", whenEn: "THE NEXT SPRING · SEOUL, THE DAY OF THE HOMEWARD TRAINS", lines: [
+      L("narr", "전쟁이 끝나고 맞은 첫 봄. 서울역에서 귀향 열차가 떠나는 날이다.", "The first spring after the war. The homeward trains leave Seoul Station today."),
+      L("kim", "엄마가 역까지 마중 나오신대요! 주먹밥을 열 개나 싸 오신다고…", "Mum's coming to meet me at the station! She says she made ten rice balls…"),
+      L("park", "열 개면 내 몫이 여덟 개겠군.", "Ten. So eight of them are mine."),
+      L("civ", "저기요! 벚꽃길에 총 든 사람들이 있어요! 아이들이 아직 거기 있는데…", "Please! There are men with guns under the cherry trees! The children are still there…"),
+      L("hq", "항복을 듣지 못한 잔당이다. 가장 가까운 부대가… 자네들이다.", "Holdouts who never got word of the surrender. The nearest unit is… you."),
+      L("kang", "작년 여름, 우리는 이 길에서 물러섰다. 오늘은 이 길로 집에 간다.", "Last summer we backed out of this street. Today we take it home."),
+      L("me", "마지막이에요. 다 같이 가요.", "One last time. Let's all go together.")
     ] }
   };
   /* (v63) endings: a short one after every mission, a chapter ending after
@@ -311,6 +320,15 @@
       L("cha", "…이렇게 끝나는군.", "…So this is how it ends."),
       L("kang", "끝난 건 전쟁이다. 당신은 법정에서 마저 대답해.", "What's ended is the war. You'll answer the rest in a courtroom."),
       L("park", "후, 백두산 꼭대기에서 숨 좀 쉬어 보네.", "Phew. Finally get to breathe on top of Paektu.")
+    ] },
+    24: { ko: "다녀왔습니다", en: "WE'RE HOME", when: "서울역 · 벚꽃길", whenEn: "SEOUL STATION · UNDER THE BLOSSOMS", lines: [
+      L("narr", "쓰러진 저격수의 손에서 총이 떨어졌다. 의무병이 달려갔다.", "The rifle slipped from the fallen sniper's hand. The medic ran to him."),
+      L("kang", "전쟁은 끝났다. 너도 치료받고 집에 가라.", "The war is over. Get patched up, and go home too."),
+      L("civ", "막내야! 여기야, 여기!", "Over here! My boy, over here!"),
+      L("kim", "엄마! …병장님, 주먹밥 진짜 열 개예요!", "Mum! …Sergeant, it really is ten rice balls!"),
+      L("park", "…하나만 먹지. 나머지는 네 거다.", "…I'll have one. The rest are yours."),
+      L("narr", "벚꽃잎이 철모 위에 내려앉았다. 아무도 털어 내지 않았다.", "Petals settled on their helmets. Nobody brushed them off."),
+      L("me", "다녀왔습니다.", "We're home.")
     ] }
   };
   const CHAPTERS = {

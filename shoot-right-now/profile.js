@@ -1295,6 +1295,7 @@
           '<button type="button" data-sk="chap" data-sid="' + c + '"' + (ok ? "" : " disabled") + ">" + (ok ? (ko ? "보기" : "Watch") : "🔒") + "</button></div>";
       }
     });
+    if (eps[24] && epiOpen()) html += '<div class="stRow big"><span class="n">🌸 ' + (ko ? "에필로그 · " + eps[24].ko : "Epilogue · " + eps[24].en) + '</span><button type="button" data-sk="open" data-sid="24">' + (ko ? "오프닝" : "Opening") + "</button></div>";
     html += '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>";
     modal(html, (m, close) => {
       m.querySelector("[data-x]").addEventListener("click", close);
@@ -1410,6 +1411,14 @@
         window.MG.playSniper();
       });
     });
+  }
+  /* (v171) the mission after the ending: open once Paektu is cleared. No record, no reward. */
+  const epiOpen = () => !!D.end || !!(D.best[5] && D.best[5].stars > 0);
+  function openEpi() {
+    if (!epiOpen()) { toast(ko ? "3-9 백두산을 끝내면 열려요" : "Clear 3-9 Paektu to open this", 2200); return; }
+    if (!(window.MG && window.MG.playStage)) return;
+    chArm(false);
+    window.MG.playStage(24);
   }
   const OST = [
     ["title", "황혼의 거리", "Dusk Street", "타이틀", "Title"], ["fall", "불타는 새벽", "Burning Dawn", "서울 함락 · 기지 방어", "Fall of Seoul · Base defense"],
@@ -1747,7 +1756,7 @@
           '<button class="mShopBtn" id="mgShop" type="button"><b>' + (ko ? "🛒 보급소" : "🛒 Depot") + "</b><small>" + (D.pts || 0).toLocaleString() + "P</small></button></div>" +
           ((D.chest.pending || 0) > 0 ? '<button class="mChest" id="mgChest" type="button"><span>🎁</span><b>' + (ko ? "행운 상자 " + D.chest.pending + "개 · 눌러서 열기" : D.chest.pending + " lucky box(es) · tap to open") + "</b></button>" : "") +
           (inv ? '<p class="mLoad">' + (ko ? "다음 작전 투입 보급품: " : "Packed for next mission: ") + inv + "</p>" : "") +
-          (() => { const S = window.MGStory || {}; const nEnd = STAGES.filter((st) => (S.ends || {})[st.id] && D.best[st.id] && D.best[st.id].stars > 0).length; const tot = Object.keys(S.ends || {}).length;
+          (() => { const S = window.MGStory || {}; const nEnd = STAGES.filter((st) => (S.ends || {})[st.id] && D.best[st.id] && D.best[st.id].stars > 0).length; const tot = Object.keys(S.ends || {}).filter((k) => STAGES.some((st) => st.id === +k)).length;
             return '<button class="mStoryBtn" id="mgStoryArc" type="button"><span>📖</span><span><b>' + (ko ? "스토리 · 엔딩 다시 보기" : "Story & endings") + "</b><small>" + (ko ? "엔딩 " + nEnd + "/" + tot + " 해금" : nEnd + "/" + tot + " endings unlocked") + "</small></span></button>"; })();
       })() +
       /* (v83) the medal room and the ending perk, side by side */
@@ -1760,6 +1769,7 @@
         return h + '</div><div class="mTri mSide">' +
           '<button id="mgRange" type="button"><span>🎯</span>' + (ko ? "사격장" : "Firing range") + "<small>" + (ko ? "60초 표적 사격" : "60 seconds of targets") + "</small></button>" +
           '<button id="mgSnipe" type="button"><span>🔭</span>' + (ko ? "저격 작전" : "Sniper mission") + "<small>" + (ko ? "언덕 위의 한 발" : "One rifle, one hill") + "</small></button>" +
+          '<button id="mgEpi" type="button"' + (epiOpen() ? "" : ' style="opacity:.62"') + "><span>" + (epiOpen() ? "🌸" : "🔒") + "</span>" + (ko ? "에필로그" : "Epilogue") + "<small>" + (epiOpen() ? (ko ? "다시 찾은 봄, 서울" : "Seoul, spring again") : (ko ? "백두산을 끝내면 열려요" : "Opens after Paektu")) + "</small></button>" +
           '</div><div class="mTri">' +
           '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
           '<button id="mgTimes" type="button"><span>⏱</span>' + (ko ? "타임어택" : "Time attack") + "</button>" +
@@ -1830,7 +1840,7 @@
     const un = document.getElementById("mgUni"); if (un) un.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop("uni"); });
     const sh = document.getElementById("mgShop"); if (sh) sh.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openShop(); });
     const sa = document.getElementById("mgStoryArc"); if (sa) sa.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openStory(); });
-    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgBoss", openBosses], ["mgTimes", openTimes0], ["mgTags", openTags], ["mgBack", openBackup], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
+    [["mgRange", openRange], ["mgSnipe", openSnipe], ["mgEpi", openEpi], ["mgBoss", openBosses], ["mgTimes", openTimes0], ["mgTags", openTags], ["mgBack", openBackup], ["mgMap", openMap], ["mgOst", openOst]].forEach((q) => { const b = document.getElementById(q[0]); if (b) b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); q[1](); }); });
     const hl = document.getElementById("mgHall"); if (hl) hl.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openHall(); });
     const gl = document.getElementById("mgGold"); if (gl) gl.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -1889,6 +1899,7 @@
     if (id === "sv") return { kicker: "SURVIVAL", title: ko ? "기지 방어 작전" : "BASE DEFENSE", sub: ko ? "방어벽을 지켜라" : "Hold the wall" };
     if (id === "sn") return { kicker: "OVERWATCH", title: ko ? "저격 작전" : "SNIPER MISSION", sub: ko ? "언덕 위의 한 발" : "One rifle, one hill" };
     if (id === "rg") return { kicker: "TRAINING", title: ko ? "사격장" : "FIRING RANGE", sub: ko ? "60초 표적 사격" : "Sixty seconds of targets" };
+    if (+id === 24) return { kicker: "EPILOGUE", title: ko ? "다시, 봄" : "SPRING, AGAIN", sub: ko ? "서울 · 숭례문 가는 길" : "Seoul · the road to Sungnyemun" };
     const s = STAGES.find((x) => x.id === +id);
     return s ? { kicker: "STAGE " + s.lab, title: ko ? s.ko : s.en, sub: ko ? s.sub : s.subEn } : null;
   } };
