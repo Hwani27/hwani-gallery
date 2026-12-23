@@ -8044,8 +8044,6 @@
       const c = new T.Mesh(new T.BoxGeometry(w * 0.5, 2.2, d * 0.5), SOL.concrete || mat);
       c.position.set(x, h + 0.6, z);
       S.add(c);
-      /* (v92) some of the taller skyline blocks become CC0 skyscrapers */
-      if (h >= 34 && idx % 3 === 0) towerSwap(S, [b, c], x, z, w, d, h, (idx / 3 | 0) % 2, (k % 4) * Math.PI / 2, [0xffffff, 0xdfe8f2, 0xf2e8dc][k % 3]);
     });
   }
 
@@ -12659,68 +12657,6 @@
     bush: extGlb("nature_bush_1.glb"),
     bush2: extGlb("nature_bush_2.glb")
   };
-  /* (v92) high-rise towers: two Mint CC0 skyscrapers (Modern Office
-     Skyscraper 19,700 tris / Glass Skyscraper Tower 19,172 tris, free,
-     no attribution, commercial use allowed) loaded from the source CDN
-     like the heli/rifle above. They replace only some of the glass
-     towers and skyline blocks; the rest keep the curtain-wall boxes,
-     which also stay as the placeholder/fallback until a model arrives
-     (and forever if the CDN is unreachable). */
-  const GLB_TOWER_URLS = [
-    extGlb("tower_mint_0.glb", "https://cdn.mint.gg/owned-artifacts/3813934feb63127fbfd85f8a1fa064a7411cea0307b5ded2b934db55f7f2dc6f"),
-    extGlb("tower_mint_1.glb", "https://cdn.mint.gg/owned-artifacts/344966f3f7e93949ec04f2784ab0794af65a7be9d2b60511ea62427061bbccae")
-  ];
-  const towerGlbSrc = [null, null], towerGlbWait = [[], []], towerGlbDead = [false, false];
-  function towerGlbGet(kind, cb) {
-    if (towerGlbSrc[kind]) { cb(towerGlbSrc[kind].clone(true)); return; }
-    if (towerGlbDead[kind]) return;
-    towerGlbWait[kind].push(cb);
-    if (towerGlbWait[kind].length > 1) return;
-    glbLoad("tower" + kind, (gltf) => {
-      try { glbDequant(gltf.scene); } catch (e) { window.__glbErr = String(e && e.stack || e); } /* (v151) packed coordinates, see tools/slim-glb.py */
-      towerGlbSrc[kind] = gltf.scene;
-      towerGlbWait[kind].splice(0).forEach((f) => { try { f(gltf.scene.clone(true)); } catch (e) { /* placeholder stays */ } });
-    }, () => { towerGlbDead[kind] = true; towerGlbWait[kind].length = 0; }, GLB_TOWER_URLS[kind]);
-  }
-  /* swap a placeholder tower (box + crown) for a CC0 skyscraper clone
-     fitted to the same plot: footprint a little wider than the box so
-     the shaft reads at distance, height matched but capped so the
-     window texture never stretches past ~1.85x */
-  function towerSwap(S, holders, x, z, w, d, h, kind, rotY, tint) {
-    towerGlbGet(kind, (model) => {
-      const bb = new T.Box3().setFromObject(model);
-      const size = new T.Vector3(); bb.getSize(size);
-      if (!(size.x > 0 && size.y > 0 && size.z > 0)) return;
-      const foot = Math.max(w, d) * 1.25;
-      const sx = foot / size.x, sz = foot / size.z;
-      const sy = Math.min(h / size.y, sx * 1.85);
-      model.scale.set(sx, sy, sz);
-      model.position.set(x, 0.3 - bb.min.y * sy, z);
-      model.rotation.y = rotY || 0;
-      model.traverse((o) => {
-        o.userData.noBlock = 1;
-        if (!o.isMesh) return;
-        o.castShadow = false; o.receiveShadow = false;
-        const one = (m) => {
-          if (!m) return m;
-          const nm = m.clone();
-          if (tint && nm.color) nm.color.multiply(new T.Color(tint));
-          nm.envMapIntensity = 0.7;
-          /* (v152) the model comes as pure metal under a very fine normal map:
-             at street distance every pixel mirrored another bit of sky and the
-             towers read as black and white static. Mostly paint and glass now,
-             with the relief turned down. */
-          if (nm.metalness > 0.3) nm.metalness = 0.3;
-          nm.roughness = Math.max(nm.roughness || 0, 0.62);
-          if (nm.normalScale) nm.normalScale.multiplyScalar(0.3);
-          return nm;
-        };
-        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
-      });
-      holders.forEach((m) => { m.visible = false; });
-      S.add(model);
-    });
-  }
   const GLB_STATE = {};
   /* (v151) every model and texture still on its way is counted here, so the
      loading screen (loading.js) can wait for the stage to be complete.
@@ -12763,7 +12699,7 @@
     try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
     if (typeof fetch !== "function" || !/^https?:/i.test(String(location.protocol || ""))) return;
     const list = [].concat(GLB_NATURE.pine, GLB_NATURE.pine2, GLB_NATURE.common, GLB_NATURE.commonAutumn, GLB_NATURE.rock, GLB_NATURE.bush, GLB_NATURE.bush2,
-      Object.keys(BLDG_CDN).map(bldgUrl), GLB_TOWER_URLS[0], GLB_CAR_SUV_URL);
+      Object.keys(BLDG_CDN).map(bldgUrl), GLB_CAR_SUV_URL);
     let i = 0;
     const next = () => {
       if (active || loadHold || i >= list.length) return;
@@ -28388,9 +28324,11 @@
       m.position.set(x, 0.3 + h / 2, z); m.castShadow = true; m.receiveShadow = true;
       S.add(m); m.userData.noBlock = 1;
       const crown = bx(S, w * 0.6, 1.6, d * 0.6, x, 0.3 + h + 0.8, z, cmat(0xc8ccd0, 0.6));
-      /* (v92) every other glass tower becomes a CC0 skyscraper model
-         (office / spire alternating); the rest keep the curtain wall */
-      if (idx % 2 === 0) towerSwap(S, [m, crown], x, z, w, d, h, (idx / 2 | 0) % 2, ((k || 0) % 4) * Math.PI / 2, [0xffffff, 0xdfe8f2, 0xf2e8dc][(k || 0) % 3]);
+      /* (v187) the CC0 skyscraper models that replaced every other tower (20,000 triangles of fins thinner than a pixel, 2 MB)
+         turned to crawling static as the camera moved. Corner piers and belts give the shaft its outline instead. */
+      const pm = cmat(0xd4d8dc, 0.55), pw = Math.max(0.5, w * 0.045);
+      [-1, 1].forEach((a) => [-1, 1].forEach((b) => { bx(S, pw, h + 1.4, pw, x + a * w / 2, 0.3 + (h + 1.4) / 2, z + b * d / 2, pm).userData.noBlock = 1; }));
+      [0.34, 0.67, 1].forEach((q) => { bx(S, w + 0.36, 0.9, d + 0.36, x, 0.3 + h * q, z, pm).userData.noBlock = 1; });
     });
   }
   /* a tapering four-sided tower with the top cut on a slant */

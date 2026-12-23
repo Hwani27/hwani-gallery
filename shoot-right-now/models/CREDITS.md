@@ -10,7 +10,6 @@
 | 돌격소총 (`ext/`, v91·v99 동봉) | [Assault Rifle Loot Spawn](https://3dassets.dev/assets/battle-royale-town-and-airfield-loot-assault-rifle-rar-4644cc5d) — 같은 팩, 25,916 tris, 희귀도 링 제거 후 세워서 사용 | 3DAssets.dev | CC0 1.0 |
 | 건물 모듈 9종 (`ext/`, v93·v99 동봉) | Battle Royale Town and Airfield 팩 — Shop/Balcony/Window/Boarded/Roller Shutter/Steel Door Wall Bay, Rooftop Water Tank/AHU/Access Hut. 스테이지 1 가까운 건물 3동만 | 3DAssets.dev | CC0 1.0 |
 | military_helicopter_kazuma_cc0.glb, assault_rifle_quaternius_cc0.glb | Kazuma · Quaternius (`ext/` 파일을 못 읽을 때 폴백) | Kazuma · Quaternius | CC0 1.0 |
-| 고층 건물 2종 (`ext/`, v92·v99 동봉) | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) 19,700 tris · [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) 19,172 tris | Mint | CC0 1.0 |
 | 폭발 차량 7종 `ext/car_normal1_quaternius.glb` · `ext/car_normal2_quaternius.glb` · `ext/car_cop_quaternius.glb` · `ext/car_suv_quaternius.glb` · `ext/car_sportscar_quaternius.glb` · `ext/car_sportscar2_quaternius.glb` · `ext/car_taxi_quaternius.glb` (`ext/`, v144 동봉) | [Quaternius Cars Pack](https://quaternius.com/packs/cars.html) — [poly.pizza/bundle/FE5IWe6OMk](https://poly.pizza/bundle/FE5IWe6OMk) GLB 번들(7종, 정적 메시, 재질 색만). NormalCar1(파란 세단, 2,954 tris) · NormalCar2(하늘색 소형, 3,124) · Cop(경찰 세단, 3,232) · SUV(3,294) · SportsCar(주황, 3,066) · SportsCar2(흰색, 3,148) · Taxi(3,278). 미리보기의 검은 경찰 SUV는 `Patreon Exclusive` 표시라 **쓰지 않았다**(번들에도 없다) | Quaternius | CC0 1.0 |
 | 나무·바위·덤불 10종 `ext/nature_*.glb` (`ext/`, v141 동봉) | [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) — Pine Tree 1(1,920 tris) · Pine Tree 2(1,692) · Pine Tree Snow 1(1,920) · Common Tree 1(2,888) · Common Tree Autumn 1(2,888) · Rock 1(70) · Rock Moss 4(128) · Rock Snow 4(188) · Bush 1(364) · Bush 2(268). 공식 배포처(itch.io `150+ LowPoly Nature Models`)의 OBJ/MTL을 변환해 GLB로 동봉 (텍스처 없음, 정점 y=0 접지, MTL Kd 색 그대로). 10종 합계 680,832 B | Quaternius (quaternius.com) | CC0 1.0 |
 | 산업 건물 16종 + 컨테이너 3종 + 급수탑 1종 `ext/ind_*.glb` · 팔레트 `ext/ind_colormap.webp` (`ext/`, v171 동봉) | [City Kit (Industrial)](https://kenney.nl/assets/city-kit-industrial) — building-a/b/c/e/f/g/h/i/j/k/l/m/n/o/s/t(공장·창고), shipping-container-a/b/c, water-tower. GLB 37종 중 20종을 선별해 좌표 int16·법선 int8·UV uint16(KHR_mesh_quantization), TANGENT·중복 재질 제거로 40% 크기로 줄였고, 512×512 팔레트(colormap)는 `ind_colormap.webp` 한 장으로 공유한다(게임에서 단일 재질 `indMat`). 20 GLB + 팔레트 합계 820,856 B | Kenney (www.kenney.nl) | CC0 1.0 |
@@ -22,8 +21,7 @@ v99부터 헬기·소총·건물 모듈 9종·고층 2종(13개)은 출처에서
 `models/ext/`에 동봉해 앱 안에서 읽는다(외부 요청 없음, 받는 방법은 `tools/fetch-ext-models.ps1`).
 파일을 못 읽으면 위 로컬 폴백 모델이나 상자·커튼월 박스가 그대로 보인다.
 헬기·소총은 실존 브랜드·로고·군 마킹이 없는 오리지널 디자인이라고 출처 페이지에
-명시돼 있고, AI 보조 제작으로 표기돼 있다. Mint 고층 모델 역시 AI 생성 후 CC0로
-공개된 것이라고 출처 페이지에 명시돼 있다.
+명시돼 있고, AI 보조 제작으로 표기돼 있다.
 
 v141부터 Quaternius Ultimate Nature Pack(CC0 1.0)의 나무·바위·덤불 10종이
 `models/ext/nature_*.glb`로 동봉된다. 출처는 [quaternius.com/packs/ultimatenature.html](https://quaternius.com/packs/ultimatenature.html)
