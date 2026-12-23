@@ -541,7 +541,7 @@
       #railSwap .nxt{font:900 12px/1 Pretendard,system-ui,"Malgun Gothic",sans-serif;color:#ffe6a8;white-space:nowrap}
       #railSwap .swArrow{font:900 11px/1 ui-monospace,monospace;color:#8fb07a;margin:0;flex:none}
       #railSwap .cnt{position:absolute;right:-5px;top:-8px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:#ffcf4a;color:#1b1406;
-        font:900 11px/21px ui-monospace,monospace;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #1b1406}
+        font:900 11px/21px ui-monospace,monospace;text-decoration:none;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #1b1406}
       #railSwap:active{transform:scale(.95)}
       #railSwap.off{filter:saturate(.55) brightness(.84);border-color:rgba(232,208,138,.2);opacity:.88}
       #railSwap.off .cnt{background:#6d6d6d;color:#eaeaea}
@@ -649,7 +649,7 @@
       #railPauseMenu .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
       #railPauseMenu .chips button{min-height:40px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:#d9dfcc;background:rgba(8,16,14,.55);border:1px solid rgba(232,208,138,.2);white-space:nowrap}
       @media (max-height:560px){#railPauseMenu .pc{padding:10px 12px 9px;gap:5px}#railPauseMenu h2{font-size:23px;margin:0}#railPauseMenu button{min-height:40px;font-size:14.5px}#railPauseMenu button.primary{min-height:44px;font-size:15.5px}#railPauseMenu .menu{grid-template-columns:1fr 1fr}#railPauseMenu .menu button[data-a="title"]{grid-column:1/-1}#railPauseMenu .chips{gap:5px;margin-top:1px}#railPauseMenu .chips button{min-height:32px;padding:0 10px;font-size:12px}#railPauseMenu .tip{display:none}html.mgHasBanner #railPauseMenu{align-items:flex-start}}
-      #mgBark{position:fixed;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 74px);z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
+      #mgBark{position:fixed;left:calc(var(--sal) + 12px);top:max(calc(var(--sat) + 74px),var(--hudBark,0px));z-index:43;display:flex;align-items:center;gap:8px;max-width:min(76vw,420px);padding:6px 12px 6px 6px;border-radius:14px;background:rgba(8,12,8,.78);border:1px solid rgba(255,255,255,.14);color:#fff;font-family:Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
       #mgBark.on{opacity:1;transform:none}
       #mgBark img,#mgBark .rd{flex:none;width:40px;height:48px;border-radius:9px;object-fit:cover;background:linear-gradient(180deg,#3a4a32,#1c2418);border:1.5px solid var(--c,#c9b871)}
       #mgBark b{display:block;font-size:11px;font-weight:900;color:var(--c,#c9b871)}
@@ -873,7 +873,7 @@
       /* (v174) the squad bark card (#mgBark) sits at sat+74px and is ~60px tall;
          the radio started at sat+106px and covered its last line (박 병장 "헬기다!
          꼬리 날개를 노려!" was cut). Start the radio below the bark card. */
-      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(150px,calc(var(--sat) + 144px))}}
+      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(150px,calc(var(--sat) + 144px),calc(var(--hudBark,0px) + 70px))}}
       /* (v110) 넓은 화면(≥1160px)은 예전처럼 화면 가운데(스왑 카드와 50px 이상 여유) */
       @media (min-width:1160px){#railRadio{right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 166px)}}
       /* (v150) 1100px 부터 탄약판이 커지므로 무전창 왼쪽도 그만큼 비킨다(1100~1190px 에서 겹쳤다) */
@@ -1296,6 +1296,8 @@
     const rowTop = scoreBase + 5 * k;
     const scoreH = Math.round((rowTop - y0) + (1 + rowsExtra) * gk + pad + 1 * k);
     hPanel(g, mL, y0, LW, scoreH, Math.round(11 * k));
+    /* (v185) the squad's speech card starts under this panel and its combo chip; at a fixed 74 px it covered the HP and WALL bars */
+    try { const bk = Math.round(hr.top + y0 + scoreH + 36 * k) + "px"; if (hud.__bark !== bk) { hud.__bark = bk; document.documentElement.style.setProperty("--hudBark", bk); } } catch (e) {}
     hText(g, "SCORE", mL + pad, labelBase, 9.5 * k, 800, "#e2cd8c");
     hText(g, SIDE === "range" ? (ko ? "연속 " : "STREAK ") + RG.streak : SIDE ? (ko ? "기회 ×" : "LIVES ×") + Math.max(0, SN.lives) : (ko ? "목숨 " : "LIVES ") + "×" + lives, mL + LW - pad, labelBase, 8.5 * k, 800, "#ffe6a8", "right");
     {
@@ -1384,8 +1386,11 @@
     }
     if (phase === "boss" && bossPost && bossPost.hpMax) {
       const kk = Math.max(0, Math.min(1, (bossPost.e.hp || 0) / bossPost.hpMax));
-      const bw = Math.min(w * 0.56, Math.round(360 * k)), bh = Math.max(9, Math.round(11 * k));
-      const bx = Math.round((w - bw) / 2), cardY = Math.round(y0 + ch + 6 * k);
+      let bw = Math.min(w * 0.56, Math.round(360 * k)), bx = Math.round((w - bw) / 2);
+      const bh = Math.max(9, Math.round(11 * k)), cardY = Math.round(y0 + ch + 6 * k);
+      /* (v185) held upright the gauge lay over the HP and WALL rows: it takes the room between that panel and the pause button */
+      const bl = mL + LW + 15 * k, br = (pauseR ? pauseR.left - hr.left : w - m - 44) - 15 * k;
+      if (cardY < y0 + scoreH && bx < bl && br - bl > 90 * k) { bx = Math.round(bl); bw = Math.round(br - bl); }
       const cardH = Math.round(14 * k + bh + 8 * k);
       hPanel(g, bx - 9 * k, cardY, bw + 18 * k, cardH, Math.round(10 * k));
       const hurtNow = bossGhostHold > 0 && bossGhostK > kk + 0.004;
@@ -10680,7 +10685,7 @@
     const cols = 21, rows = 3, bw = 0.62, bh = 0.27, bd = 0.42;
     const geos = [];
     const put = (x, y, z, sx, sy, sz, ry) => {
-      const q = worldUV(new T.BoxGeometry(sx, sy, sz), 0.9);
+      const q = sz === bd ? bagGeo(sx * 1.12, sy * 1.04, sz) : worldUV(new T.BoxGeometry(sx, sy, sz), 0.9);
       if (ry) q.rotateY(ry);
       q.translate(x, y, z);
       geos.push(q);
@@ -12188,6 +12193,8 @@
      all the box/cylinder/extrude parts of a prop carry. three r128 has no
      BufferGeometryUtils vendored, so this is the thirty lines it would have. */
   function mergeGeos(list) {
+    /* (v185) an indexed part (a plain BoxGeometry) copied without its index came out as torn half faces: the base wall did */
+    if (list.some((ge) => ge.index)) list = list.map((ge) => (ge.index ? ge.toNonIndexed() : ge));
     let total = 0, anyN = false, anyU = false;
     for (let i = 0; i < list.length; i++) {
       const at = list[i].attributes;
