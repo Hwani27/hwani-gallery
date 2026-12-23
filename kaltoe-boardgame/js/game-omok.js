@@ -431,6 +431,6 @@ const Omok=(function(){
     lastMove=pv>=0?[(pv/SIZE)|0,pv%SIZE]:null;hintCell=best>=0?[(best/SIZE)|0,best%SIZE]:null;badCell=played>=0?[(played/SIZE)|0,played%SIZE]:null;draw();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;hintCell=null;badCell=null;review=null;draw();}
-  function markHint(m){if(m<0)return;hintCell=[(m/SIZE)|0,m%SIZE];draw();}
+  function markHint(m){if(m===-2){hintCell=null;draw();return;}if(m<0)return;hintCell=[(m/SIZE)|0,m%SIZE];draw();}
   return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},ensure,openSetup,startCpu:(lv)=>start('cpu',lv),startStage,startPuzzle,startMail,exportMoves,reviewData,showReview,endReview,quickPass,pick,board:()=>board&&board.map(r=>r.slice()),onEnd:(f)=>{endHook=f;},state:()=>({mode,level,stage,over,turn,plies:history?history.length:0,mail:mail&&{color:mail.color,locked:mail.locked}}),resumeState,resume,resign,chooseCPU,openStages,hint,start,restart,undo,zoom:(d)=>g3d&&g3d.zoom(d*1.2),resetView:()=>{if(g3d){g3d.resetView();const b=document.getElementById("omok2dBtn");if(b)b.textContent="2D 보기";}},toggle2D:()=>{if(!g3d)return;const on=g3d.toggle2D();const b=document.getElementById("omok2dBtn");if(b)b.textContent=on?"3D 보기":"2D 보기";},setActive:(v)=>g3d&&g3d.setActive(v),toggleRenju:()=>{renjuOn=!renjuOn;const b=document.getElementById("omokRenjuBtn");if(b)b.textContent=renjuOn?"금수 ON":"금수 OFF";draw();}};
 })();

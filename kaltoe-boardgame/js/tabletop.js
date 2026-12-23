@@ -31,21 +31,22 @@
   }[ID];
 
   var CSS = ''
-    + '#ttBar{position:absolute;left:0;right:0;top:50%;height:0;z-index:13;pointer-events:none;font-family:var(--ux-font,Pretendard,system-ui)}'
-    + '#ttBar .tt-line{position:absolute;left:0;right:0;top:-1px;height:2px;background:linear-gradient(90deg,rgba(240,207,122,0),rgba(240,207,122,.55) 18%,rgba(240,207,122,.55) 82%,rgba(240,207,122,0))}'
+    + '#ttBar{position:absolute;left:0;right:0;top:0;bottom:0;z-index:13;pointer-events:none;font-family:var(--ux-font,Pretendard,system-ui)}'
     + '#ttBar .tt-chip{position:absolute;left:50%;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(18,14,10,.88);border:1px solid rgba(255,226,170,.28);color:#f6eedb;font-size:12.5px;font-weight:800;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.45);transition:border-color .25s,box-shadow .25s,opacity .25s;opacity:.8}'
-    + '#ttBar .tt-chip.tt-near{top:5px;transform:translateX(-50%)}'
-    + '#ttBar .tt-chip.tt-far{top:-35px;transform:translateX(-50%) rotate(180deg)}'
+    + '#ttBar .tt-chip.tt-near{left:calc(12px + env(safe-area-inset-left,0px));bottom:92px}'
+    + '#ttBar .tt-chip.tt-far{top:192px;transform:translateX(-50%) rotate(180deg)}'
     + '#ttBar .tt-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(0,0,0,.35);flex:0 0 12px}'
     + '#ttBar .tt-turn{display:none;font-style:normal;font-size:11px;font-weight:900;color:#2a1d08;padding:1px 8px;border-radius:99px;background:linear-gradient(180deg,#ffe7a8,#e2b04d)}'
     + '#ttBar .tt-chip.on{opacity:1;border-color:rgba(240,207,122,.85);box-shadow:0 0 0 1px rgba(240,207,122,.35),0 0 22px rgba(240,207,122,.4),0 8px 22px rgba(0,0,0,.45)}'
     + '#ttBar .tt-chip.on .tt-turn{display:inline-block}'
     + '#ttBar.tt-end .tt-chip.on{opacity:.92;border-color:rgba(255,255,255,.3);box-shadow:0 8px 22px rgba(0,0,0,.45)}'
     + '#ttBar.tt-end .tt-chip.on .tt-turn{background:rgba(255,255,255,.16);color:#f6eedb}'
-    + '#ttBar .tt-ctl{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:-19px;display:flex;gap:6px;pointer-events:auto}'
+    + '#ttBar .tt-ctl{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:88px;display:flex;gap:6px;pointer-events:auto}'
     + '#ttBar .tt-btn{appearance:none;display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 11px;border-radius:13px;background:rgba(18,14,10,.9);border:1px solid rgba(255,226,170,.32);color:#f6eedb;font:800 12px/1 var(--ux-font,Pretendard,system-ui);cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45)}'
     + '#ttBar .tt-btn:active{transform:scale(.95)}'
     + '#ttBar .tt-btn.tt-resign{color:#ffb4a8}'
+    + '@media (max-width:419px){html:not([lang="ko"]) #ttBar .tt-btn span{display:none}#ttBar .tt-btn{min-width:42px;justify-content:center}}'
+    + '.tt-on #janggiLay{bottom:calc(150px + var(--ux-sb,var(--sab,0px)))!important}.tt-on #coachTut{bottom:calc(142px + var(--ux-sb,var(--sab,0px)))}'
     + '.tt-on .uix-status{display:none!important}'
     + '.tt-flip .uix-top{transform:translateX(-50%) rotate(180deg)!important}'
     + '.tt-flip .uix-match{transform:translateX(-50%) rotate(180deg)!important}'
@@ -63,10 +64,9 @@
     if (bar && bar.isConnected) return bar;
     var scr = document.getElementById(ID); if (!scr) return null;
     bar = document.createElement('div'); bar.id = 'ttBar'; bar.setAttribute('role', 'group');
-    bar.innerHTML = '<i class="tt-line" aria-hidden="true"></i>'
-      + '<div class="tt-chip tt-far"><b class="tt-dot"></b><span class="tt-name"></span><em class="tt-turn"></em></div>'
+    bar.innerHTML = '<div class="tt-chip tt-far"><b class="tt-dot"></b><span class="tt-name"></span><em class="tt-turn"></em></div>'
       + '<div class="tt-chip tt-near"><b class="tt-dot"></b><span class="tt-name"></span><em class="tt-turn"></em></div>'
-      + '<div class="tt-ctl"><button type="button" class="tt-btn" data-tt="reset">↺ <span>다시</span></button><button type="button" class="tt-btn tt-resign" data-tt="resign">🏳 <span>기권</span></button></div>';
+      + '<div class="tt-ctl"><button type="button" class="tt-btn" data-tt="reset" aria-label="다시">↺ <span>다시</span></button><button type="button" class="tt-btn tt-resign" data-tt="resign" aria-label="기권">🏳 <span>기권</span></button></div>';
     var near = bar.querySelector('.tt-near'), far = bar.querySelector('.tt-far');
     near.querySelector('.tt-name').textContent = '이쪽 · ' + CFG.an;
     far.querySelector('.tt-name').textContent = '저쪽 · ' + CFG.bn;
@@ -76,6 +76,17 @@
     bar.querySelector('[data-tt="resign"]').onclick = function () { try { var G = mod(); if (G && G.resign) G.resign(); } catch (e) {} };
     scr.appendChild(bar);
     return bar;
+  }
+
+  // 위 칩은 이름판 바로 아래, 아래 칩과 단추는 단추 줄 바로 위 — 화면 크기가 달라도 판을 가리지 않는다
+  function place() {
+    if (!bar) return;
+    try {
+      var scr = bar.parentNode, b = scr.getBoundingClientRect(), vis = function (q) { var e = scr.querySelector(q) || document.querySelector(q); var r = e && e.getBoundingClientRect(); return r && r.height > 4 ? r : null; };
+      var m = vis('.uix-match'), d = vis('.uix-dock');
+      if (m && m.bottom - b.top < b.height * .45) bar.querySelector('.tt-far').style.top = Math.round(m.bottom - b.top + 8) + 'px';
+      if (d && b.bottom - d.top < b.height * .45) { var y = Math.round(b.bottom - d.top + 8); bar.querySelector('.tt-near').style.bottom = (y + 4) + 'px'; bar.querySelector('.tt-ctl').style.bottom = y + 'px'; }
+    } catch (e) {}
   }
 
   function paint(st) {
@@ -100,6 +111,7 @@
     if (!st) return;
     if (st.mode !== 'pvp') { if (Date.now() >= graceUntil) leave(true); return; }
     if (!bar) buildBar(); if (!bar) return;
+    place();
     var over = !!st.over, far = !over && st.turn === CFG.b;
     if (far !== lastFar) { lastFar = far; applyFlip(far); }
     if (over !== lastOver || st.turn !== lastTurn) { lastOver = over; lastTurn = st.turn; paint(st); }

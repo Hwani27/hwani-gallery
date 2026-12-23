@@ -613,7 +613,7 @@ const Baduk=(function(){
     hintMove=best>=0?{r:(best/N)|0,c:best%N}:null;badMove=played>=0?{r:(played/N)|0,c:played%N}:null;draw();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove;deadMarks=review.deadMarks;hintMove=null;badMove=null;review=null;draw();}
-  function markHint(m){if(m<0)return;hintMove={r:(m/N)|0,c:m%N};draw();}
+  function markHint(m){if(m===-2){hintMove=null;draw();return;}if(m<0)return;hintMove={r:(m/N)|0,c:m%N};draw();}
   return {markHint,flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},startStage,startMail,startPuzzle,startLife,openLife,exportMoves,reviewData,showReview,endReview,resumeState,resume,resign,size:()=>N,startCpu:(lv)=>start('cpu',lv),
     pick:(r,c)=>{if(over||!board||review)return;if(vsCPU()&&turn===2)return;if(mode==='mail'&&(turn!==mail.color||mail.locked))return;if(mode==='puzzle'&&turn!==1)return;humanPlay(r,c);},
     board:()=>board&&flat(),

@@ -143,7 +143,7 @@ function labelOf(k,raw){raw=(raw||'').trim();
   switch(k){
    case 'sound':return {i:/🔇/.test(raw)?'sndOff':'sndOn',t:/🔇/.test(raw)?'소리 꺼짐':'소리',on:!/🔇/.test(raw)};
    case 'hint':return {i:'hint',t:'힌트'};case 'undo':return {i:'undo',t:'무르기'};case 'restart':return {i:'restart',t:'다시'};
-   case 'mode':return {i:'mode',t:'메뉴'};case 'rules':return {i:'rules',t:'규칙'};case 'pass':return {i:'pass',t:'패스'};
+   case 'mode':return {i:'mode',t:'모드 선택'};case 'rules':return {i:'rules',t:'규칙'};case 'pass':return {i:'pass',t:'패스'};
    case 'score':return {i:'score',t:'집 계산'};case 'theme':return {i:'theme',t:'색상'};
    case 'renju':var on=/ON/i.test(raw);return {i:'renju',t:on?'금수 ON':'금수 OFF',on:on};
    case 'view':var to2d=/2D/.test(raw);return {i:to2d?'flat':'cube',t:to2d?'2D 보기':'3D 보기'};

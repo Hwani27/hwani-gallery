@@ -51,7 +51,8 @@
         if(!board)throw e;
         if(!window.Soft3D){glFail();throw e;}
         softOn=true;THREE.PMREMGenerator=Soft3D.PMREM;r=new Soft3D(p);
-        setTimeout(()=>toast('3D 대신 간단한 그림으로 보여 드려요'),600);
+        // 메뉴가 떠 있을 때는 기다렸다가, 판이 보이면 한 번 알려 준다
+        let n=0;const iv=setInterval(()=>{const m=setupEl();if(m&&m.offsetParent!==null&&++n<240)return;clearInterval(iv);if(n<240)toast('3D 대신 간단한 그림으로 보여 드려요');},900);
       }
       const spr=r.setPixelRatio.bind(r);
       r.setPixelRatio=function(v){r.__gqReq=v;const L=LEVELS[GQ.level],d=window.devicePixelRatio||1;spr(L.ss?Math.min(L.pr,Math.max(v,d*L.ss)):Math.min(v,L.pr,d));};
@@ -82,8 +83,8 @@
     if(el>=3000){
       const fps=frames*1000/el;GQ.fps=Math.round(fps);t0=now;frames=0;
       const thr=autoLevel==='high'?(PHONE?45:50):autoLevel==='mid'?(PHONE?27:36):0;
-      if(mode==='auto'&&fps<thr){const i=ORDER.indexOf(autoLevel);
-        if(i<ORDER.length-1){autoLevel=ORDER[i+1];GQ.log.push({fps:Math.round(fps),to:autoLevel,game:g});apply();warm=now+1500;toast('성능에 맞춰 화질을 '+LEVELS[autoLevel].name+'(으)로 조정했어요');}}
+      if(mode==='auto'&&!softOn&&fps<thr){const i=ORDER.indexOf(autoLevel);
+        if(i<ORDER.length-1){autoLevel=ORDER[i+1];GQ.log.push({fps:Math.round(fps),to:autoLevel,game:g});apply();warm=now+1500;toast('성능에 맞춰 화질을 '+LEVELS[autoLevel].name+'으로 조정했어요');}}
     }
   }
   requestAnimationFrame(loop);

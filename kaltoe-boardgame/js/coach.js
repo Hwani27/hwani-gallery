@@ -46,7 +46,7 @@
   var CSS = ''
     + '.coach-card{position:fixed;left:50%;z-index:8460;width:min(92vw,430px);display:flex;gap:10px;align-items:flex-start;padding:11px 12px 11px 10px;border-radius:20px;background:linear-gradient(180deg,rgba(44,35,24,.97),rgba(22,17,12,.98));border:1px solid rgba(240,207,122,.5);color:#f6eedb;font-family:var(--ux-font,Pretendard,system-ui);box-shadow:0 16px 40px rgba(0,0,0,.55),0 0 24px rgba(240,207,122,.14);transform:translateX(-50%) translateY(14px);opacity:0;pointer-events:none;transition:opacity .22s,transform .28s cubic-bezier(.2,1.2,.4,1)}'
     + '.coach-card.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}'
-    + '#coachTut{bottom:calc(176px + var(--ux-sb, var(--sab, env(safe-area-inset-bottom,0px))))}'
+    + '#coachTut{bottom:calc(' + (ID === 'uno' ? 176 : 86) + 'px + var(--ux-sb, var(--sab, env(safe-area-inset-bottom,0px))))}'
     + '#coachHint{bottom:calc(92px + var(--ux-sb, var(--sab, env(safe-area-inset-bottom,0px))))}'
     + '.coach-av{width:46px;height:58px;flex:0 0 46px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 30%,rgba(240,207,122,.28),rgba(0,0,0,.4));display:flex;align-items:center;justify-content:center;font-size:26px}'
     + '.coach-av canvas{width:100%;height:100%;display:block}'
@@ -210,7 +210,7 @@
     var lab = el('label', 'coach-never', '<input type="checkbox"><span>다시 보지 않기</span>');
     var cb = lab.querySelector('input');
     cb.addEventListener('change', function () { if (cb.checked) saveTut(); });
-    skip.onclick = function () { hideTut(false); };
+    skip.onclick = function () { hideTut(false); try { var G = mod(); if (G && G.markHint && !TUT.glow) G.markHint(-2); } catch (e) {} };
     acts.appendChild(skip); acts.appendChild(lab); body.appendChild(acts);
     tutEl.appendChild(av); tutEl.appendChild(body);
     document.body.appendChild(tutEl);

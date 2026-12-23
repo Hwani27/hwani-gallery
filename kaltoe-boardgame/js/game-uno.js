@@ -132,7 +132,7 @@ const Uno=(function(){
     cx.save();cx.translate(S/2,S/2);cx.fillStyle='rgba(230,214,160,0.13)';
     const mark=TR('잼 원카드');fitFont(cx,'900',64,'"Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",sans-serif',mark,S*0.5);
     cx.textAlign='center';cx.textBaseline='middle';
-    [0,1,2,3].forEach(k=>{cx.save();cx.rotate(k*Math.PI/2);cx.fillText(mark,0,-S*0.33);cx.restore();});
+    [0,1,2,3].forEach(k=>{cx.save();cx.rotate(k*Math.PI/2);cx.fillText(mark,0,S*0.33);cx.restore();});
     cx.restore();
     const tex=new THREE.CanvasTexture(cv);tex.anisotropy=_ANISO;
     return tex;
@@ -346,19 +346,21 @@ const Uno=(function(){
     while(cardGroup.children.length)cardGroup.remove(cardGroup.children[0]);
     while(markGroup.children.length){const o=markGroup.children[0];markGroup.remove(o);if(o.material&&o.material.dispose&&o.isSprite)o.material.dispose();}
     animated.length=0;
+    // 세로 화면은 탁자가 멀어 가운데 카드가 작다 → 두 더미만 1.5배로 키운다
+    const PM=portrait()?1.5:1,PILE=PILE_SCALE*PM,DX=DISC_X*PM,WX=DRAW_X*PM;
     // discard pile: the actual previous cards, face up, each tossed at its own angle
     let topY=0.03;
     if(discardPile.length){
       const n=discardPile.length,under=Math.min(5,n-1);
       for(let k=under;k>=1;k--){
         const idx=n-1-k,card=discardPile[idx];
-        const m=cardMesh(card,true);m.scale.setScalar(PILE_SCALE);
-        m.position.set(DISC_X+jit(idx,1)*0.35,0.03+(under-k)*0.045,jit(idx,2)*0.3);m.rotation.y=jit(idx,3)*1.4;
+        const m=cardMesh(card,true);m.scale.setScalar(PILE);
+        m.position.set(DX+jit(idx,1)*0.35*PM,0.03+(under-k)*0.045*PM,jit(idx,2)*0.3*PM);m.rotation.y=jit(idx,3)*1.4;
         cardGroup.add(m);
       }
-      topY=0.03+under*0.045;
-      const top=discardPile[n-1],m=cardMesh(top,true);m.scale.setScalar(PILE_SCALE);
-      const to={x:DISC_X,y:topY,z:0,ry:jit(n-1,3)*0.5};
+      topY=0.03+under*0.045*PM;
+      const top=discardPile[n-1],m=cardMesh(top,true);m.scale.setScalar(PILE);
+      const to={x:DX,y:topY,z:0,ry:jit(n-1,3)*0.5};
       m.position.set(to.x,to.y,to.z);m.rotation.y=to.ry;
       if(lastPlay&&lastPlay.n===n){
         const o=seatOrigin(lastPlay.seat);
@@ -370,7 +372,7 @@ const Uno=(function(){
       if(lastPlay&&lastPlay.n===n&&n>1){
         try{
           const lc=(window.A11y&&window.A11y.col&&A11y.col('last'))||0xffe9a8;
-          const ring=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.035,10,40),new THREE.MeshBasicMaterial({color:lc,transparent:true,opacity:.95,toneMapped:false}));
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(0.62*PM,0.035,10,40),new THREE.MeshBasicMaterial({color:lc,transparent:true,opacity:.95,toneMapped:false}));
           ring.rotation.x=-Math.PI/2;ring.position.set(to.x,to.y+0.02,to.z);ring.userData.pulse=true;markGroup.add(ring);
           setTimeout(()=>{try{markGroup.remove(ring);}catch(e){}},1400);
         }catch(e){}
@@ -379,17 +381,17 @@ const Uno=(function(){
     // draw pile: a proper thick deck
     const deckN=Math.min(14,Math.ceil(drawPile.length/5));
     for(let i=0;i<deckN;i++){
-      const m=cardMesh({},false);m.scale.setScalar(PILE_SCALE*0.95);
-      m.position.set(DRAW_X+jit(i,5)*0.02,0.03+i*0.035,jit(i,6)*0.02);m.rotation.y=jit(i,7)*0.04;cardGroup.add(m);
+      const m=cardMesh({},false);m.scale.setScalar(PILE*0.95);
+      m.position.set(WX+jit(i,5)*0.02,0.03+i*0.035*PM,jit(i,6)*0.02);m.rotation.y=jit(i,7)*0.04;cardGroup.add(m);
     }
     // glowing ring in the current color around the discard pile
     if(activeColor){
-      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.045,12,48),
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.78*PM,0.045,12,48),
         new THREE.MeshBasicMaterial({color:COLOR_HEX[activeColor],transparent:true,opacity:.9}));
-      ring.rotation.x=-Math.PI/2;ring.position.set(DISC_X,0.02,0);ring.userData.pulse=true;markGroup.add(ring);
-      const glow=new THREE.Mesh(new THREE.CircleGeometry(1.05,48),
+      ring.rotation.x=-Math.PI/2;ring.position.set(DX,0.02,0);ring.userData.pulse=true;markGroup.add(ring);
+      const glow=new THREE.Mesh(new THREE.CircleGeometry(1.05*PM,48),
         new THREE.MeshBasicMaterial({color:COLOR_HEX[activeColor],transparent:true,opacity:.18,depthWrite:false}));
-      glow.rotation.x=-Math.PI/2;glow.position.set(DISC_X,0.004,0);markGroup.add(glow);
+      glow.rotation.x=-Math.PI/2;glow.position.set(DX,0.004,0);markGroup.add(glow);
     }
     renderHand();
     // other players: a fanned hand facing the center, plus a nameplate behind it

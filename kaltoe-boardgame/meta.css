@@ -957,3 +957,9 @@ html[lang="en"] .scell.tg-ch b,html[lang="en"] .stage-cell.tg-ch b,html[lang="en
 #janggiLay button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:14px;border:1px solid var(--ux-stroke,rgba(255,226,170,.3));background:var(--ux-glass,rgba(28,22,15,.9));box-shadow:var(--ux-shadow,0 6px 18px rgba(0,0,0,.4));color:#ffe7a6;white-space:nowrap}
 #janggiLay small{font-size:12px;font-weight:700;color:#d5c8ad}#janggiLay b{font-size:14.5px;font-weight:800}
 @media (max-height:500px) and (orientation:landscape){#janggiLay{bottom:calc(14px + var(--ux-sb,0px))}}
+
+/* 원카드: 알림이 내 손패를 덮지 않게 손패 위로, 상대 말풍선은 '맨 위 카드' 줄 아래로 */
+body:has(#uno.active) .tg-toast{bottom:calc(214px + var(--sab,0px))}
+body:has(#uno.active) .tg-bubble{top:calc(162px + var(--ux-st, var(--sat, env(safe-area-inset-top,0px))))}
+/* 첫 수 안내가 떠 있을 때 화질 알림은 그 위로 */
+body:has(.coach-card.show) #gqToast{bottom:calc(250px + var(--sab,0px))}

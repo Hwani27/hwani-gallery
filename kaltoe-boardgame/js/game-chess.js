@@ -1579,6 +1579,7 @@ function renderSidePanels(){
   document.getElementById("scoreB").textContent = diff<0? "+"+(-diff) : "";
   // move log in pairs
   const ml=document.getElementById("movelog");ml.innerHTML="";
+  if(!moveLog.length){const e=document.createElement("div");e.className="mv";e.style.cssText="grid-column:1/-1;opacity:.75;font-family:inherit;white-space:normal";e.textContent="아직 둔 수가 없어요";ml.appendChild(e);}
   for(let i=0;i<moveLog.length;i+=2){
     const num=document.createElement("div");num.className="num";num.textContent=(i/2+1)+".";
     const w=document.createElement("div");w.className="mv";w.textContent=moveLog[i]||"";
@@ -2024,7 +2025,7 @@ function doResign(){
   if(mode==="arcade")setTimeout(showStageEndButtons,700);
   try{window.Resume&&Resume.clear();}catch(e){}
 }
-function markHint(m){if(m<0)return;hintSquares=decodeMove(m).slice(0,4);refreshHighlights();}
+function markHint(m){if(m===-2){hintSquares=null;refreshHighlights();return;}if(m<0)return;hintSquares=decodeMove(m).slice(0,4);refreshHighlights();}
 // ---- 칼퇴 찬스 '결재 반려' (부장님 출장 중!) — CPU의 한 턴을 그냥 넘긴다 ----
 let quickSkipArm=false;
 function quickPassBanner(){

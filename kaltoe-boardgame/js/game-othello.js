@@ -611,7 +611,7 @@ const Othello=(function(){
     renderStones();drawMarks();
   }
   function endReview(){if(!review)return;board=review.board;lastMove=review.lastMove||null;hintCell=null;badCell=null;review=null;renderStones();drawMarks();}
-  function markHint(m){if(m<0)return;hintCell=[(m/N)|0,m%N];drawMarks();}
+  function markHint(m){if(m===-2){hintCell=null;drawMarks();return;}if(m<0)return;hintCell=[(m/N)|0,m%N];drawMarks();}
 
   return {
     startCpu:(lv)=>start('cpu',lv),ensure,setActive:(v)=>g3d&&g3d.setActive(v),flip:(v)=>{if(g3d&&g3d.setFlip)g3d.setFlip(!!v);},
