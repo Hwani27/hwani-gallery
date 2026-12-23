@@ -858,7 +858,10 @@
       /* (v81) the narrow-screen radio used to start at the same height as
          the pause button and the boss-gauge label row, covering both.
          It now sits below the gauge. */
-      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(112px,calc(var(--sat) + 106px))}}
+      /* (v174) the squad bark card (#mgBark) sits at sat+74px and is ~60px tall;
+         the radio started at sat+106px and covered its last line (박 병장 "헬기다!
+         꼬리 날개를 노려!" was cut). Start the radio below the bark card. */
+      @media (max-width:620px){#railRadio{left:10px;right:10px;bottom:auto;top:max(150px,calc(var(--sat) + 144px))}}
       /* (v110) 넓은 화면(≥1160px)은 예전처럼 화면 가운데(스왑 카드와 50px 이상 여유) */
       @media (min-width:1160px){#railRadio{right:calc(max(14px,env(safe-area-inset-right,0px),var(--native-inset-right,0px)) + 166px)}}
       /* (v150) 1100px 부터 탄약판이 커지므로 무전창 왼쪽도 그만큼 비킨다(1100~1190px 에서 겹쳤다) */
@@ -12879,6 +12882,8 @@
       window.__rifleGlb = holder;
       if (rig.smgBoxes) rig.smgBoxes.forEach((m) => { m.visible = false; });
       host.visible = weapon === "smg";
+      /* (v174) the glb rifle carries the smg pose, so the flash/pivot/arms move over */
+      try { if (window.__railSyncPose) window.__railSyncPose(); } catch (e) {}
     };
     glbLoad("assault_rifle_3dassets_cc0", (gltf) => apply(gltf, true), () => {
       if (!applied) glbLoad("assault_rifle_quaternius_cc0", (gltf) => apply(gltf, false), () => { /* the box SMG simply stays */ });
@@ -13311,6 +13316,96 @@
     weaponRig.rifleHost = rifleHost;
     glbPistolAdd(weaponRig, codeGun, pistolHost);
     glbRifleAdd(weaponRig, rifleHost);
+    /* ============ (v174) long-gun shoulder poses ============
+       The pistol rig above is held at the chest with both hands wrapped round
+       one grip. The rifle, the pump shotgun and the launcher must instead be
+       shouldered: the stock (or the launcher's venturi) is tucked into the
+       right shoulder and runs out through the lower-right corner, the barrel
+       rises toward the crosshair, the right hand holds the grip and the left
+       hand supports the fore-end / pump / front grip. Each long gun is placed
+       by a rigid pose in aim-space (the frame the aiming solve already turns)
+       and gets its own hand meshes attached to the gun group so they ride with
+       it; its forearm sleeves live in a per-gun group in aim-space. */
+    const POSES = {};
+    const pv3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+    const POSE_DEF = {
+      smgGlb: { grp: rifleHost, b0: [0, 0.10, 0.30], m0: [0, -0.10, -0.95], at: [0.30, -0.06, 0.52], yaw: 8, pitch: 6,
+        flash: [0, -0.10, -0.95], eject: [0.07, 0.11, -0.04], pivot: [0.30, -0.12, 0.52],
+        grip: [0, -0.24, -0.05], fore: [0, -0.08, -0.56], handR: "grip", handL: "fore",
+        elbowR: [0.54, -1.32, 0.42], elbowL: [-0.34, -1.56, 0.0] },
+      smgBox: { grp: smgG, b0: [0, 0.06, 0.33], m0: [0, 0.03, -0.78], at: [0.30, -0.06, 0.50], yaw: 8, pitch: 6,
+        flash: [0, 0.03, -0.78], eject: [0.057, 0.075, -0.11], pivot: [0.30, -0.12, 0.50],
+        grip: [0, -0.19, 0.03], fore: [0, -0.10, -0.46], handR: "grip", handL: "grip",
+        elbowR: [0.54, -1.32, 0.40], elbowL: [-0.34, -1.56, 0.0] },
+      shotgun: { grp: sgG, b0: [0, 0.04, 0.45], m0: [0, 0.066, -1.173], at: [0.28, -0.12, 0.56], yaw: 8, pitch: 6,
+        flash: [0, 0.066, -1.173], eject: [0.06, 0.085, -0.06], pivot: [0.28, -0.18, 0.56],
+        grip: [0, -0.18, 0.07], fore: [0, -0.026, -0.62], handR: "grip", handL: "forePump",
+        elbowR: [0.52, -1.36, 0.44], elbowL: [-0.32, -1.62, -0.10] },
+      rpg: { grp: rpG, b0: [0, 0.02, 0.20], m0: [0, 0.02, -1.78], at: [0.29, -0.29, 0.62], yaw: 7, pitch: 5,
+        flash: [0, 0.02, -1.80], eject: [0.05, -0.04, -0.15], pivot: [0.27, -0.40, 0.62],
+        grip: [0, -0.18, -0.145], fore: [0, -0.17, -0.47], handR: "grip", handL: "grip",
+        elbowR: [0.55, -1.46, 0.50], elbowL: [-0.30, -1.72, 0.0] }
+    };
+    /* a hand clutching a pistol-style grip. side +1 = right hand (palm on the
+       right), -1 = left hand (palm on the left) */
+    const hsBox = (gg, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), skin); m.position.set(x, y, z); gg.add(m); return m; };
+    const handGrip = (gg, c, side) => {
+      const x = c[0], y = c[1], z = c[2], sd = side || 1;
+      hsBox(gg, 0.115, 0.125, 0.13, x + sd * 0.018, y, z);
+      hsBox(gg, 0.125, 0.03, 0.032, x, y - 0.035, z - 0.062);
+      hsBox(gg, 0.125, 0.03, 0.032, x, y, z - 0.062);
+      hsBox(gg, 0.125, 0.03, 0.032, x, y + 0.035, z - 0.062);
+      hsBox(gg, 0.038, 0.08, 0.10, x - sd * 0.052, y + 0.02, z - 0.005);
+    };
+    /* a left hand cradling a handguard / pump from below-left */
+    const handFore = (gg, c) => {
+      const x = c[0], y = c[1], z = c[2];
+      hsBox(gg, 0.115, 0.07, 0.16, x + 0.004, y - 0.07, z);
+      hsBox(gg, 0.036, 0.11, 0.16, x - 0.06, y - 0.02, z);
+      hsBox(gg, 0.06, 0.03, 0.09, x, y + 0.035, z - 0.035);
+      hsBox(gg, 0.04, 0.03, 0.12, x - 0.045, y + 0.045, z);
+    };
+    POSES.pistol = { muzzle: pv3([0, 0.062, -0.4]), flash: pv3([0, 0.062, -0.44]), eject: pv3([0.057, 0.075, -0.11]), pivot: pv3([0.134, -0.705, 0.41]) };
+    Object.keys(POSE_DEF).forEach((key) => {
+      const def = POSE_DEF[key], B0 = pv3(def.b0), M0 = pv3(def.m0);
+      const d0 = M0.clone().sub(B0).normalize();
+      const eul = new T.Euler(def.pitch * Math.PI / 180, def.yaw * Math.PI / 180, 0, "YXZ");
+      const d1 = new T.Vector3(0, 0, -1).applyQuaternion(new T.Quaternion().setFromEuler(eul));
+      const Qr = new T.Quaternion().setFromUnitVectors(d0, d1);
+      const T0 = pv3(def.at).sub(B0.clone().applyQuaternion(Qr));
+      def.grp.quaternion.copy(Qr);
+      def.grp.position.copy(T0);
+      const map = (q) => pv3(q).applyQuaternion(Qr).add(T0);
+      POSES[key] = { key: key, q: Qr, t: T0, map: map, muzzle: map(def.muzzle || def.flash), flash: map(def.flash), eject: map(def.eject), pivot: pv3(def.pivot),
+        grip: map(def.grip), fore: map(def.fore), elbowR: pv3(def.elbowR), elbowL: pv3(def.elbowL) };
+      if (def.handR === "grip") handGrip(def.grp, def.grip, 1);
+      if (def.handL === "grip") handGrip(def.grp, def.fore, -1);
+      else if (def.handL === "fore") handFore(def.grp, def.fore);
+      else if (def.handL === "forePump") handFore(pump, [def.fore[0], -0.02, 0]);
+    });
+    /* forearm sleeves for the long guns: wrist skin + camo sleeve leaving the
+       bottom of the frame at the elbow anchors above */
+    const longArms = {};
+    Object.keys(POSE_DEF).forEach((key) => {
+      const p = POSES[key], g = wg("arm_" + key);
+      const arm = (hand, elbow) => {
+        const a = hand.isVector3 ? hand.clone() : pv3(hand), b = elbow.isVector3 ? elbow.clone() : pv3(elbow);
+        const dir = b.clone().sub(a).normalize();
+        const wr = new T.Mesh(new T.BoxGeometry(0.125, 0.105, 0.15), skin);
+        wr.position.copy(a).addScaledVector(dir, 0.075);
+        wr.quaternion.setFromUnitVectors(new T.Vector3(0, 0, -1), dir);
+        g.add(wr);
+        const s0 = a.clone().addScaledVector(dir, 0.13);
+        seg(g, [s0.x, s0.y, s0.z], [b.x, b.y, b.z], 0.09, 0.105, camMap, null, 0xd2d2d2);
+        const e0 = b.clone().addScaledVector(dir, -0.06);
+        seg(g, [e0.x, e0.y, e0.z], [b.x, b.y, b.z], 0.107, 0.115, camDark, null, 0xd0d0d0);
+      };
+      arm(p.grip, p.elbowR);
+      arm(p.fore, p.elbowL);
+      longArms[key] = g;
+    });
+    weaponRig.poses = POSES;
+    weaponRig.longArms = longArms;
     g.position.set(0.2, -0.235, -0.66);
     g.rotation.set(0, 0, 0);
     g.scale.setScalar(0.4);
@@ -14627,6 +14722,30 @@
   const SWAP = { k: 0, dur: 0.2, pend: false, n: 0, dip: 0 };
   const nades = [];
   window.__nades = nades;
+  /* (v174) which shoulder pose is in hand right now (the rifle has a glb and a
+     box fallback with their own anchors) */
+  function weaponPoseKeyNow() {
+    if (!weaponRig || !weaponRig.poses) return "pistol";
+    if (weapon === "smg") return weaponRig.rifleLoaded ? "smgGlb" : "smgBox";
+    return weaponRig.poses[weapon] ? weapon : "pistol";
+  }
+  /* move the aim pivot, the muzzle flash parts and the forearm groups to the
+     pose of the gun now in hand */
+  function syncWeaponPose() {
+    if (!weaponRig || !weaponRig.poses) return;
+    const key = weaponPoseKeyNow(), P = weaponRig.poses[key];
+    if (!P) return;
+    if (pistolPivot && P.pivot) pistolPivot.copy(P.pivot);
+    if (flash) flash.position.set(P.flash.x, P.flash.y, P.flash.z);
+    if (flashHalo) flashHalo.position.set(P.flash.x, P.flash.y, P.flash.z + 0.02);
+    if (flashStar) flashStar.position.set(P.flash.x, P.flash.y, P.flash.z);
+    if (flashCone) flashCone.position.set(P.flash.x, P.flash.y, P.flash.z - 0.18);
+    if (flashGlow) flashGlow.position.set(P.flash.x, P.flash.y, P.flash.z - 0.02);
+    if (flashLight) flashLight.position.set(P.flash.x, P.flash.y - 0.002, P.flash.z + 0.02);
+    const arms = weaponRig.longArms || {};
+    Object.keys(arms).forEach((k) => { arms[k].visible = (k === key); });
+    window.__railPose = { key: key, muzzle: [P.muzzle.x, P.muzzle.y, P.muzzle.z], flash: [P.flash.x, P.flash.y, P.flash.z], pivot: [P.pivot.x, P.pivot.y, P.pivot.z], arms: Object.keys(arms) };
+  }
   function setWeapon(w, ammo) {
     const tgt = WEAPONS[w] ? w : "pistol";
     /* (v96) 특수무기를 내려놓고 권총을 드는 것은 '버리는' 게 아니다 — 남은 탄과
@@ -14638,21 +14757,17 @@
     if (weaponRig) {
       const pistolOn = weapon === "pistol";
       /* (v44) the hands and sleeves stay on for every gun: hidden with the
-         pistol, the long guns floated in mid-air with no one holding them */
-      weaponRig.base.forEach((m) => { m.visible = true; });
+         pistol, the long guns floated in mid-air with no one holding them.
+         (v174) each long gun has its own hands/forearms now: the pistol pair
+         only comes back with the pistol itself */
+      weaponRig.base.forEach((m) => { m.visible = pistolOn; });
       if (weaponRig.codeGun) weaponRig.codeGun.forEach((m) => { m.visible = pistolOn && !weaponRig.pistolLoaded; });
       if (weaponRig.pistolHost) weaponRig.pistolHost.visible = pistolOn && !!weaponRig.pistolLoaded;
       weaponRig.smg.visible = weapon === "smg" && !weaponRig.rifleLoaded;
       if (weaponRig.rifleHost) weaponRig.rifleHost.visible = weapon === "smg" && !!weaponRig.rifleLoaded;
       weaponRig.shotgun.visible = weapon === "shotgun";
       if (weaponRig.rpg) weaponRig.rpg.visible = weapon === "rpg";
-      const dz = weapon === "smg" ? -0.44 : weapon === "shotgun" ? -0.8 : weapon === "rpg" ? -1.5 : 0;
-      if (flash) flash.position.z = weaponRig.flashZ.f + dz;
-      if (flashHalo) flashHalo.position.z = weaponRig.flashZ.h + dz;
-      if (flashStar) flashStar.position.z = weaponRig.flashZ.s + dz;
-      if (flashCone) flashCone.position.z = weaponRig.flashZ.c + dz;
-      if (flashGlow) flashGlow.position.z = weaponRig.flashZ.f - 0.02 + dz;
-      if (flashLight) flashLight.position.z = weaponRig.flashZ.l + dz;
+      syncWeaponPose();
     }
     window.__weapon = { w: weapon, ammo: wAmmo, nades: grenades, s2: specW, s2a: specAmmo };
     try { setScope(false); } catch (e) {}
@@ -14873,6 +14988,7 @@
     flashStand = new T.PointLight(0x000000, 0, 1, 1.7);
     ctx.camera.add(flashStand);
     weaponRig = rig.weapons;
+    window.__railSyncPose = syncWeaponPose;
     window.__pistol = pistol;
     /* model factory hooks (handy for eyeballing the cast without playing) */
     /* (v78) the new bosses can be built on their own for a look at them:
@@ -20302,7 +20418,8 @@
   function muzzlePoint(out) {
     if (!pistolAim) return null;
     pistolAim.updateWorldMatrix(true, false);
-    out.set(0, 0.062, -0.44);
+    const pz = weaponRig && weaponRig.poses ? weaponRig.poses[weaponPoseKeyNow()] : null;
+    if (pz) out.copy(pz.muzzle); else out.set(0, 0.062, -0.44);
     return pistolAim.localToWorld(out);
   }
   function shotTracer(ctx, to, thin) {
@@ -20983,9 +21100,9 @@
       if (old) { if (old.parent) old.parent.remove(old); if (shellPool.indexOf(old) < 0) shellPool.push(old); }
       window.__shellRecycled = (window.__shellRecycled || 0) + 1;
     }
-    const dz = weapon === "smg" ? -0.44 : weapon === "shotgun" ? -0.8 : 0;
+    const pz = weaponRig && weaponRig.poses ? weaponRig.poses[weaponPoseKeyNow()] : null;
     pistolAim.updateMatrixWorld(true);
-    const p = new T.Vector3(0.057, 0.075, -0.11 + dz);
+    const p = pz ? pz.eject.clone() : new T.Vector3(0.057, 0.075, -0.11);
     pistolAim.localToWorld(p);
     const m = shellMesh();
     m.position.copy(p);
@@ -21048,17 +21165,18 @@
   function spawnSmoke(ctx) {
     const camera = ctx && ctx.camera;
     if (!camera || !pistolAim) return;
-    const dz = weapon === "smg" ? -0.44 : weapon === "shotgun" ? -0.8 : 0;
+    const pz = weaponRig && weaponRig.poses ? weaponRig.poses[weaponPoseKeyNow()] : null;
     const q = camera.quaternion;
     const fwd = new T.Vector3(0, 0, -1).applyQuaternion(q);
     const right = new T.Vector3(1, 0, 0).applyQuaternion(q);
     const up = new T.Vector3(0, 1, 0).applyQuaternion(q);
     const origin = new T.Vector3();
+    const fx = pz ? pz.flash.x : 0, fy = pz ? pz.flash.y : 0.062, fz = pz ? pz.flash.z : -0.44;
     pistolAim.updateMatrixWorld(true);
     for (let i = 0; i < 2; i++) {
       const m = muzzlePuffMesh();
       if (!m) break;
-      origin.set((Math.random() - 0.5) * 0.03, 0.062 + (Math.random() - 0.5) * 0.02, -0.5 + dz - i * 0.06);
+      origin.set(fx + (Math.random() - 0.5) * 0.03, fy + (Math.random() - 0.5) * 0.02, fz - 0.06 - i * 0.06);
       pistolAim.localToWorld(origin);
       m.position.copy(origin);
       m.scale.setScalar(0.028 + Math.random() * 0.014 + i * 0.012);
@@ -24748,6 +24866,10 @@
          viewmodel drops a little there and the arms leave the frame sooner */
       const drop = Math.max(0, 1 - asp) * 0.13;
       const baseY = pistolBase.y - drop;
+      /* (v174) landscape has a much shorter vertical lens and a larger rig, so the
+         shouldered long guns sat half below the bottom button row: lift them there
+         (portrait keeps the pose exactly as authored) */
+      const poseLift = weapon === "pistol" ? 0 : Math.min(1, Math.max(0, (asp - 0.8) / 0.6)) * 0.35 * vk;
       const dip = reloadK > 0 ? Math.sin(Math.PI * (1 - reloadK)) : 0;
       /* (v96) 무기 교체 모션: 0.2초 동안 총이 화면 아래로 빠졌다가 새 총으로 올라온다.
          한가운데(k<=0.55)에서 실제로 총이 바뀌고 찰칵 소리가 난다 — 총이 가장
@@ -24785,7 +24907,7 @@
         covV: +covV.toFixed(3), yaw: +SWAY.yaw.toFixed(4), pitch: +SWAY.pitch.toFixed(4), roll: +SWAY.roll.toFixed(4) };
       pistol.position.x = baseX + swayX + swapDip * 0.03 + vmk * vmKickSide * 0.018;
       pistol.position.z = pistolBase.z + kick * 0.045 + vmk * 0.085 + dip * 0.03 + swapDip * 0.05;
-      pistol.position.y = baseY - kick * 0.018 - vmk * 0.022 - dip * 0.1 - swapDip * 0.46 + swayY - COVER.k2 * 0.14;
+      pistol.position.y = baseY - kick * 0.018 - vmk * 0.022 - dip * 0.1 - swapDip * 0.46 + swayY - COVER.k2 * 0.14 + poseLift;
       /* (v69) the slide/bolt really cycles with each round: the pistol's slide
          runs back inside the hand, the rifle's bolt follows it, the shotgun's
          fore-end gets pumped */
@@ -24822,9 +24944,11 @@
       aimLocal.copy(aimPt);
       pistol.worldToLocal(aimLocal);
       let gyaw = 0, gpit = 0;
+      const poseNow = weaponRig && weaponRig.poses ? weaponRig.poses[weaponPoseKeyNow()] : null;
+      const mzP = poseNow ? poseNow.muzzle : { x: 0, y: 0.062, z: -0.4 };
       for (let it = 0; it < 2; it++) {
         // muzzle position for the current guess, in rig space
-        tmpV.set(0, 0.062, -0.4).sub(pistolPivot).applyQuaternion(gunQd).add(pistolPivot);
+        tmpV.set(mzP.x, mzP.y, mzP.z).sub(pistolPivot).applyQuaternion(gunQd).add(pistolPivot);
         aimWish.copy(aimLocal).sub(tmpV);
         gyaw = Math.atan2(-aimWish.x, -aimWish.z);
         gpit = Math.atan2(aimWish.y, Math.hypot(aimWish.x, aimWish.z));
@@ -24846,7 +24970,7 @@
       tmpV.copy(pistolPivot).applyQuaternion(pistolAim.quaternion);
       pistolAim.position.copy(pistolPivot).sub(tmpV);
       // the support elbow swings with it; re-fit its upper arm to the shoulder
-      if (pistolUpperL) {
+      if (pistolUpperL && weapon === "pistol") {
         tmpV.set(-0.366, -0.705, 0.405).sub(pistolPivot).applyQuaternion(pistolAim.quaternion).add(pistolPivot);
         const S = pistolUpperL.userData;
         tmpT3.set(-0.575, -1.1, 0.78);   // the left shoulder stays on the torso waiting here
