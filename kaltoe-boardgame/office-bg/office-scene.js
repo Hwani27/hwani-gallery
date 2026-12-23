@@ -135,6 +135,8 @@ var OfficeBgScene = (function () {
     var clock = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: clockTex, transparent: true }));
     clock.position.set(0.45, 2.3, -7.05);
     S.add(clock);
+    // 회사 시각을 가리키게 다시 그린다 (office-bg.js 가 때맞춰 부른다)
+    this.setClock = function (face) { face(clockTex.image.getContext('2d'), 192, { face: '#e9eef8', rim: '#2a3342', tick: '#3b4758', hand: '#1f2733', pin: '#c23b45' }); clockTex.needsUpdate = true; };
 
     var sign = VX.flatText('야근 금지', { w: 512, h: 160, color: '#ffe27a', bg: 'rgba(18,24,34,.92)', stroke: 'rgba(255,210,74,.55)', lw: 6, wu: 1.24, hu: 0.38 });
     sign.position.set(2.05, 2.16, -7.05);

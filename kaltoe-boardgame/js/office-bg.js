@@ -50,7 +50,11 @@
     var l = (window.I18N && I18N.lang) || 'ko';
     return (wide() ? 'still-l' : 'still-p') + ((l === 'en' || l === 'ja' || l === 'zh') ? '.' + l : '') + '.webp';
   }
-  function paintStill(l) { var st = l.querySelector('.obg-st'); if (st) st.style.backgroundImage = 'url("' + A + stillFile() + '")'; }
+  function paintStill(l) { var st = l.querySelector('.obg-st'); if (!st) return;
+    var f = stillFile(); st.style.backgroundImage = 'url("' + A + f + '")';
+    if (l.dataset.st === f) { paintClock(l); return; }
+    var im = new Image(); im.onload = function () { if (f === stillFile()) { l.dataset.st = f; paintClock(l); } }; im.src = A + f;   // 그림이 뜬 뒤에 시계를 얹는다
+  }
 
   function capable() {
     try {
@@ -153,7 +157,7 @@
       // 캔버스는 정지 화면과 그늘 사이에 둔다
       try { h.insertBefore(scene.canvas, h.querySelector('.obg-tm')); } catch (e) {}
       try { scene.renderer.shadowMap.autoUpdate = true; } catch (e) {}
-      camera();
+      camera(); clocks();
       // 첫 장면을 그려 놓고 나서 보이게 (빈 캔버스가 비치지 않게)
       try { scene.frame(0.016); } catch (e) { stop(); return; }
       requestAnimationFrame(function () { if (liveOn) h.classList.add('live'); });
@@ -165,15 +169,44 @@
     if (document.readyState === 'complete') setTimeout(go, 1200); else addEventListener('load', function () { setTimeout(go, 1200); }, { once: true });
   }
 
+  // 회사 시각(한국 시간): 첫 화면의 「지금 15:13 · 칼퇴까지」와 조명·벽시계가 같은 시각을 쓴다
+  function company() { return new Date(Date.now() + 9 * 3600e3); }
+
+  /* 벽시계: 정지 화면에 구워진 시계 위에 지금 시각을 가리키는 시계를 덧그린다. 3D 장면의 시계는 office-scene.js 가 돌린다.
+     자리는 정지 화면 그림 안의 좌표 [가운데 x, y, 반지름, 이름표에 가린 윗부분 y] */
+  var CK = { p: { w: 720, h: 1440, x: 428.7, y: 323, r: 28.4, top: 0 }, l: { w: 1600, h: 960, x: 856, y: 230, r: 24, top: 227 } };
+  function paintClock(l) {
+    var st = l.querySelector('.obg-st'); if (!st) return;
+    var W = st.clientWidth, H = st.clientHeight, c = wide() ? CK.l : CK.p, cv = st.firstChild;
+    if (!W || !H || l.dataset.st !== stillFile()) { if (cv) cv.style.display = 'none'; return; }
+    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 192; st.appendChild(cv); }
+    var g = cv.getContext('2d'); if (!g) return;
+    var s = Math.max(W / c.w, H / c.h), d = c.r * 2 * s, cut = Math.max(0, (c.top - (c.y - c.r)) / (c.r * 2) * 100);
+    cv.style.cssText = 'position:absolute;width:' + d + 'px;height:' + d + 'px;left:' + ((W - c.w * s) / 2 + (c.x - c.r) * s) + 'px;top:' + ((H - c.h * s) / 2 + (c.y - c.r) * s) + 'px;clip-path:inset(' + cut + '% 0 0 0)';
+    face(g, 192, { face: '#989a9f', rim: '#15181f', tick: '#2b2f33', hand: '#0a0c10', pin: '#8a2636' });
+  }
+  function face(g, n, c) {
+    var t = company(), m = t.getUTCMinutes(), h = t.getUTCHours() % 12 + m / 60, o = n / 2, u = n / 192, i, a;
+    function line(a, r0, r1, w, col) { g.beginPath(); g.moveTo(o + Math.sin(a) * r0 * u, o - Math.cos(a) * r0 * u); g.lineTo(o + Math.sin(a) * r1 * u, o - Math.cos(a) * r1 * u); g.lineWidth = w * u; g.strokeStyle = col; g.stroke(); }
+    g.clearRect(0, 0, n, n); g.lineCap = 'butt';
+    g.beginPath(); g.arc(o, o, 90 * u, 0, Math.PI * 2); g.fillStyle = c.face; g.fill(); g.lineWidth = 8 * u; g.strokeStyle = c.rim; g.stroke();
+    for (i = 0; i < 12; i++) line(i / 6 * Math.PI, 68, 79, i % 3 ? 6 : 9, c.tick);
+    g.lineCap = 'round';
+    line(h / 6 * Math.PI, 0, 44, 11, c.hand); line(m / 30 * Math.PI, 0, 66, 7, c.hand);
+    g.beginPath(); g.arc(o, o, 8 * u, 0, Math.PI * 2); g.fillStyle = c.pin; g.fill();
+  }
+  function clocks() { layers.forEach(paintClock); if (scene && scene.setClock) scene.setClock(face); }
+  setInterval(function () { if (!document.hidden) clocks(); }, 15000);
+
   // 지금 시각에 맞는 조명: am 출근 · noon 점심 · day 오후(원래 색) · eve 퇴근 · night 야근 (?obgtm= 으로 확인)
   function tmNow() {
     var q = /[?&]obgtm=(am|noon|day|eve|night)\b/.exec(location.search); if (q) return q[1];
-    var h = new Date().getHours();
+    var h = company().getUTCHours();
     return h >= 6 && h < 11 ? 'am' : h >= 11 && h < 14 ? 'noon' : h >= 14 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'eve' : 'night';
   }
   function tmPaint() { var t = tmNow(); layers.forEach(function (l) { if (l.dataset.tm !== t) l.dataset.tm = t; }); }
   setInterval(tmPaint, 300000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) tmPaint(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tmPaint(); clocks(); } });
 
   function mount(el) {
     if (!el) return null;
@@ -186,6 +219,7 @@
     el.classList.add('has-obg');
     layers.push(l);
     paintStill(l);
+    if (window.ResizeObserver) new ResizeObserver(function () { paintClock(l); }).observe(l);   // 메뉴가 열리거나 창 크기가 바뀌면 시계 자리도 다시 맞춘다
     if (scene) schedule(); else later(startLive);
     return l;
   }
