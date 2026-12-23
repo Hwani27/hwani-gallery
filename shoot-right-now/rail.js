@@ -10618,13 +10618,13 @@
         radio: "방패병과 드론 편대! 판 위로 머리를 노려라!",
         radioEn: "Shield bearer and drones — hit the head above the plate!"
       }),
-      slot(3, "기지 정문", "BASE GATE", {
+      slot(3, "정문", "BASE GATE", {
         members: gnd(["weak", "tough", "weak"]).concat([apc(18)], rush(1)),
         radio: "장갑차 접근! 측면 흡기구를 노려라!",
         radioEn: "Armor rolling in — hit the side intake!"
       }),
       slot(4, "보스", "BOSS", { members: [], boss: { kind: "apc", tank: true, hp: 62 } }),
-      slot(5, "기지 후방", "BASE REAR", {
+      slot(5, "후방", "BASE REAR", {
         members: gnd(["weak", "weak", "weak", "tough"]).concat([heli(0)], rush(1)),
         radio: "상공에 적 헬기! 내려오기 전에 격추하라!",
         radioEn: "Enemy gunship above — bring it down before it settles!"
@@ -10634,7 +10634,7 @@
         radio: "전원 돌격! 벽이 뚫리면 끝이다!",
         radioEn: "They're all charging! If the wall goes, we go with it!"
       }),
-      slot(7, "기지 포위", "ENCIRCLED", {
+      slot(7, "포위", "ENCIRCLED", {
         members: gnd(["weak", "tough", "weak"]).concat([SURV_SHIELD(4)], [apc(22)], rush(1)), drones: 2,
         radio: "드론에 장갑차까지! 벽과 하늘을 같이 봐라!",
         radioEn: "Drones and armor together — watch the sky and the road!"
