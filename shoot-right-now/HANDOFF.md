@@ -1,8 +1,18 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v168, 2026-12-23)
+# 지금 바로 쏴! — 공동작업 인수인계 (v169, 2026-12-23)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v169 변경 요약 (2026-12-23, 상자 모양 모델 여섯 개)
+
+- **전차**(`makeTankModel`, `tankParts`): 내려받던 `tank_quaternius_cc0.glb` 대신 코드로 그린다(912KB를 덜 받고, 첫 프레임부터 보인다). 바퀴와 궤도 링크는 `trackGear`가 그리고, 차체가 움직인 만큼 스스로 돈다. 파일은 다른 전시(papalog-3d-museum)가 쓰므로 지우지 않았다.
+- **적 보트, 드론, 전투기**: `onceModel(key, build)`로 한 번만 만들고 복사한다. 싸우는 중에 나와도 새로 용접하지 않는다. 드론은 `makeDroneModel("kami")`가 자폭형(앞에 탄두), 나머지는 폭탄을 매단 정찰형.
+- **소형 트럭, 부서진 차**: 총알과 길을 막는 부분(`userData.wall`)은 따로 둔다. 트럭은 운전석과 양옆 난간, 부서진 차는 차체, 지붕 틀, 열린 문, 빠진 바퀴. 부서진 차는 유리가 없어 창으로 총알이 지나간다.
+- 새 도구: `loftGeo`(단면 여러 개를 이어 만드는 면), `paintedGeo`(색을 꼭짓점에 넣은 한 덩어리), `vkit().loft`.
+- 약점 위치와 맞는 정도는 전과 같다(보스 전차 배기구 15곳 모두 맞음). 포구는 0.2 낮고 0.25 짧아졌다.
+- 점검 훅 `window.__mkVehicle(kind)`에 tank, boat, drone, kami, jet, porter, wreck 추가.
+- 스크립트 ?v=169, sw.js CACHE → srn-v169.
 
 ## v168 변경 요약 (2026-12-23, 작전마다 새 요소 하나)
 
@@ -1437,7 +1447,7 @@ v81 감사에서 「재현이 안 돼 미적용」으로 남았던 항목들이�
 
 | 모델 | 파일 | 쓰이는 곳 | 처리 |
 |---|---|---|---|
-| 전차 | `tank_quaternius_cc0.glb` | 보스 전차 (`makeTankModel`) | 사막색 → 올리브/다크그레이, `Box3`로 차체 코를 기존 글라시스(z 3.5)에 맞춰 스케일, 포신이 +Z. 터렛·주포를 피벗에 옮겨 반동(`recoilBaseZ`)·조준점(`cannonMuzzle`) 유지, 내장 클립 `Tank_Forward` 재생 |
+| 전차 (v169부터 쓰지 않음) | `tank_quaternius_cc0.glb` | 보스 전차 (`makeTankModel`) | 사막색 → 올리브/다크그레이, `Box3`로 차체 코를 기존 글라시스(z 3.5)에 맞춰 스케일, 포신이 +Z. 터렛·주포를 피벗에 옮겨 반동(`recoilBaseZ`)·조준점(`cannonMuzzle`) 유지, 내장 클립 `Tank_Forward` 재생 |
 | 헬기 | 3DAssets.dev CDN (v91, 폴백 `military_helicopter_kazuma_cc0.glb`) | 헬기 (`makeHeliModel`) | 25,792 tris, `rotor-spin` 클립 재생, 허브 노드가 약점(`userData.rotor`). 문 거너·문 건은 캐빈 문 옆으로 재배치 |
 | 권총 | `pistol_quaternius_cc0.glb` | 1인칭 기본 무기 | 청색강/폴리머로 도색, 총열 −Z·총구를 기존 기준점(0, 0.062, −0.4)에 맞춤 → 조준 해·반동·총구 화염 그대로. 손·팔은 상자 권총 그립에 맞춰진 것을 그대로 씀 |
 | 돌격소총 | 3DAssets.dev CDN (v91, 폴백 `assault_rifle_quaternius_cc0.glb`) | SMG 보급 픽업 뷰모델 | 25,916 tris, 희귀도 링 제거 후 세워서 사용. 기존 박스 SMG를 대체(연사 모드 그대로), 탄약·연사·밸런스는 손대지 않음 |

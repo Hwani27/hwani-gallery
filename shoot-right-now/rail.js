@@ -4547,7 +4547,7 @@
     u.rifle.rotation.set(pitch || 0, Math.PI, roll || 0);
   }
   window.__mkSoldier = (r, o) => kenneyPerson(r, o);   /* (v164) test hook: one of each in a row */
-  window.__mkVehicle = (k) => { const S = { add() {} }; return k === "apc" ? makeAPCModel() : k === "army" ? makeArmyTruck(S, 0, 0, 0) : k === "jeep" ? makeJeep(0, 0, 0) : k === "ally" ? makeAllyJeep() : k === "truck" ? makeTruck(0, 0) : makeArtModel(k); };   /* (v166) test hook */
+  window.__mkVehicle = (k) => { const S = { add() {} }; return k === "apc" ? makeAPCModel() : k === "army" ? makeArmyTruck(S, 0, 0, 0) : k === "jeep" ? makeJeep(0, 0, 0) : k === "ally" ? makeAllyJeep() : k === "truck" ? makeTruck(0, 0) : k === "tank" ? makeTankModel() : k === "boat" ? makeEnemyBoat() : k === "drone" ? makeDroneModel(0) : k === "kami" ? makeDroneModel("kami") : k === "jet" ? makeJet() : k === "porter" ? makePorterTruck(S, 0, 0, 0) : k === "wreck" ? makeWreckCar(S, 0, 0, 0, {}) : makeArtModel(k); };   /* (v166) test hook */
   window.__kPose = { pose: (...a) => posePost(...a), hands: (...a) => kHandsUp(...a), kApply: (...a) => kApply(...a), kRifle: (...a) => kRifle(...a), K_BODY, K_ARMS, K_UPPER, K_LEGS, K_TOP };
   const kKit = (hex, r) => KCH.kit[hex] || (KCH.kit[hex] = new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear(), roughness: r == null ? 0.82 : r, metalness: 0.05 }));
   (function loadKCH() {
@@ -8569,7 +8569,7 @@
     const S = (hex, rough, metal) => new T.MeshStandardMaterial({ color: new T.Color(hex).convertSRGBToLinear(), roughness: rough, metalness: metal || 0.1 });
     WRKM = {
       paint: S(0x4a4640, 0.82, 0.22), paintB: S(0x5c5448, 0.84, 0.2),
-      soot: S(0x191510, 0.95, 0.04), rust: S(0x6e3c24, 0.9, 0.12),
+      soot: S(0x191510, 0.95, 0.04), rust: S(0x43230f, 0.92, 0.08),
       glass: S(0x161c22, 0.22, 0.45), tyre: S(0x121212, 0.96, 0.02), rim: S(0x585c60, 0.45, 0.62)
     };
     return WRKM;
@@ -8579,37 +8579,32 @@
     const o = opt || {};
     const M = wreckMats();
     const g = new T.Group();
-    const B = (w, h, d, px, py, pz, m, rz) => {
-      const q = new T.Mesh(new T.BoxGeometry(w, h, d), m);
-      q.position.set(px, py, pz);
-      if (rz) q.rotation.z = rz;
-      q.castShadow = true; q.receiveShadow = true;
-      g.add(q);
-      return q;
-    };
-    /* body, bonnet, boot, greenhouse, glass band, burnt roof */
-    B(1.78, 0.44, 4.05, 0, 0.62, 0, o.paint ? M.paintB : M.paint);
-    B(1.72, 0.3, 1.5, 0, 0.92, -1.22, M.paint);
-    B(1.72, 0.28, 1.05, 0, 0.9, 1.45, M.paint);
-    B(1.62, 0.46, 1.5, 0, 1.3, -0.12, M.paint);
-    B(1.52, 0.34, 1.3, 0, 1.34, -0.1, M.glass);
-    B(1.66, 0.07, 1.56, 0, 1.55, -0.12, M.soot);
-    /* the fire took the bonnet and one flank */
-    B(1.6, 0.05, 1.2, 0, 1.08, -1.28, M.soot);
-    B(0.03, 0.34, 1.8, -0.9, 0.66, -0.35, M.soot);
-    B(0.03, 0.3, 1.5, 0.9, 0.64, 0.3, M.rust);
-    /* three wheels, one bare hub */
-    [[-0.86, -1.32], [0.86, -1.32], [-0.86, 1.28]].forEach(([wx, wz]) => {
-      B(0.22, 0.62, 0.62, wx, 0.42, wz, M.tyre);
-      B(0.24, 0.26, 0.26, wx, 0.42, wz, M.rim);
-    });
-    B(0.2, 0.24, 0.24, 0.86, 0.4, 1.26, M.rim);
-    /* the door that was blown open, and its wheel on the pavement */
-    B(0.06, 0.92, 0.92, -1.02, 0.86, 0.18, M.paint, -0.5);
-    B(0.62, 0.24, 0.62, 1.45, 0.42, 1.55, M.tyre);
-    /* scorched paint on the ground under it */
-    B(1.5, 0.04, 3.4, 0, 0.33, 0, M.soot);
-    g.children.forEach((c) => { if (c.material !== M.soot) c.userData.wall = 1; });
+    /* (v169) a saloon the fire has been through: arches cut in the body, an empty
+       cabin with seat frames, bonnet sprung open over the engine, one door on
+       its hinge, one wheel gone. The body, the cabin, the open door and the
+       loose wheel stop a round, each as its own mesh. The nose is -z. */
+    const K = vkit(g), skin = o.paint ? M.paintB : M.paint, solid = (m) => { m.userData.wall = 1; return m; };
+    const arc = (cz, r, a0, a1) => { const l = []; for (let i = 0; i <= 5; i++) { const a = a0 + (a1 - a0) * i / 5; l.push([cz + Math.cos(a) * r, 0.4 + Math.sin(a) * r]); } return l; };
+    const low = [[-2.02, 0.42], [-1.72, 0.36]].concat(arc(-1.32, 0.37, Math.PI, 0), [[0.9, 0.36]], arc(1.28, 0.37, Math.PI, 0), [[1.98, 0.42], [2.04, 0.7], [1.98, 0.98], [0.78, 1.03], [-0.86, 0.98], [-1.94, 0.84], [-2.05, 0.66]]);
+    solid(K.slab(low, 1.74, 0, skin, 0.05, 1));
+    const cab = new T.Group(), C = vkit(cab), pil = (x, a, b2, w) => C.slab([[a[0], a[1]], [b2[0], b2[1]], [b2[0] + w, b2[1]], [a[0] + w, a[1]]], 0.07, x, M.paint, 0);
+    [-1, 1].forEach((q) => { pil(q * 0.74, [-0.98, 0.98], [-0.44, 1.5], 0.07); pil(q * 0.75, [0.02, 1.0], [0.04, 1.5], 0.07); pil(q * 0.74, [0.92, 1.0], [0.6, 1.5], 0.12); });
+    C.loft([[[-0.76, 1.48, -0.46], [0.76, 1.48, -0.46], [0.7, 1.55, -0.4], [-0.7, 1.55, -0.4]], [[-0.77, 1.44, 0.12], [0.77, 1.47, 0.12], [0.7, 1.5, 0.12], [-0.7, 1.47, 0.12]], [[-0.76, 1.48, 0.74], [0.76, 1.48, 0.74], [0.7, 1.55, 0.68], [-0.7, 1.55, 0.68]]], M.paint);   /* roof, sagging */
+    C.done(); if (cab.children[0]) { const m = cab.children[0]; cab.remove(m); g.add(solid(m)); }
+    K.box(1.5, 0.03, 1.9, 0, 1.0, -0.05, M.soot); K.box(1.36, 0.03, 0.9, 0, 1.56, 0.14, M.rust, 0.02);
+    [-0.38, 0.38].forEach((x) => { K.box(0.44, 0.5, 0.06, x, 1.2, 0.08, M.soot, -0.2); K.box(0.4, 0.06, 0.4, x, 1.03, -0.16, M.rust); [-0.12, 0.12].forEach((e) => K.box(0.03, 0.14, 0.03, x + e, 1.48, 0.13, M.rim)); K.box(0.5, 0.4, 0.05, x, 1.16, 0.72, M.soot, -0.25); }); K.box(1.3, 0.16, 0.14, 0, 1.06, -0.74, M.soot);
+    { const t = new T.Mesh(new T.TorusGeometry(0.15, 0.018, 5, 14), M.rim); t.position.set(-0.38, 1.16, -0.56); t.rotation.x = -0.5; K.add(t); }
+    K.box(1.46, 0.035, 1.02, 0, 1.2, -1.28, M.paint, 0.36); K.box(1.3, 0.02, 0.9, 0, 1.18, -1.28, M.soot, 0.36); K.box(1.3, 0.05, 0.96, 0, 0.9, -1.36, M.soot, -0.08); K.box(0.6, 0.18, 0.56, -0.06, 0.98, -1.4, M.rust); for (let i = 0; i < 4; i++) K.rod([-0.26 + i * 0.13, 1.06, -1.56], [-0.26 + i * 0.13, 1.06, -1.24], 0.03, 0.03, M.rim, 6); K.box(0.24, 0.16, 0.2, 0.5, 0.98, -1.6, M.soot);   /* bonnet over the engine */
+    K.box(1.4, 0.03, 0.72, 0, 1.03, 1.42, M.paint, 0.03); K.box(1.2, 0.02, 0.5, 0.05, 1.05, 1.4, M.rust, 0.03);
+    K.box(1.74, 0.16, 0.12, 0.04, 0.5, -2.06, M.rim, 0, 0.04, 0.05); K.box(1.72, 0.17, 0.1, 0, 0.52, 2.06, M.soot); K.box(1.1, 0.14, 0.03, 0, 0.72, -2.06, M.soot); [-0.68, 0.68].forEach((x) => { K.rod([x, 0.73, -2.07], [x, 0.73, -2.0], 0.11, 0.11, M.rim, 10); K.rod([x, 0.73, -2.075], [x, 0.73, -2.06], 0.085, 0.085, M.glass, 10); K.box(0.26, 0.12, 0.03, x, 0.78, 2.04, M.rust); });
+    K.box(0.015, 0.44, 1.5, -0.885, 0.76, -0.3, M.soot); K.box(0.015, 0.36, 1.1, 0.885, 0.74, 0.4, M.rust); [-1, 1].forEach((q) => { [-0.82, 0.06, 0.86].forEach((z) => K.box(0.012, 0.52, 0.02, q * 0.888, 0.72, z, M.soot)); K.box(0.02, 0.03, 0.14, q * 0.89, 0.86, 0.68, M.rim); });
+    [[-0.76, -1.32, 1], [0.76, -1.32, 0], [-0.76, 1.28, 1]].forEach((q) => { const sg = Math.sign(q[0]); if (q[2]) K.rod([q[0] - 0.1, 0.33, q[1]], [q[0] + 0.1, 0.33, q[1]], 0.32, 0.32, M.tyre, 14); else K.rod([q[0] - 0.1, 0.3, q[1]], [q[0] + 0.1, 0.3, q[1]], 0.24, 0.24, M.rust, 12); K.rod([q[0] + sg * 0.1, q[2] ? 0.33 : 0.3, q[1]], [q[0] + sg * 0.115, q[2] ? 0.33 : 0.3, q[1]], 0.19, 0.17, M.rim, 10); });
+    K.rod([0.66, 0.34, 1.28], [0.84, 0.34, 1.28], 0.12, 0.1, M.rim, 10); K.rod([0.78, 0.34, 1.28], [0.8, 0.34, 1.28], 0.17, 0.17, M.rust, 12); K.box(1.4, 0.12, 3.2, 0, 0.42, 0, M.soot);
+    { const dg = new T.Group(), D = vkit(dg); D.slab([[-0.84, 0.36], [-0.86, 0.96], [0.02, 1.0], [0.02, 0.36]], 0.07, 0, skin, 0.015); D.slab([[-0.8, 0.96], [-0.4, 1.42], [0.02, 1.42], [0.02, 1.36], [-0.36, 1.36], [-0.7, 0.96]], 0.05, 0, skin, 0); D.done(); const m = dg.children[0]; if (m) { m.geometry.translate(0, 0, 0.84); m.position.set(-0.88, 0.02, -0.8); m.rotation.set(0, -0.95, 0.07); g.add(solid(m)); } }   /* the door still on its hinge */
+    { const lw = new T.Group(), L = vkit(lw); L.rod([0, -0.1, 0], [0, 0.1, 0], 0.32, 0.32, M.tyre, 14); L.done(); const m = lw.children[0]; m.position.set(1.45, 0.12, 1.55); m.rotation.z = 0.06; g.add(solid(m)); K.rod([1.45, 0.2, 1.55], [1.45, 0.235, 1.55], 0.19, 0.17, M.rim, 10); }
+    for (let i = 0; i < 7; i++) K.box(0.1 + (i % 3) * 0.05, 0.03, 0.08 + (i % 2) * 0.07, -1.3 + (i * 0.47) % 2.7, 0.03, -1.9 + (i * 1.13) % 3.9, i % 2 ? M.soot : M.glass, 0, i);   /* what fell off it */
+    K.box(1.7, 0.012, 3.9, 0, 0.012, 0, M.soot);
+    K.done();
     g.rotation.y = rotY || 0;
     g.rotation.z = o.tilt == null ? 0.045 : o.tilt;
     g.position.set(x, 0.3, z);
@@ -8743,39 +8738,28 @@
      the height the elevated posts have always stood at. */
   function makePorterTruck(S, x, z, rotY) {
     makeSol();
-    const g = new T.Group();
-    const cab = new T.Mesh(new T.BoxGeometry(1.9, 1.15, 1.9), SOL.truckWhite);
-    cab.position.set(0, 1.0, 1.35);
-    cab.castShadow = true;
-    cab.userData.wall = 1;
-    g.add(cab);
-    const glass = new T.Mesh(new T.BoxGeometry(1.78, 0.5, 0.08), SOL.carGlass);
-    glass.position.set(0, 1.3, 2.3);
-    glass.rotation.x = 0.16;
-    g.add(glass);
-    const bed = new T.Mesh(new T.BoxGeometry(2.0, 0.22, 3.2), SOL.truckBlue);
-    bed.position.set(0, 1.22, -0.95);
-    g.add(bed);
-    [-1, 1].forEach((s) => {
-      const side = new T.Mesh(new T.BoxGeometry(0.12, 0.5, 3.2), SOL.truckBlue);
-      side.position.set(s * 0.95, 1.55, -0.95);
-      side.userData.wall = 1;
-      g.add(side);
+    /* (v169) a real one-tonner: snub cab with doors, mirrors and lamps, dropsides
+       with stakes, spare wheel and mudguards. The cab and the two sides keep
+       their own meshes: rounds and walkers are stopped by exactly those. */
+    const g = new T.Group(), K = vkit(g), W = SOL.truckWhite, B = SOL.truckBlue, dk = SOL.metalDark, gl = SOL.carGlass, bk = SOL.tire; K.lo = 1;
+    const cab = K.slab([[0.44, 0.52], [0.44, 1.7], [0.56, 1.8], [1.55, 1.8], [1.74, 1.72], [2.2, 1.14], [2.34, 1.0], [2.36, 0.5]], 1.86, 0, W, 0.09, 1); cab.userData.wall = 1;
+    K.box(1.62, 0.62, 0.03, 0, 1.44, 1.995, gl, -0.67); K.box(1.7, 0.03, 0.04, 0, 1.17, 2.2, dk, -0.67); [-0.35, 0.3].forEach((x) => K.box(0.5, 0.02, 0.02, x, 1.24, 2.17, dk, 0, 0, 0.24));   /* windscreen, wipers */
+    K.box(1.5, 0.12, 0.03, 0, 0.94, 2.365, dk); K.box(1.9, 0.2, 0.14, 0, 0.56, 2.36, dk); K.box(0.52, 0.12, 0.02, 0, 0.58, 2.44, W); K.box(0.2, 0.06, 0.02, 0, 0.94, 2.385, SOL.steelP || dk);
+    [-1, 1].forEach((q) => {
+      K.box(0.02, 0.46, 0.78, q * 0.935, 1.42, 1.22, gl); K.box(0.02, 0.4, 0.2, q * 0.935, 1.36, 1.74, gl); K.box(0.012, 1.1, 0.018, q * 0.938, 1.16, 0.74, dk); K.box(0.012, 1.0, 0.018, q * 0.938, 1.1, 1.64, dk); K.box(0.012, 0.018, 0.9, q * 0.938, 0.62, 1.19, dk); K.box(0.03, 0.04, 0.14, q * 0.945, 1.08, 0.9, dk);   /* doors */
+      K.slab([[0.94, 0.42], [1.0, 0.7], [1.2, 0.84], [1.5, 0.84], [1.7, 0.7], [1.76, 0.42]], 0.1, q * 0.9, dk, 0.01);                                                      /* arch */
+      K.box(0.36, 0.16, 0.04, q * 0.66, 0.8, 2.375, SOL.lampWarm || W); K.box(0.1, 0.16, 0.04, q * 0.88, 0.8, 2.36, SOL.gold);                                          /* lamps */
+      K.rod([q * 0.92, 1.5, 1.95], [q * 1.12, 1.52, 2.05], 0.014, 0.014, dk, 5); K.box(0.05, 0.26, 0.15, q * 1.12, 1.44, 2.05, dk);                                      /* mirrors */
+      const side = K.add(new T.Mesh(worldUV(new T.BoxGeometry(0.1, 0.46, 3.2)), B), 1); side.position.set(q * 0.95, 1.55, -0.95); side.userData.wall = 1;
+      for (let i = 0; i < 5; i++) K.box(0.04, 0.5, 0.07, q * 1.015, 1.54, -2.4 + i * 0.72, B); [1.4, 1.7].forEach((y) => K.box(0.03, 0.04, 3.2, q * 1.01, y, -0.95, B)); [-1.9, 0].forEach((z) => K.box(0.05, 0.1, 0.05, q * 1.02, 1.32, z, SOL.steelP || dk));
+      K.box(0.36, 0.3, 0.03, q * 0.8, 0.56, -1.82, bk); K.box(0.24, 0.1, 0.03, q * 0.8, 0.98, -2.63, SOL.red);
+      [-1.3, 1.35].forEach((wz) => { const w = wz < 0 ? 0.17 : 0.12, x = q * 0.84; K.rod([x - w, 0.4, wz], [x + w, 0.4, wz], 0.4, 0.4, bk, 16); K.rod([x + q * w, 0.4, wz], [x + q * (w + 0.012), 0.4, wz], 0.25, 0.23, SOL.steelP || W, 14); K.rod([x + q * w, 0.4, wz], [x + q * (w + 0.05), 0.4, wz], 0.09, 0.07, dk, 8); });
     });
-    const tail = new T.Mesh(new T.BoxGeometry(2.0, 0.5, 0.12), SOL.truckBlue);
-    tail.position.set(0, 1.55, -2.55);
-    g.add(tail);
-    const chassis = new T.Mesh(new T.BoxGeometry(1.9, 0.3, 4.4), SOL.metalDark);
-    chassis.position.set(0, 0.72, 0);
-    g.add(chassis);
-    [-1.3, 1.35].forEach((wz) => {
-      [-1, 1].forEach((sx) => {
-        const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.26, 10), SOL.tire);
-        w.rotation.z = Math.PI / 2;
-        w.position.set(sx * 0.9, 0.38, wz);
-        g.add(w);
-      });
-    });
+    K.box(2.0, 0.1, 3.2, 0, 1.28, -0.95, B); K.box(1.9, 0.02, 3.1, 0, 1.335, -0.95, SOL.wood); for (let i = 0; i < 7; i++) K.box(1.9, 0.012, 0.02, 0, 1.348, -2.3 + i * 0.45, dk);
+    K.box(2.0, 0.46, 0.1, 0, 1.55, -2.55, B); [-0.6, 0, 0.6].forEach((x) => K.box(0.07, 0.5, 0.04, x, 1.54, -2.62, B)); K.box(1.96, 0.7, 0.05, 0, 1.6, 0.62, B); for (let i = 0; i < 5; i++) K.box(0.04, 0.5, 0.04, -0.8 + i * 0.4, 1.72, 0.58, dk);   /* tail, headboard */
+    [-0.42, 0.42].forEach((x) => K.box(0.12, 0.18, 4.7, x, 0.94, -0.25, dk)); [-2.2, -1.0, 0.1].forEach((z) => K.box(1.7, 0.1, 0.1, 0, 1.14, z, dk)); K.rod([-0.8, 0.38, -1.3], [0.8, 0.38, -1.3], 0.07, 0.07, dk, 8); K.rod([-0.75, 0.38, 1.35], [0.75, 0.38, 1.35], 0.06, 0.06, dk, 8); K.rod([0.72, 0.8, -0.5], [0.72, 0.8, 0.1], 0.18, 0.18, dk, 12); K.box(0.36, 0.3, 0.44, -0.72, 0.82, -0.2, dk);
+    [[-0.4, -0.35], [0.35, -0.5]].forEach((q, i) => { K.box(0.56, 0.4, 0.5, q[0], 1.54, q[1] + 0.3, i ? SOL.wood : SOL.oliveDark); K.box(0.58, 0.05, 0.06, q[0], 1.62, q[1] + 0.3, dk); }); K.rod([-0.3, 1.36, -1.9], [-0.3, 1.5, -1.9], 0.34, 0.34, bk, 14);
+    K.done();
     g.position.set(x, 0.3, z);
     g.rotation.y = rotY || 0;
     g.userData.contactBlob = { rx: 1.15, rz: 2.5 }; /* v118 */
@@ -12207,7 +12191,7 @@
     try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
     if (typeof fetch !== "function" || !/^https?:/i.test(String(location.protocol || ""))) return;
     const list = [].concat(GLB_NATURE.pine, GLB_NATURE.pine2, GLB_NATURE.common, GLB_NATURE.commonAutumn, GLB_NATURE.rock, GLB_NATURE.bush, GLB_NATURE.bush2,
-      Object.keys(BLDG_CDN).map(bldgUrl), GLB_TOWER_URLS[0], GLB_CAR_SUV_URL, GLB_BASE + "tank_quaternius_cc0.glb");
+      Object.keys(BLDG_CDN).map(bldgUrl), GLB_TOWER_URLS[0], GLB_CAR_SUV_URL);
     let i = 0;
     const next = () => {
       if (active || loadHold || i >= list.length) return;
@@ -12377,67 +12361,6 @@
     const root = tplScene.clone(true);
     try { glbRebindSkinned(tplScene, root); } catch (e) { window.__glbRebindErr = String(e && e.stack || e); }
     return root;
-  }
-  function glbTankAdd(g, body, boxes, codeTurret) {
-    glbTemplate("tank_quaternius_cc0", undefined, (tpl) => {
-      /* (v109) R8 — each instance gets its own clone of the parsed template;
-         (v116) the clone's own bones drive its skeleton */
-      const root = glbCloneScene(tpl.scene);
-      glbPaint(root, {
-        Main: 0x4e5a35, Main_Dark: 0x303a24, Main_Light: 0x67734b,
-        Main_Details: 0x24271c, Wheels: 0x191c15
-      }, { rough: 0.88, metal: 0.06 });
-      root.updateMatrixWorld(true);
-      const hull = root.getObjectByName("Tank_body");
-      const hb = new T.Box3().setFromObject(hull || root);
-      const S = 3.5 / Math.max(0.001, -hb.min.x);
-      const holder = new T.Group();
-      holder.name = "glbTank";
-      holder.rotation.y = Math.PI / 2;
-      holder.scale.setScalar(S);
-      holder.add(root);
-      holder.updateMatrixWorld(true);
-      const bb = new T.Box3().setFromObject(holder);
-      holder.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, 0);
-      body.add(holder);
-      /* the turret and the gun are separate nodes in this model: hang them on
-         one pivot so the boss's recoil still kicks the turret back */
-      const tur = root.getObjectByName("Tank_Turret");
-      const gun = root.getObjectByName("Tank_Gun");
-      g.updateMatrixWorld(true);
-      const pivot = new T.Group();
-      const tp = new T.Vector3();
-      if (tur) tur.getWorldPosition(tp); else tp.set(0, 1.7, 0);
-      pivot.position.copy(body.worldToLocal(tp.clone()));
-      body.add(pivot);
-      g.updateMatrixWorld(true);
-      pivot.updateMatrixWorld(true);
-      if (tur) pivot.attach(tur);
-      if (gun) pivot.attach(gun);
-      if (gun) {
-        /* the barrel tip, for the charge glow and the muzzle-jam check */
-        g.updateMatrixWorld(true);
-        const inv = new T.Matrix4().copy(body.matrixWorld).invert();
-        const gb = new T.Box3().setFromObject(gun).applyMatrix4(inv);
-        const mz = new T.Object3D();
-        mz.name = "glbMuzzle";
-        mz.position.set((gb.min.x + gb.max.x) / 2 - pivot.position.x,
-                        (gb.min.y + gb.max.y) / 2 - pivot.position.y,
-                        gb.max.z - pivot.position.z);
-        pivot.add(mz);
-        g.userData.cannonMuzzle = mz;
-      }
-      pivot.userData.recoilBaseZ = 0;
-      g.userData.turret = pivot;
-      g.userData.cannon = pivot;
-      boxes.forEach((m) => { if (m && m !== pivot) m.visible = false; });
-      if (codeTurret) codeTurret.visible = false;   // its turret, gun and barrel
-      enemyRim(holder);
-      try { phMetal(holder); } catch (e) { window.__phMetalErr = String(e); }
-      glbPlay(root, tpl, g, /Forward/i);
-      /* (v109) R8 — no warmCompile(0) here: the template was compiled into
-         this stage's program cache while it loaded (prewarmStage) */
-    }, () => { /* the box tank simply stays */ });
   }
   /* (v91) the gunship: the 3DAssets.dev light utility helicopter (CC0,
      25,792 tris) with its own rotor-spin clip; nose is +Z like the box
@@ -14996,10 +14919,7 @@
     const need = stageGlbNeeds();
     window.__stageGlbNeeds = need;
     if (need.tank) {
-      glbTemplate("tank_quaternius_cc0", undefined, () => {
-        if (stageId !== id || stageId !== prewarmStageId || GLB_WARM.tank) return;
-        warmBossModel(ctx, "tank");
-      }, () => {});
+      if (!GLB_WARM.tank) warmBossModel(ctx, "tank");   /* (v169) drawn in code, nothing to wait for */
     }
     if (need.heli) {
       glbTemplate("utility_helicopter_3dassets_cc0", GLB_HELI_URL, () => {
@@ -16023,49 +15943,44 @@
   }
 
   /* ================= DRONES ================= */
+  /* (v169) a quadcopter: carbon arms, motors with two-bladed propellers inside a
+     faint disc, skids and a camera ball. "kami" carries a rocket warhead in
+     front in place of the bomb in its claw. */
   function makeDroneModel(k) {
     makeSol();
-    const g = new T.Group();
-    const shell = cmat(0x2a2e33, 0.14, 0.42);
-    const dark = SOL.black || SOL.oliveDark;
-    const core = new T.Mesh(new T.BoxGeometry(0.42, 0.16, 0.5), shell);
-    core.castShadow = true;
-    g.add(core);
-    const nose = new T.Mesh(new T.BoxGeometry(0.22, 0.11, 0.18), cmat(0x3a4046, 0.14, 0.35));
-    nose.position.set(0, 0.02, 0.3);
-    g.add(nose);
-    const rotors = [];
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((sz) => {
-      const sx = sz[0], sz2 = sz[1];
-      const arm = new T.Mesh(new T.BoxGeometry(0.06, 0.05, 0.46), shell);
-      arm.position.set(sx * 0.24, 0.02, sz2 * 0.24);
-      arm.rotation.y = Math.atan2(sx, sz2);
-      g.add(arm);
-      const hub = new T.Group();
-      hub.position.set(sx * 0.44, 0.07, sz2 * 0.44);
-      g.add(hub);
-      hub.add(new T.Mesh(new T.BoxGeometry(0.62, 0.012, 0.05), dark));
-      hub.add(new T.Mesh(new T.BoxGeometry(0.05, 0.012, 0.62), dark));
-      rotors.push(hub);
+    const kami = k === "kami";
+    const g = onceModel(kami ? "kami" : "drone", () => {
+      const g = new T.Group(), K = vkit(g), shell = cmat(0x3b4148, 0.42, 0.42), dark = SOL.black, lit = cmat(0x59616a, 0.42, 0.35), od = cmat(0x5a6238, 0.7, 0.1);
+      const o8 = (z, w, h, y) => [[-w, y, z], [-w * 0.6, y + h, z], [w * 0.6, y + h, z], [w, y, z], [w * 0.6, y - h * 0.8, z], [-w * 0.6, y - h * 0.8, z]];
+      K.loft([o8(-0.32, 0.08, 0.04, 0.02), o8(-0.22, 0.17, 0.08, 0.02), o8(0.12, 0.18, 0.09, 0.02), o8(0.26, 0.12, 0.06, 0.02), o8(0.33, 0.05, 0.03, 0.01)], shell);
+      K.box(0.16, 0.06, 0.26, 0, 0.11, -0.03, dark); K.box(0.17, 0.02, 0.04, 0, 0.145, -0.03, od);                                   /* battery and strap */
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((q) => {
+        K.rod([q[0] * 0.1, 0.02, q[1] * 0.1], [q[0] * 0.44, 0.02, q[1] * 0.44], 0.024, 0.018, dark, 6); K.rod([q[0] * 0.44, -0.03, q[1] * 0.44], [q[0] * 0.44, 0.06, q[1] * 0.44], 0.05, 0.045, lit, 10);
+        K.rod([q[0] * 0.44, -0.05, q[1] * 0.44], [q[0] * 0.44, -0.03, q[1] * 0.44], 0.022, 0.022, q[1] > 0 ? SOL.red : lit, 6);
+        const hub = new T.Group(); hub.name = "rotor"; hub.position.set(q[0] * 0.44, 0.075, q[1] * 0.44); g.add(hub);
+        const R = vkit(hub); [-1, 1].forEach((e) => R.loft([[[0, 0.012, e * 0.02], [0.024, 0, e * 0.02], [-0.024, 0.006, e * 0.02]], [[0, 0.01, e * 0.14], [0.034, -0.004, e * 0.14], [-0.03, 0.01, e * 0.14]], [[0, 0.004, e * 0.31], [0.012, -0.002, e * 0.31], [-0.012, 0.004, e * 0.31]]], dark)); R.rod([0, -0.01, 0], [0, 0.03, 0], 0.02, 0.012, lit, 6); R.done(); hub.children.forEach((m) => { m.castShadow = false; });
+      });
+      if (!DISCM) DISCM = new T.MeshBasicMaterial({ color: 0x20262c, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide });
+      const dl = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map((q) => { const d = new T.CircleGeometry(0.31, 14); d.rotateX(-Math.PI / 2); d.translate(q[0] * 0.44, 0.085, q[1] * 0.44); return d.toNonIndexed(); }); g.add(new T.Mesh(mergeGeos(dl), DISCM));
+      [-1, 1].forEach((q) => { K.rod([q * 0.15, -0.21, -0.2], [q * 0.15, -0.21, 0.22], 0.014, 0.014, dark, 6); [-0.1, 0.12].forEach((z) => K.rod([q * 0.1, -0.03, z], [q * 0.15, -0.21, z], 0.012, 0.012, dark, 5)); });   /* skids */
+      if (kami) {
+        K.rod([0, -0.09, -0.3], [0, -0.09, 0.06], 0.035, 0.045, dark, 10); K.rod([0, -0.09, 0.06], [0, -0.09, 0.16], 0.05, 0.1, od, 12); K.rod([0, -0.09, 0.16], [0, -0.09, 0.3], 0.1, 0.095, od, 12); K.rod([0, -0.09, 0.3], [0, -0.09, 0.33], 0.1, 0.1, SOL.gold, 12); K.rod([0, -0.09, 0.33], [0, -0.09, 0.54], 0.092, 0.022, SOL.red, 12); K.rod([0, -0.09, 0.54], [0, -0.09, 0.6], 0.02, 0.012, lit, 8);
+        [0, 1, 2, 3].forEach((i) => K.box(0.012, 0.13, 0.09, Math.sin(i * 1.571) * 0.06, -0.09 + Math.cos(i * 1.571) * 0.06, -0.26, dark, 0, 0, -i * 1.571)); [-0.1, 0.1].forEach((z) => K.box(0.12, 0.1, 0.03, 0, -0.06, z, SOL.steelP || lit));
+      } else {
+        K.rod([0, -0.1, 0.3], [0, -0.05, 0.3], 0.016, 0.016, lit, 6); const ball = new T.Mesh(new T.IcosahedronGeometry(0.055, 1), dark); ball.position.set(0, -0.12, 0.3); K.add(ball); K.rod([0, -0.12, 0.34], [0, -0.125, 0.365], 0.028, 0.028, SOL.lens, 10);   /* camera */
+        K.box(0.14, 0.03, 0.16, 0, -0.08, 0, dark); [-1, 1].forEach((q) => K.box(0.012, 0.08, 0.05, q * 0.075, -0.12, 0, lit));
+        K.rod([0, -0.2, 0], [0, -0.11, 0], 0.075, 0.07, od, 12); K.rod([0, -0.3, 0], [0, -0.2, 0], 0.02, 0.075, od, 12); K.rod([0, -0.215, 0], [0, -0.2, 0], 0.079, 0.079, SOL.gold, 12);   /* mortar bomb, nose down */
+      }
+      K.done();
+      const blink = new T.Mesh(new T.SphereGeometry(0.045, 6, 5), new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false })); blink.name = "blink"; blink.position.set(0, 0.14, -0.24); g.add(blink);
+      const mz = new T.Object3D(); mz.name = "mz"; mz.position.set(0, -0.05, 0.4); g.add(mz);   /* (v79) tracers start at the nose */
+      enemyRim(g);
+      return g;
     });
-    const bomb = new T.Mesh(new T.CylinderGeometry(0.09, 0.07, 0.26, 8), cmat(0x3a3a2a, 0.15, 0.3));
-    bomb.position.set(0, -0.18, 0);
-    g.add(bomb);
-    const blink = new T.Mesh(new T.SphereGeometry(0.045, 6, 5),
-      new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }));
-    blink.position.set(0, 0.11, -0.2);
-    g.add(blink);
-    /* (v79) muzzle marker at the nose, so drone tracers start at the
-       drone instead of 1.2 m above it (enemyFire falls back to that). */
-    const muzzle = new T.Object3D();
-    muzzle.position.set(0, -0.05, 0.35);
-    g.add(muzzle);
-    g.userData.muzzle = muzzle;
-    g.userData.rotors = rotors;
-    g.userData.blink = blink;
-    enemyRim(g);
+    g.userData = { rotors: g.children.filter((c) => c.name === "rotor"), blink: g.getObjectByName("blink"), muzzle: g.getObjectByName("mz") };
     return g;
   }
+  let DISCM = null;
 
   function makeDroneUnit(ctx, op, k, n) {
     const g = makeDroneModel(k);
@@ -18693,16 +18608,32 @@
     h.userData.ally = 1;
     return h;
   }
+  /* (v169) a fast patrol boat: a sharp bow, hard chine and flared sides, a low
+     cockpit with the rider standing amidships, twin outboards and a mast.
+     The bow is +z; the water is at y -0.06. */
   function makeEnemyBoat() {
-    const g = new T.Group();
-    const M = (c, r, m) => cmat(c, Math.max(0.3, r), Math.min(0.4, m || 0));
-    const hull = M(0x4e5a44, 0.7, 0.2), dark = M(0x2a302a, 0.7), white = M(0xe8ece8, 0.6);
-    const B = (w, h, d, x, y, z, m) => { const o = new T.Mesh(worldUV(new T.BoxGeometry(w, h, d)), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-    B(1.7, 0.5, 4.2, 0, 0.1, 0, hull);
-    B(1.3, 0.3, 1.0, 0, 0.1, 2.3, hull).rotation.x = 0.35;
-    B(1.0, 0.6, 1.0, 0, 0.6, -0.8, dark);
-    B(0.9, 0.08, 0.9, 0, 0.94, -0.8, white);
-    B(1.74, 0.08, 4.24, 0, 0.36, 0, dark);
+    const g = onceModel("boat", () => {
+      if (!SOL.glassP) stage2Mats(); makeSol();
+      const g = new T.Group(), M = (c, r, m) => cmat(c, Math.max(0.3, r), Math.min(0.4, m || 0)), K = vkit(g);
+      const hull = M(0x56634c, 0.7, 0.2), deck = M(0x3a4238, 0.8), dark = M(0x23272a, 0.7), red = M(0x8a2c20, 0.75), pale = M(0xd9dcd2, 0.65);
+      const sec = (z, w, c, keel, top) => [[-w, top, z], [-c, 0.02, z], [0, keel, z], [c, 0.02, z], [w, top, z]];
+      K.loft([sec(-2.3, 0.88, 0.76, -0.2, 0.46), sec(0.2, 0.96, 0.78, -0.24, 0.48), sec(1.5, 0.82, 0.52, -0.2, 0.55), sec(2.5, 0.42, 0.2, -0.06, 0.64), sec(3.05, 0.05, 0.03, 0.3, 0.72)], hull);
+      const low = (z, c, keel) => [[-c - 0.02, 0.05, z], [0, keel - 0.012, z], [c + 0.02, 0.05, z]]; K.loft([low(-2.31, 0.76, -0.2), low(0.2, 0.78, -0.24), low(1.5, 0.52, -0.2), low(2.5, 0.2, -0.06)], red);   /* red bottom */
+      const gun = (z0, w0, y0, z1, w1, y1) => [-1, 1].forEach((q) => K.rod([q * w0, y0, z0], [q * w1, y1, z1], 0.05, 0.05, dark, 8)); gun(-2.3, 0.88, 0.48, 0.2, 0.96, 0.5); gun(0.2, 0.96, 0.5, 1.5, 0.82, 0.57); gun(1.5, 0.82, 0.57, 2.5, 0.42, 0.66); gun(2.5, 0.42, 0.66, 3.05, 0.04, 0.74);   /* rubbing strake */
+      K.loft([[[-0.8, 0.44, -2.2], [0.8, 0.44, -2.2], [0.8, 0.4, -2.2], [-0.8, 0.4, -2.2]], [[-0.88, 0.46, 0.6], [0.88, 0.46, 0.6], [0.88, 0.4, 0.6], [-0.88, 0.4, 0.6]]], deck);
+      K.loft([[[-0.8, 0.5, 0.9], [0, 0.6, 0.9], [0.8, 0.5, 0.9]], [[-0.6, 0.57, 1.9], [0, 0.68, 1.9], [0.6, 0.57, 1.9]], [[-0.06, 0.7, 2.95], [0, 0.74, 2.95], [0.06, 0.7, 2.95]]], deck);   /* foredeck */
+      K.slab([[0.55, 0.42], [0.55, 0.98], [0.72, 1.04], [1.05, 0.9], [1.3, 0.56]], 1.1, 0, hull, 0.05); [-0.27, 0.27].forEach((x) => K.box(0.48, 0.34, 0.03, x, 1.16, 0.86, SOL.glassP, -0.5)); K.box(1.1, 0.03, 0.03, 0, 1.32, 0.78, dark);   /* console and screen */
+      [-1, 1].forEach((q) => {
+        K.slab([[-2.72, 0.24], [-2.76, 0.86], [-2.6, 0.98], [-2.3, 0.94], [-2.24, 0.5], [-2.36, 0.24]], 0.34, q * 0.34, dark, 0.06); K.box(0.36, 0.07, 0.5, q * 0.34, 0.74, -2.5, red); K.slab([[-2.66, -0.4], [-2.62, 0.26], [-2.42, 0.26], [-2.44, -0.4]], 0.1, q * 0.34, dark, 0.02);   /* outboards */
+        K.box(0.5, 0.26, 0.5, q * 0.56, 0.57, -1.75, q > 0 ? SOL.oliveDark : SOL.wood); K.box(0.52, 0.03, 0.06, q * 0.56, 0.71, -1.75, dark);
+        for (let i = 0; i < 3; i++) K.rod([q * (0.76 - i * 0.17), 0.56 + i * 0.04, 1.5 + i * 0.5], [q * (0.74 - i * 0.17), 0.9 + i * 0.03, 1.5 + i * 0.5], 0.018, 0.018, pale, 6); K.rod([q * 0.74, 0.9, 1.5], [q * 0.4, 0.96, 2.5], 0.018, 0.018, pale, 6);   /* rail */
+        const t = new T.Mesh(new T.TorusGeometry(0.17, 0.065, 6, 14), dark); t.position.set(q * 1.0, 0.3, -0.9); t.rotation.y = Math.PI / 2; K.add(t);
+        const f = new T.Mesh(new T.PlaneGeometry(0.4, 0.4), foeStar()); f.position.set(q * 0.905, 0.27, 0.75); f.rotation.y = q * Math.PI / 2; f.rotation.x = 0; K.add(f, 1);
+      });
+      K.rod([0.42, 0.98, 0.62], [0.42, 1.95, 0.5], 0.03, 0.02, dark, 6); K.box(0.6, 0.06, 0.12, 0.42, 1.72, 0.53, pale); K.rod([0.42, 1.95, 0.5], [0.42, 2.02, 0.5], 0.05, 0.05, SOL.lightP, 8);   /* mast and radar bar */
+      K.rod([0, 0.7, 1.95], [0, 1.0, 1.95], 0.05, 0.05, dark, 8); K.box(0.12, 0.14, 0.5, 0, 1.06, 1.95, dark); K.rod([0, 1.08, 2.15], [0, 1.08, 2.95], 0.032, 0.028, dark, 8); K.box(0.4, 0.3, 0.03, 0, 1.12, 2.14, hull);   /* bow gun */
+      return K.done();
+    });
     g.userData.wake = hanWake(g, 2.6, 6, 0, -0.06, -4.8);
     return g;
   }
@@ -21184,16 +21115,12 @@
     if (!ctx || !ctx.camera || ended || v97off("kami")) return null;
     const o = opt || {};
     const cam = ctx.camera.position;
-    const g = makeDroneModel(0);
+    const g = makeDroneModel("kami");
     /* 자폭형은 몸집이 크고 탄두가 붙어 있다 — 한 눈에 다르게 보여야 한다 */
     g.scale.setScalar(2.1);
-    const war = new T.Mesh(new T.CylinderGeometry(0.16, 0.1, 0.26, 8), cmat(0x7a2418, 0.5));
-    war.position.set(0, -0.24, 0);
-    g.add(war);
     const lens = new T.Mesh(new T.SphereGeometry(0.07, 7, 6), new T.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }));
-    lens.position.set(0, 0.02, 0.34);
+    lens.position.set(0, 0.07, 0.31);
     g.add(lens);
-    g.userData.warhead = war;
     g.userData.lens = lens;
     const fx0 = cam.x + Math.sin((o.bearing !== undefined ? o.bearing : 0) + 0) * 0;
     const fwd = new T.Vector3();
@@ -30488,16 +30415,34 @@
      out a civilian who has walked into the line of fire */
   let civAlarm = 0, civWarn = 0;
   const _civV = new T.Vector3(), _civD = new T.Vector3();
+  /* (v169) a single-engined fighter: a round fuselage with its intake under the
+     nose, bubble canopy, clipped delta wings with rails and missiles, one tall
+     fin and the burner behind. It passes high overhead, three at a time. */
   function makeJet() {
-    const g = new T.Group();
-    const M = (c) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), roughness: 0.6, metalness: 0.3 });
-    const b = M(0x6a7280), d = M(0x3e444c);
-    const B = (w, h, dd, x, y, z, m) => { const o = new T.Mesh(new T.BoxGeometry(w, h, dd), m); o.position.set(x, y, z); g.add(o); };
-    B(1.2, 1.2, 9, 0, 0, 0, b); B(0.8, 0.8, 1.6, 0, 0, 5, b); B(0.6, 0.5, 1.4, 0, 0.6, 2.4, M(0x2a3a4a));
-    B(9, 0.2, 2.6, 0, 0, -0.6, b); B(3.6, 0.2, 1.4, 0, 0, -4, b); B(0.2, 2, 1.6, 0, 1, -3.8, b);
-    B(0.9, 0.9, 0.5, 0, 0, -4.6, d);
-    const glow = new T.Mesh(new T.BoxGeometry(0.6, 0.6, 0.3), new T.MeshBasicMaterial({ color: 0xffb060 })); glow.position.z = -4.9; g.add(glow);
-    return g;
+    return onceModel("jet", () => {
+      const g = new T.Group(), K = vkit(g), S = (c, r, m) => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), roughness: r, metalness: m });
+      const b = S(0x7c8694, 0.55, 0.3), d = S(0x4a525c, 0.6, 0.3), gl = S(0x1c2a36, 0.15, 0.6), w = S(0xdfe3e6, 0.6, 0.1), n = 10;
+      const o = (z, rx, ry, y) => { const l = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283; l.push([Math.sin(a) * rx, y + Math.cos(a) * ry, z]); } return l; };
+      K.loft([o(6.6, 0.03, 0.03, 0), o(5.6, 0.26, 0.24, 0.02), o(4.2, 0.48, 0.44, 0.06), o(2.4, 0.62, 0.62, 0.1), o(0.4, 0.78, 0.68, 0.04), o(-2.4, 0.74, 0.64, 0), o(-4.2, 0.6, 0.56, 0), o(-5.0, 0.48, 0.48, 0)], b);
+      K.loft([o(6.62, 0.032, 0.032, 0), o(5.61, 0.265, 0.245, 0.02), o(5.5, 0.28, 0.26, 0.02)], d);                                                             /* radome */
+      K.rod([0, 0, 6.5], [0, 0, 7.4], 0.03, 0.012, d, 6);
+      K.loft([o(4.3, 0.16, 0.05, 0.5), o(3.7, 0.32, 0.4, 0.52), o(2.8, 0.36, 0.52, 0.56), o(1.9, 0.3, 0.36, 0.6), o(0.9, 0.14, 0.1, 0.66)], gl);                       /* canopy */
+      K.loft([[[-0.46, -0.42, 2.6], [0.46, -0.42, 2.6], [0.4, -0.96, 2.4], [-0.4, -0.96, 2.4]], [[-0.5, -0.4, 0.4], [0.5, -0.4, 0.4], [0.42, -0.86, 0.4], [-0.42, -0.86, 0.4]], [[-0.4, -0.4, -2.2], [0.4, -0.4, -2.2], [0.3, -0.6, -2.2], [-0.3, -0.6, -2.2]]], b); K.box(0.74, 0.42, 0.04, 0, -0.69, 2.52, d, -0.35);   /* intake */
+      const wing = (q, z0, z1, z2, z3, x0, x1, y, t, m) => K.loft([[[q * x0, y, z0], [q * x0, y + t, (z0 + z1) / 2], [q * x0, y, z1], [q * x0, y - t, (z0 + z1) / 2]], [[q * x1, y, z2], [q * x1, y + t * 0.3, (z2 + z3) / 2], [q * x1, y, z3], [q * x1, y - t * 0.3, (z2 + z3) / 2]]], m);
+      [-1, 1].forEach((q) => {
+        wing(q, 1.9, -2.5, -0.9, -2.3, 0.6, 4.5, 0, 0.1, b); wing(q, 3.4, 1.4, 1.6, 1.4, 0.5, 1.0, 0.06, 0.05, b); wing(q, -3.2, -5.2, -4.5, -5.3, 0.5, 2.5, -0.04, 0.06, b);
+        wing(q, -2.0, -2.5, -2.2, -2.6, 1.0, 3.2, 0.02, 0.04, d);                                                                                             /* flaperon */
+        K.rod([q * 4.56, 0, -2.6], [q * 4.56, 0, 0.3], 0.07, 0.07, w, 8); K.rod([q * 4.56, 0, 0.3], [q * 4.56, 0, 0.6], 0.07, 0.01, d, 8); [-2.4, -0.4].forEach((z) => { K.box(0.5, 0.02, 0.24, q * 4.56, 0, z, w); K.box(0.02, 0.5, 0.24, q * 4.56, 0, z, w); });   /* wingtip missiles */
+        K.rod([q * 2.4, -0.42, -2.2], [q * 2.4, -0.42, 1.0], 0.22, 0.22, b, 10); K.rod([q * 2.4, -0.42, 1.0], [q * 2.4, -0.42, 1.8], 0.22, 0.02, b, 10); K.rod([q * 2.4, -0.42, -2.2], [q * 2.4, -0.42, -2.9], 0.22, 0.03, b, 10); K.box(0.08, 0.3, 1.2, q * 2.4, -0.16, -0.7, d);   /* tanks */
+        K.loft([[[q * 0.3, -0.45, -2.8], [q * 0.34, -0.45, -3.6], [q * 0.26, -0.45, -3.6]], [[q * 0.55, -1.05, -3.3], [q * 0.57, -1.05, -3.8], [q * 0.53, -1.05, -3.8]]], d);
+      });
+      K.loft([[[0, 0.5, -1.6], [0.08, 0.5, -3.6], [0, 0.5, -4.8], [-0.08, 0.5, -3.6]], [[0, 2.7, -4.2], [0.03, 2.7, -4.7], [0, 2.7, -5.3], [-0.03, 2.7, -4.7]]], b); K.box(0.07, 0.3, 0.9, 0, 2.5, -4.75, d);
+      K.rod([0, 0, -5.0], [0, 0, -5.7], 0.48, 0.38, d, 14);
+      K.done();
+      g.children.forEach((m) => { m.castShadow = false; m.receiveShadow = false; });
+      const glow = new T.Mesh(new T.ConeGeometry(0.3, 1.6, 10), new T.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.9 })); glow.rotation.x = -Math.PI / 2; glow.position.z = -6.4; g.add(glow);
+      return g;
+    });
   }
   /* (v52) test hook: drop one refugee on the sightline, `ahead` metres out,
      so the warning and the family figures can be checked headless */
@@ -30995,6 +30940,71 @@
     WHEELM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.08, envMapIntensity: 0.3 });
     return lo ? (WHEELLO = g) : (WHEELG = g);
   }
+  /* (v169) a skin over a row of outlines: every ring is a list of [x, y, z] with
+     the same number of points, and flat faces join each to the next. Hulls,
+     fuselages, cast turrets and car bodies are drawn this way. */
+  function loftGeo(rings) {
+    const P = [], n = rings[0].length, tri = (a, b, c) => { P.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
+    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < n; i++) { const a = rings[k][i], b = rings[k][(i + 1) % n], c = rings[k + 1][(i + 1) % n], d = rings[k + 1][i]; tri(a, b, c); tri(a, c, d); }
+    const A = rings[0], Z = rings[rings.length - 1];
+    for (let i = 1; i < n - 1; i++) { tri(A[0], A[i + 1], A[i]); tri(Z[0], Z[i], Z[i + 1]); }
+    let v = 0; for (let i = 0; i < P.length; i += 9) v += P[i] * (P[i + 4] * P[i + 8] - P[i + 5] * P[i + 7]) - P[i + 1] * (P[i + 3] * P[i + 8] - P[i + 5] * P[i + 6]) + P[i + 2] * (P[i + 3] * P[i + 7] - P[i + 4] * P[i + 6]);
+    if (v < 0) for (let i = 0; i < P.length; i += 9) for (let q = 3; q < 6; q++) { const t = P[i + q]; P[i + q] = P[i + q + 3]; P[i + q + 3] = t; }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(P), 3)); g.computeVertexNormals();
+    const N = g.attributes.normal.array, uv = new Float32Array(P.length / 3 * 2);
+    for (let i = 0; i < P.length / 3; i++) { const ax = Math.abs(N[i * 3]), ay = Math.abs(N[i * 3 + 1]), az = Math.abs(N[i * 3 + 2]); uv[i * 2] = (ax > ay && ax > az ? P[i * 3 + 2] : P[i * 3]) * 0.4; uv[i * 2 + 1] = (ay >= ax && ay >= az ? P[i * 3 + 2] : P[i * 3 + 1]) * 0.4; }
+    g.setAttribute("uv", new T.BufferAttribute(uv, 2)); return g;
+  }
+  /* several shapes in one geometry, each with its own paint in the vertices */
+  function paintedGeo(items) {
+    const list = items.map((q) => { const o = q[0].index ? q[0].toNonIndexed() : q[0]; if (o.attributes.uv) o.deleteAttribute("uv"); return o; }), g = mergeGeos(list), col = new Float32Array(g.attributes.position.count * 3); let w = 0;
+    list.forEach((o, i) => { const c = new T.Color(items[i][1]).convertSRGBToLinear(); for (let k = 0; k < o.attributes.position.count; k++) { col[w++] = c.r; col[w++] = c.g; col[w++] = c.b; } });
+    g.setAttribute("color", new T.BufferAttribute(col, 3)); return g;
+  }
+  let LINKG = null, ROADG = null;
+  /* the running gear of a tracked vehicle: `rolls` are its wheels from the side
+     as {z, y, r, w}; the links run round the outside of them. Links and wheels
+     are one draw each, and both turn by themselves as the hull moves. */
+  function trackGear(host, rolls, x, width, links) {
+    wheelGeo(1);   /* its paint is the wheels' */
+    if (!LINKG) LINKG = paintedGeo([[new T.BoxGeometry(1, 0.05, 0.86), 0x34363a], [new T.BoxGeometry(0.3, 0.04, 0.6).translate(-0.3, 0.035, 0), 0x1f2023], [new T.BoxGeometry(0.3, 0.04, 0.6).translate(0.3, 0.035, 0), 0x1f2023], [new T.BoxGeometry(0.1, 0.09, 0.3).translate(0, -0.06, 0), 0x55585c], [new T.BoxGeometry(1.06, 0.035, 0.2).translate(0, 0.01, 0.5), 0x5d6064]]);
+    if (!ROADG) {
+      const L = (pts, hex) => { const g = new T.LatheGeometry(pts.map((q) => new T.Vector2(q[0], q[1])), 18); g.rotateZ(Math.PI / 2); return [g, hex]; }, it = [L([[0.8, -0.5], [1, -0.46], [1, 0.46], [0.8, 0.5]], 0x202225)];
+      [-1, 1].forEach((q) => {
+        const f = [[0.001, 0.52 * q], [0.2, 0.52 * q], [0.26, 0.3 * q], [0.62, 0.24 * q], [0.7, 0.48 * q], [0.82, 0.5 * q]]; if (q > 0) f.reverse(); it.push(L(f, 0x59623f));
+        for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; it.push([new T.BoxGeometry(0.2, 0.46, 0.13).translate(0.32 * q, 0.44, 0).rotateX(a), 0x4a5234]); it.push([new T.CylinderGeometry(0.05, 0.05, 0.06, 6).rotateZ(Math.PI / 2).translate(0.54 * q, 0.13, 0).rotateX(a + 0.6), 0x24271c]); }
+      });
+      ROADG = paintedGeo(it);
+    }
+    /* the belt: the hull of all the circles, walked round at an even pace */
+    const C = []; rolls.forEach((o) => { if (o.free) return; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28318; C.push([o.z + Math.cos(a) * (o.r + 0.05), o.y + Math.sin(a) * (o.r + 0.05)]); } });
+    C.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = (l) => { const h = []; l.forEach((q) => { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (q[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (q[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(q); }); h.pop(); return h; };
+    const H = half(C).concat(half(C.slice().reverse())), acc = [0]; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; acc.push(acc[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const len = acc[H.length], n = links || Math.round(len / 0.19), pitch = len / n;
+    const belt = new T.InstancedMesh(LINKG, WHEELM, n * 2), wh = new T.InstancedMesh(ROADG, WHEELM, rolls.length * 2);
+    const O = new T.Object3D(), at = (d) => { d = ((d % len) + len) % len; let lo = 0, hi = H.length; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (acc[m] <= d) lo = m; else hi = m; } const a = H[lo], b = H[(lo + 1) % H.length], k = (d - acc[lo]) / Math.max(1e-5, acc[lo + 1] - acc[lo]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+    const lay = (d) => {
+      for (let i = 0; i < n; i++) {
+        const a = at(i * pitch - d - pitch * 0.45), b = at(i * pitch - d + pitch * 0.45), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        for (let q = 0; q < 2; q++) { O.position.set(q ? x : -x, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2); O.rotation.set(Math.PI - ang, 0, 0); O.scale.set(width, 1, pitch); O.updateMatrix(); belt.setMatrixAt(i + q * n, O.matrix); }
+      }
+      rolls.forEach((o, i) => { for (let q = 0; q < 2; q++) { O.position.set(q ? x : -x, o.y, o.z); O.rotation.set(d / o.r + i, 0, 0); O.scale.set(o.w || width * 0.9, o.r, o.r); O.updateMatrix(); wh.setMatrixAt(i * 2 + q, O.matrix); } });
+      belt.instanceMatrix.needsUpdate = wh.instanceMatrix.needsUpdate = true;
+    };
+    lay(0);
+    let px = null, pz = 0, run = 0;
+    belt.onBeforeRender = () => {
+      const e = host.matrixWorld.elements; if (px === null) { px = e[12]; pz = e[14]; return; }
+      const dx = e[12] - px, dz = e[14] - pz, m = Math.hypot(e[8], e[10]) || 1, d = (dx * e[8] + dz * e[10]) / m; if (Math.abs(d) < 0.004 && Math.hypot(dx, dz) < 0.5) return;
+      px = e[12]; pz = e[14]; if (Math.abs(d) < 2) { run += d; lay(run); }
+    };
+    [belt, wh].forEach((m) => { m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; host.add(m); });
+    return { lay: lay, belt: belt, wheels: wh };
+  }
+  /* models that turn up in the middle of a fight are built once and copied */
+  const ONCE = {};
+  function onceModel(key, build) { const src = ONCE[key] || (ONCE[key] = build()), g = src.clone(true); return g; }
   function vkit(host) {
     const fix = [];
     const K = {
@@ -31018,6 +31028,7 @@
         m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return K.add(m);
       },
       box(w, h, d, x, y, z, mat, rx, ry, rz) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); return K.add(m); },
+      loft(rings, mat, own) { return K.add(new T.Mesh(loftGeo(rings), mat), own); },
       wheel(x, y, z, r, w) { const m = new T.Mesh(wheelGeo(K.lo), WHEELM); m.position.set(x, y, z); m.scale.set(w || 0.34, r, r); return K.add(m, 1); },
       done() {
         const by = new Map();
@@ -31086,71 +31097,68 @@
     return g;
   }
 
-  /* (v17) a main battle tank for the later bosses: tracked hull with road
-     wheels and side skirts, a cast turret with a long gun and bore evacuator,
-     a commander's hatch with a heavy MG. Faces +Z like the armoured car. */
+  /* (v169) the main battle tank: a low hull on five road wheels a side, a cast
+     turret, long gun with its bore evacuator, fenders with fuel cells, spare
+     links on the glacis, a night lamp beside the gun and the heavy machine gun
+     on the hatch. It replaces a downloaded model, so it is there from the first
+     frame. Nose, vent and muzzle stay where the fight expects them. */
   function makeTankModel() {
-    makeSol();
-    stage2Mats();
-    const g = new T.Group();
-    const b = new T.Group();
-    g.add(b);
-    const hull = SOL.camoP || SOL.oliveDark;
-    const dark = SOL.black || SOL.oliveDark;
-    part(b, 3.3, 0.9, 6.2, 0, 0.95, 0, hull);
-    const glacis = part(b, 3.2, 0.7, 1.3, 0, 1.05, 3.35, hull);
-    glacis.rotation.x = -0.6;
-    part(b, 3.25, 0.6, 0.6, 0, 1.0, -3.3, hull);
-    [-1, 1].forEach((sx) => {
-      part(b, 0.62, 0.95, 6.6, sx * 1.62, 0.62, 0, dark);           /* track run */
-      for (let i = 0; i < 6; i++) {
-        const w = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.3, 12), SOL.tire);
-        w.rotation.z = Math.PI / 2;
-        w.position.set(sx * 1.66, 0.52, -2.5 + i * 1.0);
-        b.add(w);
-      }
-      part(b, 0.12, 0.55, 6.4, sx * 1.98, 1.05, 0, hull);              /* side skirt */
-      for (let i = 0; i < 5; i++) part(b, 0.14, 0.5, 0.06, sx * 2.0, 1.05, -2.4 + i * 1.2, dark);
-      part(b, 0.3, 0.24, 0.6, sx * 1.1, 1.45, -2.8, dark);             /* exhaust */
-    });
-    const turret = new T.Group();
-    turret.position.set(0, 1.55, -0.2);
-    b.add(turret);
-    part(turret, 2.5, 0.75, 3.0, 0, 0.35, 0, hull);
-    const tf = part(turret, 2.2, 0.6, 0.9, 0, 0.32, 1.7, hull);
-    tf.rotation.x = -0.35;
-    part(turret, 2.3, 0.35, 0.6, 0, 0.3, -1.75, dark);                  /* bustle rack */
-    const gun = new T.Group();
-    gun.position.set(0, 0.42, 1.9);
-    turret.add(gun);
-    part(gun, 0.42, 0.42, 0.6, 0, 0, 0.2, hull);                         /* mantlet */
-    const barrel = new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 4.2, 10), dark);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0, 2.5);
-    gun.add(barrel);
-    const evac = new T.Mesh(new T.CylinderGeometry(0.17, 0.17, 0.5, 10), dark);
-    evac.rotation.x = Math.PI / 2;
-    evac.position.set(0, 0, 2.1);
-    gun.add(evac);
-    const muzzle = new T.Object3D();
-    muzzle.position.set(0, 0, 4.65);
-    gun.add(muzzle);
-    part(turret, 0.7, 0.3, 0.7, -0.6, 0.86, -0.4, dark);                 /* hatch */
-    part(turret, 0.08, 0.08, 1.0, -0.6, 1.15, 0.1, dark);                /* hatch MG */
-    part(turret, 0.06, 0.7, 0.06, 0.8, 1.05, -1.2, dark);                /* aerial */
-    const star = new T.Mesh(new T.PlaneGeometry(0.6, 0.6), SOL.star);
-    star.position.set(1.26, 0.38, 0.2);
-    star.rotation.y = Math.PI / 2;
-    turret.add(star);
-    /* (v28) the CC0 tank takes over once it has loaded; these boxes are what
-       the boss shows until then, and what stays if the model cannot load */
-    glbTankAdd(g, b, b.children.filter((c) => c && c.isMesh), turret);
-    g.userData.body = b;
-    g.userData.turret = turret;
-    g.userData.cannon = gun;
-    g.userData.cannonMuzzle = muzzle;
-    g.userData.contactBlob = { rx: 2.1, rz: 3.6 }; /* v118 */
+    makeSol(); stage2Mats();
+    const g = onceModel("tank", tankParts), b = g.getObjectByName("body"), tur = g.getObjectByName("turret");   /* welded once, then copied: one can roll in mid-fight */
+    g.userData = { body: b, turret: tur, cannon: tur, cannonMuzzle: g.getObjectByName("mz"), contactBlob: { rx: 2.1, rz: 3.6 } };   /* v118 */
+    tur.userData.recoilBaseZ = tur.position.z;
+    g.userData.gear = trackGear(b, [{ z: 2.08, y: 0.5, r: 0.42 }, { z: 1.12, y: 0.5, r: 0.42 }, { z: 0.16, y: 0.5, r: 0.42 }, { z: -0.92, y: 0.5, r: 0.42 }, { z: -2.02, y: 0.5, r: 0.42 }, { z: 2.94, y: 0.74, r: 0.3 }, { z: -2.92, y: 0.76, r: 0.32 }], 1.56, 0.54);
     enemyRim(g);
+    return g;
+  }
+  function tankParts() {
+    const g = new T.Group(), b = new T.Group(); b.name = "body"; g.add(b);
+    const hull = SOL.camoP, od = SOL.oliveDark, bk = SOL.black, gm = SOL.gunmetal, st = SOL.steelP;
+    if (hull.map && hull.map.wrapS !== T.RepeatWrapping) { hull.map.wrapS = hull.map.wrapT = T.RepeatWrapping; hull.map.needsUpdate = true; }
+    const K = vkit(b);
+    K.slab([[-3.2, 0.62], [-3.24, 1.34], [2.2, 1.34], [3.44, 1.2], [3.46, 0.66], [2.9, 0.4], [-2.8, 0.4]], 2.36, 0, hull, 0.05);                                  /* tub, with the bow plate the vent sits on */
+    K.slab([[-3.3, 1.2], [-3.3, 1.46], [1.55, 1.46], [3.4, 1.24], [3.4, 1.16], [1.5, 1.2]], 2.5, 0, hull, 0.04);                                                  /* deck and glacis */
+    [-1, 1].forEach((q) => {
+      K.slab([[-3.42, 1.0], [-3.34, 1.24], [3.1, 1.24], [3.52, 1.06], [3.6, 0.84], [3.54, 0.82], [3.44, 1.02], [3.08, 1.18], [-3.3, 1.18], [-3.36, 0.98]], 0.66, q * 1.56, od, 0.01);   /* fender, flaps front and back */
+      K.box(0.03, 0.2, 5.7, q * 1.89, 1.12, -0.1, od); for (let i = 0; i < 6; i++) K.box(0.035, 0.22, 0.04, q * 1.895, 1.11, -2.6 + i * 1.0, bk);
+      [[-2.35, 1.1], [-1.1, 1.2], [0.2, 1.2]].forEach((o) => { K.slab([[o[0] - o[1] / 2, 1.24], [o[0] - o[1] / 2, 1.46], [o[0] - o[1] / 2 + 0.06, 1.52], [o[0] + o[1] / 2 - 0.06, 1.52], [o[0] + o[1] / 2, 1.46], [o[0] + o[1] / 2, 1.24]], 0.5, q * 1.54, hull, 0.04); [-0.3, 0.3].forEach((z) => K.box(0.52, 0.02, 0.05, q * 1.54, 1.535, o[0] + z, bk)); });   /* fuel cells and bins */
+      K.rod([q * 0.98, 1.36, 2.72], [q * 0.98, 1.4, 2.9], 0.12, 0.14, od, 12); K.rod([q * 0.98, 1.4, 2.9], [q * 0.98, 1.405, 2.92], 0.12, 0.12, SOL.lightP, 12);
+      K.box(0.36, 0.02, 0.02, q * 0.98, 1.58, 2.86, bk); [-0.17, 0.17].forEach((e) => K.box(0.02, 0.3, 0.02, q * 0.98 + e, 1.45, 2.86, bk));                             /* lamp behind its guard */
+      K.box(0.14, 0.16, 0.14, q * 0.86, 0.62, 3.46, st); K.box(0.14, 0.16, 0.12, q * 0.86, 0.72, -3.28, st);                                                       /* tow hooks */
+      K.rod([q * 0.62, 0.98, -3.62], [q * 0.62, 0.98, -3.5], 0.02, 0.02, bk, 6);
+      const x0 = q * 0.58; K.rod([x0 - 0.52, 1.24, -3.58], [x0 + 0.52, 1.24, -3.58], 0.29, 0.29, hull, 16); [-0.32, 0, 0.32].forEach((e) => K.rod([x0 + e - 0.03, 1.24, -3.58], [x0 + e + 0.03, 1.24, -3.58], 0.305, 0.305, bk, 16)); K.box(0.06, 0.1, 0.4, x0, 1.2, -3.34, bk);   /* drums on the tail */
+      K.box(0.05, 0.03, 0.42, q * 0.5, 1.5, 1.86, bk, 0.12, q * 0.9);                                                                                            /* splash board */
+    });
+    K.rod([-1.05, 0.78, -3.4], [1.05, 0.78, -3.4], 0.12, 0.11, SOL.wood, 10);                                                                                    /* unditching log */
+    K.rod([-0.62, 1.44, 1.42], [-0.62, 1.52, 1.42], 0.3, 0.27, od, 16); K.box(0.3, 0.1, 0.08, -0.62, 1.5, 1.8, SOL.glassP); K.box(0.12, 0.03, 0.04, -0.62, 1.535, 1.42, st);   /* driver */
+    for (let i = 0; i < 6; i++) { K.box(0.13, 0.05, 0.24, 0.1 + i * 0.15, 1.45, 2.24, gm, 0.12); K.box(0.13, 0.03, 0.06, 0.1 + i * 0.15, 1.48, 2.24, bk, 0.12); }   /* spare links */
+    for (let i = 0; i < 8; i++) K.box(1.5, 0.03, 0.05, 0, 1.47, -2.9 + i * 0.12, bk); K.box(1.7, 0.03, 0.06, 0, 1.47, -1.86, od); K.box(0.7, 0.03, 0.5, 0.55, 1.475, -1.55, od);   /* engine deck */
+    K.box(0.34, 0.16, 0.6, -1.42, 1.34, -3.1, gm); for (let i = 0; i < 4; i++) K.box(0.36, 0.02, 0.05, -1.42, 1.43, -3.3 + i * 0.13, bk);                                 /* exhaust */
+    K.rod([1.0, 1.55, -2.9], [1.0, 1.55, 0.9], 0.03, 0.03, st, 6); K.box(0.05, 0.04, 1.2, -1.0, 1.49, -1.1, SOL.wood); K.box(0.2, 0.03, 0.26, -1.0, 1.49, -0.4, st);   /* tow cable, shovel */
+    K.done();
+    const tur = new T.Group(); tur.name = "turret"; tur.position.set(0, 1.46, -0.12); b.add(tur);
+    const U = vkit(tur), plan = [[0.42, 1.42], [0.92, 1.08], [1.24, 0.56], [1.27, -0.76], [0.98, -1.3], [0.46, -1.52], [-0.46, -1.52], [-0.98, -1.3], [-1.27, -0.76], [-1.24, 0.56], [-0.92, 1.08], [-0.42, 1.42]];
+    const ring = (y, k, dz) => plan.map((q) => [q[0] * k, y, q[1] * k + (dz || 0)]);
+    U.rod([0, -0.02, 0], [0, 0.06, 0], 1.16, 1.14, bk, 24);
+    U.loft([ring(0.04, 0.93), ring(0.16, 0.99), ring(0.4, 0.99), ring(0.56, 0.88, -0.02), ring(0.67, 0.68, -0.06), ring(0.7, 0.45, -0.08)], hull);
+    U.slab([[1.05, 0.12], [1.05, 0.52], [1.3, 0.56], [1.62, 0.46], [1.62, 0.16]], 0.62, 0, od, 0.05);                                                             /* mantlet */
+    U.rod([0, 0.32, 1.5], [0, 0.32, 2.2], 0.17, 0.145, hull, 14); U.rod([0, 0.32, 2.2], [0, 0.32, 5.95], 0.115, 0.095, gm, 14);
+    [2.0, 2.6, 3.2].forEach((z) => U.rod([0, 0.32, z], [0, 0.32, z + 0.05], 0.15, 0.15, bk, 12));
+    U.rod([0, 0.32, 3.9], [0, 0.32, 4.02], 0.11, 0.17, hull, 14); U.rod([0, 0.32, 4.02], [0, 0.32, 4.5], 0.17, 0.17, hull, 14); U.rod([0, 0.32, 4.5], [0, 0.32, 4.62], 0.17, 0.11, hull, 14);   /* bore evacuator */
+    U.rod([0, 0.32, 5.86], [0, 0.32, 6.0], 0.125, 0.125, bk, 14); U.rod([0, 0.32, 5.99], [0, 0.32, 6.005], 0.06, 0.06, bk, 10);
+    U.rod([0.52, 0.62, 1.0], [0.52, 0.62, 1.24], 0.2, 0.24, od, 16); U.rod([0.52, 0.62, 1.24], [0.52, 0.62, 1.27], 0.21, 0.21, SOL.glassP, 16); U.box(0.08, 0.2, 0.2, 0.52, 0.46, 1.02, bk);   /* night lamp */
+    U.rod([-0.5, 0.64, -0.3], [-0.5, 0.86, -0.3], 0.4, 0.36, od, 18); U.rod([-0.5, 0.86, -0.3], [-0.5, 0.91, -0.3], 0.3, 0.28, hull, 16); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.5; U.box(0.14, 0.08, 0.05, -0.5 + Math.sin(a) * 0.37, 0.79, -0.3 + Math.cos(a) * 0.37, SOL.glassP, 0, a); }   /* commander */
+    U.rod([0.46, 0.66, -0.22], [0.46, 0.78, -0.22], 0.33, 0.31, od, 16); U.box(0.2, 0.03, 0.05, 0.46, 0.8, -0.22, st);
+    U.rod([0.46, 0.78, 0.12], [0.46, 1.04, 0.12], 0.05, 0.05, bk, 8); U.box(0.12, 0.15, 0.62, 0.46, 1.1, 0.1, bk); U.rod([0.46, 1.12, 0.4], [0.46, 1.12, 1.42], 0.036, 0.03, gm, 8); U.rod([0.46, 1.12, 1.34], [0.46, 1.12, 1.46], 0.05, 0.05, bk, 8); U.box(0.2, 0.18, 0.24, 0.62, 1.06, 0.14, od); [-0.06, 0.06].forEach((e) => U.box(0.03, 0.12, 0.05, 0.46 + e, 1.08, -0.26, bk));   /* heavy machine gun */
+    U.rod([-0.95, 0.42, -1.5], [0.95, 0.42, -1.5], 0.12, 0.12, od, 12); [-0.6, 0.6].forEach((x) => U.box(0.05, 0.28, 0.26, x, 0.4, -1.46, bk)); U.slab([[-1.72, 0.12], [-1.72, 0.3], [-1.2, 0.3], [-1.2, 0.12]], 1.5, 0, SOL.wood, 0.03);   /* snorkel, rolled kit */
+    [-1, 1].forEach((q) => {
+      U.rod([q * 1.2, 0.56, 0.4], [q * 1.2, 0.56, -0.7], 0.018, 0.018, bk, 6); [0.36, -0.15, -0.66].forEach((z) => U.rod([q * 1.12, 0.48, z], [q * 1.2, 0.56, z], 0.015, 0.015, bk, 5));
+      for (let i = 0; i < 3; i++) U.rod([q * (0.92 + i * 0.1), 0.42, 1.0 - i * 0.2], [q * (1.0 + i * 0.12), 0.58, 1.26 - i * 0.18], 0.055, 0.055, gm, 8);
+      const star = new T.Mesh(new T.PlaneGeometry(0.46, 0.46), foeStar()); star.position.set(q * 1.285, 0.3, -0.52 + (q < 0 ? 0 : 0)); star.rotation.y = q * Math.PI / 2; star.name = "star"; tur.add(star);
+    });
+    U.rod([-0.86, 0.6, -1.0], [-0.9, 2.1, -1.2], 0.016, 0.008, bk, 5);
+    U.done();
+    const muzzle = new T.Object3D(); muzzle.name = "mz"; muzzle.position.set(0, 0.32, 6.02); tur.add(muzzle);
     return g;
   }
   /* the soft spot every armoured boss carries: a glowing engine vent on the
