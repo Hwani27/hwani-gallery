@@ -497,7 +497,7 @@ const Meta = (function () {
     const rating = d.prog && d.prog.r;
     const pay = rating && window.Office && Office.payText ? Office.payText(rating) : '';
     rows += row('quick', card ? '바로 한 판' : '자유 대국', card ? '인원·난이도·하우스룰 고르기' : ID === 'baduk' ? '판 크기와 난이도를 골라 한 판' : '난이도를 골라 편하게 한 판');
-    rows += row('rated', '레이팅전', bdn + '실력에 맞는 상대와 한 판' + (pay ? ' · ' + pay : ''));
+    rows += row('rated', '레이팅전', bdn + '<span>실력에 맞는 상대와 한 판</span>' + (pay ? ' <span>· <span>' + pay + '</span></span>' : ''));
     if (fun && fun.ot && isOpen('overtime')) rows += row('overtime', '오늘의 특근', fun.done ? '완료! 내일 새 특근이 열려요' : `${fun.ot} <span>· 코인 60 + 상자</span>`, badge(fun.done ? '완료' : ''));
     rows += row('friend', '친구 대국', card ? '링크로 친구와 하기' : bdn + '링크로 친구와 두기', isOpen('friend') ? '' : `<span class="tg-lk">${IC.lock}</span>`);
     rows += row('local', card ? '같이 하기' : '같이 두기', card ? '한 화면에서 2~4명이 번갈아' : '한 화면에서 번갈아 두기');

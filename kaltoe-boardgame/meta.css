@@ -1060,3 +1060,10 @@ body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(330px + var(--uh2
 body:has(#uno.active) .tg-toast{bottom:calc(112px + 22vh + var(--uh2,0px) + var(--sab,0px))}
 body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(180px + 22vh + var(--uh2,0px) + var(--sab,0px))}
 }
+
+/* 93차: 부서 이동·야근 폭탄 카드는 어두운 바탕이라 글자를 밝게, 큰 화면에서는 숫자를 카드 크기에 맞게 */
+#uno #unoHand .uc.wild .sym,#uno #unoHand .uc.wild .sym.sp small{color:#f7f1e3!important}
+@media (min-width:760px) and (min-height:620px){#uno #unoHand .uc .sym{font-size:clamp(30px,4.8vh,68px)!important}#uno #unoHand .uc .sym.sp{font-size:clamp(26px,3.9vh,56px)!important}}
+@media (max-width:600px) and (orientation:portrait){#uno #unoHand{margin-bottom:7px}.uix-unoact{margin-bottom:calc(var(--uh2,0px) + 7px)}}
+.tg-toast{text-wrap:balance}
+.tg-head p{color:#e9dcc0;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.85)}
