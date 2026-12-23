@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 /* 지금 바로 점프 — ko/en drift guard.
  *
- * index.html (ko) and en.html (en) are near-identical copies: same code,
- * translated strings. They cannot be merged into one file without a risky
- * rewrite of ~1.2 MB of minified game code, so this check guards the copy:
- * the *structure* of both pages must stay identical. Translated text may
- * differ freely; ids, function names, script/style wiring and CSS class
- * names may not.
+ * The game body has one source: js/jump-game.ko.js. js/jump-game.en.js is generated
+ * from it by games/jump-right-now/i18n/make-en.mjs (toss-boardgames), so never edit
+ * the English body by hand. index.html and en.html are still two pages, and this
+ * check guards them: ids, function names, script/style wiring and CSS class names
+ * must stay identical. Translated text may differ freely.
  *
  * New shared behaviour belongs in js/jump-visual-polish.js (loaded by both
  * pages), not pasted into each copy.
