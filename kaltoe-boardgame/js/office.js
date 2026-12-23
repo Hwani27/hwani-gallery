@@ -98,8 +98,13 @@
       + '.of-card canvas{width:100%;height:180px;border-radius:12px;background:#141820}'
       + '.of-card button{min-height:48px;width:100%;margin-top:8px;border:0;border-radius:12px;background:#f0cf7a;color:#1a140e;font-weight:900;font-size:16px}'
       + '.of-card button.ghost{background:transparent;color:#f6eedb;border:1px solid rgba(240,207,122,.5)}'
-      + '.of-list button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:1px solid rgba(240,207,122,.35);background:#241c14;color:#f6eedb}'
-      + '.of-list b{display:block;font-size:16px}.of-list small{font-size:14px}'
+      + '.of-card button{font-family:inherit;cursor:pointer}.of-card p{margin:0 0 14px;color:#d9ccb2}'
+      + '.of-list button[data-min]{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:1px solid rgba(240,207,122,.35);background:#241c14;color:#f6eedb}'
+      + '.of-list button[data-min] i{flex:0 0 42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#f0cf7a;color:#1a140e;font-style:normal;font-size:22px;line-height:1}'
+      + '.of-list button[data-min] span{flex:1;min-width:0}.of-list button[data-min] em{font-style:normal;font-size:20px;color:#f0cf7a}'
+      + '.of-list button.done{opacity:.72}.of-list button.done em{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(125,211,140,.18);color:#a9ecb6}'
+      + '.of-list b{display:block;font-size:16px}.of-list small{font-size:14px;font-weight:600;color:#d9ccb2}'
+      + '.of-two{display:flex;gap:8px}.of-two button{flex:1;text-align:center}'
       + '.hstamp .of-pay{font-size:15px;font-weight:900;color:#f0cf7a;white-space:nowrap}';
     document.head.appendChild(s);
   }
@@ -271,50 +276,91 @@
     }
     saveC(c); return c;
   }
+  var MIN = [['omok', '오목 한 수', '다섯을 짧게 이어요', '●'], ['chess', '체스 메이트', '1~2수 안에 끝내요', '♞'], ['janggi', '장기 박보', '짧은 외통이에요', '將']];
+  function minLeft(c) { return MIN.filter(function (r) { return !(c.done && c.done[r[0]]); }).map(function (r) { return r[0]; }); }
+  function minDay() {
+    try { return new Date().toLocaleDateString(document.documentElement.lang || 'ko', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Seoul' }); } catch (e) { return kst(); }
+  }
   function listHtml() {
-    var c = todayRec();
-    var rows = [
-      ['omok', '오목 한 수', '다섯을 짧게 이어요'],
-      ['chess', '체스 메이트', '1~2수 안에 끝내요'],
-      ['janggi', '장기 박보', '짧은 외통이에요']
-    ];
-    return '<div class="of-card of-list"><h2>출퇴근 3분</h2><p>' + kst() + '</p>' + rows.map(function (r) {
+    var c = todayRec(), left = minLeft(c), aw = window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ';
+    return '<div class="of-card of-list"><h2>출퇴근 문제</h2><p>' + minDay() + ' · ' + (3 - left.length) + '/3</p>' + MIN.map(function (r) {
       var done = c.done && c.done[r[0]];
-      return '<button type="button" data-min="' + r[0] + '"><b>' + r[1] + (done ? ' · 완료' : '') + '</b><small>' + r[2] + '</small></button>';
-    }).join('') + '<button type="button" class="ghost" id="ofHint">' + (window.Monetize && Monetize.adWord ? Monetize.adWord() : '광고 보고 ') + '힌트</button><button type="button" class="ghost" id="ofClose">닫기</button></div>';
+      return '<button type="button" data-min="' + r[0] + '"' + (done ? ' class="done"' : '') + '><i aria-hidden="true">' + r[3] + '</i><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span><em>' + (done ? '완료' : '›') + '</em></button>';
+    }).join('') + '<div class="of-two">' + (left.length ? '<button type="button" class="ghost" id="ofHint">' + (aw ? aw + '힌트' : '힌트 받고 풀기') + '</button>' : '') + '<button type="button" class="ghost" id="ofClose">닫기</button></div></div>';
   }
   function openList() {
     style(); var n = layer('ofSheet'); n.innerHTML = listHtml(); n.classList.add('show', 'of-pop'); sheetWhy = 'list';
-    // 출퇴근 3분은 엑셀 위장 화면이 아니라 가운데 뜨는 카드 — 바깥을 누르면 닫히게 (위장 화면의 onclick이 남아 있으면 카드 안을 눌러도 닫혔다)
+    // 출퇴근 문제는 엑셀 위장 화면이 아니라 가운데 뜨는 카드 — 바깥을 누르면 닫히게 (위장 화면의 onclick이 남아 있으면 카드 안을 눌러도 닫혔다)
     n.onclick = function (e) { if (e.target === n) closeTop(); };
     n.querySelector('#ofClose').onclick = function () { closeTop(); };
-    n.querySelectorAll('[data-min]').forEach(function (b) {
-      b.onclick = function () {
-        var which = b.getAttribute('data-min');
-        if (which !== ID) { if (ID !== 'home' && typeof window.kaltoeGoGame === 'function') window.kaltoeGoGame(which, '?min=1'); else location.href = (ID === 'home' ? './' : '../') + which + '/index.html?min=1'; return; }
-        closeTop();
-        var idx = shortIndex(which);
-        var t0 = Date.now();
-        startPuzzle(which, idx, function (r) {
-          if (!r || !r.solved) return;
-          var ms = Date.now() - t0;
-          if (window.Meta && Meta.dailyState && !Meta.dailyState().solvedToday && Meta.markDailySolved) Meta.markDailySolved(10);
-          var c = markDone(which, ms);
-          shareOffer(which, idx, 1, ms);
-          if (c.done.omok && c.done.chess && c.done.janggi && window.Meta) Meta.toast('칼퇴 도장 · ' + c.streak + '일');
-        });
-      };
-    });
-    n.querySelector('#ofHint').onclick = function () {
-      var go = function (ok) {
-        if (!ok) { if (window.Meta) Meta.toast('광고를 끝까지 봐야 힌트를 받아요'); return; }
-        closeTop();
-        var which = ID; var idx = shortIndex(which);
-        startPuzzle(which, idx, function () { markDone(which, 1); });
-        rawTimeout(function () { var g = game(); if (g && g.hint) g.hint(); }, 800);
-      };
-      if (window.Monetize && Monetize.reward) Monetize.reward('commute_hint').then(go); else go(true);
+    n.querySelectorAll('[data-min]').forEach(function (b) { b.onclick = function () { goMin(b.getAttribute('data-min')); }; });
+    var h = n.querySelector('#ofHint');
+    if (h) h.onclick = function () {
+      // 지금 게임의 문제가 남았으면 그것부터, 아니면 남은 첫 문제로
+      var left = minLeft(todayRec()), which = left.indexOf(ID) >= 0 ? ID : left[0];
+      minReward(function () { goMin(which, true); });
     };
+  }
+  function minReward(ok) {
+    var go = function (y) { if (!y) { if (window.Meta) Meta.toast('광고를 끝까지 봐야 힌트를 받아요'); return; } ok(); };
+    if (window.Monetize && Monetize.reward) Monetize.reward('commute_hint').then(go); else go(true);
+  }
+  // 다른 게임의 문제를 고르면 그 게임으로 가서 바로 시작한다 (전에는 도착해서 목록이 또 떴다)
+  function goMin(which, hint) {
+    if (which === ID) { playMin(which, hint); return; }
+    var q = '?min=1&go=1' + (hint ? '&hint=1' : '');
+    if (ID !== 'home' && typeof window.kaltoeGoGame === 'function') window.kaltoeGoGame(which, q); else location.href = (ID === 'home' ? './' : '../') + which + '/index.html' + q;
+  }
+  // 문제 자료(PUZZLES·PuzzleKit)는 첫 화면이 뜬 뒤에 온다 — 올 때까지 잠깐 기다린다
+  function whenPuzzles(fn) {
+    var k = 0; (function w() {
+      if ((window.PUZZLES || []).length && window.PuzzleKit && game()) return fn();
+      if (++k < 50) rawTimeout(w, 160); else if (window.Meta) Meta.toast('문제를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요');
+    })();
+  }
+  function playMin(which, hint) {
+    closeTop();
+    whenPuzzles(function () {
+      var idx = shortIndex(which), t0 = Date.now(), usedHint = false;
+      function run(h) {
+        if (!startPuzzle(which, idx, fin)) return;
+        if (!h) return;
+        usedHint = true;
+        rawTimeout(function () {
+          var g = game(); if (!g || !g.markHint || !PuzzleKit.first) return;
+          PuzzleKit.first().then(function (mv) { if (mv >= 0) { g.markHint(mv); if (window.Meta) Meta.toast('💡 초록색이 첫 수예요', 2600); } }).catch(function (e) { console.error('[commute]', e); });
+        }, 900);
+      }
+      function fin(r) {
+        if (!r || !r.solved) {
+          if (!window.Meta || !Meta.modal) return;
+          var noAds = !!(window.Monetize && Monetize.adsOK && !Monetize.adsOK());   // 광고 없는 판에서만 여기서도 힌트를 준다
+          Meta.modal({ icon: '🤔', kicker: '출퇴근 문제', title: '아쉬워요', sub: noAds ? '한 번 더 보면 길이 보여요. 막히면 첫 수 힌트를 받아 보세요.' : '한 번 더 보면 길이 보여요.', actions: [
+            { label: '다시 풀기', fn: function () { run(false); } }
+          ].concat(noAds ? [{ label: '💡 첫 수 힌트', fn: function () { run(true); } }] : [], [
+            { label: '그만하기', fn: function () { var g = game(); if (g && g.openSetup) g.openSetup(); } }]) });
+          return;
+        }
+        var ms = Date.now() - t0;
+        if (!usedHint && window.Meta && Meta.dailyState && !Meta.dailyState().solvedToday && Meta.markDailySolved) Meta.markDailySolved(10);
+        var c = markDone(which, ms);
+        minSolved(which, idx, ms, usedHint, c);
+        if (c.done.omok && c.done.chess && c.done.janggi && window.Meta) Meta.toast('칼퇴 도장 · ' + c.streak + '일');
+      }
+      run(hint);
+    });
+  }
+  function minSolved(which, idx, ms, usedHint, c) {
+    var left = minLeft(c), nx = left[0], nm = nx && MIN.filter(function (r) { return r[0] === nx; })[0][1], m = 3 - left.length;
+    style(); var n = layer('ofCut');
+    n.innerHTML = '<div class="of-card"><h2>정답!</h2><p>' + (usedHint ? '힌트로 풀었어요. 오늘 ' + m + '/3' : (ms / 1000).toFixed(1) + '초 만에 풀었어요. 오늘 ' + m + '/3') + '</p>'
+      + (nx ? '<button type="button" id="ofNext"><span>다음 문제</span> · <span>' + nm + '</span></button>' : '')
+      + (usedHint ? '' : '<button type="button" class="' + (nx ? 'ghost' : '') + '" id="ofSend">동료에게 도전장</button>') + '<button type="button" class="ghost" id="ofNo">닫기</button></div>';
+    n.classList.add('show');
+    var back = function () { closeTop(); var g = game(); if (g && g.openSetup) g.openSetup(); };
+    n.querySelector('#ofNo').onclick = back;
+    var a = n.querySelector('#ofNext'); if (a) a.onclick = function () { closeTop(); goMin(nx); };
+    var s = n.querySelector('#ofSend'); if (s) s.onclick = function () { var url = shareUrl(which + '.' + idx + '.1.' + ms); send('동료에게 도전장 ' + url, url); };
   }
   function shareUrl(code) {
     // 토스에서는 웹뷰 주소가 친구 폰에서 열리지 않는다 → 이 미니앱의 intoss:// 딥링크로 보낸다 (home.js 가 ?g= 로 게임에 넘김)
@@ -403,7 +449,7 @@
     var recN = recTot.w + recTot.l + recTot.d;
     box.innerHTML = '<span><b>' + job + '</b><small class="of-pay">' + payText(avg) + '</small>'
       + (recN ? '<small>전적 ' + recTot.w + '승 ' + recTot.l + '패' + (recTot.d ? ' ' + recTot.d + '무' : '') + ' · 승률 ' + Math.round(recTot.w / recN * 100) + '%</small>' : '') + '<small>'
-      + (done ? '칼퇴 도장 · ' + (c.streak || 1) + '일' : '출퇴근 3분 ' + ((c.day === kst() && c.done) ? Object.keys(c.done).length : 0) + '/3')
+      + (done ? '칼퇴 도장 · ' + (c.streak || 1) + '일' : '출퇴근 문제 ' + ((c.day === kst() && c.done) ? Object.keys(c.done).length : 0) + '/3')
       + '</small></span><button type="button">출퇴근 문제</button>';
     box.querySelector('button').onclick = function () { openList(); };
   }
@@ -446,7 +492,7 @@
       html: function () {
         if (ID !== 'omok' && ID !== 'chess' && ID !== 'janggi') return '';
         var c = todayRec(); var n = c.done ? Object.keys(c.done).length : 0;
-        return '<button type="button" class="tg-daily" data-act="min3"><span class="tg-d-t"><b>출퇴근 3분</b><small>' + n + '/3</small></span><span class="tg-d-st">열기</span></button>';
+        return '<button type="button" class="tg-daily" data-act="min3"><span class="tg-d-t"><b>출퇴근 문제</b><small>' + n + '/3</small></span><span class="tg-d-st">열기</span></button>';
       },
       click: openList
     }); } catch (e) {}
@@ -458,7 +504,7 @@
       });
     }); } catch (e) {}
     try { if (window.Meta && Meta.onBack) Meta.onBack(function () { return closeTop(); }); } catch (e) {}
-    try { if (new URLSearchParams(location.search).get('min') === '1') rawTimeout(openList, 500); } catch (e) {}
+    try { var mq = new URLSearchParams(location.search); if (mq.get('min') === '1') rawTimeout(function () { if (mq.get('go') === '1' && MIN.some(function (r) { return r[0] === ID; })) playMin(ID, mq.get('hint') === '1'); else openList(); }, 500); } catch (e) {}
     readChal();
   }
   // window.Office 를 boot() 보다 먼저 둔다: 웹 빌드(defer)에서는 boot() 가 바로 돌며 모드 화면을 다시 그리는데,

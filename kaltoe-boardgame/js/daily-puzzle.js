@@ -158,7 +158,7 @@
 
   window.UIX_SKIP_RESULT = g => g === ID && G.state().mode === 'puzzle';
   // shared with rush.js (퍼즐 러시)
-  window.PuzzleKit = { P, buckets, level, start: (i, cb) => CFG.start(P[i], cb), title: CFG.title, kind: CFG.kind, icon: CFG.icon, goal: CFG.goal };
+  window.PuzzleKit = { first: FIRST, P, buckets, level, start: (i, cb) => CFG.start(P[i], cb), title: CFG.title, kind: CFG.kind, icon: CFG.icon, goal: CFG.goal };
   Meta.init(G).then(() => Meta.setDaily({
     title: CFG.title, icon: CFG.icon, doneSub: '오늘 완료 · 연습 문제 더 풀기',
     sub: () => { const pz = P[todayIdx()]; const b = starStore()[tierOf(pz)] || 0; return level(pz) + ' · ' + CFG.goal(pz.moves) + (b ? ' · 최고 별 ' + b + '/3' : ''); },
