@@ -554,6 +554,34 @@
     thump(c, t, 320, 150, 0.06, 0.13, bus, "triangle");
   }
 
+  /* (v168) voices of the things there are to shoot: a temple bell, the
+     air-raid siren, water and rockets, loudspeaker feedback, bees */
+  function bell() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    [[98, 0.2, 2.6], [196, 0.24, 2.2], [235, 0.12, 1.7], [294, 0.1, 1.5], [466, 0.08, 1.0], [698, 0.05, 0.6]].forEach((q) => ping(c, t, q[0] * (0.995 + Math.random() * 0.01), q[2], q[1], bus));
+    band(c, t, 0.05, "bandpass", 900, 0.8, 0.2, 0.001, 0.05, bus);
+  }
+  function sweep(type, pts, vol, lp) {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), end = pts[pts.length - 1][0];
+    o.type = type; o.frequency.setValueAtTime(pts[0][1], t); pts.slice(1).forEach((p) => o.frequency.linearRampToValueAtTime(p[1], t + p[0]));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.08); g.gain.setValueAtTime(vol, t + end * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + end);
+    f.type = "lowpass"; f.frequency.value = lp; o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + end + 0.05);
+  }
+  function wail() { sweep("sawtooth", [[0, 240], [1.3, 620], [2.0, 620], [3.4, 250]], 0.07, 1500); sweep("sawtooth", [[0, 300], [1.3, 770], [2.0, 770], [3.4, 310]], 0.045, 1700); }
+  function screech() { sweep("square", [[0, 900], [0.25, 2300], [0.6, 2050], [1.3, 2450], [1.8, 1100]], 0.035, 5200); }
+  function buzz() { sweep("sawtooth", [[0, 190], [0.2, 236], [0.45, 205], [0.7, 244], [0.95, 196]], 0.05, 1300); }
+  function whoosh() {
+    if (muted()) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    band(c, t, 0.7, "bandpass", 700 + Math.random() * 500, 0.7, 0.2, 0.06, 0.6, bus);
+    band(c, t + 0.05, 0.6, "highpass", 2600, 0.5, 0.06, 0.08, 0.5, bus);
+  }
+
   /* (v97) 자폭 드론의 접근 경고: 조여 오는 두 음 사이렌. distance(0~1)가
      가까울수록 음이 올라간다. 드론이 부를 때만 울리므로 남발되지 않는다. */
   function siren(near) {
@@ -1493,6 +1521,7 @@
     warn,
     counter,
     ting,
+    bell, wail, screech, buzz, whoosh,
     siren,
     zap,
     boom,

@@ -23194,6 +23194,7 @@
 
     p.breath += dt * 1.7;
     p.bob += dt * 2.4;
+    if (p.neT > 0 && !p.isBoss && !p.runner && !p.moveTo && neStep(p, cam, dt)) return;   /* (v168) his mind is elsewhere */
     /* (v118) hit stun timer: for the first beat of the stagger he is rocked
        back in the open before his duck finishes */
     if (p.stunT > 0) {
@@ -24163,6 +24164,7 @@
        CONTINUE? box). Practice mode keeps its sandbox clock. Pause and
        story time already shift t0, so they never eat into the limit. */
     if (tagSpots.length) stepDogTags(dtReal);
+    if (NE) stepNewEl(ctx, dt);
     if (!ended && !finishing && !contOpen && (phase === "fight" || phase === "boss" || phase === "move" || phase === "toBoss")) taT += dtReal;
     if (BOSSRUN && phase === "boss" && !ended && !finishing) bossRunMs += dt;
     if (clock <= 0 && !practice && !SIDE && !ended && !contOpen && !finishing &&
@@ -31755,6 +31757,7 @@
     });
     try { addSmashProps(ctx, inBossArena); } catch (e) { window.__smashErr = String(e && e.stack || e); }
     try { addDogTags(ctx, inBossArena); } catch (e) { window.__tagErr = String(e && e.stack || e); }
+    try { addNewEl(ctx, inBossArena); } catch (e) { window.__neErr = String(e && e.stack || e); }
   }
 
   /* (v156) things that break, for every place: vending machines, hydrants and
@@ -31935,6 +31938,496 @@
       const z = 0.55 + a * 1.15; s.gl.scale.set(z, z, 1); s.gl.material.rotation = k * 0.5;
     }
   }
+
+  /* ================= (v168) one new thing to shoot in every mission =================
+     Each of the twenty-three missions has one object of its own at one of its
+     stops: an air-raid siren in Seoul, an apple cart in Daegu, a sea mine at
+     Wonsan. One round sets it off. Most of them only take the enemy's mind off
+     you for a few seconds (they lie flat, look away or lose sight of you); a few
+     hurt whoever stands beside them. None pays points or changes a reward, and
+     a mission plays as before when it is left alone. */
+  let NE = null, NEM = null, NEGLOW = null;
+  function neMat() { return NEM || (NEM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.08, envMapIntensity: 0.25 })); }
+  /* boxes and round parts with their colours in the vertices, one draw a kit */
+  function neKit() {
+    const list = [], cols = [];
+    const put = (ge, x, y, z, hex, r) => {
+      const o = ge.index ? ge.toNonIndexed() : ge;
+      if (r) { if (r[0]) o.rotateX(r[0]); if (r[1]) o.rotateY(r[1]); if (r[2]) o.rotateZ(r[2]); }
+      o.translate(x, y, z); if (o.attributes.uv) o.deleteAttribute("uv");
+      list.push(o); cols.push(new T.Color(hex).convertSRGBToLinear()); return K;
+    };
+    const K = {
+      b: (w, h, d, x, y, z, hex, rx, ry, rz) => put(new T.BoxGeometry(w, h, d), x, y, z, hex, [rx, ry, rz]),
+      c: (r1, r0, h, x, y, z, hex, n, rx, ry, rz) => put(new T.CylinderGeometry(r1, r0, h, n || 12), x, y, z, hex, [rx, ry, rz]),
+      s: (r, x, y, z, hex, n) => put(new T.SphereGeometry(r, n || 12, (n || 12) - 3), x, y, z, hex),
+      l: (pts, x, y, z, hex, n) => put(new T.LatheGeometry(pts.map((p) => new T.Vector2(p[0], p[1])), n || 16), x, y, z, hex),
+      g: (ge, hex) => put(ge, 0, 0, 0, hex),
+      geo: () => {
+        const g = mergeGeos(list), col = new Float32Array(g.attributes.position.count * 3); let w = 0;
+        list.forEach((o, i) => { for (let k = 0; k < o.attributes.position.count; k++) { col[w++] = cols[i].r; col[w++] = cols[i].g; col[w++] = cols[i].b; } });
+        g.setAttribute("color", new T.BufferAttribute(col, 3)); return g;
+      },
+      to: (parent, x, y, z) => { const m = new T.Mesh(K.geo(), neMat()); m.castShadow = true; m.receiveShadow = true; m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m; }
+    };
+    return K;
+  }
+  /* loose pieces that fly, roll or fall: one instanced draw. Parked under the
+     road until they are needed, so their shader is ready when they are */
+  function neBits(s, geo, n, glow) {
+    const m = new T.InstancedMesh(geo, glow ? neGlow() : neMat(), n), o = new T.Object3D(), P = [];
+    m.frustumCulled = false; m.castShadow = !glow; m.userData.noBlock = 1; m.raycast = function () {};
+    for (let i = 0; i < n; i++) P.push({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, ry: 0, wx: 0, wz: 0, g: 9.8, r: 0.1, k: 1, on: 0, b: 0.35 });
+    const B = {
+      m: m, P: P,
+      step: (dt) => {
+        for (let i = 0; i < n; i++) {
+          const p = P[i];
+          if (p.on && !(p.wait > 0 && (p.wait -= dt) > 0)) {
+            p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.wx * dt; p.rz += p.wz * dt;
+            if (p.y < 0.3 + p.r && p.vy < 0) { p.y = 0.3 + p.r; if (p.hit) { p.hit(p); p.hit = null; } p.vy = -p.vy * p.b; const f = Math.max(0, 1 - dt * (p.f || 1.6)); p.vx *= f; p.vz *= f; p.wx *= f; p.wz *= f; if (p.stick) { p.on = 0; } }
+          }
+          o.position.set(p.x, p.y, p.z); o.rotation.set(p.rx, p.ry, p.rz); o.scale.setScalar(Math.max(0.001, p.k)); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+        }
+        m.instanceMatrix.needsUpdate = true;
+      }
+    };
+    B.step(0); s.fx.add(m); s.bits.push(B); return B;
+  }
+  function neGlow() { return NEGLOW || (NEGLOW = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); }
+  /* a flat sheet of its own colour: puddles, beams, water */
+  function neSheet(s, geo, hex, op, add) {
+    const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(hex).convertSRGBToLinear(), transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide, blending: add ? T.AdditiveBlending : T.NormalBlending, toneMapped: !add }));
+    m.userData.noBlock = 1; m.raycast = function () {}; s.fx.add(m); return m;
+  }
+  const neFoe = (p) => !!(p && p.live !== false && p.e && p.e.alive !== false && p.mesh && p.role !== "hostage" && p.role !== "boss" && !p.isBoss && !p.air && !p.drone && !p.commander);
+  const neFoes = (x, z, R) => posts.filter((p) => neFoe(p) && (R == null || Math.hypot(p.mesh.position.x - x, p.mesh.position.z - z) < R));
+  /* "duck": flat behind his cover. "look": up, but his mind is elsewhere. "shake": up and shaking */
+  function neMind(list, sec, mode, at) { list.forEach((p) => { p.neT = Math.max(p.neT || 0, sec); p.neK = mode; p.neAt = at || null; }); window.__neMind = (window.__neMind || 0) + list.length; }
+  function neHurt(ctx, list, d) { list.slice().forEach((p) => { p.e.hp = (p.e.hp || 1) - d; p.hitFlash = 0.12; if (p.e.hp <= 0) { try { killPost(ctx, p, 200); } catch (e) {} } }); }
+  /* called from stepPost: true while his mind is elsewhere */
+  function neStep(p, cam, dt) {
+    if (!(p.neT > 0)) return false;
+    p.neT -= dt;
+    const up = p.neK !== "duck", u = p.mesh.userData;
+    p.aim = p.aimMax; p.burstN = 0; p.warnOn = 0; p.warnT = 0;
+    p.state = up ? "fire" : "duck"; p.stateT = up ? 1.1 : 0.3;
+    p.expose = up ? Math.min(1, p.expose + dt / 0.25) : Math.max(0, p.expose - dt / 0.2);
+    if (p.e._tag && p.e._tag.style.display !== "none") p.e._tag.style.display = "none";
+    posePost(p, cam, dt);
+    const t = performance.now() / 1000;
+    if (p.neK === "shake") { p.mesh.position.x += Math.sin(t * 62 + p.x) * 0.035; p.mesh.rotation.y += Math.sin(t * 47) * 0.12; }
+    else if (up && p.neAt) {
+      const w = Math.atan2(p.neAt.x - p.mesh.position.x, p.neAt.z - p.mesh.position.z);
+      let d = w - p.mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+      p.mesh.rotation.y += d * 0.75;
+      if (u.headG) u.headG.rotation.x = p.neAt.y > 5 ? -0.55 : Math.sin(t * 5 + p.x) * 0.08;
+    }
+    return true;
+  }
+  const NEWEL = {
+    /* 1-1 Seoul: the civil-defence siren */
+    6: { ko: "사이렌을 쏘면 적이 엎드려요", en: "Shoot the siren: they hit the ground", hit: [1.5, 1.3, 1.2, 0, 3.5, 0],
+      make: (s, g) => {
+        const K = neKit(); K.b(0.9, 0.5, 0.9, 0, 0.25, 0, 0xb9b7ad); for (let i = 0; i < 4; i++) K.b(0.92, 0.1, 0.92, 0, 0.1 + i * 0.12, 0, i % 2 ? 0x22252a : 0xe0b52c);
+        K.c(0.09, 0.12, 2.6, 0, 1.8, 0, 0x8f979c, 10).b(0.4, 0.6, 0.24, 0, 1.3, 0.14, 0x5d6b58).b(0.28, 0.1, 0.02, 0, 1.42, 0.27, 0xe8d24a); K.to(g);
+        s.head = new T.Group(); s.head.position.y = 3.45; g.add(s.head);
+        const h2 = neKit(); h2.c(0.2, 0.24, 0.5, 0, 0, 0, 0xc2371f).c(0.1, 0.1, 0.16, 0, 0.34, 0, 0xffb02e); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, q = new T.CylinderGeometry(0.34, 0.09, 0.6, 12, 1, true); q.rotateX(Math.PI / 2); q.translate(0, 0, 0.46); q.rotateY(a); h2.g(q, 0xe0563a); }
+        h2.to(s.head);
+      },
+      fire: (ctx, s) => { s.dur = 4.4; s.next = 0; gun("wail"); neMind(neFoes(), 3.4, "duck"); },
+      step: (ctx, s, dt) => { s.head.rotation.y += dt * 9 * Math.min(1, (s.dur - s.t)); if (s.t > s.next && s.t < 3) { s.next += 0.55; shockRing(ctx, s.x, 3.1, s.z, 0xffd070, true); } } },
+    /* 1-2 Daejeon, city of science: a guide robot */
+    7: { ko: "안내 로봇을 깨워 시선을 끌어요", en: "Wake the robot: it draws their eyes", hit: [1.2, 1.9, 1.1, 0, 1.0, 0],
+      make: (s, g) => {
+        s.bot = new T.Group(); g.add(s.bot);
+        const K = neKit(); K.c(0.42, 0.5, 0.26, 0, 0.16, 0, 0x2f3a44, 16).c(0.34, 0.42, 0.95, 0, 0.75, 0, 0xf2f4f6, 16).b(0.46, 0.34, 0.06, 0, 0.92, 0.36, 0x2a6ab8, -0.08).b(0.34, 0.05, 0.03, 0, 0.98, 0.4, 0xffffff, -0.08).b(0.24, 0.05, 0.03, -0.04, 0.88, 0.4, 0xbfe0ff, -0.08)
+          .c(0.36, 0.36, 0.06, 0, 0.36, 0, 0x2fa8e0, 16);
+        [-1, 1].forEach((q) => K.c(0.07, 0.06, 0.55, q * 0.46, 0.82, 0.04, 0xdde3e8, 8, 0, 0, q * 0.18).s(0.1, q * 0.52, 0.52, 0.05, 0x2fa8e0, 8)); K.to(s.bot);
+        const H = neKit(); H.b(0.66, 0.46, 0.46, 0, 0, 0, 0xf2f4f6).b(0.54, 0.32, 0.03, 0, 0, 0.235, 0x14202c).b(0.1, 0.12, 0.02, -0.13, 0.02, 0.255, 0x7df0ff).b(0.1, 0.12, 0.02, 0.13, 0.02, 0.255, 0x7df0ff).b(0.2, 0.03, 0.02, 0, -0.1, 0.255, 0x7df0ff).c(0.02, 0.02, 0.26, 0, 0.34, 0, 0x8a949c, 6).s(0.06, 0, 0.48, 0, 0xff5a3a, 8);
+        s.head = H.to(s.bot, 0, 1.5, 0);
+      },
+      fire: (ctx, s) => { s.dur = 5; gun("fever"); s.to0 = { x: s.x, z: s.z }; neMind(neFoes(), 3.6, "look", { x: s.fx0.x, y: 1.4, z: s.fx0.z }); },
+      step: (ctx, s, dt) => {
+        const k = Math.min(1, s.t / 2.2), e = k * k * (3 - 2 * k), hx = s.x + (s.fx0.x - s.x) * 0.55, hz = s.z + (s.fx0.z - s.z) * 0.55;
+        s.g.position.x = s.x + (hx - s.x) * e; s.g.position.z = s.z + (hz - s.z) * e;
+        s.bot.rotation.y += dt * 3.2; s.bot.position.y = Math.abs(Math.sin(s.t * 7)) * 0.12; s.head.rotation.z = Math.sin(s.t * 9) * 0.2;
+        if (s.t > (s.next || 0)) { s.next = s.t + 0.5; gun("ting"); shockRing(ctx, s.g.position.x, 0.4, s.g.position.z, 0x7df0ff, false); }
+      } },
+    /* 1-3 Daegu: the apple cart */
+    8: { ko: "사과 수레를 굴려 보내요", en: "Send the apple cart rolling", hit: [2.2, 1.7, 1.5, 0, 0.9, 0],
+      make: (s, g) => {
+        s.cart = new T.Group(); g.add(s.cart);
+        const K = neKit(); K.b(1.7, 0.1, 1.0, 0, 0.72, 0, 0x8a6236); [[0, 0.5], [0, -0.5]].forEach((q) => { for (let i = 0; i < 2; i++) K.b(1.72, 0.12, 0.05, 0, 0.86 + i * 0.16, q[1], 0x9c7142); }); [-0.86, 0.86].forEach((x) => K.b(0.05, 0.3, 1.0, x, 0.92, 0, 0x7a5530)); K.b(0.06, 0.06, 1.0, -1.3, 0.9, 0.36, 0x7a5530, 0, Math.PI / 2).b(0.06, 0.06, 1.0, -1.3, 0.9, -0.36, 0x7a5530, 0, Math.PI / 2);
+        const R = rng(8); for (let i = 0; i < 46; i++) { const r = R(); K.s(0.12, (R() - 0.5) * 1.45, 0.92 + R() * 0.2 + (1 - Math.abs(r - 0.5) * 2) * 0.12, (R() - 0.5) * 0.8, i % 5 ? 0xd23222 : 0xe8a42a, 6); }
+        [[-0.7, 0.5], [0.7, 0.5]].forEach((q) => K.b(0.05, 1.3, 0.05, q[0], 1.4, -0.45, 0x7a5530)); K.b(1.9, 0.05, 0.8, 0, 2.06, -0.2, 0xf4efe2, 0.22); for (let i = 0; i < 4; i++) K.b(0.24, 0.055, 0.81, -0.72 + i * 0.48, 2.062, -0.2, 0xd23222, 0.22);
+        K.to(s.cart);
+        s.wh = [-0.56, 0.56].map((z) => { const w = neKit(); w.c(0.46, 0.46, 0.09, 0, 0, 0, 0x5a4024, 16, Math.PI / 2); for (let i = 0; i < 4; i++) w.b(0.84, 0.07, 0.11, 0, 0, 0, 0xb08a52, 0, 0, i * Math.PI / 4); w.c(0.1, 0.1, 0.16, 0, 0, 0, 0x2f2a22, 8, Math.PI / 2); return w.to(s.cart, 0.1, 0.46, z); });
+        const A = neKit(); A.s(0.13, 0, 0, 0, 0xd23222, 8).c(0.012, 0.012, 0.08, 0, 0.15, 0, 0x4a3520, 4); s.app = neBits(s, A.geo(), 26);
+      },
+      fire: (ctx, s) => { s.dur = 4.6; gun("clank"); s.g.rotation.y = Math.atan2(s.dir.x, s.dir.z) - Math.PI / 2; s.done1 = {}; },
+      step: (ctx, s, dt) => {
+        const v = Math.max(0, 5.2 * Math.min(1, s.t * 1.6) * (1 - Math.max(0, s.t - 0.9) / 1.0)); s.g.position.x += s.dir.x * v * dt; s.g.position.z += s.dir.z * v * dt; s.wh.forEach((w) => { w.rotation.z -= v * dt / 0.46; });
+        if (v > 0.2) s.cart.rotation.z = Math.sin(s.t * 20) * 0.02;
+        else if (!s.spill) { s.spill = 1; gun("clank"); s.app.P.forEach((p) => { const a = Math.random() * 6.28, q = 1 + Math.random() * 3.4; Object.assign(p, { on: 1, x: s.g.position.x, y: 1.3, z: s.g.position.z, vx: Math.cos(a) * q + s.dir.x * 2, vz: Math.sin(a) * q + s.dir.z * 2, vy: 2 + Math.random() * 2, wx: q * 5, wz: q * 4, r: 0.12, b: 0.4, f: 0.7 }); }); neMind(neFoes(s.g.position.x, s.g.position.z, 5.4), 3.2, "duck"); }
+        if (s.spill) s.cart.rotation.z += (0.5 - s.cart.rotation.z) * Math.min(1, dt * 6);
+      } },
+    /* 1-4 Gwangju in the rain: a loose wire over a puddle */
+    9: { ko: "전선을 쏘면 물웅덩이에 전기가 흘러요", en: "Shoot the wire box: the puddle goes live", hit: [1.3, 1.5, 1.1, 0, 2.9, 0],
+      make: (s, g) => {
+        const K = neKit(); K.c(0.13, 0.17, 4.6, 0, 2.3, 0, 0x8a8478, 10).b(1.7, 0.12, 0.14, 0, 4.2, 0, 0x6a5a44).c(0.28, 0.28, 0.75, 0.1, 2.9, 0.3, 0x9aa4a6, 14).c(0.3, 0.3, 0.06, 0.1, 3.28, 0.3, 0x6c7678, 14).b(0.34, 0.3, 0.02, 0.1, 2.9, 0.59, 0xe8c22e).b(0.05, 0.18, 0.02, 0.1, 2.92, 0.605, 0x1a1a1a, 0, 0, 0.35);
+        [-0.7, 0, 0.7].forEach((x) => K.c(0.05, 0.07, 0.18, x, 4.35, 0, 0xe8e4d8, 8)); K.to(g);
+        const c = [], a = [-0.7, 4.3, 0]; s.wire = neKit(); for (let i = 0; i < 9; i++) { const k = i / 8, x = a[0] - k * 0.9 - Math.sin(k * 3) * 0.2, y = 4.3 - k * 3.95, z = 0.2 + k * 1.1; if (c.length) { const q = c[c.length - 1], L = Math.hypot(x - q[0], y - q[1], z - q[2]), b = new T.CylinderGeometry(0.025, 0.025, L, 5); const o = new T.Object3D(); o.position.set((x + q[0]) / 2, (y + q[1]) / 2, (z + q[2]) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(x - q[0], y - q[1], z - q[2]).normalize()); o.updateMatrix(); b.applyMatrix4(o.matrix); s.wire.g(b, 0x15181a); } c.push([x, y, z]); }
+        s.wire.to(g);
+        s.pool = neSheet(s, new T.CircleGeometry(3.7, 26), 0x2c3c4a, 0.5); s.pool.rotation.x = -Math.PI / 2; s.pool.position.set(s.fx0.x * 0.6 + s.x * 0.4, 0.335, s.fx0.z * 0.6 + s.z * 0.4); s.pool.scale.y = 0.72;
+        const A = neKit(); A.b(0.05, 0.05, 0.62, 0, 0, 0, 0x9fd8ff).b(0.05, 0.05, 0.4, 0.1, 0.02, 0.45, 0xe6f6ff, 0, 0.7); s.arc = neBits(s, A.geo(), 26, 1);
+      },
+      fire: (ctx, s) => { s.dur = 3.2; gun("zap"); boomFlash(ctx, s.x, 3, s.z, 0.9); const L = neFoes(s.pool.position.x, s.pool.position.z, 4.6); neMind(L, 2.8, "shake"); neHurt(ctx, L, 1); },
+      step: (ctx, s, dt) => {
+        const on = s.t < 2.6; s.pool.material.color.setHex(on && Math.random() < 0.7 ? 0x6fb8ff : 0x2c3c4a); s.pool.material.opacity = on ? 0.55 : 0.5;
+        s.arc.P.forEach((p) => { p.on = 0; const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 3.4; p.x = s.pool.position.x + Math.cos(a) * r; p.z = s.pool.position.z + Math.sin(a) * r * 0.72; p.y = on ? 0.42 + Math.random() * 0.25 : -9; p.ry = Math.random() * 6.28; p.rx = (Math.random() - 0.5) * 0.9; p.k = 0.5 + Math.random(); });
+        if (on && s.t > (s.next || 0)) { s.next = s.t + 0.6; gun("zap"); }
+      } },
+    /* 1-5 Gyeongju: a bell pavilion */
+    10: { ko: "종을 울리면 적이 귀를 막아요", en: "Ring the bell: they cover their ears", hit: [1.9, 1.7, 1.6, 0, 1.4, 0],
+      make: (s, g) => {
+        const K = neKit(); K.b(2.9, 0.3, 2.3, 0, 0.15, 0, 0xb8b0a0).b(2.6, 0.12, 2.0, 0, 0.36, 0, 0xcac2b2);
+        [[-1.1, 0.8], [1.1, 0.8], [-1.1, -0.8], [1.1, -0.8]].forEach((q) => K.c(0.1, 0.11, 2.2, q[0], 1.5, q[1], 0x9c3524, 10));
+        [0.86, -0.86].forEach((z) => K.b(2.5, 0.16, 0.14, 0, 2.55, z, 0x2f7a62)); [-1.16, 1.16].forEach((x) => K.b(0.14, 0.16, 1.9, x, 2.55, 0, 0x2f7a62)); K.b(2.4, 0.14, 0.16, 0, 2.52, 0, 0x8a3020);
+        for (let i = 0; i < 5; i++) K.b(3.5 - i * 0.56, 0.14, 2.9 - i * 0.56, 0, 2.72 + i * 0.14, 0, i % 2 ? 0x3c4248 : 0x474e55); K.b(1.7, 0.16, 0.2, 0, 3.46, 0, 0x2c3136); K.to(g);
+        s.bell = new T.Group(); s.bell.position.y = 2.44; g.add(s.bell);
+        const B = neKit(); B.l([[0.001, 0], [0.3, -0.02], [0.4, -0.14], [0.45, -0.6], [0.5, -1.02], [0.52, -1.16], [0.46, -1.16]], 0, 0, 0, 0x5f7a5c, 18).c(0.47, 0.47, 0.07, 0, -0.28, 0, 0x87a07a, 18).c(0.525, 0.525, 0.08, 0, -1.06, 0, 0x87a07a, 18).c(0.12, 0.12, 0.05, 0, -0.72, 0.47, 0xa8bc92, 12, Math.PI / 2).c(0.06, 0.06, 0.2, 0, 0.06, 0, 0x4a5c46, 8); B.to(s.bell);
+        const L = neKit(); L.c(0.1, 0.1, 1.2, 0, 0, 0, 0x8a6236, 10, 0, 0, Math.PI / 2); [-0.35, 0.35].forEach((x) => L.c(0.012, 0.012, 1.2, x, 0.62, 0, 0xd8cca8, 5)); s.log = L.to(g, 1.35, 1.6, 0);
+      },
+      fire: (ctx, s) => { s.dur = 4; s.next = 0.18; s.n = 0; neMind(neFoes(), 3.2, "look", { x: s.x, y: 1.4, z: s.z }); },
+      step: (ctx, s, dt) => {
+        const w = s.t % 1.1; s.log.position.x = 1.35 - (w < 0.18 ? w / 0.18 : Math.max(0, 1 - (w - 0.18) / 0.5)) * 0.24;
+        if (s.t > s.next && s.n < 3) { s.next += 1.1; s.n++; gun("bell"); s.sw = 1; shockRing(ctx, s.x, 1.4, s.z, 0xe8d8a0, true); }
+        s.sw = Math.max(0, (s.sw || 0) - dt * 0.8); s.bell.rotation.z = Math.sin(s.t * 6) * 0.13 * s.sw;
+      } },
+    /* 1-6 Gangneung: a fishing net drying on two poles */
+    21: { ko: "밧줄을 쏘면 그물이 덮쳐요", en: "Cut the rope: the net comes down", hit: [4.6, 2.4, 0.5, 0, 1.9, 0], wide: 1, tall: 1,
+      make: (s, g) => {
+        const K = neKit(); [-2.3, 2.3].forEach((x) => { K.c(0.08, 0.1, 3.4, x, 1.7, 0, 0x7a5c3c, 8).b(0.5, 0.16, 0.5, x, 0.08, 0, 0x8d877a).c(0.05, 0.05, 1.5, x * 1.12, 0.6, -0.4, 0x7a5c3c, 6, 0.7); }); K.c(0.03, 0.03, 4.7, 0, 3.3, 0, 0xd8cca8, 6, 0, 0, Math.PI / 2).b(0.34, 0.34, 0.3, 2.3, 3.2, 0.02, 0xe0442a); K.to(g);
+        const N = neKit(); for (let i = 0; i <= 18; i++) N.b(0.022, 2.5, 0.022, -2.15 + i * 0.239, -1.25, 0, 0x4f9a86); for (let i = 0; i <= 10; i++) N.b(4.3, 0.022, 0.022, 0, -i * 0.25, 0, 0x4f9a86); for (let i = 0; i < 8; i++) N.s(0.12, -2.1 + i * 0.6, -0.02, 0, i % 2 ? 0xe87a2a : 0xf0c040, 8); for (let i = 0; i < 9; i++) N.b(0.1, 0.12, 0.1, -2.1 + i * 0.52, -2.5, 0, 0x6c7074);
+        s.net = N.to(g, 0, 3.25, 0.04);
+      },
+      fire: (ctx, s) => { s.dur = 5; gun("whoosh"); s.n0 = s.net.position.clone(); s.hitd = 0; const a = s.g.rotation.y, c = Math.cos(a), q = Math.sin(a), dx = s.fx0.x - s.x, dz = s.fx0.z - s.z; s.lx = Math.max(-2.6, Math.min(2.6, dx * c - dz * q)); s.lz = Math.max(-4, Math.min(3, dx * q + dz * c)); },
+      step: (ctx, s) => {
+        const k = Math.min(1, s.t / 0.75), e = k * k * (3 - 2 * k); s.net.position.set(s.n0.x + s.lx * e, s.n0.y + Math.sin(k * Math.PI) * 0.7 - e * 2.3, s.n0.z + s.lz * e + (s.lz > 0 ? 1.2 : -1.2) * e); s.net.rotation.x = (s.lz > 0 ? 1.4 : -1.4) * e; s.net.rotation.z = Math.sin(k * Math.PI) * 0.1;
+        if (k >= 1 && !s.hitd) { s.hitd = 1; gun("clank"); const v = s.net.getWorldPosition(new T.Vector3()); neMind(neFoes(v.x, v.z, 4.8), 4, "duck"); }
+      } },
+    /* 1-7 Ulsan: a ladle of molten steel on its gantry */
+    17: { ko: "쇳물 통을 쏘면 쏟아져요", en: "Shoot the ladle: molten steel pours out", hit: [1.7, 1.5, 1.5, 0, 2.5, 0],
+      make: (s, g) => {
+        const K = neKit(); [-1.9, 1.9].forEach((x) => { [-0.7, 0.7].forEach((z) => K.b(0.18, 4.1, 0.18, x, 2.05, z * 0.7, 0xe0a82c, z * 0.12)); K.b(0.24, 0.3, 1.8, x, 0.2, 0, 0x33383d); for (let i = 0; i < 3; i++) K.b(0.2, 0.16, 0.2, x, 0.7 + i * 0.36, 0.52, 0x22252a); }); K.b(4.3, 0.34, 0.5, 0, 4.2, 0, 0xe0a82c).b(0.8, 0.3, 0.7, 0, 4.5, 0, 0x4a5258); [-0.55, 0.55].forEach((x) => K.b(0.07, 1.3, 0.07, x, 3.5, 0, 0x2a2e33)); K.to(g);
+        s.pot = new T.Group(); s.pot.position.y = 2.75; g.add(s.pot); const P = neKit(); P.l([[0.001, -0.95], [0.5, -0.95], [0.62, -0.85], [0.74, 0.28], [0.8, 0.3], [0.8, 0.38], [0.66, 0.38], [0.64, 0.2]], 0, 0, 0, 0x3a3d42, 18).c(0.76, 0.76, 0.1, 0, -0.1, 0, 0x565c62, 18).b(1.7, 0.12, 0.12, 0, 0.0, 0, 0x2a2e33); P.to(s.pot);
+        s.rim = neSheet(s, new T.CylinderGeometry(0.79, 0.66, 0.42, 18, 1, true), 0xff7a1e, 0.5, 1); s.fx.remove(s.rim); s.rim.position.y = 0.12; s.pot.add(s.rim);
+        s.hot = neSheet(s, new T.CircleGeometry(0.66, 18), 0xff8a2a, 1, 1); s.fx.remove(s.hot); s.hot.rotation.x = -Math.PI / 2; s.hot.position.y = 0.26; s.pot.add(s.hot);
+        s.run = neSheet(s, new T.BoxGeometry(0.3, 1, 0.16), 0xffb040, 0.95, 1); s.run.position.y = -9; s.lake = neSheet(s, new T.CircleGeometry(1, 24), 0xff7a1e, 0.85, 1); s.lake.rotation.x = -Math.PI / 2; s.lake.position.y = -9;
+        const A = neKit(); A.b(0.07, 0.07, 0.07, 0, 0, 0, 0xffc060); s.sp = neBits(s, A.geo(), 40, 1);
+      },
+      fire: (ctx, s) => { s.dur = 6; gun("whoosh"); },
+      step: (ctx, s, dt) => {
+        const k = Math.min(1, s.t / 0.8); s.pot.rotation.x = 1.45 * k * (s.t > 3 ? Math.max(0.2, 1 - (s.t - 3) / 1.5) : 1);
+        const on = s.t > 0.55 && s.t < 3, px = s.x + Math.sin(s.g.rotation.y) * 0.9, pz = s.z + Math.cos(s.g.rotation.y) * 0.9;
+        if (on) { s.run.position.set(px, 1.5, pz); s.run.scale.set(1 + Math.random() * 0.3, 2.3, 1); } else s.run.position.y = -9;
+        if (s.t > 0.7) { s.lake.position.set(px, 0.345, pz); s.lake.scale.setScalar(Math.min(3, (s.t - 0.7) * 1.6 + 0.4)); s.lake.material.opacity = Math.max(0, 0.85 - Math.max(0, s.t - 3) * 0.3); s.hot.material.opacity = Math.max(0, 1 - s.t / 3); s.rim.material.opacity = 0.5 * s.hot.material.opacity; }
+        if (on && !s.hitd) { s.hitd = 1; boomFlash(ctx, px, 1.2, pz, 1.6); const L = neFoes(px, pz, 6.5); neMind(L, 3.4, "duck"); neHurt(ctx, neFoes(px, pz, 3.4), 2); }
+        s.sp.P.forEach((p) => { if (on && !p.on && Math.random() < 0.25) { const a = Math.random() * 6.28, q = 1.5 + Math.random() * 3; Object.assign(p, { on: 1, x: px, y: 0.6, z: pz, vx: Math.cos(a) * q, vz: Math.sin(a) * q, vy: 2.5 + Math.random() * 3.5, r: 0.02, b: 0.3, k: 1, stick: 1 }); } else if (!p.on) p.y = -9; });
+      } },
+    /* 1-8 Busan at night: the fireworks festival's box */
+    11: { ko: "불꽃놀이 상자를 쏴 보세요", en: "Set off the festival fireworks", hit: [2.0, 1.5, 1.3, 0, 0.75, 0],
+      make: (s, g) => {
+        const K = neKit(); K.b(1.7, 0.7, 0.95, 0, 0.35, 0, 0x2a4a8a).b(1.74, 0.1, 0.99, 0, 0.66, 0, 0xe8c040).b(1.74, 0.1, 0.99, 0, 0.06, 0, 0xe8c040); for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) K.c(0.12, 0.12, 0.62, -0.64 + i * 0.32, 0.98, -0.2 + j * 0.4, [0xd23a2a, 0xf0c040, 0x2fa8a0][(i + j) % 3], 10); [-0.5, 0, 0.5].forEach((x, i) => K.s(0.13, x, 0.36, 0.48, [0xf0c040, 0xe05a8a, 0x6ad0e0][i], 8)); K.to(g);
+        s.cols = [0xff5a4a, 0xffd24a, 0x6ae0ff, 0xff8ad0, 0x8aff9a, 0xffa040];
+        s.bur = s.cols.map((c) => { const q = neKit(); q.b(0.2, 0.2, 0.6, 0, 0, 0, c).b(0.12, 0.12, 0.16, 0, 0, 0.34, 0xffffff); return neBits(s, q.geo(), 40, 1); });
+      },
+      fire: (ctx, s) => { s.dur = 7; s.n = 0; s.next = 0.05; s.up = []; const f = s.fx0; neMind(neFoes(), 4.4, "look", { x: f.x, y: 14, z: f.z + 8 }); },
+      step: (ctx, s, dt) => {
+        if (s.n < 6 && s.t > s.next) { s.next += 0.5; const c = window.__railCtx.camera.position, dx = s.fx0.x - c.x, dz = s.fx0.z - c.z, L = Math.hypot(dx, dz) || 1, a = (s.n % 2 ? 1 : -1) * (2 + (s.n * 2.7) % 6), q = 22; s.up.push({ i: s.n, t: 0, x: c.x + dx / L * q - dz / L * a, z: c.z + dz / L * q + dx / L * a, y: 8.6 + (s.n * 3.1) % 4 }); s.n++; gun("whoosh"); }
+        s.up.forEach((u) => {
+          const B = s.bur[u.i].P; u.t += dt;
+          if (u.t < 0.7) { const k = u.t / 0.7; Object.assign(B[0], { on: 0, x: s.x + (u.x - s.x) * k, y: 1 + (u.y - 1) * (1 - (1 - k) * (1 - k)), z: s.z + (u.z - s.z) * k, k: 1 }); }
+          else if (!u.b) { u.b = 1; gun("boom"); flashScreen(0.18); B.forEach((p, j) => { const y = 1 - 2 * (j + 0.5) / B.length, r = Math.sqrt(1 - y * y), a = j * 2.4, v = 7.6 + (j % 3) * 1.4; Object.assign(p, { on: 1, x: u.x, y: u.y, z: u.z, vx: Math.cos(a) * r * v, vz: Math.sin(a) * r * v, vy: y * v, g: 2.4, k: 1, r: -99, rx: 0, ry: a }); }); }
+          else B.forEach((p) => { p.k = Math.max(0, 1 - (u.t - 0.7) / 2.1); p.vx *= 1 - dt * 1.3; p.vz *= 1 - dt * 1.3; if (p.k <= 0) { p.on = 0; p.y = -9; } });
+        });
+      } },
+    /* 2-1 Incheon: a container on a quay crane */
+    12: { ko: "매달린 컨테이너를 떨어뜨려요", en: "Drop the hanging container", hit: [2.7, 1.4, 1.4, 0, 4.0, 0],
+      make: (s, g) => {
+        const K = neKit(); [-2.0, 2.0].forEach((x) => { [-0.6, 0.6].forEach((z) => K.b(0.2, 5.4, 0.2, x, 2.7, z, 0x2f6ab0)); K.b(0.16, 0.16, 1.3, x, 2.2, 0, 0x2f6ab0).b(0.4, 0.34, 1.8, x, 0.2, 0, 0x2a2e33); }); K.b(4.7, 0.36, 1.4, 0, 5.5, 0, 0x2f6ab0).b(0.9, 0.36, 0.9, 0, 5.2, 0, 0xe8b830); K.to(g);
+        s.box = new T.Group(); s.box.position.y = 4.0; g.add(s.box); const C = neKit(); C.b(2.4, 1.1, 1.1, 0, 0, 0, 0xc2522a); for (let i = 0; i < 9; i++) C.b(0.08, 0.96, 1.16, -1.04 + i * 0.26, 0, 0, 0xa84422); C.b(2.46, 0.1, 1.18, 0, 0.52, 0, 0x8a3418).b(2.46, 0.1, 1.18, 0, -0.52, 0, 0x8a3418).b(0.7, 0.34, 0.02, 0, 0.05, 0.6, 0xf4efe2); C.to(s.box);
+        const R = neKit(); [[-1, 0.4], [1, 0.4], [-1, -0.4], [1, -0.4]].forEach((q) => R.c(0.02, 0.02, 0.6, q[0] * 0.7, 0.8, q[1] * 0.7, 0x15181a, 5, q[1] * -0.6, 0, q[0] * 0.5)); s.rope = R.to(s.box);
+      },
+      fire: (ctx, s) => { s.dur = 3; s.v = 0; gun("ting"); s.rope.visible = false; },
+      step: (ctx, s, dt) => {
+        if (s.hitd) { s.box.rotation.z += (0.09 - s.box.rotation.z) * Math.min(1, dt * 8); return; }
+        s.v += 15 * dt; s.box.position.y -= s.v * dt; s.box.rotation.z += dt * 0.2;
+        if (s.box.position.y < 0.62) { s.box.position.y = 0.62; s.hitd = 1; gun("boom"); blastShake(ctx, s.x, 0.6, s.z, 1.7, 0.26); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; smokePuff(ctx, s.x + Math.cos(a) * 1.4, 0.6, s.z + Math.sin(a) * 1.2, 0.5, 0xc8bfae, 0.42, 1.3, Math.cos(a) * 2.6, 0.5, Math.sin(a) * 2.6); } neMind(neFoes(s.x, s.z, 8), 3, "duck"); neHurt(ctx, neFoes(s.x, s.z, 2.6), 3); }
+      } },
+    /* 2-2 the Han crossing: a crate of smoke */
+    14: { ko: "연막 상자를 쏘면 적이 못 봐요", en: "Pop the smoke crate: they lose sight of you", hit: [1.7, 1.3, 1.2, 0, 0.6, 0],
+      make: (s, g) => {
+        const K = neKit(); K.b(1.4, 0.55, 0.85, 0, 0.28, 0, 0x5c6a3e).b(1.44, 0.06, 0.89, 0, 0.1, 0, 0x3c4628).b(1.44, 0.06, 0.89, 0, 0.5, 0, 0x3c4628).b(1.36, 0.06, 0.8, 0, 0.86, -0.5, 0x5c6a3e, -1.1); for (let i = 0; i < 6; i++) K.c(0.13, 0.13, 0.5, -0.45 + (i % 3) * 0.45, 0.66, i < 3 ? -0.18 : 0.2, 0xdfe3e2, 10).c(0.05, 0.05, 0.12, -0.45 + (i % 3) * 0.45, 0.96, i < 3 ? -0.18 : 0.2, 0xe0b52c, 6); K.b(0.8, 0.22, 0.02, 0, 0.28, 0.44, 0xf0ead0); K.to(g);
+      },
+      fire: (ctx, s) => { s.dur = 5; s.next = 0; gun("whoosh"); neMind(neFoes(), 4, "look", { x: s.x, y: 1.2, z: s.z }); },
+      step: (ctx, s) => {
+        if (s.t > s.next && s.t < 3.4) { s.next += 0.09; const k = Math.random(), x = s.x + (s.fx0.x - s.x) * k * 1.3 + (Math.random() - 0.5) * 3, z = s.z + (s.fx0.z - s.z) * k * 1.3 + (Math.random() - 0.5) * 3; smokePuff(ctx, x, 0.7 + Math.random() * 0.6, z, 0.6 + Math.random() * 0.5, 0xe4e8ea, 0.4, 2.2, (Math.random() - 0.5) * 0.6, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6); }
+      } },
+    /* 2-3 Seoul retaken: raise the flag */
+    1: { ko: "줄을 쏘면 태극기가 올라가요", en: "Shoot the rope: raise our flag", hit: [1.2, 1.5, 0.9, 0, 1.2, 0.1], tall: 1,
+      make: (s, g) => {
+        const K = neKit(); K.b(1.5, 0.3, 1.5, 0, 0.15, 0, 0xc4c0b4).b(1.0, 0.3, 1.0, 0, 0.42, 0, 0xd8d4c8).c(0.06, 0.09, 6.6, 0, 3.8, 0, 0xe8ecee, 10).s(0.15, 0, 7.15, 0, 0xe8c040, 10).c(0.014, 0.014, 6, 0.13, 3.7, 0.05, 0xd8cca8, 5); K.to(g);
+        const B = neKit(); B.b(0.3, 0.42, 0.24, 0, 0, 0, 0xd8482c).b(0.32, 0.06, 0.26, 0, 0.06, 0, 0xf4efe2); s.bag = B.to(g, 0.2, 1.35, 0.14);
+        const m = SOL.flagKR.clone(); m.side = T.DoubleSide; const ge = new T.PlaneGeometry(2.3, 1.53, 14, 1); ge.translate(1.2, 0, 0); s.flag = new T.Mesh(ge, m); s.flag.castShadow = true; s.flag.position.set(0.06, 1.9, 0); s.flag.scale.x = 0.06; s.flag.userData.noBlock = 1; g.add(s.flag); s.base = ge.attributes.position.array.slice();
+      },
+      fire: (ctx, s) => { s.dur = 1e9; gun("ting"); neMind(neFoes(), 3.4, "duck"); try { bark("wave", 700); } catch (e) {} },
+      step: (ctx, s, dt) => {
+        if (s.bag.position.y > 0.5) s.bag.position.y -= dt * 3; const k = Math.min(1, s.t / 1.7), e = 1 - (1 - k) * (1 - k); s.flag.position.y = 1.9 + 4.3 * e; s.flag.scale.x = 0.06 + 0.94 * Math.min(1, Math.max(0, s.t - 0.5) / 1.0);
+        const a = s.flag.geometry.attributes.position, b = s.base; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 2.6 - s.t * 5) * 0.13 * x * 0.6); a.setY(i, b[i * 3 + 1] + Math.sin(x * 1.7 - s.t * 4) * 0.04 * x); } a.needsUpdate = true;
+        if (k >= 1 && !s.hitd) { s.hitd = 1; gun("comboUp", 6); }
+      } },
+    /* 2-4 the Uijeongbu pass: a stack of logs */
+    18: { ko: "받침목을 쏘면 통나무가 굴러가요", en: "Knock out the wedge: the logs roll", hit: [2.9, 1.7, 1.5, 0, 0.8, 0],
+      make: (s, g) => {
+        const K = neKit(); [-1.0, 1.0].forEach((x) => K.b(0.16, 1.5, 0.16, x, 0.75, 0.72, 0xe07a2a, 0.14).b(0.16, 1.5, 0.16, x, 0.75, -0.78, 0x7a5c3c, -0.14)); s.stk = K.to(g);
+        const L = neKit(); L.c(0.27, 0.27, 2.6, 0, 0, 0, 0x6b4a2c, 10, 0, 0, Math.PI / 2).c(0.24, 0.24, 2.64, 0, 0, 0, 0xd8b27a, 10, 0, 0, Math.PI / 2); s.log = neBits(s, L.geo(), 6);
+        const a = s.g.rotation.y; [[-0.5, 0.27], [0, 0.27], [0.5, 0.27], [-0.25, 0.72], [0.25, 0.72], [0, 1.16]].forEach((q, i) => Object.assign(s.log.P[i], { x: s.x + Math.sin(a) * q[0] , z: s.z + Math.cos(a) * q[0], y: 0.3 + q[1], ry: a, r: 0.27 })); s.log.step(0);
+      },
+      fire: (ctx, s) => { s.dur = 4.2; gun("clank"); s.stk.visible = false; const y = Math.atan2(s.dir.x, s.dir.z); s.log.P.forEach((p, i) => { const v = 4 + Math.random() * 2.4; Object.assign(p, { on: 1, vx: s.dir.x * v + (Math.random() - 0.5), vz: s.dir.z * v + (Math.random() - 0.5), vy: 1 + i * 0.25, wx: v / 0.27, ry: y + (Math.random() - 0.5) * 0.3, b: 0.25, f: 0.55 }); }); },
+      step: (ctx, s) => { if (s.t < 2.4) { s.log.P.forEach((p) => { const L = neFoes(p.x, p.z, 1.9).filter((q) => !q.neL); if (L.length) { L.forEach((q) => { q.neL = 1; }); gun("clank"); neMind(L, 3.2, "duck"); neHurt(ctx, L, 1); } }); } if (s.t > 0.9 && !s.hitd) { s.hitd = 1; blastShake(ctx, s.x, 0.4, s.z, 0.7, 0.2); neMind(neFoes(s.fx0.x, s.fx0.z, 4.6), 2.8, "duck"); } } },
+    /* 2-5 Suwon: the hwacha, a cart of rocket arrows */
+    16: { ko: "신기전 수레에 불을 붙여요", en: "Light the cart of rocket arrows", hit: [1.9, 1.9, 1.5, 0, 1.1, 0],
+      make: (s, g) => {
+        s.turn = new T.Group(); g.add(s.turn); s.turn.rotation.y = Math.atan2(s.fx0.x - s.x, s.fx0.z - s.z) - s.g.rotation.y;
+        const K = neKit(); [-0.8, 0.8].forEach((x) => { K.c(0.62, 0.62, 0.1, x, 0.62, 0, 0x5a4024, 18, 0, 0, Math.PI / 2); for (let i = 0; i < 6; i++) K.b(0.12, 1.14, 0.06, x, 0.62, 0, 0xa87c48, i * Math.PI / 6); K.c(0.12, 0.12, 0.2, x, 0.62, 0, 0x2f2a22, 8, 0, 0, Math.PI / 2); }); K.b(1.5, 0.12, 0.12, 0, 0.62, 0, 0x6b4a2c).b(0.12, 0.12, 2.1, -0.45, 0.66, -0.5, 0x7a5530, 0.1).b(0.12, 0.12, 2.1, 0.45, 0.66, -0.5, 0x7a5530, 0.1);
+        K.b(1.3, 0.8, 0.9, 0, 1.28, 0.05, 0x8a2f22, -0.32).b(1.36, 0.08, 0.96, 0, 1.68, 0.17, 0xc8a040, -0.32).b(1.36, 0.08, 0.96, 0, 0.88, -0.09, 0xc8a040, -0.32); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) K.c(0.07, 0.07, 0.1, -0.5 + i * 0.2, 1.17 + j * 0.17, 0.5 + j * 0.055, 0x15120f, 8, Math.PI / 2 - 0.32); K.to(s.turn);
+        const A = neKit(); A.c(0.022, 0.022, 0.95, 0, 0, 0, 0xc8a868, 5, Math.PI / 2).c(0.0, 0.05, 0.16, 0, 0, 0.52, 0x8a9096, 6, Math.PI / 2).c(0.05, 0.05, 0.26, 0, -0.03, 0.18, 0xc8432a, 6, Math.PI / 2).b(0.14, 0.02, 0.16, 0, 0, -0.42, 0xf4efe2); s.arr = neBits(s, A.geo(), 24);
+        const F = neKit(); F.b(0.1, 0.1, 0.42, 0, 0, 0, 0xffa030); s.fl = neBits(s, F.geo(), 24, 1);
+      },
+      fire: (ctx, s) => { s.dur = 4.4; s.shot = 0; s.hits = 0; },
+      step: (ctx, s) => {
+        const P = s.arr.P, G = 9; while (s.shot < 24 && s.t > 0.15 + s.shot * 0.055) { const p = P[s.shot], tx = s.fx0.x + (Math.random() - 0.5) * 6, tz = s.fx0.z + (Math.random() - 0.5) * 4, T0 = 0.95 + Math.random() * 0.2, y0 = 1.9; Object.assign(p, { on: 1, stick: 1, g: G, r: 0.05, x: s.x, y: y0, z: s.z, vx: (tx - s.x) / T0, vz: (tz - s.z) / T0, vy: (0.35 - y0 + 0.5 * G * T0 * T0) / T0, ry: Math.atan2(tx - s.x, tz - s.z), hit: (q) => { if (s.hits++ % 3 === 0) { impactBurst(ctx.scene, new T.Vector3(q.x, 0.45, q.z), "wood"); } } }); if (s.shot % 4 === 0) gun("whoosh"); s.shot++; }
+        P.forEach((p, i) => { const f = s.fl.P[i]; if (p.on) { p.rx = -Math.atan2(p.vy, Math.hypot(p.vx, p.vz)); const c = Math.cos(p.rx); f.x = p.x - Math.sin(p.ry) * 0.6 * c; f.z = p.z - Math.cos(p.ry) * 0.6 * c; f.y = p.y + Math.sin(p.rx) * 0.6; f.ry = p.ry; f.rx = p.rx; f.k = 0.7 + Math.random() * 0.7; } else f.y = -9; });
+        if (s.t > 1.15 && !s.hitd) { s.hitd = 1; const L = neFoes(s.fx0.x, s.fx0.z, 5); neMind(L, 3, "duck"); neHurt(ctx, L, 1); }
+      } },
+    /* 2-6 the Cheorwon plain: beehives by the paddies */
+    22: { ko: "벌통을 건드리면 벌이 달려들어요", en: "Disturb the hives: the bees go for them", hit: [2.3, 1.6, 1.2, 0, 0.85, 0],
+      make: (s, g) => {
+        const K = neKit(); [-0.6, 0.6].forEach((x, i) => { K.b(0.9, 0.12, 0.8, x, 0.22, 0, 0x6b4a2c); [-0.34, 0.34].forEach((q) => K.b(0.1, 0.22, 0.6, x + q, 0.1, 0, 0x5a4024)); for (let j = 0; j < 2 + i; j++) K.b(0.8, 0.34, 0.7, x, 0.46 + j * 0.36, 0, [0xf0d060, 0xf4efe2, 0x8ec4d8][(i + j) % 3]).b(0.24, 0.05, 0.02, x, 0.5 + j * 0.36, 0.36, 0x6b5a30); K.b(0.92, 0.08, 0.82, x, 0.7 + (1 + i) * 0.36, 0, 0x9aa2a6); K.b(0.36, 0.05, 0.02, x, 0.33, 0.36, 0x15120f); }); s.hive = K.to(g);
+        const A = neKit(); A.b(0.07, 0.07, 0.11, 0, 0, 0, 0xf0b820).b(0.075, 0.075, 0.03, 0, 0, 0.01, 0x1a1408).b(0.16, 0.01, 0.05, 0, 0.05, 0, 0xe8f0f4); s.bee = neBits(s, A.geo(), 70); s.ph = s.bee.P.map(() => [Math.random() * 6.28, 0.4 + Math.random() * 1.6, 2 + Math.random() * 4, Math.random() * 1.5]);
+      },
+      fire: (ctx, s) => { s.dur = 6; gun("buzz"); s.list = neFoes(s.fx0.x, s.fx0.z, 6.5); },
+      step: (ctx, s) => {
+        const k = Math.min(1, s.t / 1.1), e = k * k * (3 - 2 * k), out = Math.max(0, s.t - 4.8), cx = s.x + (s.fx0.x - s.x) * e, cz = s.z + (s.fx0.z - s.z) * e; s.hive.rotation.z = Math.sin(s.t * 26) * 0.03 * Math.max(0, 1 - s.t);
+        const L = s.list.filter(neFoe); s.bee.P.forEach((p, i) => { const q = s.ph[i], a = q[0] + s.t * q[2], o = L.length && k >= 1 ? L[i % L.length].mesh.position : { x: cx, z: cz }; p.x += (o.x + Math.cos(a) * q[1] * (0.6 + out * 2) - p.x) * (s.t < 0.1 ? 1 : 0.2); p.z += (o.z + Math.sin(a) * q[1] * 0.7 - p.z) * (s.t < 0.1 ? 1 : 0.2); p.y = s.t > 5.8 ? -9 : 1.1 + q[3] * 0.8 + Math.sin(a * 1.7) * 0.25 + out * 4; p.ry = -a; p.on = 0; p.k = 1; });
+        if (k >= 1 && !s.hitd) { s.hitd = 1; neMind(L, 3.6, "shake"); }
+        if (s.t > (s.next || 1.2) && s.t < 4.6) { s.next = s.t + 0.9; gun("buzz"); }
+      } },
+    /* 3-1 the DMZ: the wall of loudspeakers */
+    2: { ko: "확성기를 쏘면 굉음이 나요", en: "Shoot the loudspeakers: ear-splitting noise", hit: [2.6, 2.3, 1.1, 0, 1.9, 0],
+      make: (s, g) => {
+        const K = neKit(); [-1.1, 1.1].forEach((x) => K.b(0.14, 3.0, 0.14, x, 1.5, -0.3, 0x4a5240).b(0.12, 2.6, 0.12, x, 1.2, -0.9, 0x4a5240, -0.45)); [0.9, 2.0, 2.95].forEach((y) => K.b(2.4, 0.12, 0.12, 0, y, -0.3, 0x4a5240)); K.b(0.7, 0.5, 0.4, 0, 0.35, -0.2, 0x5d6b58).b(0.3, 0.06, 0.02, 0, 0.45, 0.01, 0xe05a3a); K.to(g);
+        s.horn = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const H = neKit(), q = new T.CylinderGeometry(0.42, 0.1, 0.62, 14, 1, true); q.rotateX(Math.PI / 2); q.translate(0, 0, 0.2); H.g(q, 0x7f8a72); const r = new T.TorusGeometry(0.42, 0.035, 6, 16); r.translate(0, 0, 0.51); H.g(r, 0xa8b298); H.c(0.14, 0.14, 0.3, 0, 0, -0.22, 0x3c4436, 10, Math.PI / 2).c(0.13, 0.13, 0.04, 0, 0, -0.06, 0x15181a, 10, Math.PI / 2); s.horn.push(H.to(g, -0.82 + i * 0.82, 1.45 + j * 0.95, 0)); }
+      },
+      fire: (ctx, s) => { s.dur = 3.6; s.next = 0; gun("screech"); neMind(neFoes(), 3.2, "shake"); },
+      step: (ctx, s) => { s.horn.forEach((h, i) => { const k = Math.max(0, 1 - s.t / 3); h.position.z = Math.sin(s.t * 70 + i) * 0.05 * k; h.rotation.x = s.t > 2.4 ? 0.5 * Math.min(1, (s.t - 2.4) * 3) * (i % 2 ? 1 : 0.6) : 0; }); if (s.t > s.next && s.t < 2.4) { s.next += 0.3; shockRing(ctx, s.x, 1.6, s.z, 0xd8e0ff, true); } } },
+    /* 3-2 the Peace House garden: sprinklers */
+    3: { ko: "스프링클러를 틀어 눈을 가려요", en: "Open the sprinklers: they cannot see", hit: [1.3, 1.6, 1.0, 0, 0.85, 0],
+      make: (s, g) => {
+        const K = neKit(); K.b(0.8, 0.2, 0.7, 0, 0.1, 0, 0xb8b0a0).c(0.1, 0.1, 1.1, 0, 0.7, 0, 0x3f7a5a, 10).c(0.08, 0.08, 0.7, 0, 1.0, 0.1, 0x3f7a5a, 10, 0, 0, Math.PI / 2).b(0.1, 0.1, 0.3, 0, 1.02, 0.18, 0x8a9096); K.to(g);
+        const W = neKit(), r = new T.TorusGeometry(0.28, 0.045, 6, 16); W.g(r, 0xd8352a); W.b(0.5, 0.05, 0.05, 0, 0, 0, 0xd8352a).b(0.05, 0.5, 0.05, 0, 0, 0, 0xd8352a); s.wheel = W.to(g, 0, 1.02, 0.36);
+        const H = neKit(); s.sp = [-2.2, 0, 2.2].map((q) => { const dx = -(s.fx0.z - s.z), dz = s.fx0.x - s.x, L = Math.hypot(dx, dz) || 1; return { x: s.fx0.x + dx / L * q - s.dir.x * 1.4, z: s.fx0.z + dz / L * q - s.dir.z * 1.4 }; }); s.sp.forEach((q) => { H.c(0.05, 0.07, 0.36, q.x, 0.48, q.z, 0x8a9096, 8).c(0.1, 0.1, 0.07, q.x, 0.7, q.z, 0x2f5a44, 8); }); H.to(s.fx);
+        const A = neKit(); A.b(0.06, 0.06, 0.2, 0, 0, 0, 0xbfe6ff); s.wat = neBits(s, A.geo(), 150, 1);
+        s.bow = [0xff5a5a, 0xffc04a, 0x6ae07a, 0x5a9aff].map((c, i) => { const m = neSheet(s, new T.TorusGeometry(3.1 - i * 0.12, 0.06, 5, 30, Math.PI), c, 0, 1); m.position.set(s.fx0.x, 0.3, s.fx0.z); m.rotation.y = s.g.rotation.y; return m; });
+      },
+      fire: (ctx, s) => { s.dur = 5.6; gun("whoosh"); neMind(neFoes(s.fx0.x, s.fx0.z, 8), 3.9, "look", { x: s.fx0.x, y: 1.2, z: s.fx0.z }); },
+      step: (ctx, s, dt) => {
+        if (s.t < 1) s.wheel.rotation.z += dt * 9; const on = s.t < 4.2; if (on && s.t > (s.next || 0)) { s.next = s.t + 1.3; gun("whoosh"); }
+        s.wat.P.forEach((p, i) => { if (!p.on && on) { if (Math.random() > 0.35) return; const h = s.sp[i % 3], a = s.t * 4 + i * 2.1 + (i % 2) * Math.PI, v = 2.2 + Math.random() * 1.8; Object.assign(p, { on: 1, stick: 1, r: 0.02, x: h.x, y: 0.8, z: h.z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 4.2 + Math.random() * 1.2, ry: Math.atan2(Math.cos(a), Math.sin(a)), k: 1, g: 8 }); } else if (!p.on) p.y = -9; else p.rx = -Math.atan2(p.vy, 3); });
+        s.bow.forEach((m) => { m.material.opacity = 0.3 * Math.max(0, Math.min(1, s.t - 0.6, (5.4 - s.t))); });
+      } },
+    /* 3-3 Kaesong: a steam main */
+    13: { ko: "증기 밸브를 터뜨려요", en: "Burst the steam valve", hit: [1.5, 1.5, 1.2, 0, 1.3, 0.1],
+      make: (s, g) => {
+        const K = neKit(); K.c(0.24, 0.24, 4.4, 0, 1.2, 0, 0xc8ccd0, 14, 0, 0, Math.PI / 2); [-1.6, 1.6].forEach((x) => K.b(0.2, 1.1, 0.3, x, 0.5, 0, 0x5a636a).b(0.5, 0.1, 0.6, x, 0.05, 0, 0x4a5258)); [-2.1, -0.7, 0.7, 2.1].forEach((x) => K.c(0.31, 0.31, 0.1, x, 1.2, 0, 0x8a9298, 14, 0, 0, Math.PI / 2)); K.c(0.13, 0.13, 0.5, 0, 1.6, 0, 0xc8ccd0, 10).b(0.5, 0.05, 0.24, 1.2, 1.46, 0.02, 0xe0442a).c(0.2, 0.2, 0.08, -1.1, 1.62, 0.1, 0xf4efe2, 14, Math.PI / 2).b(0.02, 0.14, 0.02, -1.1, 1.66, 0.15, 0xd8352a, 0, 0, 0.6); K.to(g);
+        const W = neKit(), r = new T.TorusGeometry(0.34, 0.05, 6, 16); r.rotateX(Math.PI / 2); W.g(r, 0xe0442a); W.b(0.62, 0.05, 0.05, 0, 0, 0, 0xe0442a).b(0.05, 0.05, 0.62, 0, 0, 0, 0xe0442a); s.wheel = W.to(g, 0, 1.92, 0);
+      },
+      fire: (ctx, s) => { s.dur = 4.6; s.next = 0; gun("ting"); gun("whoosh"); neMind(neFoes(s.fx0.x, s.fx0.z, 9), 3.8, "look", { x: s.x, y: 1.2, z: s.z }); s.v = 7; },
+      step: (ctx, s, dt) => { s.v -= 12 * dt; s.wheel.position.y = Math.max(0.12, s.wheel.position.y + s.v * dt); s.wheel.position.z += dt * (s.wheel.position.y > 0.13 ? 1.2 : 0); s.wheel.rotation.x += s.wheel.position.y > 0.13 ? dt * 9 : 0; if (s.t > s.next && s.t < 3.3) { s.next += 0.05; const v = 4 + Math.random() * 3.5; smokePuff(ctx, s.x, 1.6, s.z, 0.28 + Math.random() * 0.2, 0xf2f5f6, 0.42, 1.3, s.dir.x * v + (Math.random() - 0.5) * 1.6, 0.5 + Math.random() * 0.9, s.dir.z * v + (Math.random() - 0.5) * 1.6); if (Math.random() < 0.03) gun("whoosh"); } } },
+    /* 3-4 the Nampo sea lock: a sluice gate */
+    20: { ko: "수문을 열면 물이 쏟아져요", en: "Open the sluice: a wall of water", hit: [2.4, 2.8, 1.2, 0, 2.1, 0.1],
+      make: (s, g) => {
+        const K = neKit(); [-1.35, 1.35].forEach((x) => K.b(0.5, 2.6, 1.3, x, 1.3, 0, 0xa8a69c).b(0.54, 0.12, 1.34, x, 2.62, 0, 0x8d8b82)); K.b(2.4, 0.3, 1.2, 0, 2.5, -0.05, 0x9a988e).b(2.3, 1.7, 0.3, 0, 1.0, -0.55, 0x5a6a70).c(0.05, 0.05, 0.9, 0, 2.95, 0.1, 0xb8c0c4, 8); K.to(g);
+        const D = neKit(); D.b(2.18, 1.9, 0.14, 0, 0, 0, 0x3f6a86); for (let i = 0; i < 4; i++) D.b(2.2, 0.1, 0.2, 0, -0.75 + i * 0.5, 0, 0x2f5068); D.b(0.6, 0.3, 0.02, 0, 0.4, 0.11, 0xe8c22e); s.gate = D.to(g, 0, 1.25, 0.3);
+        const W = neKit(), r = new T.TorusGeometry(0.36, 0.05, 6, 16); W.g(r, 0xd8352a); W.b(0.66, 0.05, 0.05, 0, 0, 0, 0xd8352a).b(0.05, 0.66, 0.05, 0, 0, 0, 0xd8352a); s.wheel = W.to(g, 0, 3.1, 0.3);
+        s.sea = neSheet(s, new T.BoxGeometry(1, 1, 1), 0x4f9ab8, 0.62); s.sea.position.y = -9; s.top = neSheet(s, new T.BoxGeometry(1, 0.3, 0.7), 0xeaf6fa, 0.8); s.top.position.y = -9;
+        const A = neKit(); A.b(0.14, 0.14, 0.14, 0, 0, 0, 0xe4f4fa); s.dr = neBits(s, A.geo(), 50);
+      },
+      fire: (ctx, s) => { s.dur = 4.6; gun("clank"); },
+      step: (ctx, s, dt) => {
+        s.gate.position.y = 1.25 + Math.min(1.5, s.t * 3); if (s.t < 1) s.wheel.rotation.z += dt * 12; const D = Math.hypot(s.fx0.x - s.x, s.fx0.z - s.z) + 2, k = Math.min(1, Math.max(0, s.t - 0.25) / 1.1), out = Math.max(0, Math.min(1, (s.t - 2.4) / 1.6)), L = Math.max(0.2, D * k), y = Math.atan2(s.dir.x, s.dir.z), h = 0.55 * (1 - out) + 0.02;
+        if (s.t > 0.25 && out < 1) { s.sea.position.set(s.x + s.dir.x * L / 2, 0.32 + h / 2, s.z + s.dir.z * L / 2); s.sea.rotation.y = y; s.sea.scale.set(2.2 + k * 2.6, h, L); s.sea.material.opacity = 0.62 * (1 - out); s.top.position.set(s.x + s.dir.x * L, 0.45 + h * 0.6, s.z + s.dir.z * L); s.top.rotation.y = y; s.top.scale.set(2.4 + k * 2.6, 1 + Math.sin(s.t * 20) * 0.2, 1); s.top.material.opacity = 0.8 * (k < 1 ? 1 : 1 - Math.min(1, (s.t - 1.35) * 1.6)); } else { s.sea.position.y = s.top.position.y = -9; }
+        s.dr.P.forEach((p) => { if (!p.on && s.t > 0.3 && s.t < 1.6 && Math.random() < 0.3) { const a = (Math.random() - 0.5) * 4; Object.assign(p, { on: 1, stick: 1, r: 0.03, x: s.x + s.dir.x * L - s.dir.z * a * 0.6, y: 0.8, z: s.z + s.dir.z * L + s.dir.x * a * 0.6, vx: s.dir.x * 3 + (Math.random() - 0.5) * 2, vz: s.dir.z * 3 + (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, wx: 6, k: 1 }); } else if (!p.on) p.y = -9; });
+        if (k > 0 && !s.w1) { s.w1 = 1; gun("whoosh"); } if (k >= 0.8 && !s.hitd) { s.hitd = 1; gun("whoosh"); blastShake(ctx, s.fx0.x, 0.4, s.fx0.z, 0.8, 0.25); const q = neFoes(s.fx0.x, s.fx0.z, 5); q.forEach((p) => { p.knock = 0.25; }); neMind(q, 3.3, "duck"); }
+      } },
+    /* 3-5 Pyongyang in the snow: a loaded roof */
+    4: { ko: "지붕 눈을 무너뜨려요", en: "Bring down the snow on the roof", hit: [3.4, 1.5, 1.9, 0, 3.0, 0.1],
+      make: (s, g) => {
+        const K = neKit(); [-1.5, 1.5].forEach((x) => [-0.7, 0.7].forEach((z) => K.b(0.13, 2.5 - z * 0.24, 0.13, x, 1.2 - z * 0.12, z, 0x5a636a))); K.b(3.4, 0.12, 1.9, 0, 2.5, 0, 0x7f8a92, 0.17).b(3.0, 1.2, 0.08, 0, 1.3, -0.72, 0x8fa4b0).b(2.4, 0.1, 0.5, 0, 0.55, -0.4, 0x8a6236).b(0.1, 0.5, 0.4, -1, 0.26, -0.4, 0x5a636a).b(0.1, 0.5, 0.4, 1, 0.26, -0.4, 0x5a636a); K.to(g);
+        const N = neKit(), R = rng(4); N.b(3.5, 0.6, 2.0, 0, 0, 0, 0xf2f7fb); for (let i = 0; i < 12; i++) N.b(0.6 + R() * 0.7, 0.3, 0.5 + R() * 0.5, (R() - 0.5) * 2.8, 0.36 + R() * 0.12, (R() - 0.5) * 1.4, i % 2 ? 0xffffff : 0xe2ecf4); for (let i = 0; i < 9; i++) N.c(0.05, 0.0, 0.3 + R() * 0.3, -1.6 + i * 0.4, -0.42, 1.0, 0xcfe6f4, 6); s.snow = N.to(g, 0, 2.92, 0.02); s.snow.rotation.x = 0.17;
+        const A = neKit(); A.b(0.34, 0.26, 0.3, 0, 0, 0, 0xf4f9fc); s.ch = neBits(s, A.geo(), 46);
+      },
+      fire: (ctx, s) => { s.dur = 4; gun("clank"); s.v = 0; },
+      step: (ctx, s, dt) => {
+        if (s.snow.visible) { s.v += 7 * dt; s.snow.position.z += s.v * dt; s.snow.position.y -= s.v * dt * (s.snow.position.z > 1 ? 1.5 : 0.17); s.snow.rotation.x += s.snow.position.z > 1 ? dt * 1.6 : 0; if (s.snow.position.y < 0.8) { s.snow.visible = false; gun("whoosh"); gun("boom"); blastShake(ctx, s.x, 0.5, s.z, 1.1, 0.25); const v = s.snow.getWorldPosition(new T.Vector3()); s.ch.P.forEach((p) => { const a = Math.random() * 6.28, q = 1 + Math.random() * 4.5; Object.assign(p, { on: 1, stick: 0, x: v.x + (Math.random() - 0.5) * 2.4, y: 0.8, z: v.z, vx: Math.cos(a) * q + s.dir.x * 1.5, vz: Math.sin(a) * q + s.dir.z * 1.5, vy: 1.5 + Math.random() * 3, wx: 5, wz: 4, r: 0.12, b: 0.1, f: 5, k: 0.6 + Math.random() }); }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; smokePuff(ctx, v.x, 0.8, v.z, 0.7, 0xf4f8fb, 0.5, 1.6, Math.cos(a) * 3.2, 0.7, Math.sin(a) * 3.2); } neMind(neFoes(s.x, s.z, 7.5), 3.4, "duck"); neHurt(ctx, neFoes(s.x, s.z, 3), 1); } }
+      } },
+    /* 3-6 Hungnam: a hopper wagon of fertilizer */
+    15: { ko: "화차를 밀어 하얀 가루로 덮어요", en: "Loose the fertilizer wagon: a white-out", hit: [2.2, 1.9, 1.5, -1.3, 1.1, 0], wide: 1,
+      make: (s, g) => {
+        const K = neKit(); [-0.42, 0.42].forEach((z) => K.b(5.4, 0.1, 0.09, 0, 0.14, z, 0x8a8f94)); for (let i = 0; i < 10; i++) K.b(0.2, 0.09, 1.3, -2.4 + i * 0.54, 0.05, 0, 0x5a4634); K.b(0.24, 0.8, 1.3, 2.62, 0.45, 0, 0xc2371f).b(0.26, 0.14, 1.32, 2.62, 0.5, 0, 0xf4efe2); K.to(g);
+        s.wag = new T.Group(); s.wag.position.set(-1.3, 0.18, 0); g.add(s.wag); const W = neKit(); W.b(1.8, 0.12, 0.9, 0, 0.42, 0, 0x2f3438).b(1.9, 0.7, 1.1, 0, 0.95, 0, 0x4a6a58); [-0.7, 0, 0.7].forEach((x) => W.b(0.08, 0.74, 1.16, x, 0.95, 0, 0x3a5646)); W.b(1.7, 0.2, 0.95, 0, 1.34, 0, 0xf4f4ee).b(1.2, 0.18, 0.7, 0.1, 1.5, 0, 0xffffff).b(0.7, 0.24, 0.02, 0, 0.98, 0.57, 0xf0ead0); [-0.55, 0.55].forEach((x) => [-0.42, 0.42].forEach((z) => W.c(0.23, 0.23, 0.1, x, 0.2, z, 0x1d2124, 14, Math.PI / 2))); W.to(s.wag);
+      },
+      fire: (ctx, s) => { s.dur = 5; gun("clank"); s.v = 0; },
+      step: (ctx, s, dt) => {
+        if (!s.hitd) { s.v = Math.min(6, s.v + 7 * dt); s.wag.position.x += s.v * dt; if (s.wag.position.x > 1.45) { s.hitd = 1; s.next = 0; gun("clank"); gun("boom"); blastShake(ctx, s.x, 0.5, s.z, 1.0, 0.22); neMind(neFoes(s.fx0.x, s.fx0.z, 9), 3.9, "look", { x: s.x, y: 1, z: s.z }); s.t1 = s.t; } }
+        else { const k = Math.min(1, (s.t - s.t1) / 0.35); s.wag.rotation.z = -0.42 * k; if (s.t > s.next && s.t - s.t1 < 2.2) { s.next = s.t + 0.07; const w = s.wag.getWorldPosition(new T.Vector3()), v = 2 + Math.random() * 3; smokePuff(ctx, w.x + (Math.random() - 0.5), 1.0, w.z + (Math.random() - 0.5), 0.55 + Math.random() * 0.4, 0xf6f6f0, 0.5, 1.9, s.dir.x * v + (Math.random() - 0.5) * 2.4, 0.4 + Math.random() * 0.6, s.dir.z * v + (Math.random() - 0.5) * 2.4); } }
+      } },
+    /* 3-7 Wonsan: a sea mine washed up on the sand */
+    19: { ko: "떠밀려 온 기뢰예요. 멀리서 쏘세요", en: "A beached sea mine: shoot it from here", hit: [1.8, 1.7, 1.7, 0, 0.8, 0],
+      make: (s, g) => {
+        const K = neKit(); K.c(1.0, 1.5, 0.26, 0, 0.1, 0, 0xd8c69a, 16).c(0.5, 1.0, 0.2, 0.2, 0.26, 0.1, 0xe2d2a8, 14).s(0.66, 0, 0.82, 0, 0x33393c, 18); const n = 14; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.4, q = new T.CylinderGeometry(0.05, 0.08, 0.22, 8), o = new T.Object3D(), v = new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); o.position.copy(v).multiplyScalar(0.74).add(new T.Vector3(0, 0.82, 0)); o.updateMatrix(); q.applyMatrix4(o.matrix); K.g(q, 0xb03a26); } K.c(0.665, 0.665, 0.06, 0, 0.82, 0, 0x6a3a2a, 18); for (let i = 0; i < 6; i++) K.b(0.2, 0.06, 0.1, 0.7 + i * 0.19, 0.26 - i * 0.02, 0.3 + (i % 2) * 0.05, 0x5a4a40, 0, i % 2 ? 0.4 : -0.3); s.mine = K.to(g);
+      },
+      fire: (ctx, s) => { s.dur = 1.6; gun("siren", 0.6); },
+      step: (ctx, s) => { if (s.hitd) return; s.mine.rotation.z = Math.sin(s.t * 50) * 0.03; if (s.t > 0.55) { s.hitd = 1; s.mine.visible = false; boomFlash(ctx, s.x, 1, s.z, 2.4); boomFx(ctx, s.x, 1, s.z); smokeColumn(ctx, s.x, 0.6, s.z, 1.8); shockRing(ctx, s.x, 0.4, s.z, 0xffe0b0, true); gun("boom"); blastShake(ctx, s.x, 1, s.z, 2.2, 0.3); flashScreen(0.6); propDebris(ctx.scene, s.x, 0.8, s.z, "wood", 14, 1.6); neMind(neFoes(s.x, s.z, 9), 2.8, "duck"); neHurt(ctx, neFoes(s.x, s.z, 5), 4); } } },
+    /* 3-8 Sinuiju: the border post's searchlight */
+    23: { ko: "탐조등을 적에게 돌려요", en: "Turn the searchlight on them", hit: [1.9, 1.9, 1.5, 0, 1.7, 0],
+      make: (s, g) => {
+        const K = neKit(); [[-0.6, 0.5], [0.6, 0.5], [0, -0.7]].forEach((q) => K.c(0.05, 0.06, 1.5, q[0] * 0.7, 0.72, q[1] * 0.7, 0x4a5240, 8, -q[1] * 0.5, 0, q[0] * 0.5)); K.c(0.16, 0.2, 0.3, 0, 1.4, 0, 0x3c4436, 12).b(0.7, 0.5, 0.45, -0.95, 0.27, 0.1, 0x5d6b58).b(0.16, 0.16, 0.02, -0.95, 0.34, 0.34, 0xe0442a).c(0.02, 0.02, 0.9, -0.5, 0.9, 0.1, 0x15181a, 5, 0, 0, -0.8); K.to(g);
+        s.lamp = new T.Group(); s.lamp.position.y = 1.95; g.add(s.lamp); const L = neKit(); L.c(0.5, 0.42, 0.62, 0, 0, 0, 0x565e50, 18, Math.PI / 2).c(0.53, 0.53, 0.08, 0, 0, 0.32, 0x2f352c, 18, Math.PI / 2).c(0.46, 0.46, 0.02, 0, 0, 0.35, 0xf4f0d8, 18, Math.PI / 2).b(0.1, 0.5, 0.1, -0.56, -0.2, 0, 0x3c4436).b(0.1, 0.5, 0.1, 0.56, -0.2, 0, 0x3c4436); L.to(s.lamp); s.lamp.rotation.set(0.35, 0.9, 0);
+        const c = new T.CylinderGeometry(2.3, 0.42, 14, 20, 1, true); c.rotateX(Math.PI / 2); c.translate(0, 0, 7.3); s.beam = neSheet(s, c, 0xfff0b8, 0, 1); s.fx.remove(s.beam); s.lamp.add(s.beam);
+        s.spot = neSheet(s, new T.CircleGeometry(3.4, 26), 0xfff0b8, 0, 1); s.spot.rotation.x = -Math.PI / 2; s.spot.position.set(s.fx0.x, 0.36, s.fx0.z);
+      },
+      fire: (ctx, s) => { s.dur = 5.2; gun("clank"); s.r0 = [s.lamp.rotation.x, s.lamp.rotation.y]; let a = Math.atan2(s.fx0.x - s.x, s.fx0.z - s.z) - s.g.rotation.y; s.r1 = Math.atan2(Math.sin(a), Math.cos(a)); },
+      step: (ctx, s) => { const k = Math.min(1, s.t / 0.6), e = k * k * (3 - 2 * k), on = Math.max(0, Math.min(1, s.t * 4, (5 - s.t) * 2)); s.lamp.rotation.x = s.r0[0] + (0.1 - s.r0[0]) * e; s.lamp.rotation.y = s.r0[1] + (s.r1 - s.r0[1]) * e + (k >= 1 ? Math.sin(s.t * 1.6) * 0.1 : 0); s.beam.material.opacity = 0.2 * on; s.spot.material.opacity = 0.4 * on * e; if (k >= 1 && !s.hitd) { s.hitd = 1; gun("ting"); neMind(neFoes(s.fx0.x, s.fx0.z, 7.5), 3.8, "look", { x: s.x, y: 1.9, z: s.z }); } } },
+    /* 3-9 Paektu: boulders held by one wedge */
+    5: { ko: "쐐기를 쏘면 바위가 굴러내려요", en: "Shoot the wedge: the boulders come down", hit: [2.8, 2.0, 1.7, 0, 1.0, 0],
+      make: (s, g) => {
+        const K = neKit(); [-1.1, 1.1].forEach((x) => K.b(0.2, 1.7, 0.2, x, 0.85, 0.8, 0x6b4a2c, 0.12)); K.b(2.6, 0.2, 0.18, 0, 0.7, 0.86, 0x7a5530).b(2.6, 0.2, 0.18, 0, 1.2, 0.8, 0x7a5530).b(0.36, 0.5, 0.36, 0, 0.3, 1.0, 0xe07a2a, 0.3); s.stk = K.to(g);
+        const R = rng(5), q = new T.DodecahedronGeometry(0.46, 0), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const h = Math.sin(a.getX(i) * 7 + a.getY(i) * 5 + a.getZ(i) * 3) * 0.06; a.setXYZ(i, a.getX(i) * (1 + h), a.getY(i) * (0.92 + h), a.getZ(i) * (1 - h)); } q.computeVertexNormals(); const A = neKit(); A.g(q, 0x7f7a72); s.rk = neBits(s, A.geo(), 9);
+        const y = s.g.rotation.y, c = Math.cos(y), n = Math.sin(y); [[-0.8, 0.4, 0.1], [0, 0.4, 0.2], [0.8, 0.4, 0.1], [-0.4, 0.4, -0.6], [0.45, 0.4, -0.6], [-0.4, 1.1, 0], [0.4, 1.1, 0], [0, 1.1, -0.5], [0, 1.7, -0.1]].forEach((v, i) => Object.assign(s.rk.P[i], { x: s.x + v[0] * c + v[2] * n, y: 0.3 + v[1], z: s.z - v[0] * n + v[2] * c, k: 0.85 + R() * 0.4, rx: R() * 6, rz: R() * 6, r: 0.4 })); s.rk.step(0);
+      },
+      fire: (ctx, s) => { s.dur = 4.4; gun("clank"); s.stk.visible = false; s.rk.P.forEach((p, i) => { const v = 3.6 + Math.random() * 3, a = (Math.random() - 0.5) * 0.6, c = Math.cos(a), n = Math.sin(a); Object.assign(p, { on: 1, wait: i * 0.05, vx: (s.dir.x * c - s.dir.z * n) * v, vz: (s.dir.x * n + s.dir.z * c) * v, vy: 1 + Math.random(), wx: v * 2, wz: v, b: 0.35, f: 0.6 }); }); },
+      step: (ctx, s) => { if (s.t > (s.next || 0) && s.t < 1.6) { s.next = s.t + 0.35; gun("clank"); smokePuff(ctx, s.x + s.dir.x * s.t * 3, 0.5, s.z + s.dir.z * s.t * 3, 0.6, 0xb0a898, 0.4, 1.1, 0, 0.5, 0); } if (s.t > 0.9 && !s.hitd) { s.hitd = 1; blastShake(ctx, s.fx0.x, 0.4, s.fx0.z, 1.0, 0.3); neMind(neFoes(s.fx0.x, s.fx0.z, 5.4), 3.2, "duck"); neHurt(ctx, neFoes(s.fx0.x, s.fx0.z, 2.6), 1); } } }
+  };
+  /* put it where the player can see it and the enemy is near it */
+  function addNewEl(ctx, inArena) {
+    neTipOff(); NE = null; window.__newel = null;
+    const D = NEWEL[stageId];
+    if (!D || SURV || SIDE || BOSSRUN || !dress || !dress.root || !waves || !waves.length) return;
+    const stops = waves.map((w, i) => i).filter((i) => waves[i] && waves[i].hold), N = stops.length;
+    if (N < 2) return;
+    /* a stop near the middle of the mission, not one an armoured car rolls into */
+    const want = Math.max(1, Math.round((N - 1) * 0.45)), order = stops.filter((i) => i > 0 && !(STAGE.armorHp && i === (STAGE.armorWave || 0) - 1)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || a - b);
+    const smash = breakables.filter((b) => b.mesh && !b.broken).map((b) => { const v = new T.Vector3(); b.mesh.updateMatrixWorld(true); b.mesh.getWorldPosition(v); return v; });
+    const rc = new T.Raycaster(), eye = new T.Vector3(), to = new T.Vector3(), R = D.wide ? 2.6 : 1.7;
+    rc.camera = ctx.camera; dress.root.updateMatrixWorld(true);
+    let asks = 0;
+    const clear = (w, q) => [[0, D.hit[4]], [0.8, D.hit[4]], [-0.8, D.hit[4]]].every((k) => {
+      asks++; const dx = q.x - w.hold.x, dz = q.z - w.hold.z, L0 = Math.hypot(dx, dz) || 1;
+      eye.set(w.hold.x, 1.7, w.hold.z); to.set(q.x + dz / L0 * k[0], 0.3 + k[1], q.z - dx / L0 * k[0]).sub(eye); const L = to.length(); rc.set(eye, to.normalize()); rc.near = 1; rc.far = L - 0.6;
+      return !rc.intersectObject(dress.root, true).some((h) => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return !h.object.isSprite && !h.object.isPoints; });
+    });
+    let spot = null, wave0 = 0, spare = null, score = 0;
+    /* the covers are not out yet when this runs, so what will stand in the way is
+       worked out from where each man, drum and box is going to be */
+    const H = D.hit, tall = D.tall || H[4] - H[1] / 2 > 1.5, hw = H[0] / 2;
+    /* first the four middle stops with room to spare; a narrow phone held upright
+       squeezes everything together, so then every stop, more places, less room */
+    for (let pass = 0; pass < 2 && !spot; pass++) {
+    const all = [], room = pass ? 0.68 : 1, most = pass ? 150 : 90;
+    (pass ? order : order.slice(0, 4)).forEach((wi, oi) => {
+      const w = waves[wi], mem = (w.def && w.def.members ? w.def.members : w.members || []).filter((m) => m && !m.air && m.lat != null), c = Math.cos(w.yaw), n = Math.sin(w.yaw);
+      const local = (x, z) => { const dx = x - w.hold.x, dz = z - w.hold.z; return [dx * c - dz * n, dx * n + dz * c]; };
+      const men = mem.map((m) => { const q = waveXY(w, m.lat, m.dep); return local(q.x, q.z).concat([1.15]); }), things = [];
+      (dress.barrels || []).concat(dress.blasts || []).forEach((o) => { if (o && !o.dead) things.push(local(o.x, o.z).concat([0.75])); }); smash.forEach((v) => things.push(local(v.x, v.z).concat([0.85])));
+      const near = things.filter((q) => q[1] > 2 && q[1] < 18 && Math.abs(q[0]) < 10);
+      (pass ? [10, 9.2, 8.4, 11, 12, 13, 14, 15.5, 7.4, 17] : [10, 8.6, 11.5, 13, 7.4, 14.5]).forEach((dep) => (pass ? [0.9, 1.6, 2.3, 3, 3.8, 4.6, 5.4, 6.4, 7.6] : [2.2, 3.2, 4.2, 5.2, 6.2]).forEach((la) => [-1, 1].forEach((sd) => {
+        const p = waveXY(w, la * sd, dep), l = local(p.x, p.z), ang = Math.atan2(l[0], l[1]), half = Math.atan2(hw + 0.15, l[1]);
+        let sc = oi * 0.35 + Math.abs(dep - 10) * 0.05 + (sd > 0 ? 0.55 : 0);   /* the squad mate stands on the left of the frame */
+        men.concat(near).forEach((q, qi) => { const h2 = half + Math.atan2(q[2], q[1]), ov = Math.max(0, h2 - Math.abs(ang - Math.atan2(q[0], q[1]))) / h2; if (!ov) return; const man = qi < men.length; sc += q[1] < l[1] ? ov * (tall ? 0.5 : 2.6) : man ? ov * (tall ? 1.0 : 2.4) : ov * 0.4; });
+        all.push({ q: p, wi: wi, sc: sc, mem: men });
+      })));
+    });
+    all.sort((a, b) => a.sc - b.sc);
+    for (const c of all) {
+      if (asks > most || (!pass && c.sc > 3.5)) break;   /* too well hidden: look further afield */
+      const q = c.q, w = waves[c.wi];
+      if (inArena(q.x, q.z) || insideWall(q.x, q.z, R * 0.62 * room) || nearDrum(q.x, q.z, R * 0.75 * room)) continue;
+      if ((dress.blasts || []).some((o) => o && !o.dead && Math.hypot(o.x - q.x, o.z - q.z) < (R + 0.8) * room)) continue;
+      if (smash.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < R * room)) continue;
+      if (pickups.some((o) => o.mesh && Math.hypot(o.mesh.position.x - q.x, o.mesh.position.z - q.z) < R * room)) continue;
+      if (waves.some((v) => v && v.hold && Math.hypot(v.hold.x - q.x, v.hold.z - q.z) < 4 * room)) continue;
+      if ((w.def && w.def.members ? w.def.members : w.members || []).some((m) => { if (!m || m.air || m.lat == null) return false; const p = waveXY(w, m.lat, m.dep); return Math.hypot(p.x - q.x, p.z - q.z) < (R + 0.3) * room; })) continue;
+      if (!clear(w, q)) { if (!spare) spare = c; continue; }
+      spot = q; wave0 = c.wi; score = c.sc; break;
+    }
+    }
+    if (!spot && spare) { spot = spare.q; wave0 = spare.wi; score = spare.sc; window.__neSpare = 1; }
+    if (!spot) { window.__newel = { id: stageId, none: 1, asks: asks }; return; }
+    const w = waves[wave0], mem = (w.def && w.def.members ? w.def.members : w.members || []).filter((m) => m && !m.air && m.role !== "hostage" && m.lat != null).map((m) => waveXY(w, m.lat, m.dep));
+    /* the men it is for: the ones nearest to it */
+    const near = mem.sort((a, b) => Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z)).slice(0, 3), f = near.length ? { x: near.reduce((a, q) => a + q.x, 0) / near.length, z: near.reduce((a, q) => a + q.z, 0) / near.length } : waveXY(w, 0, 12);
+    const g = new T.Group(), fx = new T.Group(), dx = f.x - spot.x, dz = f.z - spot.z, L = Math.hypot(dx, dz) || 1;
+    g.position.set(spot.x, 0.3, spot.z); g.rotation.y = Math.atan2(w.hold.x - spot.x, w.hold.z - spot.z);
+    const s = { D: D, g: g, fx: fx, x: spot.x, z: spot.z, fx0: f, dir: { x: dx / L, z: dz / L }, wave: wave0, t: -1, dur: 3, bits: [], done: false, gt: 0 };
+    neMat().color.setScalar(STAGE.city && STAGE.city.mood === "night" ? 2.6 : 1);   /* readable in the dark */
+    D.make(s, g);
+    const h = D.hit, hit = new T.Mesh(new T.BoxGeometry(h[0], h[1], h[2]), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    hit.position.set(h[3], h[4], h[5]); g.add(hit); s.hit = hit;
+    const gl = new T.Sprite(new T.SpriteMaterial({ map: glintTexture(), color: 0xffd070, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    gl.position.set(h[3], h[4] + 0.1, h[5] + h[2] / 2 + 0.15); g.add(gl); s.gl = gl;
+    fx.userData.keep = 1; dress.root.add(g); dress.root.add(fx);
+    g.traverse((o) => { if (o.isMesh) o.userData.noBlock = 1; });
+    s.b = addBreakable(g, "newel", { pts: 0, onHit: (c2, at) => neFire(c2, s, at) });
+    NE = s; window.__newel = { id: stageId, wave: wave0, x: +spot.x.toFixed(1), z: +spot.z.toFixed(1), asks: asks, score: +score.toFixed(2), spare: !!window.__neSpare, fired: 0 }; window.__neSpare = 0;
+  }
+  function neFire(ctx, s, at) {
+    if (s.done) return;
+    s.done = true; s.b.broken = true; s.t = 0; s.gl.visible = false; s.hit.visible = false; neTipOff();
+    window.__newel.fired = 1;
+    if (at) { try { impactBurst(ctx.scene, at, "metal"); } catch (e) {} }
+    haptic("kill");
+    try { s.D.fire(ctx, s); } catch (e) { window.__neErr = String(e && e.stack || e); }
+  }
+  let neTip = null;
+  function neTipOff() { if (neTip) { neTip.el.remove(); neTip = null; } }
+  function stepNewEl(ctx, dt) {
+    const s = NE;
+    if (!s) return;
+    if (s.t >= 0 && s.t < s.dur) {
+      s.t += dt;
+      try { s.D.step(ctx, s, dt); } catch (e) { window.__neErr = String(e && e.stack || e); s.dur = 0; }
+      s.bits.forEach((b) => b.step(dt));
+      return;
+    }
+    if (s.done) return;
+    const here = phase === "fight" && waveI === s.wave;
+    s.gt += dt; const k = (s.gt % 1.6) / 0.6, a = here && k < 1 ? Math.sin(k * Math.PI) : 0; s.gl.material.opacity = here ? 0.25 + a * 0.7 : 0; const z = 0.7 + a * 1.2; s.gl.scale.set(z, z, 1);
+    /* a few words beside it, once, while its stop is being fought */
+    if (here && !s.told && !pauseOpen && !(TUT.on && TUT.shown)) { s.wt = (s.wt || 0) + dt; if (s.wt > 1.4) { s.told = 1; const el = document.createElement("div"); el.id = "railNe"; el.setAttribute("role", "status"); el.textContent = KO ? s.D.ko : s.D.en; el.style.cssText = "position:fixed;left:0;top:0;z-index:45;width:max-content;max-width:min(64vw,260px);padding:7px 12px;border-radius:11px;background:rgba(10,16,10,.88);border:1.5px solid #e8c860;color:#fff;font:700 14px/1.35 Pretendard,system-ui,sans-serif;text-align:center;word-break:keep-all;pointer-events:none;visibility:hidden"; document.body.appendChild(el); neTip = { el: el, t: 0, w: 0 }; } }
+    if (neTip) {
+      neTip.t += dt;
+      if (neTip.t > 5.5 || !here || ended) { neTipOff(); return; }
+      const el = neTip.el; if (!neTip.w) { neTip.w = el.offsetWidth || 190; neTip.h = el.offsetHeight || 34; }
+      const v = new T.Vector3(0, s.D.hit[4] + s.D.hit[1] / 2 + 0.25, 0).applyMatrix4(s.g.matrixWorld).project(ctx.camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.05 || pauseOpen) { el.style.visibility = "hidden"; return; }
+      const x = Math.max(8, Math.min(innerWidth - neTip.w - 8, (v.x * 0.5 + 0.5) * innerWidth - neTip.w / 2)), y = Math.max(150, (-v.y * 0.5 + 0.5) * innerHeight - neTip.h - 6);
+      el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)"; el.style.visibility = ""; el.style.opacity = String(Math.min(1, neTip.t * 5, (5.5 - neTip.t) * 3));
+    }
+  }
+  window.__neState = () => NE;   /* test hook */
 
   function addSmashProps(ctx, inArena) {
     if (SURV || !dress || !dress.root) return;
