@@ -5,7 +5,7 @@
      window.loadThree().then(() => { …보드 만들기… });
    이미 받았으면 즉시 resolve, 동시에 여러 번 불러도 한 번만 내려받는다. */
 (function () {
-  var P = null, veil = null, veilT = null;
+  var P = null, veil = null, veilT = null, done = false;
 
   // three.min.js는 이 파일과 같은 js 폴더에 있다 (앱: ../js/, 단일 게임: js/)
   function base() {
@@ -23,7 +23,7 @@
     if (veil || veilT) return;
     veilT = setTimeout(function () {
       veilT = null;
-      if (window.THREE) return;
+      if (done) return;
       veil = document.createElement('div');
       veil.id = 'threeVeil';
       veil.setAttribute('role', 'status');
@@ -49,34 +49,35 @@
 
   // quiet: 메뉴 배경(office-bg.js)처럼 뒤에서 조용히 받을 때는 '3D 보드를 준비하고 있어요' 안내를 띄우지 않는다
   function load(o) {
+    if (P) { if (!(o && o.quiet) && !done) showVeil(); return P; }
     if (window.THREE) return Promise.resolve(window.THREE);
-    if (P) { if (!(o && o.quiet) && !window.THREE) showVeil(); return P; }
     if (!(o && o.quiet)) showVeil();
-    P = new Promise(function (resolve, reject) {
+    // 배포 직후나 지하철처럼 받다가 끊기는 때가 있다: 0.6초·2초 뒤 두 번까지 다시 받아 본다
+    function get(name, ok, fail, n) {
       var el = document.createElement('script');
-      el.src = base() + 'three.min.js';
-      el.async = true;
-      el.onload = function () {
+      el.src = base() + name; el.async = true;
+      el.onload = ok;
+      el.onerror = function () { if (el.parentNode) el.parentNode.removeChild(el); if (n < 2) setTimeout(function () { get(name, ok, fail, n + 1); }, n ? 2000 : 600); else fail(); };
+      document.head.appendChild(el);
+    }
+    P = new Promise(function (resolve, reject) {
+      get('three.min.js', function () {
         if (!window.THREE) { hideVeil(); P = null; reject(new Error('three.min.js loaded but THREE is missing')); return; }
         // WebGL 이 없는 기기: 판을 CPU 로 그려 주는 soft3d.js 를 마저 받는다 (게임 화면에서만)
         if (window.GAME_ID && window.GAME_ID !== 'home' && !hasGL()) {
-          var s2 = document.createElement('script');
-          s2.src = base() + 'soft3d.js'; s2.async = true; s2.onload = s2.onerror = ready;
-          document.head.appendChild(s2);
+          get('soft3d.js', ready, ready, 0);
         } else ready();
-      };
+      }, function () { hideVeil(); P = null; reject(new Error('three.min.js load failed')); }, 0);
       function ready() {
-        hideVeil();
+        done = true; hideVeil();
         // 화질(GQ)처럼 three가 있어야 준비되는 모듈이 이 신호를 듣는다
         try { window.dispatchEvent(new Event('three-ready')); } catch (e) {}
         resolve(window.THREE);
       };
-      el.onerror = function () { hideVeil(); P = null; reject(new Error('three.min.js load failed')); };
-      document.head.appendChild(el);
     });
     return P;
   }
 
   window.loadThree = load;
-  window.threeReady = function () { return !!window.THREE; };
+  window.threeReady = function () { return !!window.THREE && (done || !P); };
 })();
