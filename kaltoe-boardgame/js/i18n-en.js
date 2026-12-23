@@ -1889,6 +1889,15 @@ dict: {
 "아직 안 둔 게임": "Not played yet",
 "아직 둔 판이 없어요": "No games yet",
 "한 판 두면 여기에 기록이 쌓여요.": "Play a game and your record starts here.",
-"· 10단계 완주": "· all 10 levels cleared"
+"· 10단계 완주": "· all 10 levels cleared",
+"쉬운 문제부터 차례로 풀어요": "Solve in order, starting easy",
+"재대결 신청": "Rematch request",
+"· 이기면 코인 50": "· win for 50 coins",
+"· 코인 60 + 상자": "· 60 coins + a box",
+"{who} 상대": "vs {who}",
+"힌트 없이 이기기": "win without hints",
+"무르기 없이 이기기": "win without undo",
+"야근 폭탄이 두 배로 섞여 있어요": "twice as many Overtime Bombs",
+"오늘의 특근": "Today's Bonus Shift"
 }
 };

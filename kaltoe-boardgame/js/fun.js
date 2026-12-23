@@ -168,6 +168,10 @@ const Fun = (function () {
       return `<button type="button" class="tg-idcard" data-act="career"><canvas class="ph cast-id" width="36" height="44" aria-hidden="true"></canvas><span class="t"><small>보드게임 주식회사 사원증${extra}</small>${wt ? '<small class="tg-worn"><i>' + wt.ic + '</i> <span>' + wt.name + '</span></small>' : ''}<b>${esc(g.nick || '이름 미등록')} · ${esc(careerTitle())}</b></span><span class="cd">${Object.keys(g.cards).length}/10</span></button>`; },
     click: () => cardsSheet(),
   });
-  return { notice, cardsSheet, startOT, careerTitle, isKaltoe };
+  function today() {
+    const o = todayOT(), rm = S().rematch;
+    return { ot: o.ch ? '<span>' + o.ch.name + ' 상대</span> · <span>' + o.tw.d.replace(/^[^\w가-힣]+/, '') + '</span>' : '', done: !!otDone(), rematch: rm && rm.game === ID ? rm.name + ' 상대' : '' };
+  }
+  return { notice, today, cardsSheet, startOT, careerTitle, isKaltoe };
 })();
 window.Fun = Fun;
