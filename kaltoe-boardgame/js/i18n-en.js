@@ -1917,6 +1917,7 @@ dict: {
 "CPU 보통": "CPU Normal",
 "CPU 어려움": "CPU Hard",
 "{n}단계": "Lv.{n}",
-"곧 달성": "Almost there"
+"곧 달성": "Almost there",
+"저장이 깨져서 직전 기록으로 되살렸어요": "Your save was damaged, so we restored the last good one"
 }
 };

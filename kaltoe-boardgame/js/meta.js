@@ -304,6 +304,7 @@ const Meta = (function () {
 
   // ---- interstitial between games (never mid-game, never on the first games) ----
   const AD_EVERY = 3;
+  const seen = () => document.hidden ? new Promise(ok => { const go = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', go); ok(); } }; document.addEventListener('visibilitychange', go); }) : null;
   function wrapStart(name) {
     const orig = G[name]; if (typeof orig !== 'function') return;
     G[name] = function () {
@@ -311,8 +312,9 @@ const Meta = (function () {
       // 퍼즐 러시는 문제를 자동으로 이어서 내므로, 그 사이에는 전면 광고를 끼우지 않는다 (사용자가 직접 시작한 판에만)
       const autoNext = name === 'startPuzzle' && window.Rush && Rush.active && Rush.active();
       if (!autoNext && t && d && d.sinceAd >= AD_EVERY && d.finished >= AD_EVERY && !(window.Monetize && Monetize.noAds())) {
-        return Promise.resolve(t.showAd()).then(shown => {
+        return Promise.resolve(t.showAd()).catch(() => false).then(async shown => {
           if (shown) { d.sinceAd = 0; save(); }
+          await seen();
           return orig.apply(G, args);
         });
       }
@@ -729,6 +731,7 @@ const Meta = (function () {
     window.UIX_RESULT_STATS = resultStats; window.UIX_RESULT_BUTTONS = resultButtons;
     const t = T(); if (t) { t.setAdGroup(window.AD_GROUP_ID || null); t.onBack(onBack); t.userKey(); }
     renderHub();
+    if (window.SaveGuard && SaveGuard.fixed) setTimeout(() => toast('저장이 깨져서 직전 기록으로 되살렸어요', 3600), 900);
     // 홈의 출석·사원증 칸에서 들어오면 회사 생활을 바로 연다
     if (/[?&]life=1\b/.test(location.search)) setTimeout(() => { if (menuMode()) lifeSheet(); }, 700);
   }

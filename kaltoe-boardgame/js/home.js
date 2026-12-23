@@ -40,9 +40,12 @@
   const PREFIX = 'minigames_v1_';
   const T = () => window.Toss || null;
   async function get(key) {
-    try { const t = T(); const raw = t && t.storage ? await t.storage.get(PREFIX + key) : localStorage.getItem(PREFIX + key); return raw == null ? null : JSON.parse(raw); } catch (e) { return null; }
+    try { const t = T(); const raw = t && t.storage ? await t.storage.get(PREFIX + key) : localStorage.getItem(PREFIX + key); if (raw == null) return null;
+      const G = window.SaveGuard, v = G ? G.parse(key, raw) : JSON.parse(raw); if (v !== undefined) return v;
+      const b = G.restore(key, raw); if (!b) return null; await set(key, b.v); return b.v; } catch (e) { return null; }
   }
   async function set(key, val) {
+    if (window.SaveGuard) SaveGuard.keep(key, JSON.stringify(val));
     try { const t = T(); if (t && t.storage) await t.storage.set(PREFIX + key, JSON.stringify(val)); else localStorage.setItem(PREFIX + key, JSON.stringify(val)); } catch (e) {}
   }
   // 이어하기는 게임별 키(resume_game_<id>)에 따로 저장된다. 예전 공용 키는 해당 게임 키로 옮긴다.
@@ -348,4 +351,6 @@
   render();
   window.addEventListener('kaltoe-title', () => render());
   const t = T(); if (t && t.log) t.log('home_open', {});
+  // 저장이 깨져 예비 저장으로 되살렸으면 알려 준다 (94차)
+  setTimeout(() => { if (window.SaveGuard && SaveGuard.fixed && window.Collection && Collection.toast) Collection.toast('저장이 깨져서 직전 기록으로 되살렸어요'); }, 1800);
 })();

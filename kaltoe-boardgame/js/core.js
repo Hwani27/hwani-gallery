@@ -208,12 +208,17 @@ const Store=(()=>{
   const mem={};
   const T=()=>window.Toss&&window.Toss.storage;
   async function get(key){
-    try{ const raw=T()?await T().get(PREFIX+key):localStorage.getItem(PREFIX+key); if(raw!=null)return JSON.parse(raw); }catch(e){}
+    let raw=null;
+    try{ raw=T()?await T().get(PREFIX+key):localStorage.getItem(PREFIX+key); }catch(e){}
+    if(raw!=null){const v=SaveGuard.parse(key,raw);if(v!==undefined)return v;
+      const b=SaveGuard.restore(key,raw);if(b){try{if(T())await T().set(PREFIX+key,b.raw);else localStorage.setItem(PREFIX+key,b.raw);}catch(e){}return b.v;}}
     return key in mem?mem[key]:null;
   }
   async function set(key,val){
     mem[key]=val; const raw=JSON.stringify(val);
-    try{ if(T())await T().set(PREFIX+key,raw); else localStorage.setItem(PREFIX+key,raw); }catch(e){}
+    SaveGuard.keep(key,raw);
+    try{ if(T())await T().set(PREFIX+key,raw); else localStorage.setItem(PREFIX+key,raw); }
+    catch(e){ SaveGuard.drop(key); try{ if(!T())localStorage.setItem(PREFIX+key,raw); }catch(x){} }   // 자리가 모자라면 예비 저장을 비우고 한 번 더
   }
   const state=window.Toss&&window.Toss.inToss?'toss':'local';
   return {

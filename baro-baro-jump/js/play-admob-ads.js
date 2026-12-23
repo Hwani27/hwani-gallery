@@ -97,7 +97,8 @@
       var id = "j" + (++seq);
       var cbName = "__jumpAdCb" + seq;
       var settled = false;
-      var timer = setTimeout(function () { finish(false); }, MAX_WAIT);
+      /* 광고가 화면을 덮고 있는 동안에는(숨은 상태) 포기하지 않고 더 기다린다 */
+      var timer = setTimeout(function late() { if (document.hidden) { timer = setTimeout(late, 4000); return; } finish(false); }, MAX_WAIT);
 
       function finish(ok) {
         if (settled) return;

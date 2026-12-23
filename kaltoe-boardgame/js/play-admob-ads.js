@@ -23,6 +23,7 @@
 
   var seq = 0;
   var pending = {};
+  var watch = null;   // 지금 띄운 광고: 떠 있는 동안에는 시간 제한을 멈춘다
 
   /* 네이티브가 결과를 돌려주는 창구: window.__admobResult(id, ok) */
   window.__admobResult = function (id, ok) {
@@ -36,13 +37,18 @@
   function call(method, timeoutMs) {
     return new Promise(function (resolve) {
       var id = "k" + (++seq);
-      var settled = false;
-      var timer = setTimeout(function () {
-        if (settled) return;
-        settled = true;
-        delete pending[id];
-        resolve(false);
-      }, timeoutMs || 30000);
+      var settled = false, timer = 0;
+      function arm(ms) {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          if (settled) return;
+          settled = true; watch = null;
+          delete pending[id];
+          resolve(false);
+        }, ms);
+      }
+      arm(timeoutMs || 30000);
+      watch = { show: function () { clearTimeout(timer); }, close: function () { if (!settled) arm(4000); } };
       pending[id] = function (ok) {
         if (settled) return;
         settled = true;
@@ -99,9 +105,11 @@
   /* --- 오디오 정지·복귀 (네이티브가 광고 전후로 부른다) ---------------- */
   /* core.js 의 SFX 와 sfx-pack.js 가 같은 이름을 감싸 두어 두 오디오 컨텍스트를 함께 다룬다. */
   window.__appPause = function () {
+    if (watch) watch.show();
     try { if (typeof SFX !== "undefined" && SFX && SFX.suspend) SFX.suspend(); } catch (e) {}
   };
   window.__appResume = function () {
+    if (watch) watch.close();
     try { if (typeof SFX !== "undefined" && SFX && SFX.resume) SFX.resume(); } catch (e) {}
   };
 
