@@ -1017,3 +1017,26 @@ body:has(#uno.active):has(.tg-toast.show) #gqToast{bottom:calc(284px + var(--sab
   #baduk #badukSetup #badukSizeRow{grid-column:2;width:100%;max-width:clamp(380px,32vw,560px);justify-self:start;margin:0;box-sizing:border-box}
   .has-obg > .gq-row,.setupmodal > .gq-row{grid-column:1;width:100%;max-width:clamp(360px,34vw,520px);justify-self:end;margin:0;box-sizing:border-box}
 }
+
+/* 90차: 웹·플레이판에는 토스 위쪽 막대가 없으니 그 자리(72px)를 비우지 않는다 — 홈과 같게 */
+html.platform-web body.toss-app{--ux-nav:0px}
+@media (max-aspect-ratio:1/1){html.platform-web .tg-top.tg-lift .tg-gap{height:calc(clamp(110px,24vh,240px) + 128px)}}
+/* 90차: 메뉴 설명은 '배지' 한 낱말만 아랫줄로 떨어지지 않게 묶음째 넘긴다 */
+.tg-r .tg-rt small>span{display:inline-block}
+/* 90차: 이야기 장면 — 인물 둘레의 네모 틀을 없애고, 말풍선 꼬리는 위에서 말하는 사람을 가리킨다 (왼쪽 나 · 오른쪽 상대) */
+#tgScene .sc-stage canvas{border-radius:0;box-shadow:none}
+.sc-bub::before,.sc-bub.me::before{top:-8px;bottom:auto;left:auto;right:calc(25% - 8px);border:8px solid transparent;border-top:0;border-bottom-color:#fbf7ec}
+.sc-bub.me::before{right:auto;left:calc(25% - 8px);border-bottom-color:#dfe8ff}
+.sc-bub.pa::before{border-top-color:transparent;border-bottom-color:#15110b}
+.sc-bub.solo::before,.sc-bub.pa::before{right:auto;left:calc(50% - 8px)}
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){
+  .sc-bub:not(.me):not(.solo):not(.pa)::before{right:calc(13% - 8px)}
+  .sc-bub.me:not(.solo)::before{left:calc(13% - 8px)}
+}
+/* 90차: 넓은 화면에서 첫 수 안내·힌트 카드가 판의 아래쪽 말을 가리지 않게 판 오른쪽 빈 곳에 둔다 (원카드는 손패가 아래라 그대로) */
+@media (min-width:1240px) and (min-height:740px) and (min-aspect-ratio:8/5){
+  body:not(:has(#uno.active)) :is(#coachTut,#coachHint).coach-card{left:auto;right:16px;bottom:auto;top:calc(236px + var(--ux-st, var(--sat, 0px)));width:min(290px,24vw);box-sizing:border-box;transform:translateY(14px)}
+  body:not(:has(#uno.active)) :is(#coachTut,#coachHint).coach-card.show{transform:none}
+  body:not(:has(#uno.active)):has(#coachTut.show) .tg-toast{bottom:calc(clamp(96px,10vh,140px) + var(--sab,0px))!important}
+  body:not(:has(#uno.active)):has(.coach-card.show) #gqToast{bottom:calc(166px + var(--sab,0px))!important}
+}
