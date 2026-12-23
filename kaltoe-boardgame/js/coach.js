@@ -204,7 +204,12 @@
     var av = el('div', 'coach-av'); coachAvatar(av);
     var body = el('div', 'coach-body');
     body.appendChild(el('div', 'coach-k', '<b>잼인턴</b><span>첫 수 안내</span>'));
-    var tx = el('p', 'coach-tx'); tx.textContent = TUT.text; body.appendChild(tx);
+    var tx = el('p', 'coach-tx'); if (ID === 'baduk') {   // 13·19줄: 9줄 기준 자리 번호를 그대로 쓰면 엉뚱한 곳을 가리켰다 — 큰 판의 첫 수는 귀의 화점
+      var bz = 9; try { bz = mod().size() || 9; } catch (e) {}
+      if (bz > 9) { TUT.move = 3 * bz + (bz - 4); TUT.text = '선배님, 큰 판은 귀퉁이부터예요! 초록 동그라미가 있는 화점에 두어 보세요.'; }
+      else { TUT.move = 40; TUT.text = '선배님, 첫 수는 판 가운데(천원)! 초록 동그라미 자리를 눌러 보세요.'; }
+    }
+    tx.textContent = TUT.text; body.appendChild(tx);
     var acts = el('div', 'coach-acts');
     var skip = el('button', 'coach-skip', '건너뛰기'); skip.type = 'button';
     var lab = el('label', 'coach-never', '<input type="checkbox"><span>다시 보지 않기</span>');

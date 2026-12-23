@@ -12,7 +12,11 @@ const Growth = (function () {
   const VIRAL = window.VIRAL_MODULE || '';
   const ATT = [10, 15, 20, 25, 30, 40, 0];        // day 7 = 상자 2개
   const log = (n, p) => { const t = T(); if (t) t.log(n, Object.assign({ game: Meta.ID }, p || {})); };
-  const g = () => { const d = Meta.data; if (!d.growth) d.growth = { att: { n: 0, last: '' }, firstGame: false, promo: {}, inv: { lastShare: '', got: false, sent: 0 }, seen: '', me: Math.random().toString(36).slice(2, 9) }; return d.growth; };
+  // 홈 화면이나 다른 기능이 먼저 growth를 만들어 두면 일부 칸만 있을 수 있다 — 빠진 칸은 채워 쓴다
+  const g = () => { const d = Meta.data, x = d.growth || (d.growth = {});
+    if (!x.att) x.att = { n: 0, last: '' }; if (!x.promo) x.promo = {}; if (!x.inv) x.inv = { lastShare: '', got: false, sent: 0 };
+    if (x.seen === undefined) x.seen = ''; if (!x.me) x.me = Math.random().toString(36).slice(2, 9);
+    return x; };
 
   // ---- Toss-point promotion (once per key) ----
   async function promo(key, onceKey) {
