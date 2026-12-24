@@ -111,7 +111,7 @@ var Slack3D = (function () {
     S.add(floor);
 
     // 복도 카펫
-    VX.box(S, 1.55, 0.012, 8.6, 0x8a6a48, 0.05, 0.012, -2.7, { cast: false, receive: true, tex: 'wood', tr: [1.6, 8] }); // 교실 가운데 통로(마루)
+    VX.box(S, 1.55, 0.012, 8.6, 0x243a5c, 0.05, 0.012, -2.7, { cast: false, receive: true, tex: 'carpet', tr: [1.6, 8] });
     VX.box(S, 1.62, 0.006, 0.08, 0x3c5a86, 0.05, 0.022, 1.55, { cast: false });
     VX.box(S, 1.62, 0.006, 0.08, 0x3c5a86, 0.05, 0.022, -6.9, { cast: false });
     // 벽 포스터
@@ -123,13 +123,13 @@ var Slack3D = (function () {
     S.add(ceil);
 
     // 벽
-    VX.box(S, 7.6, 3.05, 0.24, 0x4a5548, 0, 1.52, -7.2, { tex: 'plaster', tr: [3.4, 1.4] }); // 교실 앞벽
-    VX.box(S, 0.24, 3.05, 15.4, 0x46523f, -3.7, 1.52, -1.4, { tex: 'plaster', tr: [7, 1.4] });
-    VX.box(S, 0.24, 3.05, 15.4, 0x46523f, 3.7, 1.52, -1.4, { tex: 'plaster', tr: [7, 1.4] });
+    VX.box(S, 7.6, 3.05, 0.24, 0x252f3f, 0, 1.52, -7.2, { tex: 'plaster', tr: [3.4, 1.4] });
+    VX.box(S, 0.24, 3.05, 15.4, 0x232d3c, -3.7, 1.52, -1.4, { tex: 'plaster', tr: [7, 1.4] });
+    VX.box(S, 0.24, 3.05, 15.4, 0x232d3c, 3.7, 1.52, -1.4, { tex: 'plaster', tr: [7, 1.4] });
     VX.box(S, 7.6, 0.14, 0.1, 0x475570, 0, 0.08, -7.06);
     // 벽 하단 몰딩
-    VX.box(S, 0.06, 1.0, 15.2, 0x6b7a5a, -3.56, 0.5, -1.4, { cast: false }); // 교실 벽 하단
-    VX.box(S, 0.06, 1.0, 15.2, 0x6b7a5a, 3.56, 0.5, -1.4, { cast: false });
+    VX.box(S, 0.06, 1.0, 15.2, 0x323d4f, -3.56, 0.5, -1.4, { cast: false });
+    VX.box(S, 0.06, 1.0, 15.2, 0x323d4f, 3.56, 0.5, -1.4, { cast: false });
 
     // 교무실 문
     VX.box(S, 1.62, 2.3, 0.16, 0x4d5d78, -1.35, 1.15, -7.06, { tex: 'wood', tm: 'relief', tr: [1.4, 2] });
@@ -159,52 +159,12 @@ var Slack3D = (function () {
       g.beginPath(); g.arc(96, 96, 7, 0, Math.PI * 2); g.fillStyle = '#c23b45'; g.fill();
     });
     var clock = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: clockTex, transparent: true }));
-    clock.position.set(1.0, 2.78, -7.05); clock.scale.set(0.72, 0.72, 1);
+    clock.position.set(0.45, 2.3, -7.05);
     S.add(clock);
 
     var sign = VX.flatText('수업 중 딴짓 금지', { w: 512, h: 160, color: '#ffe27a', bg: 'rgba(18,24,34,.92)', stroke: 'rgba(255,210,74,.55)', lw: 6, wu: 1.24, hu: 0.38 });
-    sign.position.set(-2.55, 1.55, -7.05); sign.scale.set(0.72, 0.72, 1);
+    sign.position.set(2.05, 2.16, -7.05);
     S.add(sign);
-
-
-    /* ===== 교실 앞: 큰 칠판 + 교탁 ===== */
-    var boardTex = VX.canvasTex(1024, 384, function (g, w, h) {
-      g.fillStyle = '#1e4d3a'; g.fillRect(0, 0, w, h);
-      for (var i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.02 + (i % 5) * 0.012) + ')'; g.fillRect((i * 173) % w, (i * 97) % h, 46, 7); }
-      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.strokeRect(18, 18, w - 36, h - 36);
-      g.fillStyle = 'rgba(255,255,240,.95)'; g.font = 'bold 54px sans-serif'; g.fillText('오늘의 수업', 52, 84);
-      g.font = '40px sans-serif'; g.fillStyle = 'rgba(255,240,180,.95)';
-      g.fillText('수학 3단원 · 분수의 덧셈', 52, 152);
-      g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '44px sans-serif';
-      g.fillText('1/2 + 1/3 = ?', 52, 232);
-      g.fillText('숙제: 연습문제 1~5번', 52, 312);
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4;
-      g.beginPath(); g.arc(830, 150, 74, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(830, 150); g.lineTo(830, 76); g.moveTo(830, 150); g.lineTo(894, 188); g.stroke();
-      g.font = '34px sans-serif'; g.fillStyle = 'rgba(180,255,210,.9)';
-      g.fillText('딴짓 금지!', 748, 300);
-      g.fillStyle = 'rgba(255,255,255,.85)';
-      g.beginPath(); g.arc(620, 92, 5, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(660, 70, 4, 0, Math.PI * 2); g.fill();
-    });
-    VX.box(S, 4.3, 1.66, 0.09, 0x8a6a48, 1.0, 1.78, -7.08, { tex: 'wood', tr: [4, 1.4] }); // 칠판 틀
-    var board = new THREE.Mesh(new THREE.PlaneGeometry(4.05, 1.45), new THREE.MeshBasicMaterial({ map: boardTex }));
-    board.position.set(1.0, 1.78, -7.02); S.add(board);
-    VX.box(S, 4.3, 0.06, 0.16, 0xa07a52, 1.0, 0.92, -7.0); // 분필 받침
-    VX.box(S, 0.16, 0.035, 0.05, 0xffffff, -0.4, 0.97, -7.0, { cast: false }); // 분필
-    VX.box(S, 0.2, 0.05, 0.07, 0x5a4632, 2.3, 0.98, -7.0, { cast: false }); // 칠판지우개
-    /* 교탁 (선생님 동선 x -0.25/1.55 을 막지 않게 오른쪽 앞) */
-    VX.box(S, 1.25, 0.08, 0.62, 0x9a744e, 2.72, 0.86, -6.35, { tex: 'wood', tr: [1.2, 0.6] });
-    VX.box(S, 1.1, 0.78, 0.5, 0x7d5c3c, 2.72, 0.42, -6.35, { tex: 'wood', tr: [1.1, 0.8] });
-    VX.box(S, 0.42, 0.05, 0.3, 0xd94f4f, 2.45, 0.93, -6.35, { cast: false }); // 출석부
-    VX.box(S, 0.34, 0.04, 0.25, 0xf2ead2, 2.95, 0.92, -6.3, { cast: false }); // 교과서
-    VX.box(S, 0.11, 0.11, 0.11, 0xe23b3b, 3.18, 0.96, -6.5, { cast: false }); // 사과
-    VX.box(S, 0.03, 0.09, 0.03, 0x4a6b3a, 3.18, 1.05, -6.5, { cast: false });
-    /* 왼쪽 벽 시간표·급훈 */
-    var tt = VX.flatText('시간표', { w: 384, h: 512, color: '#2b3a2b', bg: 'rgba(242,238,214,.96)', stroke: 'rgba(90,120,80,.8)', lw: 8, wu: 0.62, hu: 0.84 });
-    tt.position.set(-3.55, 1.95, -4.6); tt.rotation.y = Math.PI / 2; S.add(tt);
-    var motto = VX.flatText('급훈 · 바르게 · 슬기롭게', { w: 768, h: 128, color: '#ffe9a8', bg: 'rgba(30,60,44,.94)', stroke: 'rgba(255,220,120,.6)', lw: 5, wu: 1.7, hu: 0.3 });
-    motto.position.set(-3.55, 2.55, -1.2); motto.rotation.y = Math.PI / 2; S.add(motto);
 
     // 형광등 — 원작의 형광등·문가 포인트 조명 자리는 형광등 상자의 발광(emissive)과
     // 천장에서 내려오는 따뜻한 방향광(lampFill)이 대신한다(포인트 조명 0).
@@ -302,35 +262,28 @@ var Slack3D = (function () {
     pool(1.55, -4.55, 1.7, 1.25, 0xffb066, 0.1);
     /* 노을 포인트 조명 자리는 창 발광 판·winGlow 스프라이트·바닥 웅덩이(pool)가 대신한다(포인트 조명 0). */
 
-    // 학생 책상 줄 (앞줄) — 책상 2개씩, 교과서·필통·책가방
-    var bookCols = [0xd94f4f, 0x3a78c8, 0xf2b544, 0x4ea35c, 0x9a6ac8, 0xe87aa0];
-    function studentDesk(x, z, ci) {
-      VX.box(S, 0.92, 0.06, 0.58, 0xc9a06a, x, 0.74, z, { tex: 'wood', tr: [0.9, 0.55] });
-      VX.box(S, 0.8, 0.1, 0.46, 0xa87f4e, x, 0.65, z, { cast: false });
-      [[-0.4, -0.23], [0.4, -0.23], [-0.4, 0.23], [0.4, 0.23]].forEach(function (o) {
-        VX.box(S, 0.05, 0.72, 0.05, 0x6a7a86, x + o[0], 0.36, z + o[1]);
-      });
-      VX.box(S, 0.4, 0.035, 0.3, bookCols[ci % 6], x - 0.14, 0.79, z, { cast: false }); // 교과서
-      VX.box(S, 0.34, 0.02, 0.26, 0xf7f2e2, x - 0.14, 0.815, z, { cast: false });
-      VX.box(S, 0.24, 0.06, 0.1, bookCols[(ci + 2) % 6], x + 0.28, 0.8, z - 0.14, { cast: false }); // 필통
-      VX.box(S, 0.3, 0.42, 0.16, bookCols[(ci + 3) % 6], x + 0.58, 0.24, z + 0.1, { cast: false }); // 책가방
-      VX.box(S, 0.2, 0.06, 0.05, 0x3a3a3a, x + 0.58, 0.48, z + 0.1, { cast: false });
-      /* 학교 의자 */
-      VX.box(S, 0.46, 0.05, 0.42, 0xb98d58, x, 0.45, z + 0.52, { tex: 'wood' });
-      VX.box(S, 0.46, 0.42, 0.05, 0xb98d58, x, 0.78, z + 0.72, { tex: 'wood' });
-      [[-0.19, 0.36], [0.19, 0.36], [-0.19, 0.68], [0.19, 0.68]].forEach(function (o) {
-        VX.box(S, 0.04, 0.45, 0.04, 0x6a7a86, x + o[0], 0.22, z + o[1]);
-      });
-    }
-    [-1, 1].forEach(function (sx, si) {
-      studentDesk(sx * 2.05, 1.9, si * 2);
-      studentDesk(sx * 3.05, 1.9, si * 2 + 1);
+    // 파티션(앞쪽 큐비클)
+    var partMat = 0x3f4c60;
+    [-1, 1].forEach(function (sx) {
+      var x = sx * 2.6;
+      VX.box(S, 2.1, 0.82, 0.1, partMat, x, 0.42, 1.9, { tex: 'concrete', tr: [2, 0.8] });
+      VX.box(S, 2.16, 0.06, 0.16, 0x4c5a70, x, 0.86, 1.9);
+      VX.box(S, 1.8, 0.4, 0.03, 0x333f51, x, 0.46, 1.845, { cast: false });
+      VX.box(S, 0.18, 0.18, 0.02, 0xffe27a, x - 0.5, 0.64, 1.84, { cast: false });
+      VX.box(S, 0.16, 0.16, 0.02, 0x9ee0ff, x + 0.62, 0.68, 1.84, { cast: false });
     });
 
-    // 학생 책상 뒷줄
-    [-1, 1].forEach(function (sx, si) {
-      studentDesk(sx * 2.2, -3.4, si * 2 + 3);
-      studentDesk(sx * 3.12, -3.4, si * 2 + 4);
+    // 중간 복도변 파티션(깊이감)
+    [-1, 1].forEach(function (sx) {
+      var x = sx * 2.75;
+      VX.box(S, 1.5, 0.78, 0.09, 0x3a4659, x, 0.4, -3.4, { tex: 'concrete', tr: [1.6, 0.8] });
+      VX.box(S, 1.56, 0.06, 0.14, 0x4b5870, x, 0.82, -3.4);
+      VX.box(S, 1.2, 0.36, 0.02, 0x2f3a4b, x, 0.44, -3.455, { cast: false });
+      VX.box(S, 0.34, 0.26, 0.2, 0x1d2430, x, 0.96, -3.45);
+      VX.box(S, 0.3, 0.22, 0.02, 0x5f9bc4, x, 0.96, -3.335, { emissive: 0x2f6f9a, emissiveIntensity: 0.5, cast: false });
+      var mg2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: self2.glowTex, color: 0x6fc2f2, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+      mg2.scale.set(0.72, 0.56, 1); mg2.position.set(x, 0.96, -3.28); mg2.renderOrder = 3; S.add(mg2);
+      (self2.monGlows = self2.monGlows || []).push(mg2);
     });
 
     // 왼쪽 큐비클. 태블릿 화면은 복도(+X)를 보고, 빈 의자는 그 화면을 본다.
@@ -342,8 +295,8 @@ var Slack3D = (function () {
       VX.box(S, 0.06, 0.72, 0.06, 0x4f3d29, dx - 0.42, 0.36, 0.1);
       VX.box(S, 0.06, 0.72, 0.06, 0x4f3d29, dx + 0.42, 0.36, 0.1);
       VX.box(S, 0.06, 0.42, 0.06, 0x1d2430, dx + 0.2, 0.94, -0.15);
-      VX.box(S, 0.3, 0.09, 0.44, 0x3a78c8, dx + 0.22, 0.82, -0.15, { cast: false }); // 쌓인 교과서
-      VX.box(S, 0.26, 0.05, 0.38, 0xf2b544, dx + 0.22, 0.89, -0.15, { cast: false });
+      VX.box(S, 0.08, 0.36, 0.58, 0x1d2430, dx + 0.22, 1.08, -0.15);
+      VX.box(S, 0.02, 0.28, 0.5, 0x67b6e6, dx + 0.26, 1.08, -0.15, { emissive: 0x2f6f9a, emissiveIntensity: 0.55, cast: false });
       var mg = new THREE.Sprite(new THREE.SpriteMaterial({ map: self2.glowTex, color: 0x6fc2f2, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }));
       mg.scale.set(0.95, 0.72, 1); mg.position.set(dx + 0.34, 1.08, -0.15); mg.renderOrder = 3; S.add(mg);
       (self2.monGlows = self2.monGlows || []).push(mg);
@@ -368,10 +321,10 @@ var Slack3D = (function () {
       VX.box(g, 0.06, 0.92, 0.06, 0x4f3d29, -0.44, 0.46, 0.58);
       VX.box(g, 0.06, 0.92, 0.06, 0x4f3d29, 0.44, 0.46, 0.58);
       VX.box(g, 0.08, 0.16, 0.08, 0x1d2430, 0, 1.08, 0.98);
-      VX.box(g, 0.52, 0.05, 0.38, 0xd94f4f, 0, 1.02, 0.92, { cast: false }); // 펼친 교과서 표지
-      VX.box(g, 0.46, 0.03, 0.32, 0xf7f2e2, 0, 1.05, 0.92, { cast: false }); VX.box(g, 0.03, 0.035, 0.32, 0xd8cdb2, 0, 1.055, 0.92, { cast: false });
+      VX.box(g, 0.52, 0.46, 0.06, 0x1d2430, 0, 1.36, 1.02);
+      VX.box(g, 0.44, 0.36, 0.015, screen, 0, 1.36, 0.985, { emissive: screen, emissiveIntensity: 0.4, cast: false });
       var mg3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: self2.glowTex, color: 0x7cc4f5, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-      mg3.scale.set(0.6, 0.4, 1); mg3.position.set(0, 1.12, 0.92); mg3.material.opacity = 0.1; mg3.renderOrder = 3; g.add(mg3);
+      mg3.scale.set(0.95, 0.78, 1); mg3.position.set(0, 1.36, 0.92); mg3.renderOrder = 3; g.add(mg3);
       (self2.monGlows = self2.monGlows || []).push(mg3);
       VX.box(g, 0.38, 0.025, 0.14, 0x232a34, 0, 1.01, 0.58);
       VX.officeChair(S, seat.x, seat.z, seat.yaw);
@@ -380,14 +333,14 @@ var Slack3D = (function () {
     station(this.seats.jamdaeri, 0x3a78c8);
     VX.officeChair(S, -2.15, -0.15, -Math.PI / 2);
 
-    // 교실 뒤 사물함
-    VX.box(S, 0.6, 1.5, 0.9, 0x7a9a6a, 3.15, 0.75, -2.2, { tex: 'metal', tm: 'relief', tr: [0.6, 1.4] }); [0.42, 0.95].forEach(function (yy) { VX.box(S, 0.04, 0.42, 0.34, 0x5f7f52, 2.84, yy, -2.42, { cast: false }); VX.box(S, 0.04, 0.42, 0.34, 0x8ab07a, 2.84, yy, -1.98, { cast: false }); });
+    // 복도 쪽 공책 캐비닛
+    VX.box(S, 0.6, 1.15, 0.9, 0x59677e, 3.15, 0.58, -2.2, { tex: 'metal', tm: 'relief', tr: [0.6, 1.1] });
     VX.box(S, 0.62, 0.05, 0.92, 0x7b8ba6, 3.15, 0.63, -2.2, { cast: false });
     VX.box(S, 0.62, 0.05, 0.92, 0x7b8ba6, 3.15, 0.95, -2.2, { cast: false });
 
     // 화분
     var plant = new THREE.Group();
-    plant.position.set(-3.05, 0, -6.35);
+    plant.position.set(2.85, 0, -6.35);
     S.add(plant);
     VX.box(plant, 0.44, 0.44, 0.44, 0x9a6644, 0, 0.22, 0);
     VX.box(plant, 0.48, 0.07, 0.48, 0x7a4f36, 0, 0.45, 0);
@@ -399,10 +352,10 @@ var Slack3D = (function () {
     VX.box(plant, 0.26, 0.24, 0.26, 0x4ea35c, 0.3, 1.28, 0.05).rotation.z = -0.5;
     VX.box(plant, 0.26, 0.24, 0.26, 0x4ea35c, -0.32, 1.3, 0.05).rotation.z = 0.5;
 
-    // 교실 책장 · 청소함
-    VX.box(S, 0.6, 1.35, 0.55, 0x8a6a48, -3.05, 0.68, -4.4, { tex: 'wood' }); [0.45, 0.85, 1.2].forEach(function (yy, ri) { for (var bi2 = 0; bi2 < 5; bi2++) VX.box(S, 0.07, 0.3, 0.3, bookCols[(ri + bi2) % 6], -2.72, yy, -4.58 + bi2 * 0.1, { cast: false }); });
-    VX.box(S, 0.4, 0.28, 0.4, 0x4ea35c, -3.05, 1.52, -4.4, { cast: false }); // 화분
-    VX.box(S, 0.14, 0.1, 0.1, 0xf2b544, -3.05, 0.2, -4.12, { cast: false });
+    // 정수기 · 프린터
+    VX.box(S, 0.6, 0.95, 0.55, 0xdfe6f2, -3.05, 0.47, -4.4);
+    VX.box(S, 0.34, 0.5, 0.34, 0x7fb6e6, -3.05, 1.17, -4.4, { rough: 0.3 });
+    VX.box(S, 0.14, 0.1, 0.1, 0x2a6fa8, -3.05, 0.78, -4.12);
     VX.box(S, 0.95, 0.62, 0.66, 0xb8c2d2, 2.95, 0.31, -3.6);
     VX.box(S, 0.7, 0.08, 0.4, 0x8b96a8, 2.95, 0.66, -3.45);
     VX.box(S, 0.5, 0.04, 0.34, 0xffffff, 2.95, 0.72, -3.42, { cast: false });
