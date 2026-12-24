@@ -225,6 +225,20 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
       })();
       (function () {
         var target = 8, shown = 4, finished = false, timer = null;
+        var lastProgressAt = Date.now();
+        // 다시 불러올 때는 캐시를 건너뛰어요. 배포 직후 옛 index.html 이 캐시에 남아 지워진 옛
+        // 번들을 가리키면 진입 스크립트가 404 로 죽고 8%에서 영원히 멈췄어요(가끔 8% 멈춤의 원인).
+        function retryReload() {
+          try {
+            var url = new URL(window.location.href);
+            url.searchParams.set("bootretry", String(Date.now()));
+            window.location.replace(url.toString());
+          } catch (e) { window.location.reload(); }
+        }
+        function alreadyRetried() {
+          try { if (window.sessionStorage.getItem("byeol-boot-retry") === "1") return true; } catch (e) {}
+          return /[?&]bootretry=/.test(window.location.search);
+        }
         function render() {
           var fill = document.getElementById("boot-fill");
           var pct = document.getElementById("boot-pct");
@@ -247,12 +261,15 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
         window.__byeolBoot = {
           set: function (pct, text) {
             if (finished) return;
-            target = Math.max(target, Math.min(97, pct || 0));
+            var next = Math.max(target, Math.min(97, pct || 0));
+            if (next > target) lastProgressAt = Date.now();
+            target = next;
             stage(text);
           },
           done: function () {
             if (finished) return;
             finished = true;
+            try { window.sessionStorage.removeItem("byeol-boot-retry"); } catch (e) {}
             target = 100;
             stage((window.__bootText || {}).arrived || "별자국에 도착했어요");
             setTimeout(function () {
@@ -296,11 +313,32 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
           }
         };
         window.addEventListener("vite:preloadError", function () { window.__byeolBoot.fail(); });
+        // 진입 번들·스타일이 404 등으로 죽으면 8%에 매달리지 말고 바로 실패 화면(다시 시도)을 보여 줘요.
+        window.addEventListener("error", function (e) {
+          var t = e && e.target;
+          if (!t || finished) return;
+          var src = t.src || t.href || "";
+          if ((t.tagName === "SCRIPT" || t.tagName === "LINK") && src.indexOf("/assets/") !== -1) window.__byeolBoot.fail();
+        }, true);
+        // 멈춤 감시: 8%에서 12초(진입 번들이 안 옴), 그 뒤 단계에서 30초 진행이 없으면
+        // 캐시를 건너뛰어 한 번만 자동으로 다시 불러오고, 그래도 멈추면 다시 시도 버튼을 보여 줘요.
+        setInterval(function () {
+          if (finished) return;
+          var limit = target <= 8 ? 12000 : 30000;
+          if (Date.now() - lastProgressAt < limit) return;
+          if (alreadyRetried()) { window.__byeolBoot.fail(); return; }
+          try { window.sessionStorage.setItem("byeol-boot-retry", "1"); } catch (e) {}
+          stage((window.__bootText || {}).slow || "네트워크가 느려요. 조금만 더 기다려 주세요.");
+          retryReload();
+        }, 2000);
         document.addEventListener("DOMContentLoaded", function () {
           render();
           tick();
           var retry = document.getElementById("boot-retry");
-          if (retry) retry.addEventListener("click", function () { window.location.reload(); });
+          if (retry) retry.addEventListener("click", function () {
+            try { window.sessionStorage.removeItem("byeol-boot-retry"); } catch (e) {}
+            retryReload();
+          });
           var root = document.getElementById("root");
           if (root && window.MutationObserver) {
             var mo = new MutationObserver(function () {
@@ -318,11 +356,8 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
       })();
     </script>
     <script src="./graphics-grade.js?v=20261217-4"></script>
-    <!-- gallery-inject -->
-    <script>window.__byeolSurfHooks = true;</script>
-    <script src="./dino-vehicle.js?v=20261217-1"></script>
-    <script type="module" crossorigin fetchpriority="high" src="./assets/main-E63LG7GQ.js"></script>
-    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/main-J537PIBO.css">
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-Dm001uVg.js"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-D2u-PGD3.css">
   </head>
   <body>
     <div id="root"></div>
