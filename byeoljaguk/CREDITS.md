@@ -385,6 +385,8 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   - 원본 배포본의 GLB 45종 가운데 15종을 골라 공용 `Textures/colormap.png`(8.8KB)를 각 GLB 안에 넣고, 형상을 `KHR_draco_mesh_compression`(gltf-transform 4.5.1 draco)으로 압축했어요. 원본 0.40MB → 합계 0.23MB.
   - 고른 모델과 크기(게임에서 맞춘 길이): `boat-sail-a.glb`(요트 5.9m) · `boat-sail-b.glb`(작은 요트 5.6m) · `boat-fishing-small.glb`(어선 5.7m) · `boat-speed-d.glb`(쾌속정 5.3m) · `boat-speed-e.glb`(주황 쾌속정 5.2m) · `boat-tug-a.glb`(예인선 6.0m) · `boat-house-b.glb`(보트하우스 8.4m) · `boat-row-small.glb`(나룻배 2.7m) · `ship-cargo-a.glb`(화물선 13.6m) · `buoy.glb`·`buoy-flag.glb`(부표, 높이 1.9~2.7m) · `cargo-pile-a.glb`(화물 더미 1.25m) · `cargo-container-a.glb`(컨테이너 3.3m) · `ramp.glb`·`ramp-wide.glb`(나무 부두 판자, 2.9~3.2m).
   - 앱 안: 별빛 마을(지구 "???" 시대) 한쪽 외곽 **별빛 바다 항구**의 바다에 배·부표를 띄우고, 부두와 해안에 화물·부두 판자를 놓아요(`src/scene/surfaceOcean.ts`).
+  - **별빛마을 리버리 팔레트(2026-12-24)**: 공용 `colormap.png` 를 Kenney 원본 팔레트에서 별빛마을 테마(따뜻한 크림·파스텔 스카이·소프트 네이비·코랄·민트·버터옐로·라벤더·허니 우드) 색으로 다시 칠한 512×512 팔레트 PNG(1,871B, 96색)로 바꿔 15개 GLB 모두에 넣었어요. 같은 자리(열 0~7 × 밴드 A/B)와 밝음→어둠 그라데이션 방향을 그대로 지켜 UV·밝기 결이 그대로예요(형상 버퍼는 손대지 않음). 합계 0.23MB → 0.09MB. 배 옆면 구명튜브 휘장과 돛의 초승달·별·구름 문양은 `src/scene/boatLivery.ts` 가 캔버스로 그려 얇은 판(데칼)으로만 얹어요(추가 에셋 0B · 원본 모델은 CC0 라 자유롭게 고쳐 씁니다).
+  - **표면 질감(2026-12-24)**: `src/scene/boatSurface.ts` 가 팔레트 색 위에 재질별 결을 입혀요 — 나뭇결·판자 이음선(나룻배·집배·부두 판자), 선체 페인트 알갱이·판넬 이음선·리벳·흘수선 물때, 돛 캔버스 직조·패널 절개선·재봉 스티치, 컨테이너 수직 골판, 부표 칠 벗김, 창유리 반사. 색상 UV 가 팔레트 한 점을 가리키는 구조라 꼭짓점마다 모델 안쪽 좌표·면 노멀·재질 번호를 `aBoat` 속성으로 구워(harbor-shade-v2 위에 덧댄 조각 셰이더가 사용) 미세 결은 런타임 생성 256×256 RGBA DataTexture 한 장으로 그려요. 외부 소재·추가 에셋 파일 0B, 그리기 호출 +0. 같은 GLB 를 쓰는 보트 경주(`src/scene/boatRace.ts`) 배 4종에도 같은 질감을 입혀요.
 - **Kenney Train Kit 1.1** — Created/distributed by **Kenney** (https://www.kenney.nl/assets/train-kit), CC0 1.0. 추가 크레딧: Guus Vermeulen, Tony Schaer. `public/models/kenney-train/`(LICENSE.txt 포함)
   - 위 "열차·자연 샘플"의 같은 파일 가운데 `train-locomotive-a.glb`(증기기관차)·`train-carriage-box.glb`(객차)·`railroad-straight.glb`(직선 레일)를 다시 써요(새 파일 없음, 다운로드 0B).
   - 앱 안: 항구역('바다 항구역')과 마을 쪽('별빛 기차역') 사이를 레일 위로 기관차+객차 한 편성이 왕복해요(모델에 들어 있는 뼈대·동작 없이 위치만 옮겨요).
@@ -509,6 +511,7 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   - **바퀴 접지**: 모델의 바퀴 바닥(min.y)을 정확히 0 으로 정렬(`-box.min.y * k`)하고, 버스 자리를 지면 + `ROAD_LIFT`(0.12m · `src/scene/cityRoads.ts`)에 둬서 타이어 바닥면이 아스팔트 윗면과 딱 맞닿습니다(이전 Quaternius 버스는 +0.03m 로 아스팔트 0.12m 아래에 9cm 파묻혀 있었음).
   - **바퀴 회전**: 모델의 `wheel_FL`·`wheel_FR`·`wheel_RL`·`wheel_RR` 노드를 그대로 복제해 들고 있다가, 매 프레임 `deltaDist / wheelRadius`(X축 +회전)만큼 굴립니다.
   - 등화: 모델의 전조등 하우징(±0.94, 0.75, 5.955)·후미등 좌우(±1.16, 1.235, −5.87)·위 가운데(0, 2.62, −5.96) 자리에 발광 구체(`MeshBasic`, 밤에 밝아짐)와 전조등 가산 글로우·실내등 스프라이트를 다시 맞췄습니다. `PointLight` 는 여전히 0개예요.
+  - 리버리(2026-12-24, `src/scene/shuttleLivery.ts`): 별자국 자체 제작(외부 소재 없음) — 크림·파스텔 스카이·소프트 네이비 투톤과 별·초승달·구름·하트·발자국, 앞뒤 「별빛마을」 엠블럼·위 행선판(현재 언어 노선 이름). GLB 파일은 수정하지 않고(26,060B 그대로) 몸체 정점 색을 런타임에 다시 칠하고 `CanvasTexture` 장식 판 5장을 차체 앞에 붙이는 방식이라 번들 용량 증가는 0입니다.
 
 ## Kenney Furniture Kit — 내 집 방 가구 확장 30종 (2026-12-23)
 
@@ -556,3 +559,37 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   | **합계(30종)** | | **482,300** | **6,760** | |
 
 - 적용: `src/data/furnitureKit.ts` 가 30종 카탈로그(가격·배율·부딪힘 반지름·대표 색·불빛), `src/lib/stardust.ts` 의 `SHOP_ITEMS` 에 '내 집 가구' 품목(`kf-…`)으로 걸고, `src/scene/myRoom.ts` 가 방을 지을 때 `models/kenney-furniture/furniture-kit.glb` 를 한 번 불러 `fn-<원본>` 노드를 자리마다 복제해 세웁니다. 방 산책(`src/scene/roomWalk.ts`)·꾸미기 미리보기(`src/scene/nestPreview.ts`)·상점 아이콘(`src/ui/ShopIcon.tsx`)도 같은 카탈로그를 보고, 기존 저장(가구 id)과 겹치지 않아 예전 꾸밈은 그대로 열려요. 스탠드·벽등은 `PointLight` 없이 가산 글로우 스프라이트로만 빛을 냅니다.
+
+## 물감탄 사격장 — 《지금 바로 쏴!》 원본 3D 소스 이식 (2026-12-24)
+
+별빛 수비대 기지의 물감탄 사격장은 개발자의 다른 게임 《지금 바로 쏴!》(`hwani-gallery/shoot-right-now`)의 **실제 3D 사격장 소스를 그대로 이식**한 것입니다(모두 본인 제작물).
+
+- **1인칭 총기 뷰모델·총구 화염·반동**: `shoot-right-now/rail.js` 의 `makePistol`·`glbPistolAdd`·`glbRifleAdd`·`shotTracer`·절차 텍스처(`ctex`·`metalTex`·`polymerTex`·`gripTex`·`camoTex`)를 `src/scene/paintRangeGun.ts` 로 옮겼습니다. 총구 섬광의 점광원(PointLight)만 별자국 규칙(PointLight 0개)에 맞춰 빼고 발광 메시(별·원뿔·글로우)만 남겼습니다.
+- **총성·재장전·명중·배경음**: `shoot-right-now/gun-sfx.js` 를 `src/lib/paintRangeGunSfx.ts` 로 그대로 옮겼습니다(절차 합성음, 외부 음원 없음). 별자국의 소리 켜기·효과음/배경음 크기 설정을 따릅니다.
+- **사격장 무대 텍스처**: 《지금 바로 쏴!》가 쓰는 **Poly Haven** CC0 1.0 자산(1K→512px WebP)을 그대로 동봉했습니다(`public/models/paint-range/textures/`).
+  - asphalt_02 (도로) · concrete_floor_worn_001 (콘크리트 바닥·벽) · painted_plaster_wall (옆벽) · metal_plate (기둥) — https://polyhaven.com (CC0 1.0, 출처 표기 의무 없음)
+- **총기 GLB**: **Quaternius**(권총·돌격소총, CC0 1.0, https://quaternius.com)와 **3DAssets.dev** Battle Royale 팩의 소총(`rifle_3dassets_28220.glb`, CC0 1.0) — 《지금 바로 쏴!》와 같은 출처·같은 파일입니다.
+- 바꾼 점(전체이용가): 실탄 대신 **물감탄**, 머리 판정 대신 **정중앙(불스아이)**, 표적은 사람이 아닌 **과녁 판**입니다.
+
+## 부장님 몰래 딴짓하기 — 《hwani-gallery/slacking-off》 원작 그대로 이식 (2026-12-24)
+
+다운타운 오피스 타운의 부장님 몰래 딴짓하기는 개발자의 다른 게임 《부장님 몰래 딴짓하기 · Slacking Off 3D》(`hwani-gallery/slacking-off/`)의 화면·로직·소리를 **원문 그대로** `public/slacking-off/` 에 담아 《별자국》 화면(`src/screens/OfficeHideGame.tsx`) 안에서 실행합니다(모두 본인 제작물).
+
+- `index.html` · `css/style.css` · `js/{game,scene3d,voxel,sfx,characters,excuse,shop,viral,textures}.js` · `textures/*.webp` · `README.md` 를 그대로 복사했습니다. 3D 사무실(잼타워 3층) · 가짜 브라우저 창 속 3D 복셀 서류 점프 · 딴짓 게이지·박자·'일하는 척!' · 월~토 한 주 흐름과 엔딩이 모두 원작 코드입니다.
+- 바꾼 점: 3D 장면의 포인트 조명 8개(형광등 3개 · 문가 · 노을 창 · 모니터 · 몰래 낮잠 스탠드 · 금요일 상자 조명)를 별자국 규칙(포인트 조명 0개)에 맞춰 형광등 상자 발광(emissive) · 천장 방향광(lampFill) · 가산 발광 스프라이트로 바꿨습니다(`public/slacking-off/js/scene3d.js`). 화면 구성·게임 규칙·수치는 그대로입니다.
+- 별자국 연결: `public/slacking-off/js/port-bridge.js` 와 `js/game.js` 의 `window.SlackPort`(`startDay` · `portResult`)가 **시작 요일 · 한 판 결과(별가루 지급) · 메뉴로 나가기**만 부모 화면과 주고받습니다(`src/lib/officeHidePort.ts`). 결과 지급은 예전처럼 `completeOffice` → `completeArcade` 한 길로만 합니다.
+- 실사 텍스처 — **Poly Haven** CC0 1.0 (https://polyhaven.com, 512×512 WebP): `interior_tiles` · `dirty_carpet` · `kitchen_wood` · `painted_plaster_wall` · `concrete_floor_worn_001` · `aerial_grass_rock` · `stony_dirt_path` · `rock_surface` · `metal_plate`. 원본 표는 `public/slacking-off/textures/CREDITS.md` 에 있습니다.
+- **three.js r128** (MIT, `public/slacking-off/js/three.min.js`) — 원작이 쓰는 판을 그대로 둡니다(별자국의 three 0.170 과 빛 계산이 달라 섞지 않습니다).
+
+## 별빛 수비대 기지 주변 — 《지금 바로 쏴!》 스토리 모드 에셋 AS-IS 이식 (2026-12-24)
+
+별빛 수비대 기지(`v3` garrison 구역) 주변 장식은 개발자의 다른 게임 《지금 바로 쏴!》(`hwani-gallery/shoot-right-now/`)의 **실제 원본 모델·코드·텍스처를 그대로 복사(AS-IS 이식)** 한 것입니다(모두 본인 제작물 / 아래 CC0 원본 포함).
+
+- **원본 바이너리(`public/models/guard-shoot/`, 11개 파일 · 365,950B)** — 바이트까지 그대로 복사
+  - `character.glb` 113,016B — Kenney **Blocky Characters 2.0** (CC0 1.0, www.kenney.nl) · 원본 표기 `models/CREDITS.md`
+  - `skins/u-army.webp` 15,944B · `skins/rok.webp` 17,200B — 《지금 바로 쏴!》용으로 직접 그린 스킨(안경 쓴 김 일병·고글 쓴 박 일병·계급장 단 강 일병)
+  - `cc0/kenney-car/truck.glb` 176,360B + `Textures/colormap.png` 12,371B + `LICENSE.txt` 696B — Kenney **Car Kit 3.1** (CC0 1.0) → 군용 트럭(올리브 0x8a9270 틴트)
+  - `cc0/kenney-roads/construction-barrier.glb` 7,052B · `construction-cone.glb` 7,056B + `Textures/colormap.png` 11,428B + `LICENSE.txt` 703B — Kenney **City Kit · Roads 2.2** (CC0 1.0) → 저지 바리어·라바콘
+  - `CREDITS-original-models.md` 4,124B — 원본 `models/CREDITS.md` 그대로
+- **코드**: `src/scene/guardBaseShootProps.ts` 가 `shoot-right-now/rail.js` 의 `squadPerson`·`kAcc`·`kenneyPerson`(아군 분기)·`makeSandbags`·`makeBarricade`·`makeJersey`·`makeArmyTruck`·`makeCone`·`makeCrate`·`makeRifle`·`glbSwap`(v87 `glbGet`/`glbMake`/`glbPaint`/`glbSwap`)와 절차 텍스처(`ctex`·`bumpTex`·`burlapTex`·`weaveTex`·`woodTex`·`metalTex`·`polymerTex`·`treadTex`·`paintTex`, `makeSol` 부분)를 옮겼습니다. 그림은 전부 CanvasTexture(추가 파일 0B)입니다.
+- **바꾼 점**: three r170 에 맞춰 `texture.encoding` → `colorSpace = SRGBColorSpace`, `Color.convertSRGBToLinear()` 제거(색 관리가 대신함). 좁은 옆 통로(2.5m)에 맞춰 군용 트럭 길이만 `len 5.7` → `4.6` 으로 맞췄고, 지면 높이는 기지 로컬 0(원문 0.3)입니다. PointLight 0개(발광은 MeshBasicMaterial 뿐).
