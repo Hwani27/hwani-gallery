@@ -1,1 +1,0 @@
-import{e}from"./chunk-ZGTVLCKI.js";import{K as c}from"./chunk-BQI7FEFM.js";import{c as t}from"./chunk-KPVCJKYK.js";t();function p(i){if(c().haptics)try{e({type:i})?.catch(()=>{})}catch{}}export{p as a};
