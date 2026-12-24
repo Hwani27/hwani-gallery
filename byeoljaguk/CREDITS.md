@@ -29,8 +29,8 @@
   - 파일: `public/models/tesla-roadster.glb`
   - 바꾼 점: 모바일에서 빠르게 열리도록 텍스처를 256px WebP 로 줄이고(원본 2,048px 231장 → 142장), 삼각형을 552,876개에서 79,303개로 줄였으며, Draco 로 압축했습니다(원본 41.5MB → 1.16MB).
     쓰지 않는 투과(KHR_materials_transmission)·광택(KHR_materials_specular) 확장과 반투명 설정을 걷어 내고, 밤하늘에서도 형태가 읽히도록 금속도를 낮췄습니다. 쐐기형 실루엣·바퀴·유리창·색은 그대로입니다.
-  - 탈 것용 파일: `public/models/car/roadster.glb` — 폰에서 페라리처럼 가볍게 돌도록 텍스처를 하나도 쓰지 않습니다. 원본 색 텍스처의 색을 정점 색으로 옮겨 굽고(은색 차체·검은 지붕·미등 등), 금속·거칠기·노멀·투과·광택 텍스처는 평균값으로 바꿔 지웠습니다. 처음에는 삼각형 181,408개(0.81MB)였고, 2026-12-23 에 같은 차를 44,999개, Draco 압축 0.23MB 로 다시 다듬었습니다. 차체의 잔틈을 메워 다시 싸고, 창·지붕·옆면·미등의 경계를 위 `tesla-roadster.glb` 의 그림에서 잰 매끈한 선으로 새로 나눴습니다. 앞쪽에는 원래 있던 접힌 선을 따라 가는 검은 전조등 선을 넣었습니다. 차체·유리·미등은 재질을 나눴고, 차종·크기·바퀴는 그대로입니다. 모든 재질은 불투명으로 그립니다.
-  - 앱 안: 첫 화면 3D 우주(태양계)의 **지구~화성 사이 궤도를 나는 차**(가벼운 파일)와, 행성 표면에서 고르는 **탈 것**(사이버트럭·페라리·SUV와 같은 차량 알약)으로 나옵니다. 평소에는 바닥을 달리고, 부스트를 누르면 압축 공기를 아래로 뿜으며 점프하듯 솟아오릅니다(공중에서 또 누르면 더 높이).
+  - 탈 것용 파일: `public/models/car/roadster.glb` — 폰에서 가볍게 돌도록 텍스처를 하나도 쓰지 않습니다. 원본 색 텍스처의 색을 정점 색으로 옮겨 굽고(은색 차체·검은 지붕·미등 등), 금속·거칠기·노멀·투과·광택 텍스처는 평균값으로 바꿔 지웠습니다. 처음에는 삼각형 181,408개(0.81MB)였고, 2026-12-23 에 같은 차를 44,999개, Draco 압축 0.23MB 로 다시 다듬었습니다. 차체의 잔틈을 메워 다시 싸고, 창·지붕·옆면·미등의 경계를 위 `tesla-roadster.glb` 의 그림에서 잰 매끈한 선으로 새로 나눴습니다. 앞쪽에는 원래 있던 접힌 선을 따라 가는 검은 전조등 선을 넣었습니다. 차체·유리·미등은 재질을 나눴고, 차종·크기·바퀴는 그대로입니다. 모든 재질은 불투명으로 그립니다.
+  - 앱 안: 첫 화면 3D 우주(태양계)의 **지구~화성 사이 궤도를 나는 차**(가벼운 파일)와, 행성 표면에서 고르는 **탈 것**(사이버트럭·SUV와 같은 차량 알약)으로 나옵니다. 평소에는 바닥을 달리고, 부스트를 누르면 압축 공기를 아래로 뿜으며 점프하듯 솟아오릅니다(공중에서 또 누르면 더 높이).
   - 이 모델은 신형 로드스터 콘셉트를 팬이 만든 것입니다. 실제로 2018년 팰컨 헤비에 실려 우주로 간 1세대 로드스터와는 다른 차이고, 앱 안 설명에도 그렇게 적었습니다.
 - **발사대 안내 로봇**: three.js 예제 "RobotExpressive" — 원작 **Tomás Laulhé**(https://www.patreon.com/quaternius), **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/). 표정 morph target 추가·FBX2GLTF 변환·재질 정리는 **Don McCurdy**가 했고, three.js 저장소(**MIT**)의 예제 배포본을 씁니다.
   - 원본: https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb (저장소 안 `examples/models/gltf/RobotExpressive/README.md` 에 라이선스 표기)
@@ -132,18 +132,16 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 
 ## 차량 샘플 (2026-11-29)
 
-행성 표면에서 폰 프레임을 비교해 볼 수 있도록 폴리곤 수가 크게 다른 차량 네 가지를 고를 수 있게 했습니다. 모두 로그인 없이 받을 수 있는 모델이고, 모델 파일은 `public/models/car/` 에 있습니다. 화면(정보 시트 아래)에도 출처를 적습니다.
+행성 표면에서 폰 프레임을 비교해 볼 수 있도록 폴리곤 수가 크게 다른 차량 세 가지를 고를 수 있게 했습니다. 모두 로그인 없이 받을 수 있는 모델이고, 모델 파일은 `public/models/car/` 에 있습니다. 화면(정보 시트 아래)에도 출처를 적습니다.
 
 - **사이버트럭** — Poly Pizza "Cybertruck" by **Mobolaji** (https://poly.pizza/m/Jpar3f32mt), Creative Commons Attribution 4.0 (CC BY 4.0). `public/models/truck/cybertruck.glb`, 약 1만 9천 삼각형. 전기차라 전기 모터 주행음이 납니다.
-- **페라리 458** — three.js 예제에 들어 있는 "Ferrari 458 Italia" (원작: Sketchfab **vicent091036**, https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6). three.js 저장소(MIT)가 배포하는 `examples/models/gltf/ferrari.glb` 를 줄여서 씁니다. `public/models/car/ferrari.glb`, 약 5만 9천 삼각형, 0.32MB(원본 35만 9천 삼각형, 1.64MB). 모든 면이 안팎 두 장씩 겹쳐 있어 한 장으로 하고(게임에서는 양면으로 그림), 부품마다 모서리를 접어 줄였습니다(차 길이 4.5m 기준 오차 약 2~16mm, 실내가 큰 쪽). 부품·재질 이름과 모양은 그대로입니다. Draco 로 압축되어 있어 해제기(`public/draco/`, three.js 예제 배포본)를 그 차를 고를 때만 내려받습니다.
-  - 바꾼 점: 차체(Body_Color)를 맑은 코트 도장 재질로, 유리·크롬·타이어를 게임 하늘색 환경에 맞게 다시 입혔습니다. 길이 4.53m 로 맞췄습니다.
 - **SUV** — Grab3D "SUV" (https://grab3d.com/models/vehicles/suv/), CC0 1.0 (Cozy Vehicles Kit). `public/models/car/suv.glb`, 약 3만 5천 삼각형(PBR 텍스처 포함).
-- 네 차량 모두 길이를 실물 비율에 맞추고 바닥을 지면에 붙였고, 바퀴는 모델의 바퀴 노드를 찾아 제자리에서 굴러가게 묶었습니다(뒤에 달린 스페어 타이어는 제외).
-- 내연기관 차량(페라리·SUV)의 엔진·배기음은 오디오 파일 없이 Web Audio 로 합성합니다(`src/lib/surfaceDriveSound.ts`).
+- 세 차량 모두 길이를 실물 비율에 맞추고 바닥을 지면에 붙였고, 바퀴는 모델의 바퀴 노드를 찾아 제자리에서 굴러가게 묶었습니다(뒤에 달린 스페어 타이어는 제외).
+- 내연기관 차량(SUV 등)의 엔진·배기음은 오디오 파일 없이 Web Audio 로 합성합니다(`src/lib/surfaceDriveSound.ts`).
 
 ## Kenney 차량 7종 (2026-12-23)
 
-표면 탈 것에 Kenney Car Kit 3.1 (CC0 1.0 Public Domain)의 차량 7종을 정식 차량 목록에 추가했습니다(2026-12-23 레이싱 업그레이드로 `차량 샘플` 구분을 없애고 기존 차종과 같은 줄에서 고릅니다). 별가루 상점과 상관없이 누구나 처음부터 고를 수 있고, 도색 공방 대상이 아니에요.
+표면 탈 것에 Kenney Car Kit 3.1 (CC0 1.0 Public Domain)의 차량 7종을 정식 차량 목록에 추가했습니다(2026-12-23 레이싱 업그레이드로 `차량 샘플` 구분을 없애고 기존 차종과 같은 줄에서 고릅니다). 경찰차·택시·트럭 3종은 무료로 처음부터 고를 수 있고, 소방차·경주차·배달 트럭·구급차 4종은 별가루 상점 '탈것'에서 별가루로 사야 타요(2026-12-23). 도색 공방 대상은 아니에요.
 
 - 출처: **Kenney Car Kit 3.1** — https://kenney.nl/assets/car-kit (제작·배포 Kenney, www.kenney.nl, 2026-04-02 빌드, 2026-12-23 받음). 라이선스는 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): 개인·교육·상업 용도 무료, 출처 표기는 의무가 아니지만 앱 정보 시트에 함께 적습니다. 배포본의 `License.txt` 요지: "Car Kit (3.1) / Created/distributed by Kenney (www.kenney.nl) / License: (Creative Commons Zero, CC0)".
 - 파일(`games/byeoljaguk/public/models/kenney/`): Kenney 배포본 `Models/GLB format/*.glb` 에서 골랐습니다.
@@ -161,11 +159,11 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   - 합계: 원본 1,420,900B(약 1.39MB) → 내장·Draco **347,608B(약 0.34MB)**.
 - 바꾼 점
   - 텍스처: Kenney GLB 는 텍스처를 밖에서 읽는(`images[0].uri = "Textures/colormap.png"`) 파일이라, 공용 `colormap.png`(12,371B, 1장)를 각 GLB 의 BIN 청크에 내장하고 `images[0]` 을 `bufferView` + `mimeType: image/png` 으로 바꿨습니다(파일 하나로 그대로 그려져요).
-  - 압축: `KHR_draco_mesh_compression`(gltf-transform 4.5.1 `draco` 명령)으로 형상만 압축했습니다. 해제기는 페라리와 같은 `public/draco/`를 쓰고, 그 차를 고를 때만 내려받습니다.
+  - 압축: `KHR_draco_mesh_compression`(gltf-transform 4.5.1 `draco` 명령)으로 형상만 압축했습니다. 해제기는 `public/draco/`를 쓰고, 그 차를 고를 때만 내려받습니다.
   - 방향·크기: 원본 모델 앞이 +z 라 `yaw = Math.PI / 2` 로 게임 앞(+x)에 맞췄고, 길이를 4.0~5.9m(경찰차 4.5 · 소방차 5.9 · 경주차 4.0 · 택시 4.3 · 트럭 4.6 · 배달 트럭 5.2 · 구급차 5.2)로 맞춘 뒤 바닥을 지면(y=0)에 붙이고 앞뒤·좌우 가운데를 원점에 맞췄습니다.
   - 바퀴: 노드 이름이 `wheel-front-left` 같은 4개로 분리돼 있어 기존 바퀴 찾기(`surfaceTruck.ts` 의 `findWheels`)가 그대로 잡고 제자리에서 굴러가게 묶습니다.
   - 도색: 부품 전체가 `colormap` 재질 한 장을 같이 써서 차체만 따로 칠할 수 없어 `noPaint: true` 로 도색 공방 목록에서 뺐습니다.
-- 주행 개성·소리: `src/data/vehicles.ts` 의 `VEHICLE_DRIVES` 에 7종을 더했고, 주행음은 새 소리를 만들지 않고 기존 프로파일을 나눠 씁니다(경찰차·택시·구급차 `suv` / 경주차 `ferrari` / 트럭 3종 `carrier` — `src/lib/surfaceDriveSound.ts` 의 `DRIVE_ALIASES`).
+- 주행 개성·소리: `src/data/vehicles.ts` 의 `VEHICLE_DRIVES` 에 7종을 더했고, 주행음은 새 소리를 만들지 않고 기존 프로파일을 나눠 씁니다(경찰차·택시·구급차 `suv` / 트럭 3종 `carrier` / 경주차 `race` — `src/lib/surfaceDriveSound.ts` 의 `DRIVE_ALIASES`·`DRIVE_SPECS`).
 - 경광등·광원 효과: 경찰차·소방차·구급차는 지붕 위 경광등을 0.32초 간격으로 번갈아 켜요(경찰차·구급차 빨강↔파랑, 소방차 빨강↔흰색). 글로우 스프라이트 2개 + 작은 발광 바 2개 + 차당 `PointLight` 1개만 쓰고, 샘플 7종은 가벼운 헤드라이트·테일라이트 글로우를 낮에도 은은하게 띄워요(밤에는 기존 빔과 함께 밝아집니다). 소리 나는 사이렌은 넣지 않았어요.
 
 ## Kenney Racing Kit 서킷 소품 (2026-12-23)
@@ -438,13 +436,10 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 
 ## 도로·철도·승강장 — 마을 ↔ 별빛 동물원 연결 (2026-12-23)
 
-별빛 마을 정문에서 별빛 동물원 입구까지 도로(횡단보도·교차로·가로등·신호등·표지)와 철도(건널목·간이 승강장)를 잇는 데 쓴 3D 모델이에요. 모두 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/)이라 출처 표기 의무는 없고, 배포본의 라이선스 파일을 모델 폴더에 함께 넣었어요.
+별빛 마을 정문에서 별빛 동물원 입구까지 철도(건널목·간이 승강장)를 잇는 데 쓴 3D 모델이에요. 모두 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/)이라 출처 표기 의무는 없고, 배포본의 라이선스 파일을 모델 폴더에 함께 넣었어요.
 
 - **Kenney City Kit (Roads) 2.2** — Created/distributed by **Kenney** (https://www.kenney.nl/assets/city-kit-roads, 2021-10-15 공개 · 2026-10-10 2.2 갱신, 2026-12-23 받음), CC0 1.0. `public/models/kenney-roads/`(LICENSE.txt 포함)
-  - 파일: `roads-kit.glb` — **32,920B (약 32KB)**, 14 모듈을 하나의 GLB 로 묶었어요(원본 14종 합계 164,832B → 20%). 트리 1,760삼각형, 공용 colormap 텍스처(11,428B) 1장 내장, 1 재질.
-  - glTF Transform 4.5.1: `mergeDocuments` → `dedup` → `prune` → `unpartition` → `KHR_draco_mesh_compression`(edgebreaker; 위치 11비트·법선 8비트·UV 10비트). 모델마다 노드 이름 `kr-<원본 이름>` → 런타임에 1회 로드 후 `clone(true)`(geometry·material 공유).
-  - 포함 14종: `road-straight` · `road-bend` · `road-curve` · `road-crossroad` · `road-crossing` · `road-end` · `tile-low` · `traffic-light` · `light-curved-double` · `light-square-double` · `road-sign-warning` · `road-sign-stop` · `road-sign-street` · `construction-barrier`.
-  - 앱 안: 별빛 마을(지구 "???" 시대) 정문에서 울타리 밖 링 도로를 돌아 별빛 동물원 입구 교차로·정문 광장까지 도로(`src/scene/surfaceRoadsLink.ts`). 모듈 배율 1단위 = 4m(타일 4×4m).
+  - 2026-12-23 도로 판떼기 타일(road-straight · road-crossing · road-crossroad · tile-low)과 교통신호등·완충기는 게임에서 빼고 파일도 지웠다가, 2026-12-24 연속 리본 도로(`scene/surfaceRoadsLink.ts`) 교체 때 **가로등(`light-curved-double`) 7개 · 철도 경고표지(`road-sign-warning`) 2개 소품만** 쓰려고 `roads-kit.glb`(32,920B, Draco)를 다시 넣었어요. 타일은 다시 쓰지 않아요.
 - **Kenney Train Kit 1.1** (위 "열차·자연 샘플"에 이어 추가) — `public/models/kenney-train/railroad-corner-small.glb` — **16,288B**, 360삼각형. 원본 `railroad-corner-small.glb`(2.49×0.10×2.49)의 외부 텍스처 `Textures/colormap.png`(12,684B)를 안에 넣고 `KHR_draco_mesh_compression` 으로 압축했어요. 링 도로를 건너온 레일이 승강장 쪽으로 90° 꺾는 데 써요(기존 `railroad-straight.glb` 는 직선 구간·건널목에 재사용).
   - 앱 안: 기차 샘플 전시장 가운데 트랙 끝 → 링 도로 철도 건널목 → 별빛 동물원 정문 앞 간이 승강장. 건널목 적색 점멸등·차단기·승강장·역명 간판은 코드 메시(별도 에셋 없음).
 
@@ -495,3 +490,69 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 
 - 적용: 실내 배치는 `src/scene/stationInterior.ts` 의 복셀 홀(바닥·벽·천장·에어록 미끄럼 문·창밖 우주 판)에 모델을 놓습니다(노스 콘솔 모니터 5대·벽 화면 4대·홀로그램 행성 테이블·우주 침대 3대·배관·광물 수레/바위·화물 상자·벽 모듈 44개). 실외 관제동은 `src/scene/surfaceSpaceStation.ts` 의 복셀 건물(문 앞 발광 발판·간판·안테나·태양 전지판)로 지었습니다. 두 곳 모두 `PointLight` 없이 가산 글로우 스프라이트와 바닥 빛 웅덩이로만 빛을 냅니다.
 - 스토리: 첫 입장 장면 `lib/story.ts` PLACE_SCENES.spaceStation(관제사 `stationAI`), 관제 콘솔 안내 `lib/stationStory.ts`, 탐사 미션 `우주 기지 관제실에 다녀오기`(surfaceMissions `station`).
+
+
+## 별빛 순환 셔틀 버스 — tevy "Low-Floor City Bus" (CC0 1.0 · 2026-12-23)
+
+도시 v3 4단계 2환 순환 셔틀(`src/scene/surfaceShuttle.ts`)의 버스 2대 모델을 **tevy의 저상 시내버스 "Low-Floor City Bus"** 로 바꿨습니다. 앞선 Quaternius 버스(2017 · 1,528 삼각형 · 4.6m)는 창문이 각지고 바퀴가 아스팔트에 파묻혀 보여서, 창문 띠·앞유리·분리된 바퀴 4개가 있는 tevy 저상버스로 교체했습니다. (임시로 쓰던 Kenney `delivery.glb` 는 차량 로스터 `src/data/vehicles.ts` 배달 트럭에서 그대로 씁니다.)
+
+- 출처: **tevy — Low-Floor City Bus** (https://tevy.dev/models/city-bus · v1 · 2026-10-27). 제작·배포 **tevy.dev** (https://tevy.dev). 모델 페이지와 GLB 메타데이터(`asset.copyright`) 모두 **CC0 1.0** 으로 표시 — "All assets are CC0 1.0." CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/): 개인·교육·상업 용도 무료, 출처 표기 의무 없음(앱 출처 칸에는 함께 적어 둡니다). 모델 폴더의 `public/models/bus/LICENSE.txt` 에 출처와 라이선스를 적었습니다.
+  - 고정 v1 파일: https://tevy.dev/models/city-bus/v1/lod2.glb — 사이트 설명 "Generic two-axle low-floor city bus, 12.0 m long, 2.55 m wide and 3.10 m tall. Plain teal with a light grey roof, a long glass band, a flat windscreen under a blank destination display, two glazed double doors and rows of seats inside. Wheels and steering wheel turn." · LOD2 **4,036 삼각형 · 93KB** · 이동 부품 `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`, `steering_wheel` · 크기 **2.89 × 3.1 × 12.4m**.
+- 파일: `public/models/bus/shuttle-bus.glb` — 원본 `lod2.glb`(95,636B)를 `games/byeoljaguk/scripts/polish-models/shuttle-bus.mjs` 로 다시 구웠습니다.
+  - 원본은 `EXT_meshopt_compression` + `KHR_mesh_quantization`(필수)에 KTX2 타이어 노멀맵(12KB) · 재질 19종 · 노드 21개(바퀴 4개 분리)예요. 앱에는 Draco 해제기(`public/draco/`)가 이미 있으므로, 메시옵트를 풀고 KTX2 노멀맵을 뺀 뒤 다시 Draco 로 압축했습니다.
+  - 정점: 정규화 short/byte(quantized) → Float32 로 풀어 노드 월드 변환을 입혔습니다(바퀴 FR·RL·RR 의 Y 180° 회전도 형상에 구워 넣음). 형상·삼각형 수는 원본 LOD2 그대로 **4,036 삼각형**입니다.
+  - 재질 정리: 19종 재질의 `baseColorFactor`(선형 색)를 정점 색 `COLOR_0` 으로 구워 — 몸체 `body`(2,430 삼각형 · 1회 그리기 · `bus_body`), 유리 `glass`(38 삼각형 · 반투명 알파 블렌드 · `bus_glass`), 전조등·후미등 면 `lights_front`·`lights_rear`(각 16 삼각형 · `bus_lights` — 앱에서 MeshBasic 발광으로 그림), 바퀴 `wheel_FL`·`wheel_FR`(각 324 삼각형)·`wheel_RL`·`wheel_RR`(각 444 삼각형 · 피벗 = 바퀴 중심 원점 · 노드 translation 유지). 원본의 `KHR_materials_clearcoat`·`KHR_materials_transmission`·`KHR_materials_emissive_strength`·`KHR_texture_basisu` 는 쓰지 않습니다(유리는 반투명 알파로 대신해 전송 패스를 없앰).
+  - 압축: `KHR_draco_mesh_compression`(gltf-transform 4.5.1 draco · 위치 14비트 · 법선 10비트 · 색 8비트) → **26,060B(약 25.5KB)**. 원본 93KB보다 3.6배 작고, 해제기는 기존 `public/draco/` 를 그대로 씁니다.
+  - 다시 만들기: `MODEL_TOOLS=<gltf-transform 설치 폴더> node games/byeoljaguk/scripts/polish-models/shuttle-bus.mjs lod2.glb games/byeoljaguk/public/models/bus/shuttle-bus.glb`.
+- 앱 안 (`src/scene/surfaceShuttle.ts`):
+  - 모델 실측 상자(`Box3`)로 `SHUTTLE.carLen` 8.5m 에 맞춰 배율을 잡고(원본 12.4m → 0.6855배), 거울 포함 차폭 2.89 → 1.90m(반폭 0.96m) · 높이 3.1 → 2.13m · 바퀴 반지름 0.479 → 0.328m · 축간 6.0 → 4.11m 입니다. 차체(2.55 → 1.75m)는 2환 오른쪽 차선(2m) 안에 들어와요.
+  - **바퀴 접지**: 모델의 바퀴 바닥(min.y)을 정확히 0 으로 정렬(`-box.min.y * k`)하고, 버스 자리를 지면 + `ROAD_LIFT`(0.12m · `src/scene/cityRoads.ts`)에 둬서 타이어 바닥면이 아스팔트 윗면과 딱 맞닿습니다(이전 Quaternius 버스는 +0.03m 로 아스팔트 0.12m 아래에 9cm 파묻혀 있었음).
+  - **바퀴 회전**: 모델의 `wheel_FL`·`wheel_FR`·`wheel_RL`·`wheel_RR` 노드를 그대로 복제해 들고 있다가, 매 프레임 `deltaDist / wheelRadius`(X축 +회전)만큼 굴립니다.
+  - 등화: 모델의 전조등 하우징(±0.94, 0.75, 5.955)·후미등 좌우(±1.16, 1.235, −5.87)·위 가운데(0, 2.62, −5.96) 자리에 발광 구체(`MeshBasic`, 밤에 밝아짐)와 전조등 가산 글로우·실내등 스프라이트를 다시 맞췄습니다. `PointLight` 는 여전히 0개예요.
+
+## Kenney Furniture Kit — 내 집 방 가구 확장 30종 (2026-12-23)
+
+별자국 **내 집 실내**(`src/scene/myRoom.ts`)와 **실내 꾸미기**(내 집 화면의 가구 자리·별가루 상점 '내 집 가구')에 Kenney Furniture Kit 2.0 (CC0 1.0 Public Domain)의 대표 가구 30종을 더했습니다(소파·탁자·의자·책상·침대·책장·TV 장·스탠드·러그·화분·부엌·욕실·벽걸이 소품).
+
+- 출처: **Kenney Furniture Kit 2.0** — https://kenney.nl/assets/furniture-kit (제작·배포 Kenney, www.kenney.nl, Creation date 20-10-2018 16:21, 2026-12-23 받음). 라이선스는 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): 개인·교육·상업 용도 무료, 출처 표기는 의무가 아니지만 앱 정보 시트와 여기에 함께 적습니다. 배포본의 `License.txt` 요지: "Furniture Kit (2.0) / Created/distributed by Kenney (www.kenney.nl) / License: (Creative Commons Zero, CC0)". 전문은 `public/models/kenney-furniture/LICENSE.txt` 에 함께 두었습니다.
+- 파일(`games/byeoljaguk/public/models/kenney-furniture/furniture-kit.glb`): Kenney 배포본 `Models/GLTF format/*.glb` 140종 가운데 30종을 골라 하나의 GLB 로 묶었습니다. 모델마다 노드 이름이 `fn-<원본 이름>`(예: `fn-loungeSofa`)이고, 바닥 가구는 가로·세로 가운데가 원점·바닥이 y=0, 벽 가구는 x 가운데·아래 y=0·뒷면 z=0 이 되도록 래퍼 노드를 옮겼어요.
+  - 합계: 원본 30종 **482,300B(약 0.47MB)** → 내장·Draco **70,932B(약 0.07MB)** — 원본의 15%, 삼각형 6,760개. 앱인토스 25MB 한도에 여유가 있어요.
+  - 텍스처: Furniture Kit 은 colormap 그림이 없는 **재질 색(baseColorFactor)만** 쓰는 모델이라(공용 재질 15종: wood·woodDark·carpet·carpetBlue·metal·lamp 등) 들어 내는 텍스처가 0장이고, 재질은 원본 그대로 `KHR_materials_unlit`(불 빛 없이 색 그대로)으로 둡니다. 그래서 방 안처럼 빛이 없는 곳에서도 색이 그대로 보여요.
+  - 압축: `KHR_draco_mesh_compression`(gltf-transform 4.5.1 `draco`, edgebreaker · 위치 11비트 · 법선 8비트 · UV 10비트). 해제기는 기존 `public/draco/` 를 써요.
+  - 바꾼 점: `dedup`·`prune`(겹치는 부분 정리) 뒤 `KHR_materials_unlit` 재질 표시를 다시 붙이고, 위 래퍼 노드로 가운데·바닥을 맞췄습니다. 형상·색은 원본 그대로예요.
+
+  | 원본 파일 | 앱 안 가구 이름 | 원본 크기 | 삼각형 | 원본 크기(가로×높이×깊이, m) |
+  | --- | --- | --- | --- | --- |
+  | `loungeSofa.glb` | 포근한 소파 | 9,644B | 128 | 0.98×0.46×0.41 |
+  | `loungeDesignSofa.glb` | 하늘빛 소파 | 9,128B | 116 | 1.12×0.4×0.41 |
+  | `loungeChairRelax.glb` | 안락의자 | 13,904B | 188 | 0.49×0.63×0.675 |
+  | `tableCoffee.glb` | 나무 찻상 | 8,256B | 124 | 0.661×0.23×0.4 |
+  | `tableRound.glb` | 둥근 원탁 | 6,444B | 80 | 0.693×0.367×0.8 |
+  | `sideTableDrawers.glb` | 서랍 협탁 | 19,072B | 238 | 0.534×0.384×0.222 |
+  | `chair.glb` | 나무 의자 | 10,756B | 170 | 0.2×0.47×0.2 |
+  | `chairCushion.glb` | 쿠션 의자 | 12,588B | 198 | 0.2×0.46×0.2 |
+  | `chairDesk.glb` | 굴러가는 책상 의자 | 39,016B | 588 | 0.335×0.608×0.314 |
+  | `desk.glb` | 원목 책상 | 15,048B | 198 | 0.734×0.384×0.392 |
+  | `bedDouble.glb` | 별빛 침대 | 23,368B | 264 | 0.956×0.375×1.125 |
+  | `bedSingle.glb` | 작은 침대 | 18,636B | 214 | 0.571×0.375×1.125 |
+  | `bookcaseOpen.glb` | 열린 책장 | 18,020B | 320 | 0.4×0.88×0.25 |
+  | `bookcaseClosedWide.glb` | 닫힌 책장 | 23,140B | 372 | 0.8×0.79×0.25 |
+  | `cabinetTelevision.glb` | TV 장 | 10,524B | 154 | 0.8×0.31×0.25 |
+  | `lampRoundFloor.glb` | 바닥 스탠드 | 6,600B | 76 | 0.152×0.86×0.176 |
+  | `rugRound.glb` | 둥근 러그 | 10,164B | 188 | 0.92×0.01×0.92 |
+  | `rugRectangle.glb` | 긴 네모 러그 | 3,188B | 28 | 1.57×0.01×0.92 |
+  | `pottedPlant.glb` | 잎이 긴 화분 | 7,576B | 60 | 0.212×0.654×0.241 |
+  | `kitchenFridge.glb` | 별빛 냉장고 | 20,116B | 250 | 0.43×0.92×0.292 |
+  | `kitchenStove.glb` | 주방 레인지 | 54,324B | 830 | 0.43×0.45×0.45 |
+  | `kitchenSink.glb` | 주방 싱크대 | 23,480B | 318 | 0.43×0.49×0.45 |
+  | `bathtub.glb` | 욕조 | 35,500B | 602 | 1.19×0.42×0.56 |
+  | `bathroomSink.glb` | 세면대 | 22,536B | 316 | 0.34×0.56×0.29 |
+  | `toilet.glb` | 변기 | 18,112B | 230 | 0.313×0.451×0.477 |
+  | `coatRackStanding.glb` | 옷걸이 | 13,288B | 190 | 0.273×0.77×0.273 |
+  | `bear.glb` | 곰 인형 | 11,884B | 134 | 0.39×0.45×0.248 |
+  | `televisionModern.glb` | 벽걸이 TV | 6,368B | 72 | 0.685×0.455×0.128 |
+  | `lampWall.glb` | 벽등 | 4,828B | 42 | 0.227×0.093×0.15 |
+  | `bathroomMirror.glb` | 벽 거울 | 6,792B | 72 | 0.301×0.435×0.144 |
+  | **합계(30종)** | | **482,300** | **6,760** | |
+
+- 적용: `src/data/furnitureKit.ts` 가 30종 카탈로그(가격·배율·부딪힘 반지름·대표 색·불빛), `src/lib/stardust.ts` 의 `SHOP_ITEMS` 에 '내 집 가구' 품목(`kf-…`)으로 걸고, `src/scene/myRoom.ts` 가 방을 지을 때 `models/kenney-furniture/furniture-kit.glb` 를 한 번 불러 `fn-<원본>` 노드를 자리마다 복제해 세웁니다. 방 산책(`src/scene/roomWalk.ts`)·꾸미기 미리보기(`src/scene/nestPreview.ts`)·상점 아이콘(`src/ui/ShopIcon.tsx`)도 같은 카탈로그를 보고, 기존 저장(가구 id)과 겹치지 않아 예전 꾸밈은 그대로 열려요. 스탠드·벽등은 `PointLight` 없이 가산 글로우 스프라이트로만 빛을 냅니다.
