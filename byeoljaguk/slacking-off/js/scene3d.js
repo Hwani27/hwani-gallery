@@ -1,13 +1,13 @@
-/* ===== 부장님 몰래 딴짓하기 — 3D 복셀 씬 =====
-   OfficeScene : 상단 사무실 복도(잼부장·잼사장·잼대리 걷기/감시/발각 연출)
-   MiniScene   : 중앙 모니터 안 3D 딴짓 창(점프 / 굿즈 리셀 시세 / 핫딜 박스 격파 / 낮잠 / 간식)
+/* ===== 선생님 몰래 딴짓하기 — 3D 복셀 씬 =====
+   OfficeScene : 상단 교실 복도(잼선생님·잼교장선생님·잼짝꿍 걷기/감시/발각 연출)
+   MiniScene   : 중앙 태블릿 안 3D 딴짓 창(점프 / 카드 시세 / 할인 박스 격파 / 낮잠 / 간식)
    Slack3D     : 두 씬을 하나의 rAF 루프로 돌리는 컨트롤러 */
 var Slack3D = (function () {
   'use strict';
 
   var office = null, mini = null, rafId = 0, lastTs = 0, started = false;
 
-  /* 별자국 규칙: 포인트 조명을 쓰지 않는다. 원작의 형광등·문가·노을·모니터·스탠드·상자 조명은
+  /* 별자국 규칙: 포인트 조명을 쓰지 않는다. 원작의 형광등·문가·노을·태블릿·스탠드·상자 조명은
      발광(emissive) 재질·가산 발광 스프라이트·천장 방향광(lampFill)이 대신한다. */
   var _lampCol = null;
   function setLampColor(mat, hex) {
@@ -34,7 +34,7 @@ var Slack3D = (function () {
   }
 
   /* =========================================================
-     사무실 씬
+     교실 씬
      ========================================================= */
   function OfficeScene(host) {
     this.host = host;
@@ -102,7 +102,7 @@ var Slack3D = (function () {
     floorTex.repeat.set(4.2, 8);
     var floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.52, metalness: 0.08 });
     this.floorMat = floorMat;
-    /* CC0 타일 사진이 도착하면 바닥만 갈아 끼운다 (색은 사무실 야간 톤으로) */
+    /* CC0 타일 사진이 도착하면 바닥만 갈아 끼운다 (색은 교실 야간 톤으로) */
     if (window.TX) TX.want(floorMat, 'tile', [4.2, 8], 'both', 0xaebdd8);
     var floor = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 15.4), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -131,13 +131,13 @@ var Slack3D = (function () {
     VX.box(S, 0.06, 1.0, 15.2, 0x323d4f, -3.56, 0.5, -1.4, { cast: false });
     VX.box(S, 0.06, 1.0, 15.2, 0x323d4f, 3.56, 0.5, -1.4, { cast: false });
 
-    // 부장실 문
+    // 교무실 문
     VX.box(S, 1.62, 2.3, 0.16, 0x4d5d78, -1.35, 1.15, -7.06, { tex: 'wood', tm: 'relief', tr: [1.4, 2] });
     VX.box(S, 1.3, 2.08, 0.1, 0x36445b, -1.35, 1.04, -7.0, { tex: 'wood', tm: 'relief', tr: [1.2, 1.8] });
     VX.box(S, 0.98, 0.7, 0.04, 0x7fb6d6, -1.35, 1.62, -6.94, { rough: 0.25, metal: 0.2 });
     VX.box(S, 0.06, 0.9, 0.03, 0x2b374a, -1.35, 0.62, -6.94);
     VX.box(S, 0.1, 0.1, 0.16, 0xd7a93f, -1.95, 1.0, -6.9, { metal: 0.7, rough: 0.3 });
-    var doorSign = VX.flatText('부장실', { w: 512, h: 128, color: '#ffe6a6', bg: 'rgba(16,22,32,.9)', stroke: 'rgba(255,210,74,.7)', lw: 6, wu: 0.86, hu: 0.22 });
+    var doorSign = VX.flatText('교무실', { w: 512, h: 128, color: '#ffe6a6', bg: 'rgba(16,22,32,.9)', stroke: 'rgba(255,210,74,.7)', lw: 6, wu: 0.86, hu: 0.22 });
     doorSign.position.set(-2.55, 2.08, -7.06);
     S.add(doorSign);
 
@@ -162,7 +162,7 @@ var Slack3D = (function () {
     clock.position.set(0.45, 2.3, -7.05);
     S.add(clock);
 
-    var sign = VX.flatText('야근 금지', { w: 512, h: 160, color: '#ffe27a', bg: 'rgba(18,24,34,.92)', stroke: 'rgba(255,210,74,.55)', lw: 6, wu: 1.24, hu: 0.38 });
+    var sign = VX.flatText('수업 중 딴짓 금지', { w: 512, h: 160, color: '#ffe27a', bg: 'rgba(18,24,34,.92)', stroke: 'rgba(255,210,74,.55)', lw: 6, wu: 1.24, hu: 0.38 });
     sign.position.set(2.05, 2.16, -7.05);
     S.add(sign);
 
@@ -182,7 +182,7 @@ var Slack3D = (function () {
     S.add(lampFill.target);
     this.lampFill = lampFill;
 
-    /* ---- 분위기 조명 레이어: 빛 웅덩이 · 모니터 글로우 · 노을 창 · 바닥 반사 스트릭 ----
+    /* ---- 분위기 조명 레이어: 빛 웅덩이 · 태블릿 글로우 · 노을 창 · 바닥 반사 스트릭 ----
        실제 라이트를 늘리지 않고 가산 블렌딩 데칼로 만든다(모바일 성능 보호). */
     var glowTex = VX.canvasTex(128, 128, function (g, w, h) {
       var rg = g.createRadialGradient(64, 64, 2, 64, 64, 62);
@@ -219,7 +219,7 @@ var Slack3D = (function () {
       S.add(halo);
       this.lampGlows.push(halo);
     }
-    /* 부장실 문 앞 따뜻한 웅덩이 */
+    /* 교무실 문 앞 따뜻한 웅덩이 */
     pool(-1.3, -6.2, 2.6, 1.9, 0xffc98a, 0.15);
 
     /* 오른쪽 벽 노을 창: 그라데이션 하늘 + 건물 실루엣, 빛줄기와 바닥 웅덩이 */
@@ -286,7 +286,7 @@ var Slack3D = (function () {
       (self2.monGlows = self2.monGlows || []).push(mg2);
     });
 
-    // 왼쪽 큐비클. 모니터 화면은 복도(+X)를 보고, 빈 의자는 그 화면을 본다.
+    // 왼쪽 큐비클. 태블릿 화면은 복도(+X)를 보고, 빈 의자는 그 화면을 본다.
     (function () {
       var dx = -2.85;
       VX.box(S, 1.0, 0.07, 1.3, 0x7a5b3e, dx, 0.72, -0.4, { tex: 'wood', tr: [1, 1.3] });
@@ -333,7 +333,7 @@ var Slack3D = (function () {
     station(this.seats.jamdaeri, 0x3a78c8);
     VX.officeChair(S, -2.15, -0.15, -Math.PI / 2);
 
-    // 복도 쪽 서류 캐비닛
+    // 복도 쪽 공책 캐비닛
     VX.box(S, 0.6, 1.15, 0.9, 0x59677e, 3.15, 0.58, -2.2, { tex: 'metal', tm: 'relief', tr: [0.6, 1.1] });
     VX.box(S, 0.62, 0.05, 0.92, 0x7b8ba6, 3.15, 0.63, -2.2, { cast: false });
     VX.box(S, 0.62, 0.05, 0.92, 0x7b8ba6, 3.15, 0.95, -2.2, { cast: false });
@@ -368,7 +368,7 @@ var Slack3D = (function () {
     S.add(this.amb);
     var dir = new THREE.DirectionalLight(0xfff1d2, 0.82);
     this.dir = dir;
-    /* 모니터 빛은 청색 가산 스프라이트(monGlows)와 발광 화면이 대신한다(포인트 조명 0). */
+    /* 태블릿 빛은 청색 가산 스프라이트(monGlows)와 발광 화면이 대신한다(포인트 조명 0). */
     this.tension = 0;
     dir.position.set(2.6, 6.2, 3.2);
     dir.castShadow = true;
@@ -390,23 +390,23 @@ var Slack3D = (function () {
     var S = this.scene;
     var defs = {
       jambujang: {
-        name: '잼부장', color: '#ffd24a',
+        name: '잼선생님', color: '#ffd24a',
         look: { suit: 0x243656, shirt: 0xf7f4ee, shoe: 0x141820, tie: 0xb4332a, hair: 0x1a1614, badge: 0xf0cf7a, scale: 1.0, pat: 2, boss: true },
         start: { x: -0.25, z: -6.15 }
       },
       jamsajang: {
-        name: '잼사장', color: '#bda8ff',
+        name: '잼교장선생님', color: '#bda8ff',
         look: { suit: 0x3b3160, tie: 0xd7a93f, hair: 0xa9aebb, bald: true, badge: 0xbda8ff, scale: 1.04 },
         start: { x: 1.55, z: -6.35 }
       },
       jamdaeri: {
-        name: '잼대리', color: '#69d8ff',
+        name: '잼짝꿍', color: '#69d8ff',
         look: { suit: 0x3f7893, shirt: 0xdff4ff, tie: false, hair: 0x4a3524, badge: 0x69d8ff, scale: 0.94 },
         start: { x: 1.35, z: 1.55 }
       },
-      /* 엔딩 컷신용 주인공(잼인턴) — 평소엔 숨겨 두고 칼퇴 연출에서만 걷는다 */
+      /* 엔딩 컷신용 주인공(잼전학생) — 평소엔 숨겨 두고 하교 연출에서만 걷는다 */
       jamintern: {
-        name: '잼인턴', color: '#ffb3c8',
+        name: '잼전학생', color: '#ffb3c8',
         look: { suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: false, hair: 0x2a231d, badge: 0x8fd0ff, scale: 0.98, pat: 1 },
         start: { x: 2.35, z: 1.5 }
       }
@@ -430,7 +430,7 @@ var Slack3D = (function () {
           target: { x: d.start.x, z: d.start.z }, facing: 0, faceT: 0,
           visible: key !== 'jamsajang' && key !== 'jamintern', mode: 'far'
         };
-        // 잼대리 치킨(수요일)
+        // 잼짝꿍 치킨(수요일)
         if (key === 'jamdaeri') {
           var chk = new THREE.Group();
           var drum = VX.box(chk, 0.16, 0.2, 0.16, 0xa8622c, 0, 0, 0);
@@ -453,7 +453,7 @@ var Slack3D = (function () {
     if (this.chars.jamdaeri && this.chars.jamdaeri.chicken) this.chars.jamdaeri.chicken.visible = (kind === 'chart');
   };
 
-  /* 부장님 시선(감시 부채꼴) — 요일마다 각도가 넓어진다(52°→100°) */
+  /* 선생님 시선(감시 부채꼴) — 요일마다 각도가 넓어진다(52°→100°) */
   OfficeScene.prototype.buildGaze = function () {
     if (!this.scene) return;
     if (this.gazeMesh) {
@@ -484,7 +484,7 @@ var Slack3D = (function () {
     }
   };
 
-  /* 연출: 위기 경보 · 들킴 · 칼퇴 때 카메라가 반응한다 */
+  /* 연출: 위기 경보 · 들킴 · 하교 때 카메라가 반응한다 */
   OfficeScene.prototype.drama = function (kind) {
     if (!this.ok) return;
     this.dramaKind = kind;
@@ -581,7 +581,7 @@ var Slack3D = (function () {
       tg = { x: -2.9, z: -3.2 };
       speed = 3.2;
     } else if (pos === 'rush') {
-      // 커피 타러 간 줄 알았는데… 옆문에서 급복귀
+      // 물 마시러 간 줄 알았는데… 옆문에서 급복귀
       b.root.position.set(3.35, 0, -3.05);
       tg = { x: -0.34, z: -0.95 };
       speed = 7.6;
@@ -660,13 +660,13 @@ var Slack3D = (function () {
     return { p0: p0, p1: p1, l0: l0, l1: l1, f0: f0, f1: f1 };
   }
 
-  /* 인트로 3앵글: ① 사무실 전체 와이드 → ② 복도 끝 부장님 줌인 → ③ 책상 오버더숄더 */
+  /* 인트로 3앵글: ① 교실 전체 와이드 → ② 복도 끝 선생님 줌인 → ③ 책상 오버더숄더 */
   var CINE_INTRO = [
     shot([-2.45, 2.7, 7.15], [-1.7, 2.42, 6.1], [-0.1, 1.12, -1.5], [-0.3, 1.2, -2.7], 49, 43),
     shot([1.25, 2.2, 4.5], [0.52, 1.74, 2.8], [-0.35, 1.3, -3.4], [-0.45, 1.36, -2.05], 43, 31),
     shot([-0.15, 2.15, 5.7], [0.1, 2.02, 5.25], [2.45, 1.28, 0.05], [2.5, 1.24, -0.05], 40, 36)
   ];
-  /* 엔딩 3앵글: ① 부장님 로우앵글 → ② 잼인턴 퇴근 트래킹 → ③ 회전·줌아웃 와이드 */
+  /* 엔딩 3앵글: ① 선생님 로우앵글 → ② 잼전학생 하교 트래킹 → ③ 회전·줌아웃 와이드 */
   var CINE_END = [
     shot([0.45, 1.4, 1.75], [0.2, 1.45, 1.15], [-0.85, 1.5, -2.2], [-0.8, 1.45, -2.05], 48, 42),
     shot([3.25, 1.9, 5.45], [3.05, 1.82, 5.1], [-1.15, 1.02, -2.1], [-1.05, 1.0, -2.35], 42, 38),
@@ -695,7 +695,7 @@ var Slack3D = (function () {
     if (this.lampFill) this.lampFill.intensity = 0.3;
     if (this.scene.fog) { this.scene.fog.near = 8; this.scene.fog.far = 20; }
     if (kind === 'intro') {
-      /* 사무실 전체가 살아 움직인다: 부장님 복도 진입, 대리는 지나가고, 인턴은 타자 중 */
+      /* 교실 전체가 살아 움직인다: 선생님 복도 진입, 짝꿍은 지나가고, 전학생은 샤프질 중 */
       this.showChar('jambujang', true);
       this.showChar('jamdaeri', true);
       this.showChar('jamsajang', two);
@@ -736,7 +736,7 @@ var Slack3D = (function () {
       return;
     }
     if (kind === 'end') {
-      /* 금요일·토요일 퇴근 — 카메라 회전·줌아웃 + 잼인턴이 복도를 걸어 나간다 */
+      /* 금요일·토요일 하교 — 카메라 회전·줌아웃 + 잼전학생이 복도를 걸어 나간다 */
       this.showChar('jambujang', true);
       this.showChar('jamsajang', true);
       this.showChar('jamdaeri', true);
@@ -792,7 +792,7 @@ var Slack3D = (function () {
     this.setCamera(0);
   };
 
-  /* 두 번째 상사(잼사장) 합동 감시 표시 */
+  /* 두 번째 선생님(잼교장선생님) 합동 감시 표시 */
   OfficeScene.prototype.markSecond = function (who, on) {
     if (!this.ok) return;
     var b = this.chars[who];
@@ -955,7 +955,7 @@ var Slack3D = (function () {
         c.ud.torso.position.y = 0.76;
       }
 
-      // 잼대리: 수요일엔 치킨 흔들기. 의자에 앉은 컷신에서는 앉은 자세를 유지한다.
+      // 잼짝꿍: 수요일엔 치킨 흔들기. 의자에 앉은 컷신에서는 앉은 자세를 유지한다.
       if (k === 'jamdaeri' && c.mode !== 'type' && c.mode !== 'sit') {
         c.ud.armR.rotation.x = -1.25 + Math.sin(this.t * 3.1) * 0.18;
         c.ud.armR.rotation.z = 0.32;
@@ -974,9 +974,9 @@ var Slack3D = (function () {
       }
     }
 
-    /* ---- 부장님 접근 긴장 조명: 기존 감시 상태(mode)에 연동 ----
+    /* ---- 선생님 접근 긴장 조명: 기존 감시 상태(mode)에 연동 ----
        warn/peek/rush/sneak/caught일수록 형광등이 차갑게 어두워지고 가끔 깜빡이며,
-       안개가 좁아지고 모니터 빛만 상대적으로 도드라진다. 컷신 중에는 건너뛴다. */
+       안개가 좁아지고 태블릿 빛만 상대적으로 도드라진다. 컷신 중에는 건너뛴다. */
     if (!this.cineKind) {
       var bz2 = this.chars[this.checker];
       var tTarget = 0;
@@ -1012,7 +1012,7 @@ var Slack3D = (function () {
       if (this.renderer) this.renderer.toneMappingExposure = 1.04 - tn * 0.13;
       if (this.winGlow) this.winGlow.material.opacity = 0.3 * (1 - tn * 0.4);
     }
-    /* 모니터 빛 깜빡임(화면 내용 바뀌는 느낌) — 아래 monGlows 가산 스프라이트가 대신한다 */
+    /* 태블릿 빛 깜빡임(화면 내용 바뀌는 느낌) — 아래 monGlows 가산 스프라이트가 대신한다 */
     for (var mgi = 0; mgi < (this.monGlows || []).length; mgi++) {
       this.monGlows[mgi].material.opacity = 0.2 + Math.sin(this.t * 7.1 + mgi * 1.7) * 0.045 + (this.tension || 0) * 0.06;
     }
@@ -1041,7 +1041,7 @@ var Slack3D = (function () {
         var jd = this.chars.jamdaeri;
         if (jd && jd.root.visible && p > 0.3) jd.ud.head.rotation.y = Math.sin(this.t * 1.5) * 0.5;
       } else if (this.cineKind === 'end') {
-        /* 퇴근 연출: 형광등이 밝아지고 따뜻해지며, 파티클이 터진다 */
+        /* 하교 연출: 형광등이 밝아지고 따뜻해지며, 파티클이 터진다 */
         for (var li = 0; li < (this.lamps || []).length; li++) {
           var L = this.lamps[li];
           L.emissiveIntensity = 1.5 + p * 2.55;
@@ -1060,7 +1060,7 @@ var Slack3D = (function () {
         if (bj && bj.root.visible) bj.ud.head.rotation.y = Math.sin(this.t * 1.2) * 0.35;
       }
     }
-    /* 시선 부채꼴: 경고 중인 상사 발밑에 표시 */
+    /* 시선 부채꼴: 경고 중인 선생님 발밑에 표시 */
     if (this.gazeMesh) {
       var bz = this.chars[this.checker];
       var show = bz && bz.root.visible &&
@@ -1074,7 +1074,7 @@ var Slack3D = (function () {
       }
     }
 
-    /* 연출 카메라: 경보·발각·칼퇴 순간의 푸시/풀백 */
+    /* 연출 카메라: 경보·발각·하교 순간의 푸시/풀백 */
     if (this.dramaKind) {
       this.dramaT += dt;
       var dp = this.dramaT / (this.dramaDur || 1);
@@ -1183,7 +1183,7 @@ var Slack3D = (function () {
   };
 
   /* =========================================================
-     모니터 안 3D 미니게임
+     태블릿 안 3D 미니게임
      ========================================================= */
   function MiniScene(host) {
     this.host = host;
@@ -1351,7 +1351,7 @@ var Slack3D = (function () {
     for (var i = 0; i < 9; i++) {
       VX.box(R, 0.05, 0.05, 0.02, 0xfff4c8, -2.7 + Math.random() * 2.2, 1.8 + Math.random() * 1.2, -3.0, { emissive: 0xfff0b0, emissiveIntensity: 1.3, cast: false });
     }
-    // 책상·모니터·의자
+    // 책상·태블릿·의자
     VX.box(R, 2.2, 0.1, 1.2, 0x7a5a3e, 0, 0.82, -0.5, { tex: 'wood', tr: [2, 1] });
     VX.box(R, 0.1, 0.8, 0.1, 0x4a3a2a, -1.0, 0.4, -0.05);
     VX.box(R, 0.1, 0.8, 0.1, 0x4a3a2a, 1.0, 0.4, -0.05);
@@ -1366,7 +1366,7 @@ var Slack3D = (function () {
     VX.box(R, 0.08, 0.6, 0.08, 0x1b2232, 0, 0.3, 0.48);
     // 베개(책상 위)
     VX.box(R, 0.62, 0.14, 0.42, 0xe8ecf6, -0.05, 0.94, -0.28, { rough: 0.9 });
-    // 엎드려 자는 잼인턴
+    // 엎드려 자는 잼전학생
     var p = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: false, hair: 0x2a231d, scale: 0.78, badge: 0x8fd0ff, pat: 1 });
     p.position.set(-0.05, 0.2, 0.4);
     p.rotation.y = Math.PI;
@@ -1441,7 +1441,7 @@ var Slack3D = (function () {
     this.state[big ? 'perfect' : 'good']++;
   };
 
-  /* ---------- 몰래 간식: 컨베이어로 지나가는 간식을 집기 존에서 탭(결재서류·부장님 컵은 집으면 안 됨) ---------- */
+  /* ---------- 몰래 간식: 컨베이어로 지나가는 간식을 집기 존에서 탭(숙제장·선생님 물컵은 집으면 안 됨) ---------- */
   var SNACK_ZONE = 0.42;
   MiniScene.prototype.buildSnack = function () {
     this.scene.background = new THREE.Color(0x2a1d16);
@@ -1513,13 +1513,13 @@ var Slack3D = (function () {
     } else if (pickK.k === 'paper') {
       VX.box(g, 0.42, 0.14, 0.32, 0xf2f2f2, 0, 0.07, 0, { rough: 0.9 });
       VX.box(g, 0.12, 0.02, 0.12, 0xd92340, 0.1, 0.15, 0.05, { cast: false, emissive: 0x6a0010, emissiveIntensity: 0.4 });
-      var pl = VX.label('결재', '#ff7a7a', { w: 0.42 });
+      var pl = VX.label('숙제', '#ff7a7a', { w: 0.42 });
       pl.position.set(0, 0.42, 0);
       g.add(pl);
     } else {
       VX.box(g, 0.24, 0.3, 0.24, 0x2f4a7a, 0, 0.15, 0);
       VX.box(g, 0.06, 0.16, 0.1, 0x2f4a7a, 0.16, 0.16, 0);
-      var ml = VX.label('부장님 컵', '#ff7a7a', { w: 0.62 });
+      var ml = VX.label('선생님 물컵', '#ff7a7a', { w: 0.62 });
       ml.position.set(0, 0.52, 0);
       g.add(ml);
     }
@@ -1601,7 +1601,7 @@ var Slack3D = (function () {
 
 
   /* ---------- 몰래 낚시: 찌가 쑥 들어가는 순간(입질) 탭해서 낚아채기 ---------- */
-  /* 기다림 → (가짜 입질: 찌가 살짝 까딱) → 진짜 입질: 찌가 쑥! 이때 탭. 빨간 '결재' 봉투가 걸리면 탭하지 말 것. */
+  /* 기다림 → (가짜 입질: 찌가 살짝 까딱) → 진짜 입질: 찌가 쑥! 이때 탭. 빨간 '숙제' 봉투가 걸리면 탭하지 말 것. */
   MiniScene.prototype.buildFish = function () {
     this.scene.background = new THREE.Color(0x8ec8e8);
     this.scene.fog = new THREE.Fog(0x8ec8e8, 9, 22);
@@ -1655,7 +1655,7 @@ var Slack3D = (function () {
     var lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
     this.line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xf4f4f4 }));
     R.add(this.line);
-    // 물속 그림자(다가오는 물고기 / 결재 봉투)
+    // 물속 그림자(다가오는 물고기 / 숙제 봉투)
     this.shadow = VX.box(R, 0.5, 0.012, 0.22, 0x0e2a40, 0, 0.065, -0.9, { cast: false });
     this.shadow.material = this.shadow.material.clone();
     this.shadow.material.transparent = true;
@@ -1663,7 +1663,7 @@ var Slack3D = (function () {
     var tag = VX.label('찌가 쑥! → 탭', '#ffffff', { w: 1.4 });
     tag.position.set(-0.6, 1.5, -3.2);
     R.add(tag);
-    this.paperTag = VX.label('결재 봉투! 참아!', '#ff7a7a', { w: 1.6 });
+    this.paperTag = VX.label('숙제 봉투! 참아!', '#ff7a7a', { w: 1.6 });
     this.paperTag.position.set(0.1, 0.9, -0.9);
     this.paperTag.visible = false;
     R.add(this.paperTag);
@@ -1785,7 +1785,7 @@ var Slack3D = (function () {
   };
 
 
-  /* ---------- 몰래 웹툰: 위로 흘러가는 컷이 '읽기 창'에 오면 탭(명장면은 크게, 광고·업무 메일은 금지) ---------- */
+  /* ---------- 몰래 웹툰: 위로 흘러가는 컷이 '읽기 창'에 오면 탭(명장면은 크게, 광고·수업 메일은 금지) ---------- */
   var TOON_ZONE = 0.42;
   var TOON_SCENES = [
     { t: '두근…', c: 0xf6c9d6 }, { t: '!!', c: 0xcfe3f6 }, { t: '설마…?', c: 0xe2d6f6 },
@@ -1836,7 +1836,7 @@ var Slack3D = (function () {
       VX.box(g, 0.34, 0.34, 0.04, 0xf2c9a0, 0.55, -0.05, 0.03, { cast: false });
       VX.box(g, 0.34, 0.12, 0.05, 0x7a3a2a, 0.55, 0.14, 0.04, { cast: false });
     }
-    var text = k === 'best' ? '★ 명장면 ★' : k === 'ad' ? '광고 · 건너뛰기' : k === 'mail' ? '📧 결재 요청' : TOON_SCENES[this.toonN % TOON_SCENES.length].t;
+    var text = k === 'best' ? '★ 명장면 ★' : k === 'ad' ? '광고 · 건너뛰기' : k === 'mail' ? '📧 숙제 검사' : TOON_SCENES[this.toonN % TOON_SCENES.length].t;
     var lb = VX.label(text, k === 'best' ? '#b07a00' : k === 'ad' ? '#c2307a' : k === 'mail' ? '#d92340' : '#2a2f3a', { w: k === 'cut' ? 0.8 : 1.3, bg: 'rgba(255,255,255,.92)' });
     lb.position.set(0, 0.22, 0.06);
     lb.renderOrder = 10;
@@ -1905,7 +1905,7 @@ var Slack3D = (function () {
     return { act: k === 'best' ? 'perfect' : 'good' };
   };
 
-  /* ---------- 월요일: 서류·커피 장애물 타이밍 점프 (러너) ---------- */
+  /* ---------- 월요일: 공책·우유 장애물 타이밍 점프 (러너) ---------- */
   var JUMP_X = -0.62, JUMP_Z = 0.55;
   MiniScene.prototype.buildJump = function () {
     this.scene.background = new THREE.Color(0x1b3557);
@@ -1940,7 +1940,7 @@ var Slack3D = (function () {
       VX.box(R, 0.5, 0.3, 0.4, 0xc9dbf2, c[0], c[1], c[2], { emissive: 0x7f95b8, emissiveIntensity: 0.18, cast: false });
     });
 
-    // 플레이어 (잼인턴)
+    // 플레이어 (잼전학생)
     this.player = VX.humanoid({ suit: 0x3f6fd8, shirt: 0xdfe9ff, shoe: 0x191a20, tie: false, cap: 0x2b3a6a, hair: 0x2a231d, scale: 0.66, badge: 0x8fd0ff, pat: 1 });
     this.baseY = 0.35;
     this.player.position.set(JUMP_X, this.baseY, JUMP_Z);
@@ -2115,7 +2115,7 @@ var Slack3D = (function () {
     };
   };
 
-  /* ---------- 수요일: 3D 한정판 굿즈 리셀 (실시간 시세 차트 · 구매 → 고점 되팔기) ---------- */
+  /* ---------- 수요일: 3D 한정판 카드 교환 (실시간 시세 차트 · 구매 → 고점 되팔기) ---------- */
   var P_LO = 0.955, P_HI = 1.045, Y_LO = 0.3, Y_HI = 2.8;
   /* 가격 → 화면 y. 표시 창(this.win)은 매 프레임 데이터에 맞춰 부드럽게 줌한다. */
   MiniScene.prototype.pY = function (p) {
@@ -2146,7 +2146,7 @@ var Slack3D = (function () {
     }
     VX.box(R, 7.4, 0.12, 1.5, 0x0a2130, 0, -0.02, -1.6, { cast: false, tex: 'concrete', tr: [3, 1] });
     VX.box(R, 7.2, 0.03, 0.06, 0xffd24a, 0, 0.09, -2.86, { cast: false, emissive: 0xd9a000, emissiveIntensity: 0.7 });
-    var tick = VX.flatText('한정판 피규어 · 리셀 시세', {
+    var tick = VX.flatText('한정판 카드 · 시세', {
       w: 512, h: 96, wu: 1.5, hu: 0.28, color: '#ffe08a',
       bg: 'rgba(8,14,22,.82)', stroke: 'rgba(255,210,74,.45)', lw: 6
     });
@@ -2166,7 +2166,7 @@ var Slack3D = (function () {
     }
     VX.box(R, 6.0, 0.06, 0.42, 0x16465e, 0, 0.03, -1.35, { cast: false });
 
-    /* 익절 존 — 목표 매도 구간 */
+    /* 익절 존 — 목표 판매 구간 */
     this.tpZone = VX.box(R, 4.6, 1, 0.1, 0xff5c66, 0, 1.6, -2.9, { cast: false, opacity: 0.14, emissive: 0xff2a3a, emissiveIntensity: 0.5 });
     this.tpZone.receiveShadow = false;
     this.tpEdge = VX.box(R, 4.6, 0.04, 0.12, 0xff7a86, 0, 2.3, -2.88, { cast: false, emissive: 0xff5c66, emissiveIntensity: 0.9 });
@@ -2174,7 +2174,7 @@ var Slack3D = (function () {
     this.tpLabel.position.set(-1.55, 2.3, -2.7);
     R.add(this.tpLabel);
 
-    /* 현재가 라인 + 코인 마커 + 매수 기준선 */
+    /* 현재가 라인 + 코인 마커 + 구매 기준선 */
     this.priceLine = VX.box(R, 4.6, 0.022, 0.34, 0xfff2a0, 0, 1.4, -1.05, { cast: false, opacity: 0.6, emissive: 0xffd24a, emissiveIntensity: 0.9 });
     this.priceLine.receiveShadow = false;
     var coin = new THREE.Group();
@@ -2227,7 +2227,7 @@ var Slack3D = (function () {
       /* 기준가(EMA): 몇 초 흐름의 평균 — 현재가가 기준가보다 얼마나 위/아래인지로 바닥·고점을 판단 */
       c.base += (c.price - c.base) * Math.min(1, dt * 0.55);
       if (c.spikeT <= 0) {
-        /* 급등이 아닐 땐 기준가 근처에서만 논다 → 매수 타이밍을 읽기 쉽게 */
+        /* 급등이 아닐 땐 기준가 근처에서만 논다 → 구매 타이밍을 읽기 쉽게 */
         if (c.price > 1.021) { c.price = 1.021; c.v = Math.min(c.v, 0); }
         if (c.price < 0.984) { c.price = 0.984; c.v = Math.max(c.v, 0); }
       }
@@ -2297,7 +2297,7 @@ var Slack3D = (function () {
       this.coinMark.rotation.z += dt * (this.frozen ? 0.4 : 1.6);
     }
 
-    /* 익절 존 · 매수 기준선 */
+    /* 익절 존 · 구매 기준선 */
     var zLoY, zHiY;
     if (c.pos) {
       zLoY = this.pY(c.entry * 1.006); zHiY = this.pY(c.entry * 1.016);
@@ -2386,7 +2386,7 @@ var Slack3D = (function () {
   MiniScene.prototype.tapChart = function () { return this.coinTap(); };
   MiniScene.prototype.setFrozen = function (v) { this.frozen = !!v; };
 
-  /* ---------- 금요일: 3D 핫딜 박스 격파 ---------- */
+  /* ---------- 금요일: 3D 할인 박스 격파 ---------- */
   MiniScene.prototype.buildShop = function () {
     this.scene.background = new THREE.Color(0x281a42);
     this.scene.fog = new THREE.Fog(0x281a42, 11, 26);
@@ -2412,7 +2412,7 @@ var Slack3D = (function () {
       }
     }
     VX.box(R, 5.2, 0.06, 0.3, 0x886a9a, 0, 0.24, -2.86);
-    var saleSign = VX.label('🔥 타임딜 오늘만!', '#ff9b3d', { w: 1.7 });
+    var saleSign = VX.label('🔥 문구점 할인 오늘만!', '#ff9b3d', { w: 1.7 });
     saleSign.position.set(0, 2.35, -2.84);
     R.add(saleSign);
 
@@ -2539,18 +2539,18 @@ var Slack3D = (function () {
     this.cart.children[0] && (this.cart.children[0].rotation.y = Math.sin(this.t) * 0.1);
   };
 
-  /* ---------- 화요일: 골라치는 사내 메신저 (친구 톡 vs 부장님 지시) ---------- */
+  /* ---------- 화요일: 골라치는 학급 메신저 (친구 톡 vs 선생님 지시) ---------- */
   var CHAT_CARDS = [
-    { k: 'good', who: '잼대리', t: '점심 뭐 먹지?', c: 0x2fae7a },
-    { k: 'good', who: '잼대리', t: 'ㅋㅋㅋ 이 짤 봐', c: 0x3f8ff0 },
-    { k: 'good', who: '잼인턴', t: '칼퇴 가능?', c: 0x2fa6c4 },
-    { k: 'good', who: '잼대리', t: '부장님 커피 갔대', c: 0x2fae7a },
-    { k: 'good', who: '잼대리', t: '핫딜 떴다 ㄱㄱ', c: 0x3f8ff0 },
-    { k: 'good', who: '잼대리', t: '이거 웃겨 죽음', c: 0x2fae7a },
-    { k: 'bad', who: '잼부장', t: '보고서 오늘까지', c: 0xe03c4a },
-    { k: 'bad', who: '잼부장', t: '야근 준비해라', c: 0xe03c4a },
-    { k: 'bad', who: '잼부장', t: '회의 6시 소집', c: 0xd9384a },
-    { k: 'bad', who: '잼사장', t: '주말 출근 가능?', c: 0xe0592f }
+    { k: 'good', who: '잼짝꿍', t: '급식 뭐 나오지?', c: 0x2fae7a },
+    { k: 'good', who: '잼짝꿍', t: 'ㅋㅋㅋ 이 짤 봐', c: 0x3f8ff0 },
+    { k: 'good', who: '잼전학생', t: '하교 가능?', c: 0x2fa6c4 },
+    { k: 'good', who: '잼짝꿍', t: '선생님 물 마시러 갔대', c: 0x2fae7a },
+    { k: 'good', who: '잼짝꿍', t: '할인 떴다 ㄱㄱ', c: 0x3f8ff0 },
+    { k: 'good', who: '잼짝꿍', t: '이거 웃겨 죽음', c: 0x2fae7a },
+    { k: 'bad', who: '잼선생님', t: '숙제 오늘까지', c: 0xe03c4a },
+    { k: 'bad', who: '잼선생님', t: '방과후 준비해라', c: 0xe03c4a },
+    { k: 'bad', who: '잼선생님', t: '조회 시간 소집', c: 0xd9384a },
+    { k: 'bad', who: '잼교장선생님', t: '주말 토요일 등교 가능?', c: 0xe0592f }
   ];
 
   /* 메시지 카드 한 장 = 캔버스 스프라이트 (테두리 색 + 종류 배지 + 이름 + 본문) */
@@ -2578,7 +2578,7 @@ var Slack3D = (function () {
       g.font = '900 22px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
       g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillText(who, 94, 40);
-      var badge = bad ? '📌 업무 지시' : '💬 답장 OK';
+      var badge = bad ? '📌 숙제 지시' : '💬 답장 OK';
       g.font = '900 18px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
       var bw = g.measureText(badge).width + 20;
       VX.roundRect(g, w - 16 - bw, 26, bw, 28, 14);
@@ -2623,7 +2623,7 @@ var Slack3D = (function () {
     R.add(nb);
     this.newBadge = nb;
 
-    // 캐릭터(잼대리) 옆에서 폰 보는 자세
+    // 캐릭터(잼짝꿍) 옆에서 폰 보는 자세
     var me = VX.humanoid({ suit: 0x3f7893, shirt: 0xdff4ff, tie: false, hair: 0x4a3524, scale: 0.62, badge: 0x69d8ff });
     me.position.set(-2.35, 0, -1.0);
     me.rotation.y = 0.55;
@@ -2648,7 +2648,7 @@ var Slack3D = (function () {
   };
 
   MiniScene.prototype.nextChatCard = function () {
-    /* 빨강(업무 지시)·초록(친구 톡)이 번갈아 나오게 — 연속 빨강은 최대 1장 */
+    /* 빨강(숙제 지시)·초록(친구 톡)이 번갈아 나오게 — 연속 빨강은 최대 1장 */
     var badChance = 0.34 + (this.intensity || 0) * 0.14;
     var wantBad = this.badInRow < 1 && Math.random() < badChance;
     var pool = [];
@@ -2777,18 +2777,18 @@ var Slack3D = (function () {
   /* ---------- 목요일: 몰래 숏폼 — ⬆ 다음 / ➡ 좋아요 / ⬅ 광고 스킵 ---------- */
   var SHORT_LINES = [
     { t: '고양이 3초 요리', c: 0xe0592f, e: 1 },
-    { t: '신입 브이로그', c: 0x3f8ff0, e: 2 },
-    { t: '직장인 밈 모음', c: 0x7a63e0, e: 3 },
-    { t: '칼퇴 노하우', c: 0x2fae7a, e: 4 },
+    { t: '전학생 브이로그', c: 0x3f8ff0, e: 2 },
+    { t: '학생 밈 모음', c: 0x7a63e0, e: 3 },
+    { t: '하교 노하우', c: 0x2fae7a, e: 4 },
     { t: '급식 리뷰', c: 0xd98a2b, e: 5 },
     { t: '몰래 보는 중', c: 0xd94f8f, e: 2 },
     { t: '월요일 공감', c: 0x2fa6c4, e: 1 },
-    { t: '퇴근길 ASMR', c: 0x9a68d8, e: 6 }
+    { t: '하교길 ASMR', c: 0x9a68d8, e: 6 }
   ];
   var SHORT_ADS = [
-    { t: '신제품 15초 광고', c: 0xd9a000, e: 7 },
-    { t: '다이어트 보조제', c: 0xc98a2a, e: 7 },
-    { t: '보험료 비교 광고', c: 0xb8862a, e: 7 }
+    { t: '새 학용품 15초 광고', c: 0xd9a000, e: 7 },
+    { t: '키 크는 우유 광고', c: 0xc98a2a, e: 7 },
+    { t: '학원 비교 광고', c: 0xb8862a, e: 7 }
   ];
   var MISSION_UI = {
     up: { ic: '▲', label: '다음 영상', hint: '위로 스와이프' },
@@ -2909,7 +2909,7 @@ var Slack3D = (function () {
   };
 
   MiniScene.prototype.nextMission = function () {
-    /* 미션 구성: 위주 + 좋아요/광고/저장 · 연속 패턴 · 트랩(결재) · 긴급 회피를 섞는다. */
+    /* 미션 구성: 위주 + 좋아요/광고/저장 · 연속 패턴 · 트랩(숙제) · 긴급 회피를 섞는다. */
     var st = this.state || { swipes: 0 };
     if (this.forced) {
       var ff = this.forced;
@@ -2944,8 +2944,8 @@ var Slack3D = (function () {
     var ad = mission === 'left';
     var pool = ad ? SHORT_ADS : SHORT_LINES;
     var line = pool[this.cardIdx++ % pool.length];
-    if (miss.trap) line = { t: '결재 요청 · 긴급', c: 0xb8412f, e: 7 };
-    else if (miss.dodge) line = { t: '부장님 등장!', c: 0xd94f4f, e: 6 };
+    if (miss.trap) line = { t: '숙제 검사 · 긴급', c: 0xb8412f, e: 7 };
+    else if (miss.dodge) line = { t: '선생님 등장!', c: 0xd94f4f, e: 6 };
     var g = new THREE.Group();
     g.position.set(0, y, -1.52);
     // 영상 배경(색 그라데이션 3단) + 테두리
@@ -2960,11 +2960,11 @@ var Slack3D = (function () {
     prop.position.set(0, 0.35, 0.08);
     g.add(prop);
     var white = 0xf4f7ff, dark = 0x14161f;
-    if (miss.trap) {              // 결재 요청 서류: 서류 더미 + 빨간 도장
+    if (miss.trap) {              // 숙제 검사 공책: 숙제장 더미 + 빨간 도장
       VX.box(prop, 0.72, 0.5, 0.14, white, 0, 0, 0, { cast: false });
       VX.box(prop, 0.62, 0.07, 0.16, 0xc9d4e4, 0, 0.12, 0.02, { cast: false });
       VX.box(prop, 0.2, 0.2, 0.16, 0xd93a3a, 0.24, -0.14, 0.06, { cast: false, emissive: 0x6a0a0a, emissiveIntensity: 0.4 });
-    } else if (miss.dodge) {      // 부장님 등장: 붉은 경고판
+    } else if (miss.dodge) {      // 선생님 등장: 붉은 경고판
       VX.box(prop, 0.86, 0.56, 0.14, 0x2a0d10, 0, 0, 0, { cast: false, emissive: 0x6a0a12, emissiveIntensity: 0.55 });
       VX.box(prop, 0.1, 0.34, 0.16, 0xff6b6b, 0, 0.04, 0.02, { cast: false, emissive: 0x8a1a1a, emissiveIntensity: 0.7 });
       VX.box(prop, 0.1, 0.1, 0.16, 0xff6b6b, 0, -0.26, 0.02, { cast: false, emissive: 0x8a1a1a, emissiveIntensity: 0.7 });
@@ -3044,11 +3044,11 @@ var Slack3D = (function () {
     if (!this.cards) return;
     for (var i = 0; i < this.cards.length; i++) {
       var c = this.cards[i];
-      /* 트랩(결재 메시지)은 기다리면 안전 통과, 긴급 회피는 시간 안에 내리지 못하면 발각 */
+      /* 트랩(숙제 메시지)은 기다리면 안전 통과, 긴급 회피는 시간 안에 내리지 못하면 발각 */
       if (!c.out && i === 0 && c.waitNeed > 0) {
         /* 벽시계 기준 — 프레임이 느린 기기에서도 기다리는 시간은 같다 */
         var nowS = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-        /* 위장(일하는 척) 중에는 화면을 못 보므로 카드 타이머도 멈춘다 */
+        /* 위장(공부하는 척) 중에는 화면을 못 보므로 카드 타이머도 멈춘다 */
         if (this.frozen) c.waitAt = (c.waitAt || nowS) + dt;
         c.waitT = Math.max(c.waitT, nowS - (c.waitAt || nowS));
         if (c.badge && c.waitNeed > 0) {
@@ -3116,7 +3116,7 @@ var Slack3D = (function () {
   };
 
   /* 방향 스와이프 — 맞으면 카드가 그 방향으로 날아가고, 틀리면 흔들린다.
-     down = 저장 · trap(결재 메시지)은 넘기면 실패 · dodge(부장님)는 아래로 숨기기 · seq = 연속 패턴 */
+     down = 저장 · trap(숙제 메시지)은 넘기면 실패 · dodge(선생님)는 아래로 숨기기 · seq = 연속 패턴 */
   MiniScene.prototype.swipeDir = function (dir) {
     if (!this.cards) return { ok: false, busy: true };
     if (this.anim) return { ok: false, busy: true };
@@ -3290,7 +3290,7 @@ var Slack3D = (function () {
   function setMiniActive(on) { if (mini && mini.ok) mini.setActive(on); }
   function setActive(on) { if (office && office.ok) office.active = !!on; }
   function snapshot(pose) { return (office && office.ok) ? office.snapshot(pose) : ''; }
-  /* 컷신: 사무실 캔버스를 전체 화면 레이어로 옮겨 실시간 3D로 돌린다 */
+  /* 컷신: 교실 캔버스를 전체 화면 레이어로 옮겨 실시간 3D로 돌린다 */
   var officeHome = null;
   function cineMount(el) {
     if (!office || !office.ok || !el || !office.canvas) return false;

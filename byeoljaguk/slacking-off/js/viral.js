@@ -1,7 +1,7 @@
-/* ===== 부장님 몰래 딴짓하기 — viral.js =====
-   ① 사원증 / 시말서 성적표 이미지 한 장 공유 (Canvas PNG)
+/* ===== 선생님 몰래 딴짓하기 — viral.js =====
+   ① 학생증 / 반성문 성적표 이미지 한 장 공유 (Canvas PNG)
    ② 친구 도발 링크 (?vs=닉네임&score=점수)
-   ③ 오늘의 '같은 부장님' 일일 챌린지 (날짜 시드 · Mulberry32)
+   ③ 오늘의 '같은 선생님' 일일 챌린지 (날짜 시드 · Mulberry32)
    ④ 웃긴 칭호 도감 (localStorage 영속화)
    game.js 는 이 모듈의 훅만 호출한다. */
 var VIRAL = (function () {
@@ -101,8 +101,8 @@ var VIRAL = (function () {
   /* =====================================================================
      ② 친구 도발 링크
      ===================================================================== */
-  var STAGE_NAMES = ['월요일 · 잼부장 순찰', '화요일 · 잼부장 커피 급복귀', '수요일 · 잼대리 유혹 공작',
-    '목요일 · 잼사장 뒤에서 접근', '금요일 · 부장님 + 사장님 더블 체크', '토요일 · 주말근무 (특근)'];
+  var STAGE_NAMES = ['월요일 · 잼선생님 순찰', '화요일 · 잼선생님 물 급복귀', '수요일 · 잼짝꿍 유혹 공작',
+    '목요일 · 잼교장선생님 뒤에서 접근', '금요일 · 선생님 + 교장선생님 더블 체크', '토요일 · 토요일 보충수업'];
 
   function parseVS(search) {
     try {
@@ -117,31 +117,31 @@ var VIRAL = (function () {
   var VS = parseVS();
 
   function dareLink(name, score) {
-    return BASE + '?vs=' + encodeURIComponent(cleanName(name, 12) || '정환대리') + '&score=' + Math.max(1, Math.round(num(score, 300)));
+    return BASE + '?vs=' + encodeURIComponent(cleanName(name, 12) || '정환학생') + '&score=' + Math.max(1, Math.round(num(score, 300)));
   }
   function vsText() {
     return VS ? '🔥 ' + VS.name + ' 님의 도발 · 목표 ' + VS.score.toLocaleString('ko-KR') + '점' : '';
   }
 
   /* 이름 (성적표·도발 링크 공통) */
-  function myName() { var n = cleanName(lsGet(K_NAME) || '', 12); return n || '김인턴'; }
-  function setMyName(n) { var v = cleanName(n, 12); lsSet(K_NAME, v); return v || '김인턴'; }
+  function myName() { var n = cleanName(lsGet(K_NAME) || '', 12); return n || '김학생'; }
+  function setMyName(n) { var v = cleanName(n, 12); lsSet(K_NAME, v); return v || '김학생'; }
 
   /* =====================================================================
      ④ 칭호 도감
      ===================================================================== */
   var TITLES = [
-    { id: 'rookie', icon: '🥷', name: '신입 루팡', how: '처음으로 칼퇴 성공', goal: 1, of: 'clears' },
-    { id: 'quick', icon: '⚡', name: '0.1초 컷 눈치왕', how: '경고가 뜨고 0.2초 안에 「일하는 척!」', goal: 1, of: 'quick' },
+    { id: 'rookie', icon: '🥷', name: '새내기 루팡', how: '처음으로 하교 성공', goal: 1, of: 'clears' },
+    { id: 'quick', icon: '⚡', name: '0.1초 컷 눈치왕', how: '경고가 뜨고 0.2초 안에 「공부하는 척!」', goal: 1, of: 'quick' },
     { id: 'excuse', icon: '🗣️', name: '임기응변 마스터', how: '3초 변명으로 위기를 3번 넘긴다', goal: 3, of: 'excuse' },
-    { id: 'apology', icon: '📄', name: '시말서 콜렉터', how: '부장님께 다섯 번 들킨다', goal: 5, of: 'caught' },
+    { id: 'apology', icon: '📄', name: '반성문 콜렉터', how: '선생님께 다섯 번 들킨다', goal: 5, of: 'caught' },
     { id: 'combo', icon: '🔥', name: '콤보 장인', how: '한 판에 콤보 30을 쌓는다', goal: 30, of: 'combo' },
     { id: 'dare', icon: '🥊', name: '도발 격파자', how: '친구의 도발 목표 점수를 넘어선다', goal: 1, of: 'dares' },
     { id: 'daily', icon: '📅', name: '일일 챌린저', how: '오늘의 챌린지를 한 번 완주한다', goal: 1, of: 'challenge' },
-    { id: 'overtime', icon: '🌙', name: '야근 성수기', how: '야근을 세 번 겪는다', goal: 3, of: 'overtime' },
-    { id: 'maxed', icon: '🛠️', name: '장비 수집가', how: '사무실 장비 하나를 Lv.3까지 올린다', goal: 3, of: 'maxlv' },
-    { id: 'legend', icon: '🏆', name: '칼퇴의 전설', how: '월~금 5일 연속 칼퇴로 주말을 맞는다', goal: 1, of: 'ending' },
-    { id: 'weekend', icon: '🌞', name: '주말 특근 생존자', how: '토요일 주말근무(특근)를 칼퇴로 끝낸다', goal: 1, of: 'weekend' }
+    { id: 'overtime', icon: '🌙', name: '방과후 성수기', how: '방과후을 세 번 겪는다', goal: 3, of: 'overtime' },
+    { id: 'maxed', icon: '🛠️', name: '꿀템 수집가', how: '교실 꿀템 하나를 Lv.3까지 올린다', goal: 3, of: 'maxlv' },
+    { id: 'legend', icon: '🏆', name: '하교의 전설', how: '월~금 5일 연속 하교로 주말을 맞는다', goal: 1, of: 'ending' },
+    { id: 'weekend', icon: '🌞', name: '토요일 보충수업 생존자', how: '토요일 토요일 보충수업(보충수업)를 하교로 끝낸다', goal: 1, of: 'weekend' }
   ];
   var T_BY_ID = {};
   for (var ti = 0; ti < TITLES.length; ti++) T_BY_ID[TITLES[ti].id] = TITLES[ti];
@@ -316,7 +316,7 @@ var VIRAL = (function () {
     return fetch(dataUrl).then(function (r) { return r.blob(); }).then(function (blob) {
       var f = new File([blob], filename, { type: 'image/png' });
       if (navigator.canShare && !navigator.canShare({ files: [f] })) return 'unsupported';
-      return navigator.share({ files: [f], title: '잼타워 성적표', text: text || '' }).then(
+      return navigator.share({ files: [f], title: '별빛학교 성적표', text: text || '' }).then(
         function () { return 'shared'; },
         function (e) { return e && e.name === 'AbortError' ? 'aborted' : 'failed'; }
       );
@@ -374,7 +374,7 @@ var VIRAL = (function () {
     }
     return lines;
   }
-  /* 픽셀 사원증 사진 */
+  /* 픽셀 학생증 사진 */
   function drawAvatar(ctx, x, y, w, h, mood) {
     ctx.save();
     rr(ctx, x, y, w, h, 14); ctx.clip();
@@ -459,7 +459,7 @@ var VIRAL = (function () {
     /* 상단 메타 */
     ctx.fillStyle = 'rgba(255,224,138,.85)';
     ctx.font = '800 24px ' + FONT;
-    spaced(ctx, 'JAM TOWER · 잼타워 3층', W / 2, 132, 5, 'center');
+    spaced(ctx, 'JAM TOWER · 별빛학교 3층', W / 2, 132, 5, 'center');
     ctx.fillStyle = '#7f90a8'; ctx.font = '700 24px ' + FONT;
     ctx.textAlign = 'left'; ctx.fillText(info.date, 92, 196);
     ctx.textAlign = 'right'; ctx.fillText('NO. ' + (info.serial || '001'), W - 92, 196);
@@ -469,11 +469,11 @@ var VIRAL = (function () {
     var tg = ctx.createLinearGradient(0, 250, 0, 380);
     tg.addColorStop(0, '#fff8d9'); tg.addColorStop(.5, '#ffd24a'); tg.addColorStop(1, '#ff9b3d');
     ctx.fillStyle = tg; ctx.font = '900 104px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText('칼퇴 인증서', W / 2, 352);
+    ctx.fillText('하교 인증서', W / 2, 352);
     ctx.fillStyle = '#8b97a9'; ctx.font = '800 22px ' + FONT;
     spaced(ctx, 'CERTIFICATE OF EARLY LEAVE', W / 2, 396, 6, 'center');
 
-    /* 사원증 패널 */
+    /* 학생증 패널 */
     ctx.fillStyle = 'rgba(20,28,42,.92)'; ctx.strokeStyle = 'rgba(255,210,74,.32)'; ctx.lineWidth = 3;
     rr(ctx, 84, 440, W - 168, 442, 26); ctx.fill(); ctx.stroke();
     drawAvatar(ctx, 116, 470, 216, 286, info.kind === 'clear' ? 'ok' : 'sad');
@@ -484,7 +484,7 @@ var VIRAL = (function () {
     var fx = 372, fw = W - fx - 108;
     var rows = [
       ['성명', info.name],
-      ['직급', info.rank],
+      ['레벨', info.rank],
       ['클리어', info.day + ' · ' + info.status],
       ['대표 칭호', info.title]
     ];
@@ -513,7 +513,7 @@ var VIRAL = (function () {
     ctx.fillText('오늘의 딴짓 점수', 126, 952);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#6fe0a0'; ctx.font = '900 30px ' + FONT;
-    ctx.fillText('18:00 정시 퇴근', W - 124, 966);
+    ctx.fillText('16:00 정시 하교', W - 124, 966);
     ctx.fillStyle = '#9fb0c6'; ctx.font = '700 22px ' + FONT;
     ctx.fillText('딴짓 게이지 ' + info.gauge + '% · 콤보 ' + info.combo, W - 124, 1022);
     if (info.vs) {
@@ -530,17 +530,17 @@ var VIRAL = (function () {
     ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = 'rgba(255,92,102,.95)'; ctx.font = '900 40px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText('칼퇴', 0, 14);
+    ctx.fillText('하교', 0, 14);
     ctx.restore();
     ctx.textAlign = 'left';
 
     /* 푸터 */
     ctx.fillStyle = '#eef3fa'; ctx.font = '900 34px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText('수업시간에 딴짓하기', W / 2, 1176);
+    ctx.fillText('선생님 몰래 딴짓하기', W / 2, 1176);
     ctx.fillStyle = '#7f90a8'; ctx.font = '700 24px ' + FONT;
     ctx.fillText('hwani27.github.io/hwani-gallery/slacking-off/', W / 2, 1222);
     ctx.fillStyle = '#5f6d82'; ctx.font = '700 20px ' + FONT;
-    ctx.fillText('월~토 6일 생존기 · 18:00 칼퇴 · 지금 도전해 보세요', W / 2, 1260);
+    ctx.fillText('월~토 6일 생존기 · 16:00 하교 · 지금 도전해 보세요', W / 2, 1260);
     ctx.textAlign = 'left';
   }
 
@@ -560,12 +560,12 @@ var VIRAL = (function () {
     var ink = '#241f18', sub = '#6b5c47', red = '#c8322a';
     ctx.textAlign = 'center';
     ctx.fillStyle = ink; ctx.font = '900 96px ' + FONT;
-    ctx.fillText('시 말 서', W / 2, 208);
+    ctx.fillText('반 성 문', W / 2, 208);
     ctx.fillStyle = sub; ctx.font = '800 22px ' + FONT;
-    spaced(ctx, 'JAM TOWER · 잼타워 인사팀', W / 2, 254, 5, 'center');
+    spaced(ctx, 'JAM TOWER · 별빛학교 교무실', W / 2, 254, 5, 'center');
     ctx.textAlign = 'left';
 
-    /* 결재란 */
+    /* 숙제란 */
     var bx = W - 250, by = 120;
     ctx.strokeStyle = 'rgba(60,48,32,.6)'; ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, 150, 150);
@@ -573,15 +573,15 @@ var VIRAL = (function () {
     ctx.beginPath(); ctx.moveTo(bx + 50, by + 44); ctx.lineTo(bx + 50, by + 150); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx + 100, by + 44); ctx.lineTo(bx + 100, by + 150); ctx.stroke();
     ctx.fillStyle = sub; ctx.font = '700 18px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText('결 재', bx + 75, by + 30);
+    ctx.fillText('숙 제', bx + 75, by + 30);
     ctx.font = '700 15px ' + FONT;
-    ctx.fillText('부장', bx + 25, by + 68); ctx.fillText('차장', bx + 75, by + 68); ctx.fillText('과장', bx + 125, by + 68);
+    ctx.fillText('담임', bx + 25, by + 68); ctx.fillText('부회장', bx + 75, by + 68); ctx.fillText('반장', bx + 125, by + 68);
     ctx.textAlign = 'left';
 
     /* 표 */
     var tx = 92, tw = W - 184, ty = 300, rh = 76;
     ctx.strokeStyle = 'rgba(60,48,32,.55)'; ctx.lineWidth = 2;
-    var rows = [['소 속', '영업기획팀'], ['직 급', info.rank], ['성 명', info.name], ['칭 호', info.title]];
+    var rows = [['학 급', '2학년 3반'], ['레 벨', info.rank], ['성 명', info.name], ['칭 호', info.title]];
     for (var i = 0; i < rows.length; i++) {
       var ry = ty + i * rh;
       ctx.strokeRect(tx, ry, tw, rh);
@@ -601,8 +601,8 @@ var VIRAL = (function () {
     ctx.textAlign = 'left';
     ctx.fillStyle = ink; ctx.font = '800 27px ' + FONT;
     var reason = info.kind === 'timeout'
-      ? '업무 시간 중 딴짓 게이지 ' + info.gauge + '%를 채우지 못하고 18:00를 넘겨 야근하였습니다.'
-      : '업무 시간 중 딴짓 게이지 ' + info.gauge + '% 상태에서 모니터를 부장님께 그대로 노출하였습니다.';
+      ? '수업 시간 중 딴짓 게이지 ' + info.gauge + '%를 채우지 못하고 16:00를 넘겨 방과후에 남았습니다.'
+      : '수업 시간 중 딴짓 게이지 ' + info.gauge + '% 상태에서 태블릿을 선생님께 그대로 노출하였습니다.';
     var lines = wrap(ctx, reason, tw - 40, 3);
     for (var li = 0; li < lines.length; li++) ctx.fillText(lines[li], tx + 22, ry2 + 112 + li * 46);
 
@@ -622,7 +622,7 @@ var VIRAL = (function () {
 
     /* 서명 */
     ctx.fillStyle = ink; ctx.font = '800 28px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText('위와 같이 사실대로 보고합니다.', W / 2, 1050);
+    ctx.fillText('위와 같이 사실대로 반성합니다.', W / 2, 1050);
     ctx.fillStyle = sub; ctx.font = '700 24px ' + FONT;
     ctx.fillText(info.date, W / 2, 1104);
     ctx.textAlign = 'left';
@@ -638,13 +638,13 @@ var VIRAL = (function () {
     ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = 'rgba(200,50,42,.9)'; ctx.font = '900 34px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText(info.kind === 'timeout' ? '야근' : '발각', 0, 12);
+    ctx.fillText(info.kind === 'timeout' ? '방과후' : '발각', 0, 12);
     ctx.restore();
     ctx.textAlign = 'left';
 
     /* 푸터 */
     ctx.fillStyle = '#7b6a52'; ctx.font = '700 22px ' + FONT; ctx.textAlign = 'center';
-    ctx.fillText('수업시간에 딴짓하기 · hwani27.github.io/hwani-gallery/slacking-off/', W / 2, 1252);
+    ctx.fillText('선생님 몰래 딴짓하기 · hwani27.github.io/hwani-gallery/slacking-off/', W / 2, 1252);
     ctx.textAlign = 'left';
   }
 
@@ -660,25 +660,25 @@ var VIRAL = (function () {
 
   var lastCard = '';
   function cardFileName(info) {
-    return '잼타워_' + (info.kind === 'clear' ? '칼퇴인증서' : '시말서') + '_' + (info.date || dateStr()).replace(/[^0-9]/g, '') + '.png';
+    return '별빛학교_' + (info.kind === 'clear' ? '하교인증서' : '반성문') + '_' + (info.date || dateStr()).replace(/[^0-9]/g, '') + '.png';
   }
 
   function openCard(info) {
     info = info || {};
     info.name = info.name || myName();
-    info.rank = info.rank || '인턴';
+    info.rank = info.rank || '전학생';
     info.title = info.title || '아직 없음';
     info.score = Math.round(num(info.score, 0));
     info.gauge = Math.round(num(info.gauge, 0));
     info.combo = Math.round(num(info.combo, 0));
     info.day = info.day || '월요일';
-    info.status = info.status || '칼퇴 성공';
+    info.status = info.status || '하교 성공';
     info.date = info.date || dateLabel();
     if (info.kind !== 'clear') info.kind = info.kind === 'timeout' ? 'timeout' : 'caught';
     lastCard = renderCard(info);
     var host = openModal(
       '<div class="vm-sheet vm-card">' +
-        '<div class="vm-head"><b>📸 ' + (info.kind === 'clear' ? '칼퇴 인증서' : '시말서') + '</b>' +
+        '<div class="vm-head"><b>📸 ' + (info.kind === 'clear' ? '하교 인증서' : '반성문') + '</b>' +
           '<button class="vm-x" type="button" aria-label="닫기">✕</button></div>' +
         '<div class="vm-shot"><img alt="성적표 이미지" src="' + lastCard + '"></div>' +
         '<label class="vm-field"><span>내 이름</span><input id="vmName" type="text" maxlength="12" value="' + esc(myName()) + '" autocomplete="off"></label>' +
@@ -702,7 +702,7 @@ var VIRAL = (function () {
       msg(host, ok ? '이미지를 저장했어요 · ' + cardFileName(info) : '이 브라우저에서는 저장이 막혔어요. 이미지를 길게 눌러 저장하세요.', ok);
     });
     host.querySelector('#vmShare').addEventListener('click', function () {
-      shareImage(lastCard, cardFileName(info), info.name + '님의 ' + (info.kind === 'clear' ? '칼퇴 인증서' : '시말서') + ' · 수업시간에 딴짓하기').then(function (r) {
+      shareImage(lastCard, cardFileName(info), info.name + '님의 ' + (info.kind === 'clear' ? '하교 인증서' : '반성문') + ' · 선생님 몰래 딴짓하기').then(function (r) {
         if (r === 'shared') msg(host, '공유 창을 열었어요', true);
         else if (r === 'aborted') msg(host, '공유를 취소했어요', false);
         else {
@@ -772,7 +772,7 @@ var VIRAL = (function () {
       '<div class="vm-sheet vm-dare">' +
         '<div class="vm-head"><b>🥊 친구 도발 링크</b><button class="vm-x" type="button" aria-label="닫기">✕</button></div>' +
         '<p class="vm-note">링크를 받은 친구는 <b>도발 배너</b>와 함께 같은 판을 뜁니다. 목표 점수를 넘기면 도발 격파!</p>' +
-        '<label class="vm-field"><span>내 이름 / 직급</span><input id="dvName" type="text" maxlength="12" value="' + esc(myName()) + '" autocomplete="off"></label>' +
+        '<label class="vm-field"><span>내 이름 / 레벨</span><input id="dvName" type="text" maxlength="12" value="' + esc(myName()) + '" autocomplete="off"></label>' +
         '<label class="vm-field"><span>목표 점수</span><input id="dvScore" type="number" inputmode="numeric" min="1" max="99999" value="' + score + '"></label>' +
         '<div class="dv-preview" id="dvPreview"></div>' +
         '<button class="vm-btn wide" id="dvCopy" type="button">🔗 도발 링크 복사</button>' +

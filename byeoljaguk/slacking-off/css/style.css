@@ -1,4 +1,4 @@
-/* ===== 부장님 몰래 딴짓하기 — prototype UI ===== */
+/* ===== 선생님 몰래 딴짓하기 — prototype UI ===== */
 :root{
   --ink:#eef2f8;
   --muted:#8b97a9;
@@ -709,7 +709,7 @@ body::before{
   .ec-cut .big{font-size:38px;}
 }
 
-/* ===== 5일 플 주간 · 승진 · 장비 상점 ===== */
+/* ===== 5일 플 주간 · 레벨업 · 꿀템 상점 ===== */
 .coin-chip{
   flex:0 0 auto;font-size:9.5px;font-weight:900;color:#ffe08a;letter-spacing:-.01em;
   background:rgba(255,210,74,.1);border:1px solid rgba(255,210,74,.28);
@@ -723,7 +723,7 @@ body::before{
 .alert[data-mode="coffee"] .alert-tx{color:#ffcf8a;}
 .alert[data-mode="coffee"] .alert-ic{animation:markPulse .9s infinite alternate;}
 
-/* 승진 배지 · 코인 */
+/* 레벨업 배지 · 코인 */
 .rank-badge{
   display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
   padding:2px 8px;border-radius:99px;font-size:9.5px;font-weight:900;color:#ffe08a;
@@ -762,7 +762,7 @@ body::before{
 .cta-row .cta{flex:1 1 auto;}
 .cta-row .shop-btn{flex:0 0 40%;height:52px;font-size:12.5px;}
 
-/* 장비 상점 모달 */
+/* 꿀템 상점 모달 */
 .overlay.shop{justify-content:flex-end;padding:16px 14px calc(14px + env(safe-area-inset-bottom));}
 .shop-wrap{width:100%;margin:0;display:flex;flex-direction:column;gap:8px;
   animation:sheetUp .22s cubic-bezier(.2,1.2,.4,1) both;}
@@ -1032,10 +1032,10 @@ button.ov-stage:active{background:rgba(255,210,74,.16);}
 .ending-sum b{font-size:12px;font-weight:900;color:#ffd24a;font-variant-numeric:tabular-nums;}
 .ending-sum small{font-size:8px;font-weight:700;color:#8391a6;}
 
-/* 가로로 긴 모니터(데스크톱 프레임)에서는 코인 HUD를 위쪽으로 */
+/* 가로로 긴 태블릿(데스크톱 프레임)에서는 코인 HUD를 위쪽으로 */
 .coin-hud.wide{top:24px;bottom:auto;left:6px;right:auto;max-width:58%;}
 
-/* ===== 📈📉 수요일 매수/매도 2버튼 ===== */
+/* ===== 📈📉 수요일 사기/팔기 2버튼 ===== */
 .trade-row{display:flex;gap:8px;padding:5px 0 1px;flex:0 0 auto;}
 .trade-row[hidden]{display:none;}
 .trade{
@@ -1156,7 +1156,7 @@ button.ov-stage:active{background:rgba(255,210,74,.16);}
 /* 리듬 판정 폭에 따른 색은 JS 인라인 대신 클래스로만 표현 */
 .monitor.mash{border-color:#ff6b6b;box-shadow:0 0 0 2px rgba(255,90,100,.55),0 12px 30px rgba(0,0,0,.55);}
 
-/* ===== 🎬 화면 연출 FX (위기 경보 · 들킴 · 칼퇴) ===== */
+/* ===== 🎬 화면 연출 FX (위기 경보 · 들킴 · 하교) ===== */
 .fxlayer{position:absolute;inset:0;z-index:69;pointer-events:none;overflow:hidden;}
 .fxlayer .fx-bar{position:absolute;left:0;right:0;height:0;background:#000;opacity:.92;transition:height .2s ease;}
 .fxlayer .fx-bar.top{top:0;}

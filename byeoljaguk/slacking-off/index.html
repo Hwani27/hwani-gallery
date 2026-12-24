@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<meta name="description" content="18:00 칼퇴까지, 부장님 눈을 피해 딴짓 게이지 100%를 채우는 3D 복셀 눈치 게임.">
-<title>수업시간에 딴짓하기 · Slacking Off in Class 3D</title>
+<meta name="description" content="16:00 하교까지, 선생님 눈을 피해 딴짓 게이지 100%를 채우는 3D 복셀 눈치 게임.">
+<title>선생님 몰래 딴짓하기 · Slacking Off Behind the Teacher 3D</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0d13'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle'%3E🕵️%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css?v=261224">
 </head>
@@ -19,7 +19,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-badge" aria-hidden="true">🕵️</span>
-        <span class="brand-t">수업시간에 딴짓하기</span>
+        <span class="brand-t">선생님 몰래 딴짓하기</span>
       </div>
       <div class="top-actions">
         <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴(타이틀)로 돌아가기">🏠<span>메뉴</span></button>
@@ -30,8 +30,8 @@
 
     <div class="daybar">
       <div class="day-meta">
-        <span class="clock" id="clock">17:05</span>
-        <span class="left" id="dayLeft">칼퇴까지 55초</span>
+        <span class="clock" id="clock">15:05</span>
+        <span class="left" id="dayLeft">하교까지 55초</span>
         <span class="score" id="score">0점</span>
         <span class="coin-chip" id="coin">₩ 0</span>
       </div>
@@ -43,18 +43,18 @@
       <span class="vs-prog" id="vsProg">0 / 300</span>
     </div>
 
-    <section class="office" id="office" aria-label="3D 복셀 사무실 복도">
+    <section class="office" id="office" aria-label="3D 복셀 교실 복도">
       <div class="corridor" id="corridor">
         <div class="office3d-host" id="office3d"></div>
-        <div class="office-tag"><span class="live-dot"></span><b id="officeDay">월요일</b><span>17:05 · 잼타워 3층</span></div>
+        <div class="office-tag"><span class="live-dot"></span><b id="officeDay">월요일</b><span>15:05 · 별빛학교 3층</span></div>
         <div class="bubble" id="bubble" hidden>
-          <b class="bub-who" id="bubWho">잼부장</b>
+          <b class="bub-who" id="bubWho">잼선생님</b>
           <p class="bub-tx" id="bubText">흠…</p>
         </div>
       </div>
       <div class="alert" id="alert" data-mode="calm">
         <span class="alert-ic" id="alertIc">😴</span>
-        <span class="alert-tx" id="alertTx">평온 · 부장님은 자리에…</span>
+        <span class="alert-tx" id="alertTx">평온 · 선생님은 교탁에…</span>
         <span class="alert-track"><i id="alertFill"></i></span>
       </div>
     </section>
@@ -75,9 +75,9 @@
               <div class="coin-hud" id="coinHud" hidden aria-live="polite">
                 <div class="ch-top">
                   <span class="ch-px" id="chPrice">₩ 62,480,000</span>
-                  <b class="ch-ret" id="chRet">관망</b>
+                  <b class="ch-ret" id="chRet">지켜보기</b>
                 </div>
-                <div class="ch-tip" id="chTip">버튼 = 매수 · 대박 존에서 매도</div>
+                <div class="ch-tip" id="chTip">버튼 = 사기 · 대박 존에서 팔기</div>
               </div>
             </div>
             <div class="floaters" id="floaters" aria-hidden="true"></div>
@@ -100,21 +100,21 @@
           </div>
           <div class="view excel-view" id="excelView" hidden>
             <div class="xl-top">
-              <span class="xl-file" id="xlFile">Q4_매출보고서_최종_진짜최종.xlsx</span>
+              <span class="xl-file" id="xlFile">수학_문제풀이_최종_진짜최종.xlsx</span>
               <span class="xl-save" id="xlSave">저장됨</span>
             </div>
             <div class="xl-bar"><b>fx</b><span id="xlFormula">=SUM(B2:B9)</span></div>
             <div class="xl-grid" id="xlGrid"></div>
           </div>
           <div class="view eat-view" id="eatView" hidden>
-            <div class="eat-box"><span>🍗</span><b>먹방 중…</b><small>딴짓 고정! 손 뗄 수 없음</small></div>
+            <div class="eat-box"><span>🍗</span><b>간식 먹는 중…</b><small>딴짓 고정! 손 뗄 수 없음</small></div>
           </div>
         </div>
       </div>
       <div class="hint" id="hint">박자에 맞춰 탭하면 보너스 · 광클릭하면 들킨다</div>
       <div class="trade-row" id="tradeRow" hidden>
-        <button class="trade buy on" id="buyBtn" type="button"><span class="tr-ic">🛒</span><span class="tr-tx"><b>매수</b><small>바닥에서 진입</small></span></button>
-        <button class="trade sell" id="sellBtn" type="button"><span class="tr-ic">💸</span><span class="tr-tx"><b>매도</b><small>고점에 청산</small></span></button>
+        <button class="trade buy on" id="buyBtn" type="button"><span class="tr-ic">🛒</span><span class="tr-tx"><b>사기</b><small>바닥에서 사기</small></span></button>
+        <button class="trade sell" id="sellBtn" type="button"><span class="tr-ic">💸</span><span class="tr-tx"><b>팔기</b><small>고점에 팔기</small></span></button>
       </div>
     </section>
 
@@ -131,7 +131,7 @@
         <b class="b-streak" id="bStreak">×1.00</b>
       </div>
       <div class="acting-row" id="actingRow" hidden>
-        <span class="a-label">업무 척도</span>
+        <span class="a-label">공부 척도</span>
         <span class="a-track"><i id="actingFill"></i></span>
         <span class="a-val" id="actingVal">0%</span>
       </div>
@@ -144,14 +144,14 @@
 
     <section class="controls">
       <button class="work-btn" id="workBtn" type="button">
-        <span class="wb-ic">💼</span>
-        <span class="wb-tx"><b>일하는 척!</b><small>누르고 있는 동안 위장 · Space</small></span>
+        <span class="wb-ic">📚</span>
+        <span class="wb-tx"><b>공부하는 척!</b><small>누르고 있는 동안 위장 · Space</small></span>
         <span class="wb-hold" id="wbHold"></span>
       </button>
     </section>
 
     <div class="toast" id="toast" hidden></div>
-    <!-- 연출 레이어: 위기 경보 · 들킴 · 칼퇴 (말풍선/컷신 위에 겹치는 CSS FX) -->
+    <!-- 연출 레이어: 위기 경보 · 들킴 · 하교 (말풍선/컷신 위에 겹치는 CSS FX) -->
     <div class="fxlayer" id="fxlayer" aria-hidden="true">
       <i class="fx-bar top"></i><i class="fx-bar bot"></i>
       <i class="fx-wave"></i>
@@ -166,9 +166,9 @@
       <div class="cine3d-vig"></div>
       <i class="cine-bar top"></i>
       <i class="cine-bar bot"></i>
-      <span class="cine-day" id="cineDay">월요일 · 17:05</span>
+      <span class="cine-day" id="cineDay">월요일 · 15:05</span>
       <div class="cine3d-bub" id="cineBub" hidden>
-        <b id="cineBubWho">잼부장</b>
+        <b id="cineBubWho">잼선생님</b>
         <p id="cineBubText">…</p>
       </div>
       <span class="cine3d-hint">화면을 탭하면 건너뛰기</span>

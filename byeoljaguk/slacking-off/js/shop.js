@@ -1,7 +1,7 @@
-/* ===== 부장님 몰래 딴짓하기 — ② 직급 승진 & 사무실 장비 상점 =====
-   판이 끝날 때마다 점수에 비례한 '월급 루팡 코인(₩)'을 받고,
-   누적 클리어·누적 코인으로 인턴 → 사원 → 대리 → 과장 → 차장 → 부장으로 승진한다.
-   코인으로 사무실 장비를 사면 게임 수치(게이지·척도·경고·감소)에 바로 반영된다.
+/* ===== 선생님 몰래 딴짓하기 — ② 학년 레벨업 & 교실 꿀템 상점 =====
+   판이 끝날 때마다 점수에 비례한 '용돈 코인(₩)'을 받고,
+   누적 클리어·누적 코인으로 전학생 → 학생 → 모범생 → 반장 → 부회장 → 전교회장으로 레벨업한다.
+   코인으로 교실 꿀템를 사면 게임 수치(게이지·척도·경고·감소)에 바로 반영된다.
    진행 상황은 localStorage 에 저장한다. */
 var SHOP = (function () {
   'use strict';
@@ -10,23 +10,23 @@ var SHOP = (function () {
   var MAXLV = 3;
 
   var RANKS = [
-    { id: 'intern', name: '인턴', emoji: '🐣', clears: 0, coins: 0 },
-    { id: 'staff', name: '사원', emoji: '🧑‍💼', clears: 1, coins: 80 },
-    { id: 'daeri', name: '대리', emoji: '🧑‍💻', clears: 4, coins: 320 },
-    { id: 'gwajang', name: '과장', emoji: '👔', clears: 8, coins: 760 },
-    { id: 'chajang', name: '차장', emoji: '🎩', clears: 12, coins: 1300 },
-    { id: 'bujang', name: '부장', emoji: '👑', clears: 17, coins: 1900 }
+    { id: 'intern', name: '전학생', emoji: '🐣', clears: 0, coins: 0 },
+    { id: 'staff', name: '학생', emoji: '🧑‍📚', clears: 1, coins: 80 },
+    { id: 'daeri', name: '모범생', emoji: '🧑‍🎒', clears: 4, coins: 320 },
+    { id: 'gwajang', name: '반장', emoji: '👔', clears: 8, coins: 760 },
+    { id: 'chajang', name: '부회장', emoji: '🎩', clears: 12, coins: 1300 },
+    { id: 'bujang', name: '전교회장', emoji: '👑', clears: 17, coins: 1900 }
   ];
 
   var ITEMS = [
-    { id: 'kbd', icon: '⌨️', name: '기계식 키보드', desc: '위장 업무 척도 상승 +15%',
-      costs: [120, 300, 560], hint: '타자 소리로 위장 게이지가 더 빨리 찬다' },
-    { id: 'monitor', icon: '🖥️', name: '듀얼 모니터', desc: '딴짓 게이지 상승량 +20%',
+    { id: 'kbd', icon: '⌨️', name: '조용한 샤프', desc: '위장 공부 척도 상승 +15%',
+      costs: [120, 300, 560], hint: '샤프 쓰는 소리로 위장 게이지가 더 빨리 찬다' },
+    { id: 'monitor', icon: '🖥️', name: '큰 태블릿', desc: '딴짓 게이지 상승량 +20%',
       costs: [150, 340, 620], hint: '한 번 터치에 딴짓 게이지가 더 오른다' },
-    { id: 'glasses', icon: '🕶️', name: '눈치 안경', desc: '상사 접근 경고 여유 +0.18초',
+    { id: 'glasses', icon: '🕶️', name: '눈치 안경', desc: '선생님 접근 경고 여유 +0.18초',
       costs: [110, 260, 480], hint: '경고 시간이 길어져 위장할 틈이 생긴다' },
-    { id: 'mug', icon: '☕', name: '아메리카노 텀블러', desc: '위장 중 게이지 감소 -40%',
-      costs: [90, 220, 420], hint: '일하는 척하는 동안 게이지가 덜 식는다' }
+    { id: 'mug', icon: '☕', name: '물병 텀블러', desc: '위장 중 게이지 감소 -40%',
+      costs: [90, 220, 420], hint: '공부하는 척하는 동안 게이지가 덜 식는다' }
   ];
 
   var D = { coins: 0, totalCoins: 0, clears: 0, plays: 0, best: 0, up: {} };
@@ -101,7 +101,7 @@ var SHOP = (function () {
     };
   }
 
-  /* ---------- 코인 획득 · 승진 ---------- */
+  /* ---------- 코인 획득 · 레벨업 ---------- */
   function coinsFor(st, cleared) {
     var s = Math.max(0, (st && st.score) || 0);
     var base = Math.round(s / 60);
@@ -128,7 +128,7 @@ var SHOP = (function () {
     if (score > D.best) { D.best = score; save(); }
   }
 
-  /* ---------- 장비 ---------- */
+  /* ---------- 꿀템 ---------- */
   function item(id) {
     for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
     return null;
@@ -188,17 +188,17 @@ var SHOP = (function () {
         btn + '</div>';
     }
     var nxt = nx
-      ? '다음 승진 <b>' + nx.rank.emoji + ' ' + nx.rank.name + '</b> · 클리어 ' +
+      ? '다음 레벨업 <b>' + nx.rank.emoji + ' ' + nx.rank.name + '</b> · 클리어 ' +
         (nx.needsClears ? nx.needsClears + '판' : '✓') + ' · 코인 ' + (nx.needsCoins ? money(nx.needsCoins) : '✓')
-      : '최고 직급 <b>👑 부장</b> 달성!';
+      : '최고 레벨 <b>👑 전교회장</b> 달성!';
     return '<div class="shop-wrap">' +
       '<div class="shop-top">' +
-        '<span class="shop-title">🛒 사무실 장비 상점</span>' +
+        '<span class="shop-title">🛒 교실 꿀템 상점</span>' +
         '<span class="shop-wallet">' + money(D.coins) + '</span>' +
       '</div>' +
       '<div class="shop-rank">' + rankBadge() + '<span class="shop-nxt">' + nxt + '</span></div>' +
       '<div class="shop-list">' + rows + '</div>' +
-      '<p class="shop-note">장비는 사는 즉시 이번 판부터 적용되고, 자동 저장된다.</p>' +
+      '<p class="shop-note">꿀템는 사는 즉시 이번 판부터 적용되고, 자동 저장된다.</p>' +
       '<button class="cta ghost shop-close" id="shopClose" type="button">닫기</button>' +
     '</div>';
   }

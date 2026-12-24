@@ -6,7 +6,7 @@
 
 | 세트 | 원본 에셋 | 쓰는 곳 |
 | --- | --- | --- |
-| `interior_tiles` | https://polyhaven.com/a/interior_tiles | 사무실 바닥 타일 |
+| `interior_tiles` | https://polyhaven.com/a/interior_tiles | 교실 바닥 타일 |
 | `dirty_carpet` | https://polyhaven.com/a/dirty_carpet | 복도 카펫 |
 | `kitchen_wood` | https://polyhaven.com/a/kitchen_wood | 책상 상판·카운터·점프 발판 나무 |
 | `painted_plaster_wall` | https://polyhaven.com/a/painted_plaster_wall | 벽면·매장 벽 |

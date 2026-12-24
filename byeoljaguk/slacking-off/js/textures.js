@@ -1,4 +1,4 @@
-/* ===== 부장님 몰래 딴짓하기 — CC0 실사 텍스처 로더 =====
+/* ===== 선생님 몰래 딴짓하기 — CC0 실사 텍스처 로더 =====
    Poly Haven(CC0) 1K 원본을 512px WebP(diffuse/normal/roughness)로 줄여
    textures/ 에 함께 넣었다. 첫 프레임은 지금까지의 단색·캔버스 재질 그대로
    그리고, 파일이 도착하는 순간 map / normalMap / roughnessMap 만 갈아 끼운다.
@@ -107,7 +107,7 @@ var TX = (function () {
     var rgh = texFor(w.set, 'r', tr[0], tr[1]);
     if (!diffuse && !nrm) return 0;
     if (diffuse) {
-      /* 사진 평균색으로 나눠 원래 색의 밝기·색조를 유지한다 (야간 사무실 무드 보존).
+      /* 사진 평균색으로 나눠 원래 색의 밝기·색조를 유지한다 (야간 교실 무드 보존).
          tint가 있으면 그 색을 그대로 쓴다(캔버스 텍스처라 재질색이 흰색인 면). */
       var c;
       if (w.tint) {

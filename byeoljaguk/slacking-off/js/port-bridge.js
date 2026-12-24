@@ -2,7 +2,7 @@
    원작(hwani-gallery/slacking-off) 화면·로직·소리는 그대로 두고, 별자국(부모 창)과는
    세 가지만 주고받는다.
      · 시작: ?port=1&stage=0..5 → 별자국에서 고른 요일로 바로 시작(원작 타이틀 건너뜀)
-     · 결과: 발각·야근·칼퇴 결과 화면이 뜰 때 결과를 부모에 알리고,
+     · 결과: 발각·방과후·하교 결과 화면이 뜰 때 결과를 부모에 알리고,
              부모가 지급한 별가루를 결과 화면에 한 줄 붙인다.
      · 나가기: 결과 화면 '메뉴로 돌아가기' · 일시정지 '메뉴로 나가기' → 별자국 오락실로
    ?port=1 이 없으면(단독으로 열면) 아무 일도 하지 않는다. */
@@ -38,7 +38,7 @@
     var note = '';
     if (p && p.streakBonus > 0) note = '🔥 ' + p.streak + '연승 달성! 연승 보너스 별가루 +' + p.streakBonus;
     else if (p && p.reward > 0) {
-      if (state.last && state.last.saturday) note = '토요일 특근 · +15 고정';
+      if (state.last && state.last.saturday) note = '토요일 보충수업 · +15 고정';
       else if (p.countToday > 3) note = '오늘 3판이 지나 이번 판은 절반이에요';
     } else if (state.last && state.last.outcome === 'caught') note = '발각되면 별가루 보상이 없어요';
     if (note) {

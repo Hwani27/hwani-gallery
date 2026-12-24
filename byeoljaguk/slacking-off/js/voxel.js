@@ -1,5 +1,5 @@
-/* ===== 부장님 몰래 딴짓하기 — 복셀 3D 공통 빌더 =====
-   Three.js(로컬 r128) 위에서 블록 캐릭터·사무실·미니게임 소품을 만든다.
+/* ===== 선생님 몰래 딴짓하기 — 복셀 3D 공통 빌더 =====
+   Three.js(로컬 r128) 위에서 블록 캐릭터·교실·미니게임 소품을 만든다.
    외부 CDN·이미지 의존 없음. 모든 텍스처는 canvas로 즉석 생성. */
 var VX = (function () {
   'use strict';
@@ -187,7 +187,7 @@ var VX = (function () {
   // so scene3d walk / scan / caught / type poses keep working.
   // o.pat: canvas cloth from toss-boardgames shared/cast3d.js (1 fabric, 2 quilt).
   //        Shoes and the belt use leather (5), hair uses streaks (3) — 별자국 office skin.
-  // o.boss: 잼부장 outfit from that same rig (side part, shirt, tie, pocket square, badge).
+  // o.boss: 잼선생님 outfit from that same rig (side part, shirt, tie, pocket square, badge).
   // o: {suit, shirt, tie, skin, hair, pants, shoe, glasses, bald, cap, belly, scale, badge, pat, boss}
   function humanoid(o) {
     o = o || {};
@@ -391,7 +391,7 @@ var VX = (function () {
     }
   };
 
-  // 사무실 바닥 타일 텍스처
+  // 교실 바닥 타일 텍스처
   function tileTex() {
     return canvasTex(256, 256, function (g, w, h) {
       g.fillStyle = '#39465b'; g.fillRect(0, 0, w, h);
