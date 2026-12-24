@@ -21,6 +21,7 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="nosel.css">
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="quick.css">
 </head>
@@ -61,5 +62,6 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
 <script defer src="js/home.js"></script>
 <script defer src="js/pad-kit.js"></script>
 <script defer src="js/kaltoe-pad.js"></script>
+<script defer src="js/touch-guard.js"></script>
 <script>if('serviceWorker' in navigator){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadCtl)return;try{var last=+sessionStorage.getItem('kaltoe-sw-reload')||0;if(Date.now()-last<30000)return;sessionStorage.setItem('kaltoe-sw-reload',String(Date.now()));}catch(e){}want=true;later();});var want=false;function idle(){var id=window.GAME_ID,a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return false;if(document.querySelector('textarea,#tgScene.show'))return false;if(!id||id==='home')return true;var m=document.getElementById(id==='chess'?'setup':id+'Setup');return !!m&&m.offsetParent!==null;}function later(){if(want&&document.hidden&&idle()){want=false;location.reload();}}document.addEventListener('visibilitychange',later);addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){return r.update();}).catch(function(){});});}</script>
 </body></html>

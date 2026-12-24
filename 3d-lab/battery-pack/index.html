@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07090d">
 <meta name="description" content="EV 배터리팩을 3D로 분해해 상부 커버부터 하부 케이스까지 적층 구조를 살펴보는 자동차 R&amp;D 스튜디오. 냉각 순환·충전 전류 흐름, 부품별 역할, LFP vs NCM 비교.">
 <meta name="format-detection" content="telephone=no">
@@ -10,6 +10,14 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/lab.css?v=1">
+<style id="nosel571">
+/* v5.8: 게임·3D 화면 전역 선택·파란 하이라이트·길게 누르기 콜아웃·멀티터치 확대/바운스 방지 */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation;}
+*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;touch-action:manipulation!important;}
+</style>
+<script id="noselGuard58">(function(){if(window.__noselGuard58)return;window.__noselGuard58=true;const TXT='input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]';const isTxt=t=>!!(t&&t.closest&&t.closest(TXT));const elOf=n=>(n&&(n.nodeType===1?n:n.parentElement))||null;const clr=()=>{try{const s=window.getSelection&&window.getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!isTxt(document.activeElement))s.removeAllRanges()}catch(e){}};document.addEventListener("touchstart",e=>{if(isTxt(e.target))return;clr()},{passive:true,capture:true});["selectstart","dragstart","contextmenu"].forEach(t=>document.addEventListener(t,e=>{if(!isTxt(e.target)){e.preventDefault();clr()}},{passive:false,capture:true}));["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("selectionchange",()=>{try{const s=window.getSelection&&window.getSelection();if(!s||!s.rangeCount||s.isCollapsed)return;if(isTxt(document.activeElement))return;if(isTxt(elOf(s.anchorNode))||isTxt(elOf(s.focusNode)))return;s.removeAllRanges()}catch(e){}})})();
+</script>
 </head>
 <body>
 <div id="app" class="app" data-lang="ko">

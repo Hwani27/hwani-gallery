@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#f5f1e8" />
     <title>어른들의 수능 — 국어 · 수학 · 영어 · 한국사 · 탐구 · 생활</title>
     <meta name="description" content="검색 없이, AI 없이. 내 머리로 푸는 하루 세 문제. 1교시 국어부터 6교시 생활·상식까지, 실제 OMR 답안지 마킹과 오답노트 복습, 같은 시험지 도전장까지." />
@@ -280,7 +280,15 @@
         cursor: pointer;
       }
     </style>
-  </head>
+  <style id="nosel571">
+/* v5.8: 게임·3D 화면 전역 선택·파란 하이라이트·길게 누르기 콜아웃·멀티터치 확대/바운스 방지 */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation;}
+*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;touch-action:manipulation!important;}
+</style>
+<script id="noselGuard58">(function(){if(window.__noselGuard58)return;window.__noselGuard58=true;const TXT='input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]';const isTxt=t=>!!(t&&t.closest&&t.closest(TXT));const elOf=n=>(n&&(n.nodeType===1?n:n.parentElement))||null;const clr=()=>{try{const s=window.getSelection&&window.getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!isTxt(document.activeElement))s.removeAllRanges()}catch(e){}};document.addEventListener("touchstart",e=>{if(isTxt(e.target))return;clr()},{passive:true,capture:true});["selectstart","dragstart","contextmenu"].forEach(t=>document.addEventListener(t,e=>{if(!isTxt(e.target)){e.preventDefault();clr()}},{passive:false,capture:true}));["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("selectionchange",()=>{try{const s=window.getSelection&&window.getSelection();if(!s||!s.rangeCount||s.isCollapsed)return;if(isTxt(document.activeElement))return;if(isTxt(elOf(s.anchorNode))||isTxt(elOf(s.focusNode)))return;s.removeAllRanges()}catch(e){}})})();
+</script>
+</head>
   <body>
     <div id="root">
       <div class="boot-fallback" data-boot-fallback>

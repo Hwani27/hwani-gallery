@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06070b">
 <title>Papalog 3D 게임·캐릭터 아카이브 전시관</title>
 <meta name="description" content="별자국·지금 바로 쏴!·지금 바로 점프·칼퇴 보드게임·딴짓하기·지금 바로 파이트의 캐릭터와 전시물을 3D 전시관에서 관람하세요. 로켓·전차·월드 디오라마를 부품별로 분해해 보고, 1인칭으로 걸어 다닐 수 있습니다.">
@@ -11,6 +11,14 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090d'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23d4b47a' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23d4b47a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/museum.css?v=6">
+<style id="nosel571">
+/* v5.8: 게임·3D 화면 전역 선택·파란 하이라이트·길게 누르기 콜아웃·멀티터치 확대/바운스 방지 */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation;}
+*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;touch-action:manipulation!important;}
+</style>
+<script id="noselGuard58">(function(){if(window.__noselGuard58)return;window.__noselGuard58=true;const TXT='input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]';const isTxt=t=>!!(t&&t.closest&&t.closest(TXT));const elOf=n=>(n&&(n.nodeType===1?n:n.parentElement))||null;const clr=()=>{try{const s=window.getSelection&&window.getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!isTxt(document.activeElement))s.removeAllRanges()}catch(e){}};document.addEventListener("touchstart",e=>{if(isTxt(e.target))return;clr()},{passive:true,capture:true});["selectstart","dragstart","contextmenu"].forEach(t=>document.addEventListener(t,e=>{if(!isTxt(e.target)){e.preventDefault();clr()}},{passive:false,capture:true}));["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("selectionchange",()=>{try{const s=window.getSelection&&window.getSelection();if(!s||!s.rangeCount||s.isCollapsed)return;if(isTxt(document.activeElement))return;if(isTxt(elOf(s.anchorNode))||isTxt(elOf(s.focusNode)))return;s.removeAllRanges()}catch(e){}})})();
+</script>
 </head>
 <body>
 <div id="app" class="app" data-mode="orbit" data-zone="0">

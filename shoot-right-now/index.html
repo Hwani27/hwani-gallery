@@ -27,6 +27,10 @@ if(!l&&/^ja/i.test(navigator.language||""))l="ja";if(l==="en"||l==="ja")location
   /* (v74) Korean UI must not split a word mid-syllable on narrow phones */
   html[lang="ko"]{word-break:keep-all;overflow-wrap:break-word;line-break:strict}
   body{position:fixed;inset:0;width:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  /* (v108) 게임 화면 전역 선택·파란 하이라이트·길게 누르기 콜아웃·멀티터치 확대/바운스 방지 (2026-12-24) */
+  html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}
+  *,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;touch-action:manipulation!important}
   #mgCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#0a1210}
   /* ---- (v106) title: the live 3D dusk city (engine.js TitleBg) shows through;
      only the top and bottom are pressed down with cinematic scrims so the
@@ -68,6 +72,8 @@ if(!l&&/^ja/i.test(navigator.language||""))l="ja";if(l==="en"||l==="ja")location
   #mgSplash .spPct{margin:0;font:800 12px/1 ui-monospace,monospace;letter-spacing:.18em;color:#b9c2ab}
   @media (prefers-reduced-motion:reduce){#mgSplash,#mgSplash .spBar i{transition:none}.tBg i{animation:none}}
 </style>
+<script id="noselGuard58">(function(){if(window.__noselGuard58)return;window.__noselGuard58=true;const TXT='input,textarea,select,[contenteditable="true"],[contenteditable=""],[data-selectable="true"]';const isTxt=t=>!!(t&&t.closest&&t.closest(TXT));const elOf=n=>(n&&(n.nodeType===1?n:n.parentElement))||null;const clr=()=>{try{const s=window.getSelection&&window.getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!isTxt(document.activeElement))s.removeAllRanges()}catch(e){}};document.addEventListener("touchstart",e=>{if(isTxt(e.target))return;clr()},{passive:true,capture:true});["selectstart","dragstart","contextmenu"].forEach(t=>document.addEventListener(t,e=>{if(!isTxt(e.target)){e.preventDefault();clr()}},{passive:false,capture:true}));["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("selectionchange",()=>{try{const s=window.getSelection&&window.getSelection();if(!s||!s.rangeCount||s.isCollapsed)return;if(isTxt(document.activeElement))return;if(isTxt(elOf(s.anchorNode))||isTxt(elOf(s.focusNode)))return;s.removeAllRanges()}catch(e){}})})();
+</script>
 </head>
 <body>
 <div id="mgSplash" aria-hidden="true"><div><p class="spK">RAIL SHOOTER</p><h1>지금 바로 <em>쏴!</em></h1><div class="spBar"><i></i></div><p class="spPct">0%</p><p class="spLoad" style="margin:8px 0 0;font-size:12px;color:#8a947c">불러오는 중</p></div></div>
