@@ -50,16 +50,20 @@
     try {
       var c = document.createElement("canvas");
       var gl = c.getContext("webgl2") || c.getContext("webgl");
-      if (!gl) return false;
       var name = "";
-      try {
-        var ext = gl.getExtension("WEBGL_debug_renderer_info");
-        if (ext) name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
-      } catch (e2) {}
-      try {
-        var lose = gl.getExtension("WEBGL_lose_context");
-        if (lose) lose.loseContext();
-      } catch (e3) {}
+      if (gl) {
+        try {
+          var ext = gl.getExtension("WEBGL_debug_renderer_info");
+          if (ext) name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+        } catch (e2) {}
+        try {
+          var lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+        } catch (e3) {}
+      }
+      // 앱(quality.ts gpuInfo)이 같은 탐침 결과를 나눠 쓰게 남겨요 — WebGL 탐침 컨텍스트를 두 번 만들지 않아요.
+      try { window.__byeolGpuProbe = { webgl: !!gl, renderer: name }; } catch (e4) {}
+      if (!gl) return false;
       return /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|vmware|virtualbox|virgl|goldfish|android emulator|mesa offscreen|swangle/i.test(name);
     } catch (e) {
       return false;

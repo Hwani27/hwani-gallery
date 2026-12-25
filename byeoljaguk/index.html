@@ -6,7 +6,6 @@
 var pc=/KaltoePC|ByeoljagukPC|PlayGamesPC/.test(ua)||(/Android/i.test(ua)&&!mm("(pointer: coarse)")&&mm("(pointer: fine)")&&Math.min(screen.width,screen.height)>=900);
 if(!pc)return;window.__playPc=true;d.classList.add("play-pc");
 var st=document.createElement("style");st.textContent=".play-pc *,.play-pc *::before,.play-pc *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}";(document.head||d).appendChild(st);
-var B=window.__pcPixelBudget;if(B){var rd=Object.getOwnPropertyDescriptor(window,"devicePixelRatio")||Object.getOwnPropertyDescriptor(Window.prototype,"devicePixelRatio");if(rd&&rd.get){var g=rd.get;Object.defineProperty(window,"devicePixelRatio",{configurable:true,get:function(){var r=g.call(window)||1,a=Math.max(1,innerWidth*innerHeight);return Math.max(.75,Math.min(r,Math.sqrt(B/a)))}})}}
 var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),ids=new Map(),nx=1,dt=-1,ok=true,last=-1e9;
 function allow(t){if(t!==dt){dt=t;ok=t-last>=13.5||t<last;if(ok)last=t}return ok}
 window.requestAnimationFrame=function(cb){var id=nx++;function step(t){if(!allow(t)){ids.set(id,raf(step));return}ids.delete(id);cb(t)}ids.set(id,raf(step));return id};
@@ -239,6 +238,19 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
           try { if (window.sessionStorage.getItem("byeol-boot-retry") === "1") return true; } catch (e) {}
           return /[?&]bootretry=/.test(window.location.search);
         }
+        // 첫 화면이 떴으면 주소에서 bootretry 만 지워요(다른 쿼리·해시는 그대로). 남겨 두면 나중에
+        // 진짜로 멈췄을 때 "이미 한 번 다시 불러왔다"고 보고 곧장 실패 화면을 띄워요.
+        function clearBootRetry() {
+          try {
+            var h = window.location.href, hashAt = h.indexOf("#"), hash = hashAt >= 0 ? h.slice(hashAt) : "", base = hashAt >= 0 ? h.slice(0, hashAt) : h;
+            var qAt = base.indexOf("?");
+            if (qAt < 0) return;
+            var parts = base.slice(qAt + 1).split("&"), kept = [];
+            for (var i = 0; i < parts.length; i++) if (parts[i] && !/^bootretry(=|$)/.test(parts[i])) kept.push(parts[i]);
+            if (kept.length === parts.length) return;
+            window.history.replaceState(window.history.state, "", base.slice(0, qAt) + (kept.length ? "?" + kept.join("&") : "") + hash);
+          } catch (e) {}
+        }
         function render() {
           var fill = document.getElementById("boot-fill");
           var pct = document.getElementById("boot-pct");
@@ -270,6 +282,7 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
             if (finished) return;
             finished = true;
             try { window.sessionStorage.removeItem("byeol-boot-retry"); } catch (e) {}
+            clearBootRetry();
             target = 100;
             stage((window.__bootText || {}).arrived || "별자국에 도착했어요");
             setTimeout(function () {
@@ -322,9 +335,12 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
         }, true);
         // 멈춤 감시: 8%에서 12초(진입 번들이 안 옴), 그 뒤 단계에서 30초 진행이 없으면
         // 캐시를 건너뛰어 한 번만 자동으로 다시 불러오고, 그래도 멈추면 다시 시도 버튼을 보여 줘요.
+        // PC용 구글 플레이 게임(가상 GPU)은 첫 번들 평가·WebGL 준비가 느려서 여유를 더 줘요(20초·45초).
+        var slowPc = false;
+        try { slowPc = window.__playPc === true || /ByeoljagukPC|PlayGamesPC/.test(navigator.userAgent || ""); } catch (e) {}
         setInterval(function () {
           if (finished) return;
-          var limit = target <= 8 ? 12000 : 30000;
+          var limit = target <= 8 ? (slowPc ? 20000 : 12000) : slowPc ? 45000 : 30000;
           if (Date.now() - lastProgressAt < limit) return;
           if (alreadyRetried()) { window.__byeolBoot.fail(); return; }
           try { window.sessionStorage.setItem("byeol-boot-retry", "1"); } catch (e) {}
@@ -359,8 +375,8 @@ window.cancelAnimationFrame=function(id){var n=ids.get(id);if(n!=null){caf(n);id
     <!-- gallery-inject -->
     <script>window.__byeolSurfHooks = true;</script>
     <script src="./dino-vehicle.js?v=20261217-1"></script>
-    <script type="module" crossorigin fetchpriority="high" src="./assets/index-DWZ4oDgt.js"></script>
-    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-DW68n0Ue.css">
+    <script type="module" crossorigin fetchpriority="high" src="./assets/index-lq2Qe1yx.js"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="./assets/index-Nyj6t_1F.css">
   </head>
   <body>
     <div id="root"></div>
