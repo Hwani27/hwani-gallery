@@ -57,7 +57,7 @@
   setTimeout(syncMenuBanner, 150);
 
   // Show interstitial ad when transitioning to another world:
-  // 1) After clearing a world's last stage (*-5) and tapping Next Stage
+  // 1) After clearing a world's last stage (*-4) and tapping Next Stage
   // 2) When starting a new world's first stage (2-1, 3-1, 4-1, ...) from map or stage list
   var adBusy = false;
   var lastInterstitialAt = 0;
@@ -70,7 +70,7 @@
       var h2 = overEl && overEl.querySelector('h2');
       var title = h2 ? h2.textContent || '' : '';
       var txt = overBtn.textContent || '';
-      if (/-5\b/.test(title) && /다음|Next/i.test(txt)) return overBtn;
+      if (/\d+-4\b/.test(title) && /다음|Next/i.test(txt)) return overBtn;
       return null;
     }
 
