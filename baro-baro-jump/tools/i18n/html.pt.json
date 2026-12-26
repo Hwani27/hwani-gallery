@@ -58,6 +58,7 @@
   "'<span class=\"gqi\">⚙️</span><span class=\"gql\"> 화질: </span><b>'": "'<span class=\"gqi\">⚙️</span><span class=\"gql\"> Qualidade: </span><b>'",
   "\"⚙️ 화질: \"": "\"⚙️ Qualidade: \"",
   "\"화질 설정 (자동/높음/보통/낮음)\"": "\"Configurações de qualidade (Automático/Alto/Normal/Baixo)\"",
+  "\"화질 설정 (자동/보통/낮음)\"": "\"Configurações de qualidade (Automático/Normal/Baixo)\"",
   "\"🛟 기기 백업에서 기록을 복구했어요\"": "\"🛟 Progresso restaurado do backup deste aparelho\"",
   "\"기기 백업이 아직 없어요. 한 번 저장하면 자동으로 만들어져요.\"": "\"Ainda não há backup neste aparelho. Ele é criado ao salvar uma vez.\"",
   "\"기기 백업이 없어서 복구할 수 없어요.\"": "\"Não há backup neste aparelho para restaurar.\"",

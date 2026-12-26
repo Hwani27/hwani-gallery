@@ -1,4 +1,4 @@
-/* 지금 바로 점프 — es 공용 스크립트 사전 (v6.9.84 · tools/i18n/make-l10n.mjs 로 생성).
+/* 지금 바로 점프 — es 공용 스크립트 사전 (v6.9.85 · tools/i18n/make-l10n.mjs 로 생성).
  * 이 페이지에서만 불러옵니다. ko·en 페이지는 이 파일을 쓰지 않습니다. */
 window.JPL10N = {
   "stageFx": {
@@ -125,5 +125,9 @@ window.JPL10N = {
       "pt": "A pular · X dash · Start pausa"
     },
     "code": "es"
+  },
+  "playGames": {
+    "board": "🏆 Clasificación",
+    "ach": "🏅 Logros"
   }
 };

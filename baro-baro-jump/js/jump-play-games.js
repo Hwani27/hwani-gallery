@@ -5,7 +5,7 @@
  *   - 안드로이드 WebView 래퍼가 아래 JS 인터페이스를 addJavascriptInterface 로 붙이면 그때부터 살아난다.
  *       window.JumpPlayGames = { isSignedIn(), unlock(id), submit(boardId, value), showBoard(boardId), showAchievements() }
  *     (인터페이스 이름은 JumpPlayGames 말고도 PlayGames · AndroidPlayGames · PlayGamesServices · GamesServices 를 인식한다)
- *     결과 통보(선택): window.__jpgResult(action, id, ok)
+ *     결과 통보(선택): window.__jpgResult(action, id, ok) — 실패(false) 면 성공할 때까지 최대 3번 다시 보냄(재전송 큐)
  *   - 실제 Play ID 는 window.JP_PLAY_GAMES = { ids:{ 'leaderboard.time_attack_total':'Cgk…', 'achievement.first_clear':'Cgk…' } }
  *     로 넣거나(HTML 에서 이 스크립트보다 먼저), 아래 DEFAULT_IDS 표를 채운다. ID 가 비어 있으면 그 항목은 건너뛴다.
  *
@@ -79,7 +79,8 @@
     if (!b) { remember(key, 1, false, "no-bridge"); return false; }
     if (!id) { remember(key, 1, false, "no-id"); return false; }
     if (sent["a:" + key]) return false;
-    try { b.unlock(id); sent["a:" + key] = 1; remember("ach:" + key, 1, true); return true; } catch (e) { remember(key, 1, false, "err"); return false; }
+    rememberPending("unlock", id, key, 1);
+    try { b.unlock(id); sent["a:" + key] = 1; remember("ach:" + key, 1, true); return true; } catch (e) { delete pending[pendKey("unlock", id)]; remember(key, 1, false, "err"); return false; }
   }
   function submit(key, value) {
     if (!isFinite(value)) return false;
@@ -89,7 +90,8 @@
     if (!id) { remember("lb:" + key, value, false, "no-id"); return false; }
     var prev = sent["l:" + key];
     if (prev !== undefined && (def.lower ? value >= prev : value <= prev)) return false;   /* 더 좋아졌을 때만 */
-    try { b.submit(id, value); sent["l:" + key] = value; remember("lb:" + key, value, true); return true; } catch (e) { remember("lb:" + key, value, false, "err"); return false; }
+    rememberPending("submit", id, key, value);
+    try { b.submit(id, value); sent["l:" + key] = value; remember("lb:" + key, value, true); return true; } catch (e) { delete pending[pendKey("submit", id)]; remember("lb:" + key, value, false, "err"); return false; }
   }
   function showBoard(key) {
     var b = bridge(); var id = idOf("leaderboard", key);
@@ -151,9 +153,56 @@
     if (best["E-5"] && best["E-5"].clear) unlock("dream_awake");
   }
 
+  /* ---------- 4-2) 네이티브 결과 통보 window.__jpgResult(action, id, ok) + 실패 재전송 큐 ----------
+     래퍼(Android)가 unlock/submit 결과를 알려 오면 여기서 받는다.
+       ok = true  → 보냄 확인, 큐에서 뺌
+       ok = false → 실패 — poll(1.5초)마다 최대 MAX_RETRY 번 다시 보냄. 그래도 안 되면 giveup 로그만 남김
+     결과 통보 자체가 없어도(선택 사항) 동작은 그대로다(큐에만 남고 다시 보내지 않음). */
+  var pending = {};      /* "action:id" -> { action, id, key, value, tries, failed, at } */
+  var MAX_RETRY = 3, RETRY_GAP = 1500;
+  function pendKey(action, id) { return action + ":" + id; }
+  function rememberPending(action, id, key, value) {
+    var k = pendKey(action, id);
+    pending[k] = { action: action, id: id, key: key, value: value, tries: 0, failed: false, at: 0 };
+  }
+  function resendOne(p) {
+    var b = bridge();
+    if (!b) return false;
+    try {
+      if (p.action === "unlock") { if (typeof b.unlock !== "function") return false; b.unlock(p.id); return true; }
+      if (p.action === "submit") { if (typeof b.submit !== "function") return false; b.submit(p.id, p.value); return true; }
+    } catch (e) {}
+    return false;
+  }
+  function flushPending() {
+    var now = Date.now();
+    for (var k in pending) {
+      var p = pending[k];
+      if (!p.failed || now - p.at < RETRY_GAP) continue;
+      p.tries++;
+      p.at = now;
+      if (p.tries > MAX_RETRY) { delete pending[k]; remember(p.action + ":" + p.key, p.value, false, "giveup"); continue; }
+      remember(p.action + ":" + p.key, p.value, false, "retry-" + p.tries);
+      if (!resendOne(p)) { delete pending[k]; remember(p.action + ":" + p.key, p.value, false, "giveup"); }
+    }
+  }
+  function onResult(action, id, ok) {
+    action = String(action || "").toLowerCase();
+    var good = !(ok === false || ok === 0 || ok === "0" || ok === "false");
+    var k = pendKey(action, id), p = pending[k];
+    if (!p) { remember("result:" + action, id, good, good ? "ack" : "fail"); return false; }
+    if (good) { delete pending[k]; remember(p.action + ":" + p.key, p.value, true, "ack"); return true; }
+    if (p.tries >= MAX_RETRY) { delete pending[k]; remember(p.action + ":" + p.key, p.value, false, "giveup"); return false; }
+    p.failed = true; p.at = 0;
+    remember(p.action + ":" + p.key, p.value, false, "fail-" + (p.tries + 1));
+    return false;
+  }
+  try { window.__jpgResult = function (action, id, ok) { try { return onResult(action, id, ok); } catch (e) { return false; } }; } catch (e) {}
+
   /* ---------- 5) 조용한 감시 (게임 본체는 그대로) ---------- */
   var lastSig = "";
   function poll() {
+    try { flushPending(); } catch (e) {}
     try {
       if (!window.__ba || typeof window.__ba.save !== "function") return;
       var save = window.__ba.save();
@@ -166,12 +215,59 @@
   setInterval(poll, 1500);
   try { window.addEventListener("load", function () { setTimeout(poll, 800); }); } catch (e) {}
 
+  /* ---------- 6-2) 월드맵 「순위표」 · 「업적」 버튼 (네이티브 브리지가 있을 때만) ----------
+     Play Games 브리지(window.JumpPlayGames 등)가 없으면(웹·토스) 아무 버튼도 달지 않는다 → 토스 순위표(GC7)와 겹치지 않음. */
+  var UI = {
+    ko: { board: "🏆 순위표", ach: "🏅 업적" },
+    en: { board: "🏆 Leaderboard", ach: "🏅 Achievements" }
+  };
+  function labels() {
+    try {
+      var l = String((document.documentElement && document.documentElement.lang) || "").toLowerCase();
+      if (l.indexOf("en") === 0) return UI.en;
+      if (l.indexOf("ko") === 0 || !l) return UI.ko;
+      if (window.JPL10N && window.JPL10N.playGames) return window.JPL10N.playGames;
+    } catch (e) {}
+    return UI.en;
+  }
+  function cssOnce() {
+    try {
+      if (document.getElementById("jpgCss")) return;
+      var st = document.createElement("style");
+      st.id = "jpgCss";
+      st.textContent = "#baMap .ba-btns button.jpgbtn{background:linear-gradient(180deg,rgba(255,222,140,.22),rgba(255,180,60,.12));color:#ffe0a0;border-color:rgba(255,214,120,.6);}";
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+  function defaultBoard() {
+    if (idOf("leaderboard", "time_attack_total")) return "time_attack_total";
+    for (var k in BOARDS) if (idOf("leaderboard", k)) return k;
+    return "";
+  }
+  function mapButtons(add) {
+    if (typeof add !== "function") return false;
+    var b = bridge();
+    if (!b) return false;                 /* 웹·토스: 버튼 없음 */
+    var T = labels(), n = 0;
+    cssOnce();
+    if (typeof b.showBoard === "function") {
+      add(T.board, function () { var k = defaultBoard(); if (k) showBoard(k); else remember("lb-ui", 0, false, "no-id"); }, "jpgbtn");
+      n++;
+    }
+    if (typeof b.showAchievements === "function") {
+      add(T.ach, function () { showAchievements(); }, "jpgbtn");
+      n++;
+    }
+    return n > 0;
+  }
+
   /* ---------- 6) 바깥에 공개 (진단·시험용) ---------- */
   window.__jumpPlayGames = {
     get mode() { return bridge() ? "native" : "none"; },
     boards: BOARDS, achievements: ACHIEVEMENTS, mainStages: MAIN,
     signedIn: signedIn, sync: sync, poll: poll,
     unlock: unlock, submit: submit, showBoard: showBoard, showAchievements: showAchievements,
-    log: log, reset: function () { sent = {}; lastSig = ""; log.length = 0; }
+    mapButtons: mapButtons, result: onResult, pending: function () { return Object.keys(pending).map(function (k) { return { action: pending[k].action, id: pending[k].id, key: pending[k].key, value: pending[k].value, tries: pending[k].tries, failed: pending[k].failed }; }); },
+    log: log, reset: function () { sent = {}; pending = {}; lastSig = ""; log.length = 0; }
   };
 })();
