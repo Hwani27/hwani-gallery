@@ -1,0 +1,1 @@
+import{c as t}from"./chunk-OVH7SH3I.js";t();function h(i=2,n=3e6,e=window.innerWidth,a=window.innerHeight){let o=window.devicePixelRatio||1,r=Math.sqrt(n/Math.max(1,e*a));return Math.max(.5,Math.min(i,o,r))}export{h as a};
