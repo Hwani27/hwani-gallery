@@ -51,6 +51,8 @@
     "#jsfxLayer .jsfx-tip b{display:block;font-size:15px;font-weight:900;color:#ffe08a;letter-spacing:.01em;}",
     "#jsfxLayer .jsfx-tip span{display:block;font-size:13px;font-weight:700;line-height:1.35;opacity:.95;margin-top:2px;word-break:keep-all;}",
     "#jsfxLayer .jsfx-clear{position:absolute;left:50%;top:30%;font-weight:900;font-size:clamp(42px,11vw,86px);letter-spacing:.06em;color:#fff;opacity:0;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 30px rgba(255,214,90,.95),0 6px 0 rgba(160,60,10,.72),0 12px 30px rgba(0,0,0,.55);}",
+    /* 좁은 세로 화면: 우측 상단 화질칩(#gqBtn 132~160px)·시점칩(#view7Btn 172~202px) 아래로 안내 배너를 내려 겹침 0 */
+    "@media (max-width:640px) and (orientation:portrait){#jsfxLayer .jsfx-boss{top:max(23%,calc(212px + var(--sat,env(safe-area-inset-top,0px))));}#jsfxLayer .jsfx-tip{top:max(21%,calc(212px + var(--sat,env(safe-area-inset-top,0px))));}}",
     /* 스테이지 진입 타이틀(tc53): 본체 css53 보다 우선하도록 html body #blockaction #tc53 로 적는다 */
     "html body #blockaction #tc53{top:23%;}",
     "html body #blockaction #tc53 .bar{width:min(560px,90%);box-sizing:border-box;padding:12px 20px 13px;border-radius:14px;background:linear-gradient(135deg,rgba(16,11,40,.92),rgba(34,22,74,.86));border:1px solid rgba(255,224,150,.34);border-left:5px solid #ffd25a;box-shadow:0 14px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transform:none;opacity:0;}",
