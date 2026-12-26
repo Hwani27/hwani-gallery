@@ -1,8 +1,16 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v189, 2026-12-23)
+# 지금 바로 쏴! — 공동작업 인수인계 (v190, 2026-12-26)
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
 > 코드를 고쳤으면 **같은 커밋에서 이 문서도 같이 갱신**한다.
+
+## v190 변경 요약 (2026-12-26) — 엔딩 시네마틱 시범 3편 (1-1 · 2-3 · 3-9)
+
+100선 "엔딩 시네마틱". 클리어 후 결과 카드 **앞에** 작전의 거리에서 배우들이 노는 엔딩 장면을 재생한다(시범 3편: `S[6].ending` 1-1 서울 함락 · `S[1].ending` 2-3 서울 수복 · `S[5].ending` 3-9 백두산). 오프닝과 같은 문법(`build(C) → shots`, `say: [[at, who, ko, en, until]]`, `cam`, `step`, `ev`, `fade`)이고, 표정은 `S.endingMoods`(오프닝의 `S.moods` 와 같은 글자, 대사 순서대로)로 준다.
+- **`rail.js`**: `cineBuild(ctx, kind)` · `cineReady(kind)` · `cineOpen(card, onDone)` — `kind: "ending"` 이면 `MGCine[id].ending.build(C)` 와 `endingMoods` 를 쓴다. `playEndings(id, done, ctx)` 가 `MGCine[id].ending` 이 있으면 `cineBuild(ctx,"ending")` → `cineOpen(endingTitleCard, onDone)` 로 재생한다. **그 작전의 말풍선 엔딩(`S.ends[id]`)은 건너뛰고**(같은 작별을 두 번 하지 않게) 챕터 엔딩·크레딧(3-9 뒤 `CHAPTERS[3]` 최종 엔딩)은 그대로 이어서 재생한다. `건너뛰기 ▸▸`/`SKIP ▸▸`/`スキップ ▸▸` 누르면 즉시 `onDone` → (다음 엔딩 또는) 결과 카드. 빌드·재생·프레임 예외는 모두 try/catch 로 말풍선 엔딩·결과 카드로 넘어간다. 테스트 훅 `window.__playEnding(id)`(현재 작전의 엔딩만 재생).
+- **`cine.js` 공통 카메라 구도 헬퍼 5종** (엔딩 확장용, `camKit(C)` 를 `build(C)` 첫 줄에 호출): `otsBrief(speaker, listener, {side, d, off, push, f, dy})` 어깨너머 · `closeUp(actor, {side, dist, yOff, up, push, f})` 클로즈업 · `heroLow(actor, {side, dist, low, f, push, lift})` 로우 앵글 승리 컷 · `panWide(from, to, {ease, push})` 전경 천천히 훑기 · `snapShake(target, {amp, zoom, hitT, ...})` 급컷 + 짧은 줌·셰이크. 시범 3편 사용처: 6-1 snapShake, 6-3 otsBrief, 6-4 panWide / 1-1 panWide, 1-2 otsBrief, 1-3 closeUp, 1-4 heroLow / 5-2 otsBrief, 5-3 heroLow, 5-4 panWide.
+- **`ja.js`**: 엔딩 타이틀 카드·대사 26줄 일본어 추가. **`sw.js`** `CACHE` → `srn-v190`, `index.html`·`en.html`·`ja.html` `?v=190`.
+- 스크린샷 검증(데스크톱 1280×720, 한국어): 3편 각 4컷 캡처, `window.__cineErr` 0건, 1-1 은 실제 클리어(`RAIL.win()`)→엔딩→`건너뛰기`→결과 카드까지 확인. 모바일 세로·일본어·영어·5-3/5-4 컷은 미촬영(헤드리스 SwiftShader 환경 불안정). 나머지 20개 작전 엔딩은 같은 `S[id].ending` + 헬퍼 조합으로 추가하면 된다.
 
 ## v189 변경 요약 (2026-12-24)
 

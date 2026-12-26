@@ -135,6 +135,72 @@
   const only = (C) => (...g) => C.showOnly([].concat(...g));
   const aimAll = (l, t, a) => l.forEach((m, i) => { m.aim = sm(t, a + i * 0.08, a + 0.25 + i * 0.08); });
 
+  /* ---- (v190) shared camera framing helpers: for every acted ending ----
+     Each takes the kit's actors (C.man(...)) and returns a shot's `cam`:
+     (k, t) => [x, y, z, lookX, lookY, lookZ, fov]. Call camKit(C) at the top of
+     build(C) so they know the kit in use. */
+  let CK = null;
+  const camKit = (C) => { CK = C; return C; };
+  /* 1. otsBrief(speaker, listener, o) — over-the-shoulder briefing / radio:
+     past the speaker's shoulder to the listener's face. o: side 1|-1 flips the
+     shoulder, d distance behind the speaker (1.85), off off-shoulder offset
+     (1.42: the speaker sits at the frame edge), push (0.28), f fov (38),
+     dy camera height over his eyes (0.16) */
+  function otsBrief(speaker, listener, o) {
+    const q = o || {}, side = q.side == null ? 1 : q.side, d0 = q.d == null ? 1.85 : q.d, off = q.off == null ? 1.42 : q.off, push = q.push == null ? 0.28 : q.push, f = q.f || 38, dy = q.dy == null ? 0.16 : q.dy;
+    return (k) => {
+      const ax = speaker.m.position.x, az = speaker.m.position.z, bx = listener.m.position.x, bz = listener.m.position.z, L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, s2 = side * off, D = d0 - push * k;
+      return [ax - dx * D + dz * s2, CK.eye(speaker) + dy, az - dz * D - dx * s2, bx + dz * s2 * 0.1, CK.eye(listener) - 0.1, bz - dx * s2 * 0.1, f];
+    };
+  }
+  /* 2. closeUp(actor, o) — close on a face and what he carries. o: side angle
+     off straight-on in rad (0.3), dist (1.45), yOff camera height about the
+     eyes (0), up lifts the look point to take in the sky (0), push (0.22), f (32) */
+  function closeUp(actor, o) {
+    const q = o || {}, side = q.side == null ? 0.3 : q.side, dist = q.dist == null ? 1.45 : q.dist, push = q.push == null ? 0.22 : q.push, f = q.f || 32, yOff = q.yOff || 0, up = q.up || 0;
+    const face = CK.face(actor, side, dist, { f: f, push: push, dy: yOff, ly: yOff * 0.5 + up });
+    return (k) => face(k);
+  }
+  /* 3. heroLow(actor, o) — low-angle victory shot: down on the heels in front
+     of him, looking up at his face and the sky. o: side angle off his facing
+     (0), dist (2.2), low camera height (0.62), f (46), push (0.16), lift slow
+     tilt up (0.3) */
+  function heroLow(actor, o) {
+    const q = o || {}, side = q.side || 0, d = q.dist || 2.2, low = q.low == null ? 0.62 : q.low, f = q.f || 46, push = q.push == null ? 0.16 : q.push, lift = q.lift == null ? 0.3 : q.lift;
+    return (k) => {
+      const px = actor.m.position.x, pz = actor.m.position.z, w = actor.m.rotation.y + side, D = d - push * k, ey = CK.eye(actor);
+      return [px + Math.sin(w) * D, low + 0.1 * k, pz + Math.cos(w) * D, px, ey + 0.1 + lift * k * 0.5, pz, f];
+    };
+  }
+  /* 4. panWide(from, to, o) — a wide, slow sweep between two marks, each
+     [x, y, z, lookX, lookY, lookZ, fov]. o: ease "smooth" | "out" | "linear",
+     push (0: narrows the fov over the move) */
+  function panWide(from, to, o) {
+    const q = o || {}, ease = q.ease || "smooth", push = q.push || 0, f0 = from[6] || 46, f1 = (to[6] || f0) - push;
+    return (k) => {
+      const e = ease === "out" ? 1 - (1 - k) * (1 - k) : ease === "linear" ? k : k * k * (3 - 2 * k);
+      return [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e, from[2] + (to[2] - from[2]) * e, from[3] + (to[3] - from[3]) * e, from[4] + (to[4] - from[4]) * e, from[5] + (to[5] - from[5]) * e, f0 + (f1 - f0) * e];
+    };
+  }
+  /* 5. snapShake(target, o) — a snap cut with a short punch-in and shake that
+     calms down: an ambush, a blast, a shell landing. target: an actor or a
+     base mark [x, y, z, lookX, lookY, lookZ, fov]. o: amp shake (0.18), zoom
+     punch-in (1.22), hitT seconds to calm (0.5); for an actor also side
+     (0.24), dist (2.8), f (44), push (0.12, ratio); for a mark push is metres
+     drifted toward the look point over the shot (0.5) */
+  function snapShake(target, o) {
+    const q = o || {}, amp = q.amp == null ? 0.18 : q.amp, zoom = q.zoom == null ? 1.22 : q.zoom, hitT = q.hitT == null ? 0.5 : q.hitT, f = q.f || 44;
+    const act = target && target.m ? target : null, mark = act ? null : target, base = act ? CK.face(act, q.side == null ? 0.24 : q.side, q.dist || 2.8, { f: f, push: q.push == null ? 0.12 : q.push }) : null, push = act ? 0 : (q.push == null ? 0.5 : q.push);
+    return (k, t) => {
+      const tt = t || 0, e = Math.max(0, 1 - tt / hitT), s = amp * e * e, v = (base ? base(k) : mark.slice(0, 7)).slice();
+      if (push) { const dx = v[3] - v[0], dy = v[4] - v[1], dz = v[5] - v[2], L = Math.hypot(dx, dy, dz) || 1, p = push * k; v[0] += dx / L * p; v[1] += dy / L * p; v[2] += dz / L * p; }
+      v[0] += Math.sin(tt * 71) * s; v[1] += Math.cos(tt * 83) * s * 0.8; v[2] += Math.sin(tt * 59 + 1) * s * 0.5;
+      v[3] += Math.sin(tt * 67 + 2) * s * 0.7; v[4] += Math.cos(tt * 77) * s; v[5] += Math.sin(tt * 61) * s * 0.5;
+      v[6] = (v[6] || f) * (1 + (zoom - 1) * e);
+      return v;
+    };
+  }
+
   /* 1-2 대전: the refugee train */
   S[7] = {
     build(C) {
@@ -888,6 +954,196 @@
     }
   };
 
+  /* ================= (v190) ENDINGS: acted after the mission is cleared =================
+     The same grammar as the openings: build(C) places the cast in the stage's
+     own street and returns the shots. rail.js plays these before the result
+     card (cineBuild(ctx, "ending"), cineOpen(card, onDone)); the face of each
+     line, in order, is in S.endingMoods below. The camera framing helpers
+     above (otsBrief · closeUp · heroLow · panWide · snapShake) are shared by
+     every ending. */
+
+  /* 1-1 서울 함락 · 작전 종료: the last wall holds until the last of the people are across */
+  S[6].ending = {
+    build(C) {
+      camKit(C);
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C), Z = -11;
+      /* the last wall across the boulevard, the gap in the middle left open for the stragglers */
+      const wall = [C.bags(-5.6, Z, 2.6, 3), C.bags(-2.95, Z, 2.1, 3), C.bags(2.95, Z, 2.1, 3), C.bags(5.6, Z, 2.6, 3), C.jersey(-8.4, Z + 0.3, 2.2), C.jersey(8.4, Z + 0.3, 2.2), C.crate(4.8, Z - 2.6, 0.5), C.crate(-5.5, Z - 2.3, -0.3), C.crate(-5.3, Z - 2.3, 0.1, 0.62)];
+      const folk = many(C, 9, (i) => (i % 3 === 1 ? "civ2" : "civ")), lead = C.man("civ", 0, 0, 0, { skin: "civ2" });
+      const sx = [-0.95, 0.55, -0.5, 0.95, 0.05, -0.8, 0.8, -0.2, 0.35];
+      const stream = () => folk.forEach((a, i) => { a.at(sx[i] * 1.45, -9.4 + (i % 5) * 1.5 + ((i / 5) | 0) * 1.1, PI); a.pose("free"); a.go(sx[i], -34 - (i % 3) * 2, 3.0 + (i % 3) * 0.3); });
+      const smoke = (dt) => { if (Math.random() < dt * 5) C.smoke((Math.random() - 0.5) * 18, 5.5 + Math.random() * 5, 20 + Math.random() * 26, 1.7, 0x3a322e, 1.7); };
+      return [
+        /* 1. the shell has just landed: behind the bags, catching their breath */
+        { t: 4.2, fade: "in", card: 1.9,
+          on() {
+            show(us); all(us, (a) => { a.pose("hold"); a.aim = 0; });
+            kim.at(-0.25, Z - 1.3, 0.1); kim.pose("kneel"); park.at(-1.05, Z - 1.12, 0.22); kang.at(0.62, Z - 1.33, -0.06); me.at(0.12, Z - 2.85, 0.1);
+            kang.gun(false); kim.gun(true);
+          },
+          cam: snapShake([0.55, 1.78, Z + 4.5, -0.05, 1.85, Z - 1.3, 42], { amp: 0.2, zoom: 1.16, hitT: 0.55, push: 1.3 }), hand: 0.014,
+          step(k, t, dt) { smoke(dt); kim.head(0.16 + 0.08 * Math.sin(t * 2.4), 0); park.head(0.1 + 0.2 * sm(t, 2.2, 3.0), 0.18); kang.head(0.05, -0.08); kim.tremble = 0.4 * Math.max(0, 1 - t / 2.6); },
+          ev: [[0.06, () => { C.boom(-9.5, 2.5, 9, 2.2); }], [2.4, () => C.sfx("hit")]],
+          say: [[2.0, "kim", "하아… 하아… 다 건넜어요?", "Hah… hah… Did they all get across?", 4.1]] },
+        /* 2. the last of them file through the gap toward the river, and one stops to thank them */
+        { t: 5.0,
+          on() {
+            show(us, folk, lead); stream(); folk.forEach((a) => { a.md = "c"; });
+            kang.at(1.45, Z - 1.3, -0.35); park.at(-1.55, Z - 1.15, 0.3); kim.at(1.9, Z - 1.95, -0.12); me.at(1.0, Z - 3.2, 0.12);
+            all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(true); }); kang.gun(false);
+            lead.at(0.35, Z + 1.9, PI); lead.pose("free"); lead.go(-0.4, Z - 3.4, 2.5);
+          },
+          cam: [[-5.5, 1.62, Z - 8.0, 0.2, 1.28, Z - 1.6, 44], [-5.0, 1.55, Z - 7.2, 0.2, 1.28, Z - 1.5, 42]], hand: 0.015,
+          step(k, t, dt) {
+            smoke(dt);
+            if (!lead.to) { lead.yaw = 0.72; lead.pose("wave"); }
+            kang.head(0, -0.35 * sm(t, 2.4, 3.1)); park.head(-0.06, 0.36 * sm(t, 0.2, 0.9)); kim.head(0.06, -0.2);
+          },
+          ev: [[0.3, () => C.sfx("whoosh")]],
+          say: [[0.35, "park", "다 건넜다… 한 사람도 안 남았어.", "That's the last of them… not one left behind.", 2.55],
+                [2.65, "civ", "고맙습니다… 평생 잊지 않겠어요.", "Thank you… I'll never forget this.", 5.0]] },
+        /* 3. over the player's shoulder to Kang: we lent Seoul, we did not give it up */
+        { t: 4.6,
+          on() {
+            show(us); all(us, (a) => { a.pose("hold"); a.aim = 0; });
+            me.at(1.45, Z - 3.0, 0); kang.at(0.5, Z - 1.35, 0); kim.at(-2.7, Z - 1.3, 0.12); park.at(-4.1, Z - 1.15, 0.16);
+            me.face(kang); kang.face(me); kim.face(kang); park.face(kang);
+            me.gun(true); kang.gun(false);
+          },
+          cam: otsBrief(me, kang, { side: -1, d: 1.78, off: 1.45, push: 0.32, f: 38, dy: 0.17 }), hand: 0.012,
+          step(k, t, dt) { smoke(dt); me.head(0.03, 0); kang.head(0.02, -0.3 * (1 - sm(t, 2.1, 2.7))); },
+          say: [[0.3, "me", "…서울, 이대로 내주는 겁니까?", "…Sir, are we just giving Seoul up?", 2.25],
+                [2.35, "kang", "내주는 거 아냐. 반드시 돌아온다.", "We're not giving it up. We're coming back.", 4.5]] },
+        /* 4. a wide sweep up the burning boulevard from behind them: Daejeon is next */
+        { t: 3.8, fade: "out",
+          on() {
+            show(us); all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(true); }); kang.gun(false);
+            park.at(-1.5, Z - 1.2, 0); kim.at(-0.4, Z - 1.32, 0); kang.at(0.8, Z - 1.35, 0); me.at(1.9, Z - 1.75, 0);
+          },
+          cam: panWide([1.9, 1.5, Z - 6.2, 0.2, 1.75, Z + 10, 46], [-0.3, 3.3, Z - 9.4, 0.45, 2.4, Z + 24, 44]), ease: "out", hand: 0.012,
+          step(k, t, dt) { smoke(dt); kang.head(-0.05, 0); },
+          ev: [[1.5, () => C.boom(-16, 6, 34, 2.2)]],
+          say: [[0.4, "kang", "다음은 대전이다.", "Daejeon is next.", 3.5]] }
+      ];
+    }
+  };
+
+  /* 2-3 서울 수복 · 깃발을 다시: the avenue is ours again, and the sky is its own colour */
+  S[1].ending = {
+    build(C) {
+      camKit(C);
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const folk = many(C, 12, (i) => (i % 3 === 1 ? "civ2" : "civ")), lead = C.man("civ", 0, 0, 0, { skin: "civ2" }), kid = C.man("civ", 0, 0, 0, { skin: "civ4", s: 0.66, mute: 1 });
+      const CROWD = [[-5.2, -5.6], [-3.9, -4.4], [-2.5, -5.9], [3.7, -5.7], [5.0, -4.5], [6.2, -6.3], [-6.5, -7.6], [6.8, -8.4], [-4.9, -3.2], [4.4, -3.1], [-1.9, -3.8], [1.9, -3.9]];
+      const crowd = () => folk.forEach((a, i) => { const q = CROWD[i]; a.at(q[0], q[1], PI + (q[0] < 0 ? 0.25 : -0.25)); a.pose("cheer"); });
+      const smoke = (dt, on) => { if (on && Math.random() < dt * 6) C.smoke((Math.random() - 0.5) * 24, 10 + Math.random() * 3, 30 + Math.random() * 14, 1.9, 0x9aa2a8, 1.1); };
+      return [
+        /* 1. a slow sweep over the freed avenue: the people cheer around the four who came back */
+        { t: 3.9, fade: "in", card: 1.75,
+          on() {
+            show(us, folk, lead, kid); crowd();
+            kang.at(-1.15, -8.35, PI - 0.16); park.at(-2.85, -8.05, PI + 0.22); kim.at(0.65, -8.2, PI - 0.04); me.at(-0.3, -9.55, PI + 0.05);
+            all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(true); });
+            park.pose("wave"); kim.pose("cheer"); me.pose("wave");
+            lead.at(2.6, -4.6, PI - 0.2); lead.pose("cheer"); kid.at(-0.9, -4.9, PI); kid.pose("cheer");
+          },
+          cam: panWide([-3.2, 1.52, -15.8, 0.9, 1.58, -7.6, 46], [1.4, 1.74, -14.2, 0.55, 1.56, -7.6, 42], { ease: "out" }), hand: 0.016,
+          step(k, t, dt) { kang.arm("R", [-2.3 - 0.18 * Math.sin(t * 4.2), 0, 0.3]); kang.head(0.02, 0.1 * Math.sin(t * 1.4)); park.head(-0.04, -0.2 * Math.sin(t * 1.1)); },
+          say: [[1.8, "civ", "만세! 서울이 돌아왔다!", "Hurrah! Seoul is ours again!", 3.85]] },
+        /* 2. over Park's shoulder to Kim: the kid who once shook is steady now */
+        { t: 4.3,
+          on() {
+            show(us, folk); crowd();
+            park.at(-1.55, -8.2, 0); kim.at(0.1, -8.05, 0); kang.at(1.75, -8.35, 0.2); me.at(-2.85, -9.1, 0.3);
+            all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(true); }); kang.gun(false); kim.gun(false); park.gun(false);
+            park.face(kim); kim.face(park); kang.face(kim);
+          },
+          cam: otsBrief(park, kim, { side: -1, d: 1.75, off: 1.45, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
+          step(k, t) { park.head(-0.02, 0.08); kim.head(0.03, 0.1 * Math.sin(t * 0.9)); park.arm("R", t > 0.5 && t < 2.1 ? [-1.35 + 0.1 * Math.abs(Math.sin(t * 6)), 0.15, 0.4] : null); },
+          say: [[0.3, "park", "막내, 이제 손 안 떨리냐?", "So, kid — hands steady now?", 2.15],
+                [2.25, "kim", "…네. 이제 하나도 안 떨려요.", "…Yes. Not shaking at all anymore.", 4.25]] },
+        /* 3. close on Kang looking up: over the ruins the smoke thins, the sky is its own colour again */
+        { t: 4.45,
+          on() {
+            show(us); all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(false); });
+            kang.at(0.3, -8.35, PI - 0.1); kim.at(-1.35, -8.6, PI); park.at(1.65, -8.75, PI - 0.2); me.at(2.9, -9.1, PI - 0.1);
+          },
+          cam: closeUp(kang, { side: -0.36, dist: 2.0, yOff: -0.3, up: 0.62, push: 0.16, f: 36 }), hand: 0.01,
+          step(k, t, dt) { smoke(dt, t < 2.4); if (Math.random() < dt * 3) C.smoke((Math.random() - 0.5) * 20, 11.5, 34, 1.5, 0xd8dce0, 1.3); kang.head(-0.08 - 0.16 * sm(t, 0.6, 1.8), 0.05); kang.arm("R", t > 2.5 && t < 3.8 ? [-1.45, 0, 0.2] : null); },
+          ev: [[0.4, () => C.sfx("whoosh")]],
+          say: [[0.3, "kang", "…서울을 되찾았다.", "…Seoul is ours again.", 1.7],
+                [1.8, "kang", "봐라… 하늘이 다시 제 색을 찾았다.", "Look… the sky is its own colour again.", 4.4]] },
+        /* 4. low-angle hero cut: Kang and the squad face north — we push north */
+        { t: 3.7, fade: "out",
+          on() {
+            show(us, folk); crowd();
+            kang.at(0.0, -8.2, PI - 0.12); kim.at(-1.35, -8.35, PI + 0.1); park.at(1.4, -8.3, PI - 0.25); me.at(2.75, -8.8, PI - 0.2);
+            all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(true); }); kang.gun(false);
+            all(folk, (a) => { if (a.z < -6.3) { a.at(a.x, a.z, a.yaw); a.pose("cheer"); } });
+          },
+          cam: heroLow(kang, { side: 0.1, dist: 2.9, low: 0.66, f: 46, push: 0.14, lift: 0.35 }), hand: 0.012,
+          step(k, t) { kang.head(-0.04 - 0.08 * sm(t, 0.5, 1.6), 0.03); kang.arm("R", t > 0.4 ? [-2.45 - 0.12 * Math.sin(t * 5), 0, 0.3] : null); },
+          say: [[0.45, "kang", "북으로 진격한다.", "We push north.", 3.5]] }
+      ];
+    }
+  };
+
+  /* 3-9 백두산 · 끝났다: the campaign ends on the crater rim, and the sky is the last shot */
+  S[5].ending = {
+    build(C) {
+      camKit(C);
+      const { kang, park, kim, me } = crew(C), us = [kang, park, kim, me], show = only(C);
+      const J = C.prop("jeep", 2.0, 76.9, 0.42);
+      const snow = (dt, v) => { if (Math.random() < dt * v) C.smoke(1.2 + Math.random() * 10, 0.7 + Math.random() * 2.8, 68.5 + Math.random() * 10.5, 0.05 + Math.random() * 0.07, 0xeef3f8, -0.8); };
+      return [
+        /* 1. on the plateau above Cheonji: snow in the air, four men getting their breath back */
+        { t: 4.0, fade: "in", card: 1.7,
+          on() {
+            show(us); all(us, (a) => { a.pose("hold"); a.aim = 0; });
+            kang.at(4.95, 73.75, 0.05); park.at(4.15, 73.25, 0.32); kim.at(5.8, 74.45, -0.22); me.at(4.65, 75.2, 0.14);
+            kim.pose("kneel"); park.gun(false); kang.gun(false);
+          },
+          cam: [[3.0, 1.7, 70.4, 5.2, 1.42, 76.4, 42], [3.65, 1.66, 71.3, 5.2, 1.44, 76.4, 38]], hand: 0.016,
+          step(k, t, dt) { snow(dt, 22); kim.tremble = 0.3 * Math.max(0, 1 - t / 2.4); kim.head(0.16 + 0.1 * Math.sin(t * 2.2), -0.2 * sm(t, 1.2, 1.8)); kang.head(0.05, 0); kang.arm("R", t > 1.4 ? [-1.35, 0, 0.5] : null); },
+          ev: [[0.3, () => C.sfx("whoosh")]],
+          say: [[1.75, "kim", "하아… 소대장님, 진짜… 끝난 거예요?", "Hah… hah… Lieutenant… is it really over?", 3.95]] },
+        /* 2. in front of the jeep, over Park's shoulder to Kang: it's over — let's go home */
+        { t: 4.6,
+          on() {
+            show(us, J); all(us, (a) => { a.pose("hold"); a.aim = 0; });
+            kang.at(4.25, 75.0, 0); park.at(5.35, 75.3, 0); kim.at(6.05, 74.5, 0); me.at(4.75, 76.25, 0);
+            kang.face(park); park.face(kang); kim.face(kang); me.face(kang);
+            kang.gun(false); park.gun(true); kim.gun(false); me.gun(true);
+          },
+          cam: otsBrief(park, kang, { side: 1, d: 1.72, off: 1.4, push: 0.3, f: 38, dy: 0.16 }), hand: 0.014,
+          step(k, t, dt) { snow(dt, 22); kang.head(0.02, 0.1 * Math.sin(t * 1.2)); park.head(-0.05 + 0.08 * sm(t, 1.6, 2.2), 0); kang.arm("R", t > 3.2 && t < 4.4 ? [-1.35, 0, 0.45] : null); },
+          say: [[0.3, "kang", "끝났다.", "It's over.", 1.5],
+                [1.6, "park", "허… 진짜 끝났네요.", "Heh… it really is over.", 3.15],
+                [3.25, "kang", "이제 집으로 가자.", "Let's go home now.", 4.55]] },
+        /* 3. low-angle hero cut on the player, Kim beside: the rice balls waiting at home */
+        { t: 4.5,
+          on() {
+            show(us, J); all(us, (a) => { a.pose("hold"); a.aim = 0; });
+            me.at(4.45, 75.65, PI - 0.1); kim.at(5.45, 75.3, PI + 0.22); park.at(6.35, 76.1, PI - 0.35); kang.at(3.5, 76.2, PI + 0.3);
+            me.gun(true); kim.gun(false); kang.gun(false); park.gun(true);
+          },
+          cam: heroLow(me, { side: 0.16, dist: 2.9, low: 0.62, f: 46, push: 0.12, lift: 0.12 }), hand: 0.012,
+          step(k, t, dt) { snow(dt, 22); kim.head(0.04, -0.22 * sm(t, 0.4, 0.9)); me.head(0.02, -0.12 * sm(t, 2.3, 2.8)); },
+          say: [[0.3, "kim", "…엄마 주먹밥, 먹고 싶어요.", "…I want my mum's rice balls.", 2.05],
+                [2.15, "me", "…다 같이 돌아갑시다. 한 사람도 빠짐없이.", "…Let's all go home. Not one of us missing.", 4.4]] },
+        /* 4. behind them the sweep tilts up from the lake to the sky: fade out */
+        { t: 3.8, fade: "out",
+          on() {
+            show(us, J); all(us, (a) => { a.pose("hold"); a.aim = 0; a.gun(true); }); kang.gun(false); kim.gun(false);
+            me.at(3.7, 76.9, 0); park.at(4.8, 76.5, 0); kang.at(5.9, 76.8, 0); kim.at(6.72, 76.5, 0);
+          },
+          cam: panWide([4.9, 1.62, 72.3, 5.25, 2.5, 86, 46], [4.9, 1.88, 72.5, 5.0, 15.5, 106, 44]), hand: 0.014,
+          step(k, t, dt) { snow(dt, 20); kang.head(-0.03 - 0.12 * sm(t, 0.5, 2.6), 0); park.head(-0.04 - 0.1 * sm(t, 0.8, 2.8), 0); },
+          ev: [[0.3, () => C.sfx("whoosh")]] }
+      ];
+    }
+  };
+
   /* (v183) the speaker's face for each line above, in order, and after a slash how
      the others take it (letters: MOOD in rail.js). "-" is a radio voice. */
   S.moods = {
@@ -914,6 +1170,12 @@
     19: ["-", "a", "w", "n"],
     23: ["-", "n", "n", "c", "t"],
     5: ["-", "n", "s", "g/kim:s,me:s,kang:s", "k", "n", "a"]
+  };
+  /* (v190) the face for each ending line above, in order (same letters as S.moods) */
+  S.endingMoods = {
+    6: ["w/park:c,kang:c,me:c", "s/kim:s,kang:c,me:c", "s/kang:c,me:c", "w/kang:c,park:c", "t/me:c,kim:c,park:c", "c/me:t,park:t,kim:t"],
+    1: ["g/kang:s,park:g,kim:g,me:s", "k/kim:s", "s/park:g,kang:s,me:s", "c/kim:s,park:s,me:s", "c/kim:s,park:s,me:s", "t/kim:t,park:t,me:t"],
+    5: ["w/kang:c,park:c,me:c", "s/kim:g,park:s,me:s", "g/kang:s,me:s", "s/kim:s,park:s,me:s", "s/kang:s,park:g,me:s", "c/kang:s,park:s,kim:s"]
   };
   window.MGCine = S;
 })();

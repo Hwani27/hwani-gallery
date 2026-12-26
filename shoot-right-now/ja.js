@@ -1704,7 +1704,32 @@
 "Shoot Right Now","今すぐ撃て！",
 "NEXT · ","次の作戦・",
 " RANK"," ランク",
-"BOSS APC","ボス 装甲車"
+"BOSS APC","ボス 装甲車",
+/* (v190) 엔딩 시네마틱 — 타이틀 카드 · 대사 */
+"EPILOGUE · STAGE 1-1","エピローグ・1-1 ソウル陥落",
+"OPERATION OVER","作戦終了",
+"EPILOGUE · STAGE 2-3","エピローグ・2-3 ソウル奪還",
+"RETAKE SEOUL · THE FLAG AGAIN","ソウル奪還・再び旗を",
+"FINAL EPILOGUE · STAGE 3-9","最終エピローグ・3-9 白頭山",
+"PAEKTU · IT'S OVER","白頭山・終わった",
+"Hah… hah… Did they all get across?","はぁ…はぁ…みんな、渡れたんですか？",
+"That's the last of them… not one left behind.","全員渡った…一人も残ってない。",
+"Thank you… I'll never forget this.","ありがとうございます…一生忘れません。",
+"…Sir, are we just giving Seoul up?","…小隊長、ソウルはこのまま明け渡すんですか？",
+"We're not giving it up. We're coming back.","明け渡すんじゃない。必ず戻ってくる。",
+"Daejeon is next.","次は大田だ。",
+"Hurrah! Seoul is ours again!","万歳！ソウルが戻ったぞ！",
+"…Seoul is ours again.","…ソウルを取り戻した。",
+"So, kid — hands steady now?","おい新入り、もう手は震えないか？",
+"…Yes. Not shaking at all anymore.","…はい。もう全然震えません。",
+"Look… the sky is its own colour again.","見ろ…空がまた元の色に戻った。",
+"We push north.","北へ進撃する。",
+"Hah… hah… Lieutenant… is it really over?","はぁ…はぁ…小隊長…本当に終わったんですか？",
+"It's over.","終わった。",
+"Heh… it really is over.","へへ…本当に終わりましたね。",
+"Let's go home now.","さあ、家に帰ろう。",
+"…I want my mum's rice balls.","…お母さんのおにぎり、食べたいです。",
+"…Let's all go home. Not one of us missing.","…みんなで帰りましょう。一人も欠けずに。"
   ];
   var CJK = /[\u3040-\u30ff\u4e00-\u9fff]/, LAT = /[A-Za-z]/;
   var KEEP = /^(?:[A-Z]{1,2}\d*|WAVE|STAGE|MISSION|RPG|DMZ|JSA|GOP|HP|SP|BOSS|SCORE|TIME|COMBO|GOLD|NEW|MAX|LV|HQ|KTX|LNG|PC|TOP|OK|ON|OFF|AR|SMG|APC|Space|Shift|Esc|Enter|Tab|Ctrl|FPS|fps|ms|Hz|MIT|CC0|PNG|x|m|s|km|Shoot Right Now|v\d+)(?![A-Za-z])/;
