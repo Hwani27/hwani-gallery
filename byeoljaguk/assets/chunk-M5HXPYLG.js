@@ -1,1 +1,0 @@
-import{c as n}from"./chunk-OVH7SH3I.js";n();var o=new WeakMap,r=new WeakSet;function a(t,e){return e&&o.set(t,e),r.add(t),t.getContext("2d",{willReadFrequently:!0})}function s(t){return o.get(t)}function u(t){return r.has(t)}export{a,s as b,u as c};
