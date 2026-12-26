@@ -27,14 +27,14 @@
     tipWallS: "Press Jump while touching a wall in midair — kick off walls to climb!",
     crystal: "Break the glowing crystals first",
     clear: "CLEAR!"
-  } : {
+  } : ((window.JPL10N && window.JPL10N.stageFx) || {
     tipPoundT: "새 기술 · 찍기 (↓)",
     tipPoundS: "공중에서 ↓를 누르면 쿵! 내려찍어 벽돌과 단단한 적을 깨요",
     tipWallT: "새 기술 · 벽점프",
     tipWallS: "공중에서 벽에 닿았을 때 점프! 벽을 번갈아 차고 높이 올라가요",
     crystal: "빛나는 크리스탈을 먼저 부수세요",
     clear: "클리어!"
-  };
+  });
   var TIP_KEY = { pound: "ba_tip78_pound", wall: "ba_tip78_wall" };
 
   var CSS = [

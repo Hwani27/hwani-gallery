@@ -187,3 +187,31 @@ webView.evaluateJavascript(
     "document.documentElement.style.setProperty('--native-inset-bottom','${bars.bottom / d}px');" +
     "document.documentElement.style.setProperty('--native-inset-top','${bars.top / d}px');", null)
 ```
+
+## 7. Google Play Games Services (리더보드·업적) — v6.9.80 (3단계 준비)
+
+Play Console 에 리더보드·업적을 아직 등록하지 않았어도, 웹 쪽 훅은 이미 모든 페이지가 불러옵니다
+(`js/jump-play-games.js`). 브리지(`window.JumpPlayGames` 등)가 없으면 아무 일도 하지 않아요 —
+웹·토스·지금의 앱 동작은 그대로입니다. 자세한 표(리더보드 27개 · 업적 13개)와 Kotlin 예시는
+**`PLAY-GAMES-SERVICES.md`** 에 있습니다.
+
+- Android 래퍼에서 `addJavascriptInterface(PlayGamesBridge(this), "JumpPlayGames")` 로 붙이고,
+  `unlock(id)` · `submit(boardId, value)` · `showBoard(boardId)` · `showAchievements()` · `isSignedIn()` 다섯 함수를 구현합니다.
+- Play Console 에서 받은 ID 는 HTML 에서 이 스크립트보다 먼저
+  `window.JP_PLAY_GAMES={ids:{'achievement.first_clear':'Cgk…','leaderboard.time_attack_total':'Cgk…'}}` 로 넣거나
+  `js/jump-play-games.js` 의 `DEFAULT_IDS` 를 채웁니다. ID 가 빈 항목은 조용히 건너뜁니다.
+- 브리지가 붙으면 `window.__jumpPlayGames.mode === 'native'`, 없으면 `'none'` 이에요.
+  `window.__jumpPlayGames.log` 에 최근 전송 기록이 400줄까지 쌓입니다.
+- `assets/www/baro-baro-jump/js/jump-play-games.js` 를 빼면 훅만 조용히 꺼지고 게임은 정상 동작합니다.
+
+## 8. 다국어 자산 (ja · zh-TW · es · pt) — v6.9.80 (3단계)
+
+- 새 페이지: `ja.html`, `zh-TW.html`, `es.html`, `pt.html` (원본은 `index.html`, `tools/i18n/make-html.mjs` 가 생성).
+- 새 본체: `js/jump-game.{ja,zh-TW,es,pt}.js` (원본 `js/jump-game.ko.js`, `tools/i18n/make-lang.mjs` 가 생성).
+- 공용 스크립트 사전: `js/jump-l10n.{ja,zh-TW,es,pt}.js` — **그 언어 페이지에서만** 불러옵니다(ko·en 페이지는 안 씀).
+- WebView 자산(`assets/www`)에 `baro-baro-jump` 폴더를 통째로 넣어 주세요. 새 파일을 빠뜨리면 그 언어 화면에서만 글이 깨져요.
+- 앱 WebView 는 지금처럼 `index.html` 을 열면 됩니다. 기기 언어(`navigator.languages`)가 ja/zh/es/pt 면 `ja.html` …
+  로 스스로 넘어가고, 한 번 고른 언어는 `localStorage.ba_lang` 에 남아요(서비스 워커도 같은 오리진이라 그대로 동작).
+- 앱 WebView 의 `accept-language` 가 ko/en 으로 고정이라도 `?stay` 를 붙이면 넘어가지 않아요(지금 규칙 그대로).
+- 오프라인: 새 언어 본체·l10n 팩은 서비스 워커 CORE 에 넣지 않았어요(설치 용량 유지). 처음 그 언어로 열 때 받아 캐시되고,
+  다음부터는 오프라인도 됩니다.

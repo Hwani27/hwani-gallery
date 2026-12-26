@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var EN = /en/i.test(document.documentElement.lang || "");
+  var PL = (window.JPL10N && window.JPL10N.glguard) || null;
   var seen = new WeakSet(), box = null, timer = 0;
   function show() {
     if (box) return;
@@ -12,10 +13,10 @@
     box.style.cssText = "position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,6,20,.86);color:#fff;font:700 15px/1.45 system-ui,sans-serif;text-align:center;padding:24px";
     var p = document.createElement("p");
     p.style.margin = "0";
-    p.textContent = EN ? "The game screen was interrupted. Your progress is saved." : "게임 화면이 잠시 끊겼어요. 기록은 저장돼 있어요.";
+    p.textContent = PL ? PL.interrupted : (EN ? "The game screen was interrupted. Your progress is saved." : "게임 화면이 잠시 끊겼어요. 기록은 저장돼 있어요.");
     var b = document.createElement("button");
     b.type = "button";
-    b.textContent = EN ? "Reload" : "다시 불러오기";
+    b.textContent = PL ? PL.reload : (EN ? "Reload" : "다시 불러오기");
     b.style.cssText = "padding:12px 22px;border-radius:999px;border:0;background:#ffd84a;color:#2a1a00;font:800 15px system-ui,sans-serif";
     b.addEventListener("click", function () { location.reload(); });
     box.appendChild(p); box.appendChild(b);
