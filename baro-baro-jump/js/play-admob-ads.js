@@ -173,7 +173,7 @@
       var h2 = overEl && overEl.querySelector("h2");
       var title = h2 ? h2.textContent || "" : "";
       var txt = overBtn.textContent || "";
-      if (/-5\b/.test(title) && /다음|Next/i.test(txt)) return overBtn;
+      if (/\d+-4\b/.test(title) && /다음|Next/i.test(txt)) return overBtn;
       return null;
     }
 
