@@ -594,7 +594,7 @@
 
   window.JUMP1521 = {
     openCard: openCard, openMissions: openMissions, coin2x: coin2x,
-    sync: sync, toast: toast, card: function () { var A = api(); return A ? drawCard(A.info()) : null; },
+    sync: sync, syncPanels: syncPanels, toast: toast, card: function () { var A = api(); return A ? drawCard(A.info()) : null; },
     link: function () { var A = api(); return A ? linkFor(A.info()) : ""; },
     t: T
   };

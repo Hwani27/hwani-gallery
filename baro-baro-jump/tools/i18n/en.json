@@ -87,6 +87,11 @@
    "ko": "\"클리어\"",
    "before": "};const labels=[",
    "en": "\"Clear\""
+  },
+  {
+   "ko": "\"클리어\"",
+   "before": "clr:",
+   "en": "\"Cleared\""
   }
  ],
  "same": [
