@@ -37,10 +37,10 @@
   var T = EN ? {
     shake: "Screen shake", tele: "Attack warnings", on: "ON", off: "OFF",
     rage: "ENRAGED", pct: "HP"
-  } : {
+  } : ((window.JPL10N && window.JPL10N.jp3) || {
     shake: "화면 흔들림", tele: "공격 예고 표시", on: "켜짐", off: "꺼짐",
     rage: "분노", pct: "체력"
-  };
+  });
 
   var SET = { shake: true, tele: true };
   try {
@@ -681,7 +681,7 @@
         "#blockaction #baBoss[data-pt]::before{content:attr(data-pt);position:absolute;right:0;top:-17px;font:800 11px 'Pretendard','Segoe UI',system-ui,sans-serif;color:#ffe7c2;opacity:.92;text-shadow:0 1px 3px #000;pointer-events:none}",
         "#blockaction #baBoss.jp3-rage>div{border-color:rgba(255,96,128,.9);animation:jp3bp .42s ease-in-out infinite alternate}",
         "#blockaction #baBoss.jp3-rage b{color:#ffd3d3}",
-        "#blockaction #baBoss.jp3-rage b::after{content:' \ud83d\udd25 " + (EN ? "ENRAGED" : "\ubd84\ub178") + "';color:#ffb3b3;font-weight:800}",
+        "#blockaction #baBoss.jp3-rage b::after{content:' \ud83d\udd25 " + T.rage + "';color:#ffb3b3;font-weight:800}",
         "@keyframes jp3bp{from{box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18),0 0 4px rgba(255,80,100,.35)}to{box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18),0 0 18px rgba(255,90,120,.95)}}",
         "#blockaction .ba-btns button.jp3-opt{background:linear-gradient(180deg,rgba(46,36,92,.78),rgba(22,16,48,.78));border:1px solid rgba(200,190,255,.42);color:#efeaff}",
         "#blockaction .ba-btns button.jp3-opt.jp3-hit{filter:brightness(1.35)}",

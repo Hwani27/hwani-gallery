@@ -15,7 +15,7 @@
 
   var EN = (function () { try { return (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0; } catch (e) { return false; } })();
   var BASE = "https://hwani27.github.io/hwani-gallery/";
-  var URL_PLAY = BASE + "baro-baro-jump-privacy/" + (EN ? "#en" : "");
+  var URL_PLAY = BASE + "baro-baro-jump-privacy/" + ((EN || !/^ko/i.test(document.documentElement.lang || "ko")) ? "#en" : "");
   var URL_TOSS = BASE + "jump-privacy/toss.html";
   var URL_TERMS = BASE + "jump-terms/";
 
@@ -29,7 +29,7 @@
     offline: "If the page does not load, check your internet connection or open it in a browser.",
     licIntro: "Jump Right Now uses the following open-source software. Thank you to their authors.",
     adFail: "Ad privacy settings can't be opened right now."
-  } : {
+  } : ((window.JPL10N && window.JPL10N.legal) || {
     privacy: "🔒 개인정보처리방침",
     terms: "📄 이용약관",
     adPrivacy: "🛡️ 광고 개인정보 설정",
@@ -39,7 +39,7 @@
     offline: "화면이 안 보이면 인터넷 연결을 확인하거나 브라우저에서 열어 주세요.",
     licIntro: "지금 바로 점프는 아래 오픈소스를 사용해요. 만든 분들께 감사드려요.",
     adFail: "지금은 광고 개인정보 설정을 열 수 없어요."
-  };
+  });
 
   var LICENSES = [
     { name: "three.js r128", by: "Copyright © 2010-2021 Three.js Authors", kind: "MIT License", url: "https://github.com/mrdoob/three.js", text: "The MIT License\n\nCopyright © 2010-2021 Three.js Authors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n" },

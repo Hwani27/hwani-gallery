@@ -9,6 +9,7 @@
   var EN = (function () { try { return (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0; } catch (e) { return false; } })();
   var T = EN ? {
     card: "📣 Challenge Card", cardTitle: "CHALLENGE", cardSub: "Beat my record!",
+    title: "Jump Right Now", bestPrefix: "best ",
     best: "BEST SCORE", stage: "STAGE REACHED", cleared: "CLEARED", stars: "STARS",
     skin: "OUTFIT", save: "⬇️ Save image", share: "📤 Share", copy: "🔗 Copy challenge link",
     close: "Close", preview: "Challenge card preview", saved: "Saved the image.",
@@ -22,8 +23,9 @@
     coin2xOk: "🪙 Coins doubled!", coin2xNoad: "Ads aren’t available right now.", coin2xSkip: "Watch the ad to the end to double your coins.",
     coin2xNone: "No coins to double.", dealTitle: "🔥 Today’s deal", dealBuy: "Buy", dealHave: "Owned",
     dealShort: "Not enough coins.", dealOk: "Deal purchase complete!", bought: "Purchased!"
-  } : {
+  } : ((window.JPL10N && window.JPL10N.boost) || {
     card: "📣 도전장 카드", cardTitle: "도 전 장", cardSub: "이 기록을 넘어봐!",
+    title: "지금 바로 점프", bestPrefix: "최고 ",
     best: "최고 기록", stage: "달성 스테이지", cleared: "클리어", stars: "별",
     skin: "장착 스킨", save: "⬇️ 이미지 저장", share: "📤 공유하기", copy: "🔗 도전장 링크 복사",
     close: "닫기", preview: "도전장 카드 미리보기", saved: "이미지를 저장했어요.",
@@ -37,7 +39,7 @@
     coin2xOk: "🪙 코인 2배!", coin2xNoad: "지금은 광고를 불러올 수 없어요.", coin2xSkip: "광고를 끝까지 봐야 코인을 두 배로 받을 수 있어요",
     coin2xNone: "두 배로 받을 코인이 없어요.", dealTitle: "🔥 오늘의 특가", dealBuy: "구매", dealHave: "보유 중",
     dealShort: "코인이 부족해요", dealOk: "특가 구매 완료!", bought: "구매 완료"
-  };
+  });
   var KEY_CARD = "ba_challenge_card", busy = false, lastSig = "", tEl = null, tTimer = 0;
 
   function api() { try { return window.JUP1512 || null; } catch (e) { return null; } }
@@ -149,7 +151,7 @@
     g.textAlign = "left"; g.textBaseline = "alphabetic";
     g.fillStyle = "rgba(255,247,232,.88)";
     g.font = "700 30px 'Pretendard',system-ui,sans-serif";
-    g.fillText(EN ? "Jump Right Now" : "지금 바로 점프", 64, 110);
+    g.fillText(EN ? "Jump Right Now" : T.title, 64, 110);
     g.font = "700 24px 'Pretendard',system-ui,sans-serif";
     g.fillStyle = "rgba(255,235,190,.75)";
     g.textAlign = "right";
@@ -180,7 +182,7 @@
     /* 스탯 3칸 */
     var cells = [
       { k: T.stage, v: (info.stage && info.stage.id) || "-", s: (info.stage && info.stage.name) || "" },
-      { k: T.cleared, v: (info.cleared | 0) + "/" + (info.total | 0), s: (info.bestStage && info.bestStage.id) ? ((EN ? "best " : "최고 ") + info.bestStage.id) : "" },
+      { k: T.cleared, v: (info.cleared | 0) + "/" + (info.total | 0), s: (info.bestStage && info.bestStage.id) ? (T.bestPrefix + info.bestStage.id) : "" },
       { k: T.stars, v: "★ " + (info.stars | 0), s: (info.bestStage && info.bestStage.score) ? fmt(info.bestStage.score) : "" }
     ];
     var cw = (W - 128 - 24) / 3;

@@ -154,17 +154,18 @@
   function start(c) {
     cfg = c || {};
     var ko = (cfg.lang || document.documentElement.lang || "ko").indexOf("ko") === 0;
+    var PL = (window.JPL10N && window.JPL10N.pad) || null;
     var css = document.createElement("style");
     css.textContent = "[data-pad-focus]:focus{outline:3px solid #ffd84a!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(255,216,74,.28)!important}";
     document.head.appendChild(css);
     window.addEventListener("gamepadconnected", function (e) {
       connected = true;
       lastPad = e.gamepad;
-      toast(ko ? "게임패드 연결됨 — " + (cfg.hint && cfg.hint.ko || "A 결정 · B 뒤로") : "Controller connected — " + (cfg.hint && cfg.hint.en || "A select · B back"));
+      toast(PL ? PL.connected + ((PL.hint && PL.hint[PL.code]) || (cfg.hint && (cfg.hint[PL.code] || cfg.hint.en)) || PL.back) : (ko ? "게임패드 연결됨 — " + (cfg.hint && cfg.hint.ko || "A 결정 · B 뒤로") : "Controller connected — " + (cfg.hint && cfg.hint.en || "A select · B back")));
       if (!raf) raf = requestAnimationFrame(frame);
     });
     window.addEventListener("gamepaddisconnected", function () {
-      if (!readPad()) { connected = false; toast(ko ? "게임패드 연결이 끊겼어요" : "Controller disconnected"); }
+      if (!readPad()) { connected = false; toast(PL ? PL.disconnected : (ko ? "게임패드 연결이 끊겼어요" : "Controller disconnected")); }
     });
     if (readPad() && !raf) raf = requestAnimationFrame(frame);
   }

@@ -34,8 +34,12 @@
     scGot: "Star Coin", scAll: "Star Coins complete!",
     popSc: function (n) { return "\ud83c\udf1f Star Coin " + n + "/3"; },
     popAll: "\ud83c\udf1f All Star Coins collected!",
-    hurry: "HURRY UP!", hurrySub: function (s) { return s + "s left!"; }
-  } : {
+    hurry: "HURRY UP!", hurrySub: function (s) { return s + "s left!"; },
+    rwLine: function (n, c) { return "\ud83c\udf1f " + n + " Star Coins reward: +" + c + " coins"; },
+    nxLine: function (need, coin, left) { return "Next reward: " + need + " \u2192 +" + coin + " coins (" + left + " to go)"; },
+    nxAll: "All Star Coin rewards claimed!",
+    nowLine: function (n, c) { return "\ud83c\udf1f " + n + " Star Coins: +" + c + " coins!"; }
+  } : ((window.JPL10N && window.JPL10N.starcoin) || {
     sc: "스타 코인", total: "스타 코인", medals: "메달",
     resetTip: "즉시 재시작 (B)", resetBtn: "\u23e9 즉시 재시작 (B)",
     gold: "골드", silver: "실버", bronze: "브론즈", none: "노메달",
@@ -44,8 +48,12 @@
     scGot: "스타 코인", scAll: "스타 코인 올컬렉션!",
     popSc: function (n) { return "\ud83c\udf1f 스타 코인 " + n + "/3"; },
     popAll: "\ud83c\udf1f 스타 코인 3개 완성!",
-    hurry: "서둘러요!", hurrySub: function (s) { return "남은 시간 " + s + "초!"; }
-  };
+    hurry: "서둘러요!", hurrySub: function (s) { return "남은 시간 " + s + "초!"; },
+    rwLine: function (n, c) { return "🌟 스타 코인 " + n + "개 보상: 코인 +" + c; },
+    nxLine: function (need, coin, left) { return "다음 보상: " + need + "개 → 코인 +" + coin + " (" + left + "개 남음)"; },
+    nxAll: "스타 코인 보상을 모두 받았어요!",
+    nowLine: function (n, c) { return "🌟 스타 코인 " + n + "개 보상 +" + c + "!"; }
+  });
 
   var MEDAL_ICON = ["", "\ud83e\udd49", "\ud83e\udd48", "\ud83e\udd47"];   // 1 bronze, 2 silver, 3 gold
   var MEDAL_KEY = ["none", "bronze", "silver", "bronze", "silver", "gold"];
@@ -798,7 +806,7 @@
       if (p2 && p2.rw && p2.rw.length) {
         var rw = document.createElement("div");
         rw.className = "p2-rw";
-        rw.textContent = p2.rw.map(function (r) { return EN ? "\ud83c\udf1f " + r[0] + " Star Coins reward: +" + r[1] + " coins" : "\ud83c\udf1f \uc2a4\ud0c0 \ucf54\uc778 " + r[0] + "\uac1c \ubcf4\uc0c1: \ucf54\uc778 +" + r[1]; }).join("  \u00b7  ");
+        rw.textContent = p2.rw.map(function (r) { return T.rwLine(r[0], r[1]); }).join("  \u00b7  ");
         res.parentNode.insertBefore(rw, res.nextSibling);
       }
 
@@ -854,8 +862,8 @@
       var now = scClaim(save);
       var nx = scNext(save);
       var nxe = document.createElement("span"); nxe.className = "p2-tot-nx";
-      nxe.textContent = nx ? (EN ? "Next reward: " + nx.need + " \u2192 +" + nx.coin + " coins (" + nx.left + " to go)" : "\ub2e4\uc74c \ubcf4\uc0c1: " + nx.need + "\uac1c \u2192 \ucf54\uc778 +" + nx.coin + " (" + nx.left + "\uac1c \ub0a8\uc74c)") : (EN ? "All Star Coin rewards claimed!" : "\uc2a4\ud0c0 \ucf54\uc778 \ubcf4\uc0c1\uc744 \ubaa8\ub450 \ubc1b\uc558\uc5b4\uc694!");
-      if (now.length) nxe.textContent = now.map(function (r) { return EN ? "\ud83c\udf1f " + r[0] + " Star Coins: +" + r[1] + " coins!" : "\ud83c\udf1f \uc2a4\ud0c0 \ucf54\uc778 " + r[0] + "\uac1c \ubcf4\uc0c1 +" + r[1] + "!"; }).join(" ") + "  " + nxe.textContent;
+      nxe.textContent = nx ? T.nxLine(nx.need, nx.coin, nx.left) : T.nxAll;
+      if (now.length) nxe.textContent = now.map(function (r) { return T.nowLine(r[0], r[1]); }).join(" ") + "  " + nxe.textContent;
       head.appendChild(nxe);
 
       var cards = grid.children;
