@@ -1,1 +1,0 @@
-import{c as r}from"./chunk-OVH7SH3I.js";r();var e="byeoljaguk.birthday.v1";function a(){try{let t=localStorage.getItem(e)??"";return/^\d{4}-\d{2}-\d{2}$/.test(t)?t:""}catch{return""}}function c(t){try{t?localStorage.setItem(e,t):localStorage.removeItem(e)}catch{}}export{a,c as b};
