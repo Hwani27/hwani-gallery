@@ -245,6 +245,20 @@ const Othello=(function(){
     const fl=flips.map(f=>({...f,step:Math.max(Math.abs(f.r-r),Math.abs(f.c-c))}));
     const maxStep=fl.reduce((m,f)=>Math.max(m,f.step),0);
     const startAt=now+250, perStep=88, dur=240;
+    // 경량 트윈 헬퍼(Canvas): 뒤집히는 돌들 위로 도미노 물결과 같은 박자에 링·스파크를 띄운다
+    try{
+      if(window.TweenFX&&fl.length&&g3d.camera){
+        const cv=document.querySelector('#othelloMount canvas');
+        const rc=cv&&cv.getBoundingClientRect(), cam=g3d.camera, T=g3d.THREE;
+        if(rc&&rc.width>10&&rc.height>10&&T){
+          cam.updateMatrixWorld&&cam.updateMatrixWorld(true);
+          const proj=(rr,cc)=>{const q=g3d.toXZ(rr,cc);const v=new T.Vector3(q.x,g3d.TOPY+0.12,q.z).project(cam);return {x:rc.left+(v.x*0.5+0.5)*rc.width,y:rc.top+(-v.y*0.5+0.5)*rc.height};};
+          const a0=proj(0,0), a1=proj(0,1);
+          const cell=Math.max(18,Math.hypot(a1.x-a0.x,a1.y-a0.y)||0);
+          TweenFX.flipWave(fl.map(f=>{const q=proj(f.r,f.c);return {x:q.x,y:q.y,step:f.step};}),{cell:cell,delay:250,step:perStep});
+        }
+      }
+    }catch(e){}
     fl.forEach(f=>{
       const frec=stoneMap.get(f.r+','+f.c);if(!frec)return;
       const axis=new T.Vector3(f.dr,0,-f.dc).normalize();

@@ -408,6 +408,11 @@ function disposeObj3D(o){
 const SQ=1, N=8, OFF=(N-1)/2;
 const pieceMeshes={}; // key "r,c" -> mesh
 
+// GPU 백버퍼 화소 상한(220만): 4K PC 창에서 체스 판이 3840×2160 안티앨리어스 백버퍼를 잡지 않게 한다.
+// 화면이 이미 예산 안이면 min(devicePixelRatio, 2) 그대로라 휴대폰·태블릿에는 영향 없다.
+const _CH_PX_BUDGET=2.2e6;
+function _chessPR(w,h){let r=Math.min(devicePixelRatio,2);const a=(w||0)*(h||0);if(a>0)r=Math.min(r,Math.sqrt(_CH_PX_BUDGET/a));return r;}
+
 function initThree(){
   scene=new THREE.Scene();
   // deep vignette backdrop instead of a flat color
@@ -418,7 +423,7 @@ function initThree(){
   camera=new THREE.PerspectiveCamera(45,app.clientWidth/app.clientHeight,0.1,100);
   renderer=new THREE.WebGLRenderer({antialias:true});
   _chDead=false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(_chessPR(app.clientWidth,app.clientHeight));
   renderer.setSize(app.clientWidth,app.clientHeight);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1395,6 +1400,17 @@ function insufficientMaterial(b){
   if(pieces.every(p=>p.t==="b"&&p.sq===pieces[0].sq))return true;      // 비숍이 모두 같은 색 칸이면 메이트가 없다(비숍 두 개로 이기는 판은 계속)
   return false;
 }
+function kingScreen(col){ // 체크메이트 강조(Canvas 충격파)를 메이트된 킹 칸 위에 놓기 위한 화면 좌표
+  try{
+    const k=findKing(board,col); if(!k||!camera||!renderer||!window.THREE)return {};
+    const {x,z}=toXZ(k[0],k[1]);
+    camera.updateMatrixWorld(true);
+    const v=new THREE.Vector3(x,0.55,z).project(camera);
+    if(!isFinite(v.x)||!isFinite(v.y))return {};
+    const rc=renderer.domElement.getBoundingClientRect();
+    return {x:rc.left+(v.x+1)*rc.width/2, y:rc.top+(1-v.y)*rc.height/2, r:Math.max(38,rc.width/8*0.78)};
+  }catch(e){return {};}
+}
 function checkEnd(){
   const mv=allMoves(board,turn);
   const check=inCheck(board,turn);
@@ -1402,6 +1418,7 @@ function checkEnd(){
     gameOver=true;
     if(check){
       if(moveLog.length)moveLog[moveLog.length-1]+="#";
+      try{if(window.TweenFX)TweenFX.checkmate(kingScreen(turn));}catch(e){}
       const silverWon = (turn==="b"); // side to move can't move → lost
       const winner=sideName(silverWon?"w":"b");
       if(mode==="puzzle"){endPuzzle(silverWon);renderSidePanels();return;}
@@ -1571,7 +1588,7 @@ function updateHUD(){
   document.getElementById("turnText").textContent=label;
   document.querySelector(".hud h1").textContent = mode==="arcade" ? ("스테이지 "+currentStage+" / 10") : mode==="puzzle" ? "메이트 문제" : mode==="mail" ? "친구 대국" : "3D 체스";
 }
-function showMsg(t){const m=document.getElementById("msg");m.textContent=t;m.style.display="inline-block";}
+function showMsg(t){const m=document.getElementById("msg");m.textContent=t;m.style.display="inline-block";try{if(window.TweenFX&&/^체크메이트/.test(t))TweenFX.pulse(m,{strong:true,dur:620});}catch(e){}}
 function hideMsg(){document.getElementById("msg").style.display="none";}
 
 function renderSidePanels(){
@@ -1733,7 +1750,7 @@ function chessFrameState(){
       const m=o.material;if(m&&!Array.isArray(m)&&!pl)add(m.opacity===undefined?1:m.opacity);}}
   return {live:false,pulse,sig:h>>>0};
 }
-function onResize(){if(!camera||!renderer)return;camera.aspect=app.clientWidth/app.clientHeight;camera.updateProjectionMatrix();renderer.setSize(app.clientWidth,app.clientHeight);_chInvalidate(2);}
+function onResize(){if(!camera||!renderer)return;const w=app.clientWidth,h=app.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(_chessPR(w,h));renderer.setSize(w,h);_chInvalidate(2);}
 // ---------- 화면 밖으로 나갈 때: WebGL 컨텍스트·리소스 정리 ----------
 // 세로·기울기·로그 등은 JS에 남아 있으니, 3D만 버리고 다시 들어올 때 새로 만들면 된다.
 function _isCachedGeo(g){if(!g)return false;for(const k in _pieceGeoCache){if(_pieceGeoCache[k]===g)return true;}return false;}
