@@ -1218,19 +1218,21 @@
           cam: panWide([-5.6, 6.4, -45.5, 0.6, 1.9, -60, 46], [-2.6, 2.3, -49.8, 0.4, 1.7, -58.5, 42], { ease: "out" }), hand: 0.012,
           step(k, t) { park.head(0.06, 0.2 + 0.25 * sm(t, 2.4, 3.0)); kim.head(0.2, -0.1); },
           say: [[0.7, "park", "여기서는 한 발짝도 안 물러났다. 처음으로.", "We didn't give an inch here. First time.", 4.3]] },
-        /* 2. a woman from the town holds out a tray of rice balls */
+        /* 2. a woman from the town holds out a tray of rice balls (v192: only the woman and Kim are
+           shown — the two-shot camera sits where Park knelt, so the rest of the squad stays out) */
         { t: 5.0,
           on() {
-            show(set, us, civ, tray); civ.at(0.4, Z + 1.2, 0.5); civ.pose("free"); civ.arm("L", [-1.2, 0, 0.1]); civ.arm("R", [-1.2, 0, 0.1]);
-            kang.at(0.2, Z - 1.25, 0); park.at(-1.7, Z - 0.95, 0.15); park.pose("kneel"); kim.at(1.2, Z - 1.0, 0.45); kim.pose("kneel"); me.at(2.4, Z - 2.0, 0.1);
+            show(set, civ, kim, tray); civ.at(0.4, Z + 1.2, 0.5); civ.pose("free"); civ.arm("L", [-1.2, 0, 0.1]); civ.arm("R", [-1.2, 0, 0.1]);
+            kim.at(1.2, Z - 1.0, 0.45); kim.pose("kneel"); civ.face(kim); kim.face(civ);
           },
           cam: C.two(civ, kim, 1, 3.1, { f: 38 }), hand: 0.01,
-          step(k, t) { tray.position.set(civ.x - 0.35, 1.18, civ.z - 0.3); tray.rotation.set(0, 0.5, 0); civ.head(0.18, 0.35); kim.head(0.1 + 0.14 * sm(t, 2.2, 2.8), 0.5 * sm(t, 0.6, 1.2)); },
+          step(k, t) { tray.scale.x = 0.82; tray.scale.y = 0.42; tray.scale.z = 0.82; tray.position.set(civ.x - 0.52, 1.04, civ.z - 0.42); tray.rotation.set(0, 0.5, 0); civ.head(0.18, 0.35); kim.head(0.1 + 0.14 * sm(t, 2.2, 2.8), 0.5 * sm(t, 0.6, 1.2)); },
           say: [[0.5, "civ", "군인 아저씨들, 주먹밥이라도 드세요.", "Soldiers, please — have some rice balls.", 4.8]] },
-        /* 3. Kim takes a bite: it tastes like home */
+        /* 3. Kim takes a bite: it tastes like home (v192: the tray rests low at his right side so it
+           no longer covers his face) */
         { t: 4.6,
-          on() { show(set, us, tray); kim.at(1.2, Z - 1.0, 0.1); kim.pose("kneel"); kim.gun(false); tray.position.set(1.7, 1.02, Z - 0.55); tray.rotation.set(0, 0.2, 0); park.at(-1.2, Z - 0.95, 0); park.pose("kneel"); kang.at(0.2, Z - 1.25, 0); kang.pose("hold"); kang.gun(false); },
-          cam: closeUp(kim, { side: -0.34, dist: 1.65, yOff: 0.06, push: 0.22, f: 34 }), hand: 0.01,
+          on() { show(set, kim); kim.at(1.2, Z - 1.0, 0.1); kim.pose("kneel"); kim.gun(false); },
+          cam: closeUp(kim, { side: 0.3, dist: 1.65, yOff: 0.06, push: 0.22, f: 34 }), hand: 0.01,
           step(k, t) { kim.head(0.1 + 0.05 * Math.sin(t * 2.4), 0.14); kim.arm("R", t > 0.5 ? [-2.05 + 0.18 * Math.abs(Math.sin(t * 3.4)), 0.25, -0.1] : null); kim.tremble = 0.25 * Math.max(0, 1 - t / 1.6); },
           say: [[0.4, "kim", "…엄마가 해주던 맛입니다.", "…Tastes like my mum's.", 4.4]] },
         /* 4. Kang beside the wall, then the line and the sky */
@@ -1278,10 +1280,10 @@
           cam: closeUp(me, { side: -0.32, dist: 2.25, yOff: 0.06, up: 0.28, push: 0.16, f: 36 }), hand: 0.01,
           step(k, t) { me.head(-0.2 * sm(t, 0.4, 1.2), 0.35 * sm(t, 1.0, 1.8)); me.arm("R", t > 1.6 && t < 3.8 ? [-1.4, 0.3, 0.35] : null); },
           say: [[0.4, "me", "시민들이 창문에서 손을 흔들고 있습니다.", "People are waving from the windows.", 4.6]] },
-        /* 4. Kim looks up at the clearing sky */
+        /* 4. Kim looks up at the clearing sky (v192: gentler tilt — Kim stays in frame through his line) */
         { t: 3.9, fade: "out",
           on() { show(us, jeep); kim.at(-2.2, Z + 0.1, 0.1); kim.pose("hold"); kim.gun(false); kang.at(1.8, Z + 0.6, 0.2); park.at(-0.9, Z + 0.8, 0.2); me.at(3.0, Z - 0.2, 0.15); },
-          cam: panWide([-1.0, 1.5, Z + 3.6, -2.0, 1.5, Z - 0.2, 42], [0.4, 2.9, Z + 5.2, -0.4, 4.0, Z - 1.0, 46], { ease: "out" }), hand: 0.012,
+          cam: panWide([-1.2, 1.5, Z + 3.4, -2.1, 1.45, Z + 0.3, 40], [0.2, 2.1, Z + 4.2, -1.5, 2.2, Z - 0.4, 46], { ease: "out" }), hand: 0.012,
           step(k, t) { kim.head(-0.3 * sm(t, 0.4, 1.4), 0.2 * Math.sin(t * 0.9)); },
           say: [[0.4, "kim", "비가 그칩니다. …광주를 지켰습니다.", "The rain is stopping. …We held Gwangju.", 3.7]] }
       ];
@@ -1297,7 +1299,7 @@
       const photo = C.card(0.34, 0.26, 0xf4f0e4, (g, w, h) => { g.fillStyle = "#f6f2e6"; g.fillRect(0, 0, w, h); g.fillStyle = "#8ac0e8"; g.fillRect(16, 14, w - 32, h - 44); g.fillStyle = "#6a9a4a"; g.fillRect(16, h - 74, w - 32, 44); g.fillStyle = "#b8ab90"; g.beginPath(); g.moveTo(150, h - 60); g.lineTo(166, 60); g.lineTo(196, 60); g.lineTo(214, h - 60); g.fill(); g.fillStyle = "#2a3a6a"; g.fillRect(70, 90, 30, 62); });
       const cam0 = C.own(C.crate(3.3, -52.8, 0.1)), cam1 = C.own(C.crate(3.3, -52.8, 0.1, 0.56));
       return [
-        /* 1. the plaza from behind the squad, Cheomseongdae still standing ahead */
+        /* 1. the plaza from behind the squad, Cheomseongdae still standing ahead (v192: the pan ends on all four, so Kang who speaks is in frame) */
         { t: 4.4, fade: "in", card: 1.8,
           on() {
             show(us, obs);
@@ -1306,7 +1308,7 @@
             kim.at(2.2, -55.8, -0.2); kim.pose("hold"); kim.gun(false);
             me.at(3.2, -56.6, 0.1); me.pose("hold");
           },
-          cam: panWide([2.4, 4.6, -63.2, 3.6, 2.6, -50, 46], [1.8, 2.0, -60.4, 4.2, 2.4, -50, 44], { ease: "out" }), hand: 0.012,
+          cam: panWide([2.6, 4.6, -63.4, 0.4, 2.4, -50, 46], [2.0, 2.0, -60.6, 0.4, 2.2, -50, 44], { ease: "out" }), hand: 0.012,
           step(k, t) { kang.head(-0.04, 0.12 * Math.sin(t * 0.9)); },
           say: [[0.7, "kang", "천 년을 버틴 걸 우리 때 무너뜨릴 순 없지.", "It stood a thousand years. It wasn't falling on our watch.", 4.3]] },
         /* 2. Kim holds up the old school-trip photo next to the real tower */
@@ -1361,9 +1363,9 @@
           cam: closeUp(kang, { side: 0.34, dist: 1.9, yOff: 0.04, push: 0.2, f: 34 }), hand: 0.01,
           step(k, t) { kang.head(-0.05, 0.1 * Math.sin(t * 1.1)); kang.arm("R", t > 1.6 && t < 3.4 ? [-1.3, 0.2, 0.3] : null); },
           say: [[0.4, "kang", "항구가 살아 있다. 이 바다는 우리가 지킨다.", "The harbour still stands. This sea is ours to keep.", 4.5]] },
-        /* 3. over Park's shoulder to Kim: worth the pine grove */
+        /* 3. over Park's shoulder to Kim: worth the pine grove (v192: Kang stays out of the lens) */
         { t: 4.8,
-          on() { show(us, crates, pines); park.at(3.4, -54.2, 0); kim.at(5.2, -54.4, 0); kang.at(4.4, -54.6, 0.2); me.at(2.0, -55.0, 0.1); park.face(kim); kim.face(park); all(us, (a) => { a.pose("hold"); a.gun(true); }); park.gun(false); kim.gun(false); },
+          on() { show(park, kim, crates, pines); park.at(3.4, -54.2, 0); kim.at(5.2, -54.4, 0); park.face(kim); kim.face(park); all([park, kim], (a) => { a.pose("hold"); a.gun(true); }); park.gun(false); kim.gun(false); },
           cam: otsBrief(park, kim, { side: -1, d: 1.78, off: 1.45, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
           step(k, t) { park.head(0.02, 0.08); kim.head(-0.03, 0.1 * Math.sin(t * 1.0)); park.arm("R", t > 0.5 && t < 2.3 ? [-1.2 + 0.1 * Math.abs(Math.sin(t * 6)), 0.2, 0.5] : null); },
           say: [[0.4, "park", "솔숲에서 버틴 보람이 있네. 다들 살아서 갔어.", "Worth holding the pines for. They all got out alive.", 4.6]] },
@@ -1398,15 +1400,15 @@
           cam: panWide([-6.2, 5.2, -62.4, -0.6, 2.6, -44, 46], [-2.8, 2.2, -59.4, -0.4, 2.2, -48, 44], { ease: "out" }), hand: 0.014,
           step(k, t, dt) { glow(dt); beam.rotation.set(0.62, 0, Math.sin(t * 1.25 + 0.2) * 0.5); },
           say: [[0.6, "kang", "이 쇳물은 이제 우리 편이다. 다음은 부산이다.", "This steel is ours now. Busan is next.", 4.2]] },
-        /* 2. Kim looks up at the furnace glow */
+        /* 2. Kim looks up at the furnace glow (v192: Kim alone, less tilt — his face sits in frame, not under the subtitle) */
         { t: 4.6,
-          on() { show(us, beam, crates); kim.at(-1.0, -54.4, PI + 0.3); kim.pose("hold"); kim.gun(false); kang.at(1.4, -54.6, PI - 0.2); park.at(0.2, -54.2, PI + 0.15); me.at(-2.4, -55.2, PI); },
-          cam: closeUp(kim, { side: 0.35, dist: 1.85, yOff: 0.08, up: 0.5, push: 0.2, f: 34 }), hand: 0.01,
+          on() { show(kim, beam, crates); kim.at(-1.0, -54.4, PI + 0.3); kim.pose("hold"); kim.gun(false); },
+          cam: closeUp(kim, { side: 0.35, dist: 1.85, yOff: 0.08, up: 0.2, push: 0.2, f: 34 }), hand: 0.01,
           step(k, t, dt) { glow(dt); beam.rotation.set(0.62, 0, Math.sin(t * 1.25 + 0.2) * 0.5); kim.head(-0.26 * sm(t, 0.5, 1.6), 0.12); kim.tremble = 0.2 * Math.max(0, 1 - t / 2); },
           say: [[0.4, "kim", "불이 꺼지지 않았습니다… 제철소가 살아 있습니다.", "The fires are still burning… the mill is alive.", 4.5]] },
-        /* 3. over Park's shoulder to Kang */
+        /* 3. over Park's shoulder to Kang (v192: Kim and me stay out of the lens) */
         { t: 4.8,
-          on() { show(us, beam, crates); park.at(0.4, -54.0, 0); kang.at(1.6, -54.4, 0); kim.at(-1.0, -54.4, 0.1); me.at(-2.4, -55.2, 0.1); park.face(kang); kang.face(park); all(us, (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); park.gun(false); },
+          on() { show(park, kang, beam, crates); park.at(0.35, -54.0, 0); kang.at(2.1, -54.6, 0); all([park, kang], (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); park.gun(false); park.face(kang); kang.face(park); },
           cam: otsBrief(park, kang, { side: 1, d: 1.78, off: 1.42, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
           step(k, t, dt) { glow(dt); beam.rotation.set(0.62, 0, Math.sin(t * 1.25 + 0.2) * 0.5); kang.head(0.02, 0.08 * Math.sin(t * 1.0)); },
           say: [[0.4, "park", "낮에는 쇳물이 쏟아지던 곳이다. 밤새 버틴 보람이 있네.", "By day this place poured molten steel. Worth the night we held.", 4.6]] },
@@ -1561,20 +1563,21 @@
           cam: panWide([-5.6, 4.8, -63.4, 0.4, 2.0, -46, 46], [-2.0, 2.2, -60.4, 0.2, 1.8, -48, 42], { ease: "out" }), hand: 0.014,
           step(k, t) { kang.head(-0.04, 0.1 * Math.sin(t * 0.9)); },
           say: [[0.6, "kang", "좋다. 이 길은 다시는 적의 퇴로가 되지 않는다.", "Good. This road won't be the enemy's way out again.", 4.2]] },
-        /* 2. down the road come the refugee trucks */
+        /* 2. down the road come the refugee trucks (v192: three-quarter on Kim — his face and the
+           refugees coming down the road in the same frame) */
         { t: 5.0,
           on() {
-            show(us, lorry, folk); lorry.position.set(3.4, 0.3, -45.5); C.go(lorry, -0.3, 0, -3.1);
+            show(kim, lorry, folk); lorry.position.set(3.4, 0.3, -45.5); C.go(lorry, -0.3, 0, -3.1);
             folk.forEach((a, i) => { a.at(2.0 - i * 0.9, -44.6 - i * 1.2, PI); a.pose("free"); a.go(2.0 - i * 0.9, -66, 1.6); });
-            kim.at(0.6, -54.6, 0.2); kim.pose("hold"); kim.gun(false); kang.at(-1.4, -54.4, 0.06); park.at(0.1, -54.2, 0.02); me.at(-0.4, -55.6, 0.04);
+            kim.at(0.6, -54.6, 2.28); kim.pose("hold"); kim.gun(false);
           },
-          cam: [[2.6, 1.75, -59.8, 1.2, 1.6, -52.6, 42], [2.2, 1.7, -59.2, 1.1, 1.55, -51.8, 40]], hand: 0.014,
+          cam: [[4.0, 1.65, -57.6, 0.2, 1.5, -51.4, 40], [3.5, 1.6, -57.0, 0.2, 1.5, -51.0, 39]], hand: 0.014,
           step(k, t) { kim.head(-0.08, 0.28 * sm(t, 0.6, 1.4)); kim.arm("R", t > 0.8 && t < 2.8 ? [-1.35, 0.3, 0.35] : null); },
           say: [[0.4, "kim", "길이 뚫렸습니다. 피난민 차들이 내려갑니다.", "The road's open. The refugee cars are coming down.", 4.8]] },
-        /* 3. over Park's shoulder to Kang */
+        /* 3. over Park's shoulder to Kang (v192: me stands aside, camera on the other shoulder) */
         { t: 4.6,
-          on() { show(us); park.at(-0.2, -54.3, 0); kang.at(1.0, -54.5, 0); kim.at(2.2, -54.9, 0.1); me.at(-1.6, -55.4, 0.1); park.face(kang); kang.face(park); all(us, (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); park.gun(false); },
-          cam: otsBrief(park, kang, { side: 1, d: 1.78, off: 1.42, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
+          on() { show(park, kang); park.at(-0.2, -54.3, 0); kang.at(1.0, -54.5, 0); park.face(kang); kang.face(park); all([park, kang], (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); park.gun(false); },
+          cam: otsBrief(park, kang, { side: -1, d: 1.78, off: 1.42, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
           step(k, t) { kang.head(0.02, 0.08 * Math.sin(t * 1.0)); kang.arm("R", t > 1.8 && t < 3.4 ? [-1.3, 0.2, 0.35] : null); },
           say: [[0.4, "park", "아침 안개가 걷히면 동두천이 다 보여. 이 길의 끝이야.", "When the mist lifts you can see all of Dongducheon. The end of this road.", 4.5]] },
         /* 4. the pass and the sky */
@@ -1678,27 +1681,29 @@
       const mine = [C.board("지뢰", "MINES", "MINES · 지뢰", "#a8281c", 0.95, 0.6, 2.7, 0.95, -47.4, -2.7), C.board("지뢰", "MINES", "MINES · 지뢰", "#a8281c", 0.95, 0.6, -2.6, 0.95, -43.4, 2.8)];
       const set = [wire].concat(tape, mine);
       return [
-        /* 1. the lane through the mines at first light: across, really across */
+        /* 1. the lane through the mines at first light: across, really across
+           (v192) line-up facing the lens — me at the far left, nobody in front of Park */
         { t: 4.4, fade: "in", card: 1.8,
           on() {
             show(set, us);
-            kang.at(0.4, -44.2, PI); kang.pose("hold"); kang.gun(false);
-            park.at(-0.2, -45.4, PI + 0.2); park.pose("hold"); park.gun(false);
-            kim.at(0.9, -45.8, PI); kim.pose("hold"); kim.gun(false);
-            me.at(0.3, -46.8, PI); me.pose("hold");
+            me.at(-0.74, -45.4, PI); me.pose("hold");
+            kang.at(-0.26, -44.9, PI); kang.pose("hold"); kang.gun(false);
+            park.at(0.28, -44.5, PI + 0.06); park.pose("hold"); park.gun(false);
+            kim.at(0.76, -45.0, PI); kim.pose("hold"); kim.gun(false);
           },
-          cam: panWide([1.8, 2.8, -51.6, 0.2, 1.7, -44, 46], [0.8, 1.8, -48.4, 0.0, 1.6, -42, 42], { ease: "out" }), hand: 0.014,
+          cam: panWide([1.6, 2.7, -50.8, 0.0, 1.65, -44.6, 46], [0.6, 1.8, -48.3, 0.0, 1.55, -44.4, 42], { ease: "out" }), hand: 0.014,
           step(k, t) { park.head(0.04, -0.3 + 0.35 * sm(t, 1.4, 2.2)); },
           say: [[0.7, "park", "넘었다. 진짜로 넘었어.", "We're across. We really crossed it.", 4.3]] },
-        /* 2. Kim picks his way, arms out, eyes on his boots */
+        /* 2. Kim picks his way, arms out, eyes on his boots (v192: Kim alone in the lane —
+           the rest of the squad stays out of the close-up so his face reads clean) */
         { t: 4.8,
-          on() { show(set, us); kim.at(0.2, -44.8, PI); kim.pose("hold"); kim.gun(false); kim.arm("L", [-0.9, -0.45, 0.65]); kim.arm("R", [-0.9, 0.45, 0.65]); kang.at(0.4, -44.2, PI); park.at(-0.2, -45.4, PI + 0.2); me.at(0.3, -46.8, PI); },
+          on() { show(set, kim); kim.at(0.2, -45.4, PI + 0.08); kim.pose("hold"); kim.gun(false); kim.arm("L", [-0.9, -0.45, 0.65]); kim.arm("R", [-0.9, 0.45, 0.65]); },
           cam: closeUp(kim, { side: 0.34, dist: 1.9, yOff: 0.1, push: 0.2, f: 34 }), hand: 0.012,
           step(k, t) { kim.head(0.42, 0.15 * Math.sin(t * 1.6)); kim.tremble = 0.3 * Math.max(0, 1 - t / 2.4); kim.arm("L", [-0.9 + 0.1 * Math.sin(t * 5), -0.45, 0.65]); kim.arm("R", [-0.9 - 0.1 * Math.sin(t * 5), 0.45, 0.65]); },
           say: [[0.4, "kim", "발밑 조심… 공병이 낸 길만 밟겠습니다.", "Watching my step… only the engineers' lane.", 4.6]] },
-        /* 3. over Kim's shoulder to Kang */
+        /* 3. over Kim's shoulder to Kang (v192: Park and me are out of the lens) */
         { t: 4.8,
-          on() { show(set, us); kim.at(0.2, -45.6, 0); kang.at(0.2, -43.4, 0); kim.face(kang); kang.face(kim); park.at(-0.6, -45.8, 0.1); me.at(0.5, -46.8, 0.1); all(us, (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); kim.gun(false); },
+          on() { show(set, kim, kang); kim.at(0.25, -46.3, 0); kang.at(0.25, -44.3, 0); kim.face(kang); kang.face(kim); all([kim, kang], (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); kim.gun(false); },
           cam: otsBrief(kim, kang, { side: -1, d: 1.78, off: 1.42, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
           step(k, t) { kang.head(0.02, 0.08 * Math.sin(t * 1.0)); kang.arm("R", t > 1.6 && t < 3.4 ? [-1.35, 0.2, 0.35] : null); },
           say: [[0.4, "kang", "판문점 확보. 다음은 평화의 집이다.", "Panmunjom is ours. The Peace House next.", 4.6]] },
@@ -1853,9 +1858,9 @@
           cam: panWide([-3.4, 3.4, -27.6, 0.8, 1.9, -16, 46], [-1.2, 2.0, -24.6, 0.8, 1.8, -17, 42], { ease: "out" }), hand: 0.014,
           step(k, t, dt) { snow(dt, 26); kang.head(0.02, 0.1 * Math.sin(t * 0.9)); },
           say: [[0.8, "hq", "평양 광장 확보. 그러나 차 대좌는 탈출했다.", "The square is ours. But Colonel Cha got out.", 4.3]] },
-        /* 2. Park blows into his hands: said he'd wait, then ran */
+        /* 2. Park blows into his hands: said he'd wait, then ran (v192: me stays out of the lens) */
         { t: 4.6,
-          on() { show(us, bags, tank); park.at(1.4, -19.8, PI + 0.15); park.pose("hold"); park.gun(false); kang.at(0.2, -19.6, PI - 0.1); kim.at(-1.2, -19.9, PI); me.at(2.4, -20.4, PI - 0.05); },
+          on() { show(kang, park, kim, bags, tank); park.at(1.4, -19.8, PI + 0.15); park.pose("hold"); park.gun(false); kang.at(-0.7, -19.7, PI - 0.1); kim.at(-1.4, -19.9, PI); },
           cam: closeUp(park, { side: -0.34, dist: 1.85, yOff: 0.04, push: 0.2, f: 34 }), hand: 0.01,
           step(k, t, dt) { snow(dt, 26); park.head(0.08, 0.22 * sm(t, 0.6, 1.4)); park.arm("R", t > 0.8 && t < 2.6 ? [-1.3, 0.4, 0.3] : null); },
           say: [[0.4, "park", "기다린다더니 도망치냐.", "Said he'd wait. Then ran.", 4.5]] },
@@ -1896,9 +1901,9 @@
           cam: panWide([-2.6, 4.2, -68.6, 0.6, 1.9, -58, 46], [-0.8, 2.0, -65.4, 0.5, 1.7, -58, 42], { ease: "out" }), hand: 0.014,
           step(k, t) { kang.head(0.02, 0.1 * Math.sin(t * 0.9)); },
           say: [[0.7, "kang", "마지막이다. 압록강으로.", "One last push. To the Yalu.", 4.2]] },
-        /* 2. a woman from the docks stops to thank them */
+        /* 2. a woman from the docks stops to thank them (v192: only the woman and the station are shown — Park knelt right at the close-up lens and blocked her) */
         { t: 4.8,
-          on() { show(us, civ2, train, stn); civ2.at(-0.2, -58.4, PI + 0.25); civ2.pose("free"); kang.at(0.6, -59.4, PI - 0.1); park.at(-0.8, -59.8, PI + 0.15); kim.at(1.8, -59.6, PI); me.at(2.8, -60.2, PI - 0.05); civ2.arm("L", [-1.2, 0, 0.3]); civ2.arm("R", [-1.2, 0, 0.3]); },
+          on() { show(civ2, train, stn); civ2.at(-0.2, -58.4, PI + 0.25); civ2.pose("free"); civ2.arm("L", [-1.2, 0, 0.3]); civ2.arm("R", [-1.2, 0, 0.3]); },
           cam: closeUp(civ2, { side: 0.3, dist: 1.85, yOff: 0.04, push: 0.2, f: 34 }), hand: 0.01,
           step(k, t) { civ2.head(0.16, 0.12 * Math.sin(t * 1.1)); civ2.low = 0.25 * sm(t, 1.4, 2.4); },
           say: [[0.4, "civ2", "고맙습니다… 이 은혜 잊지 않겠습니다.", "Thank you… we will never forget this.", 4.6]] },
@@ -1943,9 +1948,9 @@
           cam: closeUp(kim, { side: 0.34, dist: 1.85, yOff: 0.05, push: 0.2, f: 34 }), hand: 0.01,
           step(k, t) { kim.head(0.2 * sm(t, 0.4, 1.2) - 0.12 * sm(t, 2.6, 3.4), 0.15 * Math.sin(t * 0.9)); },
           say: [[0.4, "kim", "하늘에서 내려온 게 엊그제 같은데… 벌써 아침입니다.", "Feels like yesterday we dropped from the sky… and it's already morning.", 4.6]] },
-        /* 3. over Park's shoulder to Kang */
+        /* 3. over Park's shoulder to Kang (v192: the pair stands apart and only the two are shown — Kang's face is clear) */
         { t: 4.6,
-          on() { show(us, can[0], can[1], can[2]); laid(); park.at(0.4, -57.9, 0); kang.at(1.2, -57.7, 0); park.face(kang); kang.face(park); kim.at(2.2, -58.0, 0.1); me.at(-2.0, -58.4, 0.1); all(us, (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); park.gun(false); },
+          on() { show(park, kang, can[0], can[1], can[2]); laid(); park.at(0.3, -57.9, 0); kang.at(2.0, -57.6, 0); park.face(kang); kang.face(park); all([park, kang], (a) => { a.pose("hold"); a.gun(true); }); kang.gun(false); park.gun(false); },
           cam: otsBrief(park, kang, { side: 1, d: 1.78, off: 1.42, push: 0.3, f: 38, dy: 0.16 }), hand: 0.012,
           step(k, t) { kang.head(0.02, 0.08 * Math.sin(t * 1.0)); },
           say: [[0.4, "park", "낙하산 줄에 손이 아직 얼얼하네. 그래도 해변을 다 잡았다.", "My hands are still raw from the shroud lines. But the beach is ours.", 4.5]] },
