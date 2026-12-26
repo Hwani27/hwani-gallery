@@ -4,7 +4,7 @@
  *   js·css는 ?v=N 이 바뀌면 다른 주소라 새로 받아요.
  * - 버전을 올릴 때 CACHE 이름도 같이 올리면 지난 저장본이 지워져요.
  * - 다른 출처(광고 SDK 등)는 손대지 않아요. */
-const CACHE = "srn-v190";
+const CACHE = "srn-v191";
 const CORE = ["./", "./index.html", "./en.html", "./ja.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

@@ -685,7 +685,7 @@
       #mgStory .sDlg.narr .sBody{flex:none;width:min(640px,100%);background:rgba(0,0,0,.62);border-color:rgba(232,220,184,.25);text-align:center;min-height:0;padding:16px 20px 18px}
       #mgStory .sDlg.narr .sText{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-style:italic;font-weight:700;color:#f0e6c8;min-height:0}
       #mgStory.k-end{background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 40%,rgba(0,0,0,.35))}
-      #mgStory.k-end .sCard p{color:#9fd0a0}
+      #mgStory.k-end .sCard p{display:inline-block;padding:5px 15px 4px;border-radius:999px;background:rgba(8,14,12,.68);border:1px solid rgba(159,208,160,.4);color:#b8e8b8;letter-spacing:.26em;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 2px 12px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
       #mgStory.k-chap,#mgStory.k-final{background:radial-gradient(ellipse at 50% 40%,rgba(30,24,10,.55),rgba(0,0,0,.82))}
       #mgStory.k-chap .sCard h2,#mgStory.k-final .sCard h2{font-size:46px;font-family:"Noto Serif KR","Nanum Myeongjo",serif;color:#f4e6b8;text-shadow:0 0 24px rgba(240,200,110,.5),0 2px 10px #000}
       #mgStory.k-chap .sCard p,#mgStory.k-final .sCard p{font-size:13px;color:#e8c870}
@@ -26020,7 +26020,27 @@
      follow the page's language (the English side is what ja.js translates) */
   const ENDING_CARDS = {
     6: { top: "EPILOGUE · STAGE 1-1", ko: ["서울 함락 · 작전 종료", "서울 · 한강 남단"], en: ["OPERATION OVER", "SEOUL · SOUTH OF THE HAN"] },
+    7: { top: "EPILOGUE · STAGE 1-2", ko: ["대전 · 지연전", "대전역 · 해 질 녘"], en: ["DAEJEON · THE DELAY", "DAEJEON STATION · SUNSET"] },
+    8: { top: "EPILOGUE · STAGE 1-3", ko: ["대구 · 낙동강", "대구 · 방어선"], en: ["DAEGU · THE NAKDONG", "DAEGU · THE LINE"] },
+    9: { top: "EPILOGUE · STAGE 1-4", ko: ["광주 · 빛고을", "광주 · 금남로"], en: ["GWANGJU · CITY OF LIGHT", "GWANGJU · GEUMNAM-RO"] },
+    10: { top: "EPILOGUE · STAGE 1-5", ko: ["경주 · 천년의 탑", "경주 · 첨성대"], en: ["GYEONGJU · THE THOUSAND-YEAR TOWER", "GYEONGJU · CHEOMSEONGDAE"] },
+    21: { top: "EPILOGUE · STAGE 1-6", ko: ["강릉 · 솔숲의 바람", "강릉 · 해변 솔숲"], en: ["GANGNEUNG · THE PINE WIND", "GANGNEUNG · THE PINE GROVE"] },
+    17: { top: "EPILOGUE · STAGE 1-7", ko: ["울산·포항 · 쇳물", "울산 · 제철소"], en: ["ULSAN & POHANG · MOLTEN STEEL", "ULSAN · THE STEEL MILL"] },
+    11: { top: "EPILOGUE · STAGE 1-8", ko: ["부산 · 최후 방어선", "부산 · 새벽"], en: ["BUSAN · THE LAST PERIMETER", "BUSAN · DAWN"] },
+    12: { top: "EPILOGUE · STAGE 2-1", ko: ["인천 · 상륙 성공", "인천 · 월미도"], en: ["INCHEON · ASHORE", "INCHEON · WOLMIDO"] },
+    14: { top: "EPILOGUE · STAGE 2-2", ko: ["한강 · 북단 호안", "한강 · 용산"], en: ["THE HAN · THE NORTH BANK", "THE HAN · YONGSAN"] },
     1: { top: "EPILOGUE · STAGE 2-3", ko: ["서울 수복 · 깃발을 다시", "서울 · 숭례문"], en: ["RETAKE SEOUL · THE FLAG AGAIN", "SEOUL · SUNGNYEMUN"] },
+    18: { top: "EPILOGUE · STAGE 2-4", ko: ["의정부·동두천 · 고개 너머", "동두천 · 산악 도로 끝"], en: ["UIJEONGBU & DONGDUCHEON · OVER THE RIDGE", "DONGDUCHEON · THE END OF THE MOUNTAIN ROAD"] },
+    16: { top: "EPILOGUE · STAGE 2-5", ko: ["수원 화성 · 팔달문의 악수", "수원 · 팔달문"], en: ["SUWON HWASEONG · HANDSHAKE AT PALDALMUN", "SUWON · PALDALMUN"] },
+    22: { top: "EPILOGUE · STAGE 2-6", ko: ["철원 평야 · 철책 뒤의 들", "철원 · 평야 끝"], en: ["CHEORWON PLAIN · THE PLAIN BEHIND THE WIRE", "CHEORWON · THE EDGE OF THE PLAIN"] },
+    2: { top: "EPILOGUE · STAGE 3-1", ko: ["DMZ · 철책 너머", "판문점 · JSA"], en: ["DMZ & PANMUNJOM · PAST THE WIRE", "PANMUNJOM · JSA"] },
+    3: { top: "EPILOGUE · STAGE 3-2", ko: ["평화의 집 · 이름값", "판문점 · 도보다리"], en: ["PEACE HOUSE · LIVING UP TO THE NAME", "PANMUNJOM · THE FOOTBRIDGE"] },
+    13: { top: "EPILOGUE · STAGE 3-3", ko: ["개성공단 · 정문", "개성공업지구"], en: ["KAESONG · THE MAIN GATE", "KAESONG INDUSTRIAL ZONE"] },
+    20: { top: "EPILOGUE · STAGE 3-4", ko: ["남포 서해갑문 · 갑문 개방", "남포 · 서해갑문"], en: ["NAMPO SEA LOCK · THE LOCK OPENS", "NAMPO · THE SEA LOCK"] },
+    4: { top: "EPILOGUE · STAGE 3-5", ko: ["평양 진입 · 눈 내린 광장", "평양 · 광장"], en: ["INTO PYONGYANG · THE SQUARE IN THE SNOW", "PYONGYANG · THE SQUARE"] },
+    15: { top: "EPILOGUE · STAGE 3-6", ko: ["흥남 · 흥남 부두", "흥남항"], en: ["HEUNGNAM · THE HEUNGNAM DOCKS", "HEUNGNAM PORT"] },
+    19: { top: "EPILOGUE · STAGE 3-7", ko: ["원산 · 해송 숲", "원산 · 명사십리"], en: ["WONSAN · THE PINE WOOD", "WONSAN · MYEONGSA-SIM"] },
+    23: { top: "EPILOGUE · STAGE 3-8", ko: ["신의주 · 국경의 아침", "신의주 · 철교 남단"], en: ["SINUIJU · MORNING AT THE BORDER", "SINUIJU · THE SOUTH END OF THE BRIDGE"] },
     5: { top: "FINAL EPILOGUE · STAGE 3-9", ko: ["백두산 · 끝났다", "백두산 · 천지"], en: ["PAEKTU · IT'S OVER", "PAEKTU · THE CRATER LAKE"] }
   };
   function endingCardFor(id) {
@@ -26031,7 +26051,7 @@
   function playEndings(id, done, ctx) {
     if (practice || (navigator.webdriver && !window.__wantEnd)) { done(); return; }
     let q = endingQueue(id);
-    /* (v190) acted ending (pilot: 1-1 · 2-3 · 3-9): played in the stage's own
+    /* (v190/v191) acted ending (all 23 stages): played in the stage's own
        street before the chapter endings and the result card; the stage's own
        bubble ending is dropped so the same farewell is not told twice. Any
        failure falls through to the bubble endings and the result card. */
@@ -26074,17 +26094,17 @@
      score, so the briefing's people are still beside you once it starts */
   const BARKS = {
     wave: [["kim", "적 발견! 엄호 사격 들어갑니다!", "Contact! Covering fire!"], ["park", "왼쪽은 내가 맡는다!", "I've got the left!"], ["kang", "침착하게, 하나씩 정리해!", "Steady. One at a time."],
-      ["kim", "탄창 확인! …좋아요, 갑니다!", "Mag check! …Good, moving!"], ["park", "고개 숙여! 저격수 있다!", "Heads down! Sniper!"], ["kang", "좋아, 그 기세로 밀어붙여!", "Good — keep pushing!"],
+      ["kim", "탄창 확인! …좋습니다, 갑니다!", "Mag check! …Good, moving!"], ["park", "고개 숙여! 저격수 있다!", "Heads down! Sniper!"], ["kang", "좋아, 그 기세로 밀어붙여!", "Good — keep pushing!"],
       ["park", "막내, 내 뒤에 붙어!", "Kid, stay on my six!"], ["kim", "병장님, 오른쪽 건물 2층!", "Sergeant — second floor, right!"]],
     heli: [["park", "헬기다! 꼬리 날개를 노려!", "Gunship! Go for the tail rotor!"], ["kim", "하, 하늘에서 쏩니다!", "Th-they're shooting from the sky!"]],
     boss: [["kang", "적 지휘부다! 전원 집중 사격!", "That's their command! Everyone, focus fire!"], ["park", "큰 놈 나왔다. 수류탄 아끼지 마!", "Here's the big one. Don't save your grenades!"]],
-    hurt: [["kang", "부상당했나? 엄호한다, 버텨!", "Are you hit? I'll cover you — hang on!"], ["kim", "괜찮으세요?! 제가 막을게요!", "Are you okay?! I'll hold them!"]],
-    epi_boss: [["kang", "저 사람만 막으면 정말 끝이다. 서두르지 마.", "Stop him and it's really over. Don't rush."], ["kim", "마지막이에요… 숨 고르고 갈게요!", "This is the last one… breathing, then going!"]],
-    chaseJeep: [["kim", "꽉 잡으세요! 밟습니다!", "Hold on! Flooring it!"]],
-    chaseWall: [["kim", "성벽에서 쏴요! 수학여행 때 걷던 길인데!", "They're shooting off the wall! I walked that on a school trip!"], ["park", "여장 틈으로 머리 내밀 때를 노려!", "Wait for heads between the crenels!"]],
-    chaseBoat: [["kim", "우욱… 해안까지 얼마나 남았죠…", "Urgh… how far to the beach…"]],
-    chaseTrain: [["park", "옆 열차 화차 문 열린다! 안에서 쏜다!", "Boxcar doors opening! They'll fire from inside!"], ["kim", "기차 위에서 싸우는 건 영화에서만 봤는데요!", "I've only seen fights on a train in movies!"]],
-    chaseRaft: [["kim", "저 수영 못 하는 거 아시죠…?! 엔진 최대로 갑니다!", "You know I can't swim…! Full throttle!"], ["park", "고개 숙여! 다리 위에서 쏜다!", "Heads down! They're firing off the bridge!"]],
+    hurt: [["kang", "부상당했나? 엄호한다, 버텨!", "Are you hit? I'll cover you — hang on!"], ["kim", "괜찮으십니까?! 제가 막겠습니다!", "Are you okay?! I'll hold them!"]],
+    epi_boss: [["kang", "저 사람만 막으면 정말 끝이다. 서두르지 마.", "Stop him and it's really over. Don't rush."], ["kim", "마지막입니다… 숨 고르고 가겠습니다!", "This is the last one… breathing, then going!"]],
+    chaseJeep: [["kim", "꽉 잡으십시오! 밟겠습니다!", "Hold on! Flooring it!"]],
+    chaseWall: [["kim", "성벽에서 쏩니다! 수학여행 때 걷던 길인데!", "They're shooting off the wall! I walked that on a school trip!"], ["park", "여장 틈으로 머리 내밀 때를 노려!", "Wait for heads between the crenels!"]],
+    chaseBoat: [["kim", "우욱… 해안까지 얼마나 남았습니까…", "Urgh… how far to the beach…"]],
+    chaseTrain: [["park", "옆 열차 화차 문 열린다! 안에서 쏜다!", "Boxcar doors opening! They'll fire from inside!"], ["kim", "기차 위에서 싸우는 건 영화에서만 봤습니다!", "I've only seen fights on a train in movies!"]],
+    chaseRaft: [["kim", "저 수영 못 하는 거 아십니까…?! 엔진 최대로 갑니다!", "You know I can't swim…! Full throttle!"], ["park", "고개 숙여! 다리 위에서 쏜다!", "Heads down! They're firing off the bridge!"]],
     chasePara: [["park", "낙하산 펼쳐! 줄을 당기며 조준하라!", "Chutes out! Hold your aim!"], ["kim", "바다가… 가까워집니다!", "The sea is coming up fast!"]],
     chaseHeli: [["park", "도어건 쏜다! 지상 사격 조심해!", "Door gun's hot! Watch the ground fire!"], ["kim", "저, 저 아래 전부 적입니다!", "Th-that's all enemy down there!"]]
   };
