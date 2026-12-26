@@ -28,6 +28,11 @@
    "ko": "\"작게\"",
    "before": "],NM=[\"보통\",\"크게\",",
    "text": "\"Pequeno\""
+  },
+  {
+   "ko": "\"클리어\"",
+   "before": "clr:",
+   "en": "\"Concluídas\""
   }
  ],
  "same": [
