@@ -87,9 +87,10 @@
     if (L.waterRuns) for (var ri = 0; ri < L.waterRuns.length; ri++) for (var wx = L.waterRuns[ri][0]; wx <= L.waterRuns[ri][1]; wx++) waterX[wx] = 1;
     if (L.water && typeof L.water.forEach === "function") L.water.forEach(function (x) { waterX[x] = 1; });
 
+    /* v6.9.78: 바닥 한 칸 높이(용암 위 디딤돌, y=1)도 설 수 있는 발판으로 본다 */
     function standableReal(x, y) {
       if (x < 1 || x >= W - 1) return false;
-      if (y < 2 || y > H - 3) return false;
+      if (y < 1 || y > H - 3) return false;
       if (!empty(x, y) || !empty(x, y + 1)) return false;
       var b = tile(x, y - 1);
       if (b === 0 || b === 4) return false;
@@ -110,7 +111,7 @@
     }
     function standable(x, y) {
       if (standableReal(x, y)) return true;
-      if (virt[x + "," + y] && y >= 2 && y <= H - 3 && empty(x, y) && empty(x, y + 1)) return true;
+      if (virt[x + "," + y] && y >= 1 && y <= H - 3 && empty(x, y) && empty(x, y + 1)) return true;
       return false;
     }
 
@@ -119,7 +120,7 @@
     for (var d0 = 0; d0 < 10 && !sn; d0++) {
       for (var dx0 = -d0; dx0 <= d0 && !sn; dx0++) {
         var cx0 = startX + dx0;
-        for (var yy0 = startY + 2; yy0 >= Math.max(2, startY - 2); yy0--) {
+        for (var yy0 = startY + 2; yy0 >= Math.max(1, startY - 2); yy0--) {
           if (standable(cx0, yy0)) { sn = [cx0, yy0]; break; }
         }
       }
@@ -136,16 +137,17 @@
     vis[sn[0] + "," + sn[1]] = 1;
     function push(x, y) { var k = x + "," + y; if (!vis[k]) { vis[k] = 1; q.push([x, y]); } }
 
-    function jumpClear(x, y, x2, y2) {
+    /* v6.9.78: 도달 범위 갱신 — 실제 달리기 점프(같은 높이 ~9.5칸)·낙하 이동을 넉넉히 덮고,
+       천장(1-2·1-4의 ceil 등)이 가로 점프를 막지 않도록 '지나가는 통로의 머리 위 여유'만 검사한다. */
+    function jumpClear(x, y, tx, ty) {
       if (!empty(x, y + 1) || !empty(x, y + 2)) return false;
-      var a = Math.min(x, x2), b = Math.max(x, x2);
-      var maxSolid = -1;
-      for (var c = a; c <= b; c++) {
-        for (var r = H - 2; r >= y + 1; r--) {
-          if (!empty(c, r)) { if (r > maxSolid) maxSolid = r; break; }
-        }
+      if (!empty(tx, ty + 2)) return false;
+      var a = Math.min(x, tx), b = Math.max(x, tx);
+      var top = Math.max(ty + 2, y + 2);
+      for (var c = a + 1; c < b; c++) {
+        for (var r = y + 1; r <= top; r++) if (!empty(c, r)) return false;
       }
-      return maxSolid <= y + 3;
+      return true;
     }
     function fallClear(x, y, x2, y2) {
       for (var r = y2; r < y; r++) if (!empty(x2, r)) return false;
@@ -164,27 +166,27 @@
         if (standable(x + s, y - 1)) push(x + s, y - 1);
       }
       for (var dir = -1; dir <= 1; dir += 2) {
-        for (var k = 1; k <= 8; k++) {
+        for (var k = 1; k <= 9; k++) {
           var tx = x + dir * k;
           if (tx < 1 || tx >= W - 1) break;
           for (var up = 0; up <= 4; up++) {
             var ty = y + up;
             if (ty > H - 3) break;
-            if (up > 0 && k > 6) continue;
+            if (up > 0 && k > (up <= 2 ? 8 : 7)) continue;
             if (standable(tx, ty) && jumpClear(x, y, tx, ty)) push(tx, ty);
           }
         }
       }
       for (var dir2 = -1; dir2 <= 1; dir2 += 2) {
-        for (var k2 = 1; k2 <= 5; k2++) {
+        for (var k2 = 1; k2 <= 9; k2++) {
           var fx = x + dir2 * k2;
           if (fx < 1 || fx >= W - 1) break;
-          for (var fy = y - 1; fy >= 2; fy--) {
+          for (var fy = y - 1; fy >= 1; fy--) {
             if (standable(fx, fy) && fallClear(x, y, fx, fy)) { push(fx, fy); break; }
           }
         }
       }
-      for (var dy0 = y - 1; dy0 >= 2; dy0--) {
+      for (var dy0 = y - 1; dy0 >= 1; dy0--) {
         if (standable(x, dy0)) { push(x, dy0); break; }
       }
     }
@@ -194,6 +196,7 @@
     var lo = Math.max(Math.floor(L.start[0]) + 6, 8);
     var hi = Math.min(arenaX0 - 4, goalX - 5);
     if (hi - lo < 24) hi = goalX - 4;
+    var span = goalX - L.start[0];
 
     var enemyX = (L.enemies || []).map(function (e) { return e.x; });
     var coins = L.coins || [];
@@ -221,32 +224,37 @@
         if (nearCoin) sc -= 1.5;
         if (!standableReal(px - 1, py) && !standableReal(px + 1, py)) sc += 1;
         var hh = (px * 2654435761) >>> 0; sc += ((hh % 1000) / 1000) * 0.4;
-        cands.push({ x: px, cy: cy, sy: py, score: sc });
+        cands.push({ x: px, cy: cy, sy: py, score: sc, pen: (nearEnemy ? 3 : 0) + (nearCoin ? 2 : 0) });
       }
     }
-    cands.sort(function (a, b) { return b.score - a.score; });
 
+    /* v6.9.78: 3등분 구간의 '최고 점수'가 아니라 진행률 목표점(초반 25% · 중반 55% · 후반 82%)에
+       가장 가까운 후보를 하나씩 고른다. 보스 아레나가 있으면 후반 목표는 아레나 바로 앞(hi)으로 당긴다. */
+    var targets = [L.start[0] + span * 0.25, L.start[0] + span * 0.55, L.start[0] + span * 0.82];
+    targets[2] = Math.min(targets[2], hi - 1);
+    targets[1] = Math.min(targets[1], targets[2] - Math.max(8, span * 0.12));
+    targets[0] = Math.min(targets[0], targets[1] - Math.max(8, span * 0.12));
+    targets[0] = Math.max(targets[0], lo);
+    var minGap = Math.max(8, span * 0.12);
     var picked = [];
-    var cuts = [lo, lo + (hi - lo) / 3, lo + (hi - lo) * 2 / 3, hi];
-    for (var seg = 0; seg < 3; seg++) {
-      var a2 = cuts[seg], b2 = cuts[seg + 1];
-      var best = null;
-      for (var c2 = 0; c2 < cands.length; c2++) {
-        var cd = cands[c2];
-        if (cd.x < a2 || cd.x > b2 + (seg === 2 ? 0.001 : 0)) continue;
+    for (var ti = 0; ti < 3; ti++) {
+      var target = targets[ti], best = null, bestD = 1e9, c2, pi;
+      for (var ci2 = 0; ci2 < cands.length; ci2++) {
+        c2 = cands[ci2];
         var clash = false;
-        for (var pi = 0; pi < picked.length; pi++) if (Math.abs(picked[pi].x - cd.x) < 6) { clash = true; break; }
+        for (pi = 0; pi < picked.length; pi++) if (Math.abs(picked[pi].x - c2.x) < minGap) { clash = true; break; }
         if (clash) continue;
-        best = cd; break;
+        var dd = Math.abs(c2.x - target) + (c2.pen || 0) - c2.score * 0.05;
+        if (dd < bestD) { bestD = dd; best = c2; }
       }
       if (!best) {
-        var centre = (a2 + b2) / 2, bd = 1e9;
-        for (var c3 = 0; c3 < cands.length; c3++) {
-          var cd3 = cands[c3], cl3 = false;
-          for (var pj = 0; pj < picked.length; pj++) if (Math.abs(picked[pj].x - cd3.x) < 4) { cl3 = true; break; }
+        for (var ci3 = 0; ci3 < cands.length; ci3++) {
+          c2 = cands[ci3];
+          var cl3 = false;
+          for (pi = 0; pi < picked.length; pi++) if (Math.abs(picked[pi].x - c2.x) < 4) { cl3 = true; break; }
           if (cl3) continue;
-          var dd = Math.abs(cd3.x - centre);
-          if (dd < bd) { bd = dd; best = cd3; }
+          var dd3 = Math.abs(c2.x - target) + (c2.pen || 0) - c2.score * 0.05;
+          if (dd3 < bestD) { bestD = dd3; best = c2; }
         }
       }
       if (best) picked.push(best);
@@ -255,8 +263,8 @@
     while (picked.length < 3 && guard++ < 50) {
       var fx2 = Math.round(lo + (hi - lo) * (picked.length + 0.5) / 3);
       var fyy = 2;
-      for (var sy2 = H - 3; sy2 >= 2; sy2--) { if (standableReal(fx2, sy2)) { fyy = sy2; break; } }
-      picked.push({ x: fx2, cy: fyy + 2, sy: fyy, score: -1 });
+      for (var sy2 = H - 3; sy2 >= 1; sy2--) { if (standableReal(fx2, sy2)) { fyy = sy2; break; } }
+      picked.push({ x: fx2, cy: fyy + 2, sy: fyy, score: -1, pen: 0 });
     }
     picked.sort(function (a, b) { return a.x - b.x; });
     return picked.map(function (c) { return { x: c.x + 0.5, y: c.cy + 0.5, sy: c.sy }; });
