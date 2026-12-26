@@ -39,7 +39,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const v = all[lang];
     if (!v) { console.error('사전에 없는 언어: ' + lang); bad++; continue; }
     const pad = Object.assign({}, v.pad, { code: lang, hint: HINT });
-    const obj = { stageFx: v.stageFx, jp3: v.jp3, legal: v.legal, starcoin: v.starcoin, boost: v.boost, glguard: v.glguard, pad };
+    const obj = { stageFx: v.stageFx, jp3: v.jp3, legal: v.legal, starcoin: v.starcoin, boost: v.boost, glguard: v.glguard, pad, playGames: v.playGames };
     const body = '/* 지금 바로 점프 — ' + lang + ' 공용 스크립트 사전 (v' + ver + ' · tools/i18n/make-l10n.mjs 로 생성).\n * 이 페이지에서만 불러옵니다. ko·en 페이지는 이 파일을 쓰지 않습니다. */\nwindow.JPL10N = ' + js(obj, 0) + ';\n';
     const dst = path.join(gameDir, 'js', 'jump-l10n.' + lang + '.js');
     if (check) {
