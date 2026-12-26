@@ -1,11 +1,12 @@
 /* 지금 바로 파이트 서비스 워커.
    BUILD 는 index.html / en.html 의 <meta name="ba-version"> 과 같은 값이어야 합니다.
    sw.js?v=BUILD 로 등록되므로 BUILD 가 바뀌면 새 워커로 갱신됩니다. */
-const BUILD = 'v6.4.1';
+const BUILD = 'v6.5.0';
 const CACHE = 'fight-right-now-' + BUILD;
 const CORE = [
   './',
   './index.html',
+  './lib/bf-camfx.js',
   './lib/GLTFLoader.js',
   './lib/bf-cc0.js',
   './icons/apple-touch-icon.png',
