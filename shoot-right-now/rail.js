@@ -20492,7 +20492,7 @@
       const ko = (document.documentElement.lang || "").startsWith("ko");
       fl.innerHTML = '<div class="cc"><h2>' + (ko ? "작전 성공" : "MISSION CLEAR") + "</h2></div>";
       document.body.appendChild(fl);
-      setTimeout(() => { fl.remove(); playEndings(stageId, () => { finishing = false; finishNow = true; finish(ctx, true); }); }, 1500);
+      setTimeout(() => { fl.remove(); playEndings(stageId, () => { finishing = false; finishNow = true; finish(ctx, true); }, ctx); }, 1500);
       return;
     }
     if (finishing) return;
@@ -25624,8 +25624,12 @@
      mission's own street while the stage clock stands still. A tap goes to the
      next shot, 건너뛰기 ends it at any moment. Everything lives in one group
      that is thrown away afterwards; nothing in the mission is moved. */
-  const CINE = { on: false, set: null, shots: null, i: -1, t: 0, men: [], ctx: null, stage: 0, last: 0, shake: 0, hid: [], blob: null };
-  function cineReady() { return !!(window.MGCine && window.MGCine[stageId] && KCH.ready && !BOSSRUN && !SIDE && !SURV && !practice && !window.__noStory && !window.__noCine); }
+  const CINE = { on: false, set: null, shots: null, i: -1, t: 0, men: [], ctx: null, stage: 0, last: 0, shake: 0, hid: [], blob: null, kind: "opening" };
+  function cineReady(kind) {
+    const sc = window.MGCine && window.MGCine[stageId];
+    if (!(sc && KCH.ready && !BOSSRUN && !SIDE && !SURV && !practice && !window.__noStory && !window.__noCine)) return false;
+    return kind === "ending" ? !!(sc.ending && sc.ending.build) : !!sc.build;
+  }
   function cineMan(C, who, x, z, yaw, opt) {
     const op = opt || {};
     const uni = who === "me" ? (window.MGProfile && window.MGProfile.uni && window.MGProfile.uni()) || "u-army" : null;
@@ -25752,17 +25756,20 @@
     return C;
   }
   /* build the set and the cast behind the loading screen, so that their shaders
-     and textures are ready with the street's */
-  function cineBuild(ctx) {
+     and textures are ready with the street's. kind: "opening" (default) | "ending" */
+  function cineBuild(ctx, kind) {
     const T0 = performance.now(); cineStrike();
-    if (!cineReady()) return false;
-    CINE.set = new T.Group(); CINE.set.name = "cine"; CINE.men = []; CINE.ctx = ctx; CINE.stage = stageId; CINE.shots = null; ctx.scene.add(CINE.set);
+    const end = kind === "ending";
+    if (!cineReady(kind)) return false;
+    CINE.set = new T.Group(); CINE.set.name = "cine"; CINE.men = []; CINE.ctx = ctx; CINE.stage = stageId; CINE.shots = null; CINE.kind = end ? "ending" : "opening"; ctx.scene.add(CINE.set);
     try {
       const C = cineKit(ctx), was = CINE.set.add; CINE.big = [];
       CINE.set.add = function (o) { if (o.isGroup && !(o.userData && o.userData.kenney)) CINE.big.push(o); return was.apply(this, arguments); };
       const keep = [breakables.length, wallList.length, lampPools.length];
-      CINE.shots = window.MGCine[stageId].build(C); delete CINE.set.add;
-      { const l = (window.MGCine.moods || {})[stageId] || []; let n = 0; CINE.shots.forEach((sh) => (sh.say || []).forEach((q) => { q.md = l[n++] || ""; })); }
+      const sc = window.MGCine[stageId];
+      CINE.shots = end ? sc.ending.build(C) : sc.build(C);
+      delete CINE.set.add;
+      { const l = ((end ? window.MGCine.endingMoods : window.MGCine.moods) || {})[stageId] || []; let n = 0; CINE.shots.forEach((sh) => (sh.say || []).forEach((q) => { q.md = l[n++] || ""; })); }
       window.__cineMs = Math.round(performance.now() - T0);
       CINE.big = CINE.big.filter((g) => g.userData && (g.userData.gear || g.userData.jet || g.userData.actor));
       breakables.length = keep[0]; wallList.length = keep[1]; lampPools.length = keep[2];   /* the props are scenery: nothing of theirs stays in the fight */
@@ -25771,16 +25778,17 @@
   }
   function cineStrike() {
     if (CINE.set && CINE.set.parent) CINE.set.parent.remove(CINE.set);
-    CINE.set = null; CINE.shots = null; CINE.men = []; CINE.big = []; CINE.on = false; CINE.stage = 0;
+    CINE.set = null; CINE.shots = null; CINE.men = []; CINE.big = []; CINE.on = false; CINE.stage = 0; CINE.kind = "opening";
   }
-  function cineOpen(card) {
+  /* onDone (endings): runs once when the scene closes, by its last cut or the skip button */
+  function cineOpen(card, onDone) {
     if (!CINE.shots || CINE.stage !== stageId || !CINE.shots.length) return false;
     const ko = isKO(), el = document.createElement("div");
     if (STORY.el) { try { STORY.el.remove(); } catch (e) {} }
-    el.id = "mgStory"; el.className = "k-cine";
+    el.id = "mgStory"; el.className = "k-cine" + (CINE.kind === "ending" ? " k-end" : "");
     el.innerHTML = '<div class="sFade"></div><div class="sBar t"></div><div class="sBar b"></div><div class="sCard"><p>' + card.top + "</p><h2>" + card.title + "</h2><small>" + (card.sub || "") + '</small></div><div class="sSub"><b></b><span></span></div><button class="sSkip" type="button">' + (ko ? "건너뛰기 ▸▸" : "SKIP ▸▸") + "</button>";
     document.body.appendChild(el); document.body.classList.add("mgStoryOn");
-    STORY.el = el; STORY.on = true; STORY.onDone = null; STORY.cls = "cine"; STORY.ko = ko; STORY.typing = 0; STORY.cardT = 0;
+    STORY.el = el; STORY.on = true; STORY.onDone = onDone || null; STORY.cls = "cine"; STORY.ko = ko; STORY.typing = 0; STORY.cardT = 0;
     CINE.on = true; CINE.i = -1; CINE.last = 0; CINE.shake = 0; CINE.hid = []; CINE.set.visible = true; CINE.ui = { fade: el.querySelector(".sFade"), card: el.querySelector(".sCard"), sub: el.querySelector(".sSub"), who: el.querySelector(".sSub b"), txt: el.querySelector(".sSub span"), line: null };
     CINE.ui.fade.style.opacity = "1";
     requestAnimationFrame(() => el.classList.add("in"));
@@ -26008,9 +26016,38 @@
     const next = () => { const it = q.shift(); if (!it) { if (done) done(); return; } storyOpen(it[0], it[1], it[2], next); };
     next();
   }
-  function playEndings(id, done) {
+  /* (v190) the acted ending's title card: top line is shared, title and place
+     follow the page's language (the English side is what ja.js translates) */
+  const ENDING_CARDS = {
+    6: { top: "EPILOGUE · STAGE 1-1", ko: ["서울 함락 · 작전 종료", "서울 · 한강 남단"], en: ["OPERATION OVER", "SEOUL · SOUTH OF THE HAN"] },
+    1: { top: "EPILOGUE · STAGE 2-3", ko: ["서울 수복 · 깃발을 다시", "서울 · 숭례문"], en: ["RETAKE SEOUL · THE FLAG AGAIN", "SEOUL · SUNGNYEMUN"] },
+    5: { top: "FINAL EPILOGUE · STAGE 3-9", ko: ["백두산 · 끝났다", "백두산 · 천지"], en: ["PAEKTU · IT'S OVER", "PAEKTU · THE CRATER LAKE"] }
+  };
+  function endingCardFor(id) {
+    const C = ENDING_CARDS[id]; if (!C) return null;
+    const q = isKO() ? C.ko : C.en;
+    return { top: C.top, title: q[0], sub: q[1] };
+  }
+  function playEndings(id, done, ctx) {
     if (practice || (navigator.webdriver && !window.__wantEnd)) { done(); return; }
-    const q = endingQueue(id);
+    let q = endingQueue(id);
+    /* (v190) acted ending (pilot: 1-1 · 2-3 · 3-9): played in the stage's own
+       street before the chapter endings and the result card; the stage's own
+       bubble ending is dropped so the same farewell is not told twice. Any
+       failure falls through to the bubble endings and the result card. */
+    if (ctx && id === stageId && !BOSSRUN && !SIDE && !SURV && !window.__noStory && !window.__noCine && window.MGCine && window.MGCine[id] && window.MGCine[id].ending) {
+      let opened = false;
+      try {
+        if (cineBuild(ctx, "ending")) {
+          if (pistol) pistol.visible = false;
+          const rest = q.filter((it) => it[2] !== "end"), card = endingCardFor(id);
+          opened = !!card && cineOpen(card, () => { playQueue(rest, done); });
+          if (!opened) cineStop(); else window.__endingStage = id;
+        }
+      } catch (e) { window.__cineErr = String(e && e.stack || e); try { cineStop(); } catch (e2) {} opened = false; }
+      if (opened) return;
+      q = endingQueue(id);   /* the set may have been built before it failed */
+    }
     if (!q.length) { done(); return; }
     if (pistol) pistol.visible = false;
     playQueue(q, done);
@@ -26078,6 +26115,18 @@
   window.__storyStart = () => storyStart(true);
   window.__storyNext = () => storyNext();
   window.__storySkip = () => storyEnd(true);
+  /* (v190) test hook: play the stage's acted ending on screen as a clear would
+     (its own set, camera and subtitles); the street comes back when it ends */
+  window.__playEnding = function (id) {
+    const ctx = window.__railCtx, sid = +id || stageId;
+    if (!ctx || !staged || sid !== stageId || STORY.on || CINE.on) return false;
+    if (!cineBuild(ctx, "ending")) return false;
+    const card = endingCardFor(sid);
+    if (pistol) pistol.visible = false;
+    if (!card || !cineOpen(card, null)) { cineStop(); return false; }
+    window.__endingStage = sid;
+    return true;
+  };
 
   /* (v150) 영어판에서 한국어로 나오던 무전들 */
   const RADIO_EN = {
