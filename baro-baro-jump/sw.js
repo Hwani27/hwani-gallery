@@ -1,5 +1,5 @@
 /* 지금 바로 점프 오프라인 서비스 워커. BUILD는 index.html 의 <meta name="ba-version"> 과 같은 값이어야 합니다. */
-const BUILD = 'v6.9.78';
+const BUILD = 'v6.9.79';
 const CACHE = 'baro-jump-' + BUILD;
 // index/en 두 페이지를 모두 선받지 않습니다. three.js 는 두 페이지가 함께 쓰므로 한 번만,
 // en.html 은 영어 사용자가 처음 열 때 navigate 핸들러가 캐시합니다(설치 용량 5.4MB → 3.4MB).
@@ -13,6 +13,7 @@ const CORE = ['./',
   './js/jump-boost1512.js',
   './js/jump-visual-polish.js',
   './js/jump-starcoin-p2.js',
+  './js/jump-stage-fx.js',
   './js/pad-kit.js',
   './js/jump-pad.js',
   './js/jump-glguard.js',
