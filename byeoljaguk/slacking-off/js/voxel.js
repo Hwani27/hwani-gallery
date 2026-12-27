@@ -8,7 +8,7 @@ var VX = (function () {
   var matCache = {};
 
   function boxGeo(w, h, d) {
-    var k = w.toFixed(3) + 'x' + h.toFixed(3) + 'x' + d.toFixed(3);
+    var k = w.toFixed(5) + 'x' + h.toFixed(5) + 'x' + d.toFixed(5);
     if (!geoCache[k]) geoCache[k] = new THREE.BoxGeometry(w, h, d);
     return geoCache[k];
   }
@@ -86,10 +86,16 @@ var VX = (function () {
     return matCache[key];
   }
 
+  /* 옆 상자와 면이 똑같은 자리에 겹치면 카메라가 움직일 때 번갈아 그려져 깜빡인다.
+     만드는 차례대로 상자를 0~3mm 줄여(눈에는 안 보임) 겹친 면을 0.12mm 넘게 벌린다. 13가지뿐이라 지오메트리는 계속 나눠 쓴다. */
+  var boxTurn = 0;
+  function snug(v, k) { return v > 0.02 ? v - k * 0.00025 : v; }
+
   function box(parent, w, h, d, color, x, y, z, o) {
     o = o || {};
+    var k = o.offset ? 0 : (boxTurn++ * 5) % 13; // 얇은 덧댐(눈·단추)은 바탕보다 늘 앞에 있어야 해서 그대로
     var material = (color && color.isMaterial) ? color : mat(color, o);
-    var m = new THREE.Mesh(boxGeo(w, h, d), material);
+    var m = new THREE.Mesh(boxGeo(snug(w, k), snug(h, k), snug(d, k)), material);
     m.position.set(x || 0, y || 0, z || 0);
     m.castShadow = o.cast !== false;
     m.receiveShadow = o.receive !== false;
