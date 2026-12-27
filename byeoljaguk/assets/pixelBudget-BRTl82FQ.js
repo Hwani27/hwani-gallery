@@ -1,1 +1,0 @@
-let i=1/0;function l(t){i=Math.min(i,t)}function s(){return i}function d(t=2,n=3e6,e=window.innerWidth,a=window.innerHeight){const o=window.devicePixelRatio||1,r=Math.sqrt(n/Math.max(1,e*a));return Math.max(.5,Math.min(t,o,r,i))}export{l,s as p,d as s};
