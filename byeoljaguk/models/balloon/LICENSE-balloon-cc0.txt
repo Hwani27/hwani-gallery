@@ -1,0 +1,62 @@
+Hot Air Balloon (별빛 열기구) — original asset
+==============================================
+Title    : Hot Air Balloon (light GLB)
+Author   : Grab3D
+Source   : https://grab3d.com/models/vehicles/hot-air-balloon/
+Files    : https://grab3d.com/dl/hot-air-balloon/hot-air-balloon-light.glb
+           https://grab3d.com/dl/hot-air-balloon/LICENSE.txt
+           https://grab3d.com/dl/hot-air-balloon/manifest.json
+License  : CC0 1.0 Universal (Public Domain Dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/legalcode
+           "To the extent possible under law, Grab3D has waived all copyright
+            and related or neighboring rights to the 3D models, textures and
+            images in this package. This work is published from: Germany."
+Origin   : procedural (Blender scripts, AI-assisted code; no generative AI
+           geometry or textures directly) — manifest.json "origin"
+Kit      : Cozy Vehicles Kit — created 2026-09-26
+Notes    : basket stands on the ground (y = 0); envelope of 15 soft gores
+           (coral, butter, mint, sky, lavender) with cream crown and skirt;
+           burner frame with two burners, padded rods, flying wires, sandbags
+           and fuel tanks inside the basket; no moving parts; no brand/text.
+           Original light GLB: hot-air-balloon-light.glb — 980,472 B (957.5 KiB),
+           14,203 triangles, 8 materials (1 PBR body + 7 flat envelope),
+           2 textures 1024x1024 JPEG (base colour 228,936 B + metallic-roughness
+           225,969 B), 15.54 x 20.80 x 15.54 m (W x H x D).
+
+Optimised copy in this folder: starlight-balloon.glb
+----------------------------------------------------
+The original is CC0 1.0, so this modified / optimised copy stays in the public
+domain. Changes made for the mobile-web memory and frame budget (iOS OOM guard):
+  - Envelope, 7 primitives (flat colours kept as original materials):
+    position weld -> meshoptimizer simplify with LockBorder (gore seam vertices
+    stay fixed, so neighbouring gores keep a watertight joint, crack 0) ->
+    creased-angle normals (1.15 rad). Coral / butter / mint / sky / lavender
+    926-928 -> 270 tris each, cream 643 -> 189, inside 480 -> 120
+    = 5,759 -> 1,659 triangles.
+  - Body (basket, burners, rods, ropes, sandbags, fuel tanks), 1 PBR primitive
+    8,444 tris + 1024x1024 base-colour & metallic-roughness textures:
+    position weld -> meshoptimizer simplify -> 1,699 triangles. Each simplified
+    triangle is classified by sampling the original base-colour texture (median
+    of three centroid-pulled UV samples) into a 5-colour flat palette, and the
+    shared vertex positions are split into one primitive per colour (no seams
+    between colours):
+        wicker tan   #d2985e   wicker amber #be8752   wicker brown #85563a
+        cream rope   #f0e9e4   charcoal metal #3b3c48
+    TEXCOORD_0 / TANGENT and both textures removed (textures 2 -> 0).
+  - 12 flat materials in total (7 envelope + 5 palette), metallic 0,
+    roughness 0.50 (charcoal burner metal) - 0.85 (wicker).
+  - Draco mesh compression (KHR_draco_mesh_compression, edgebreaker,
+    encode-speed 0) applied.
+  - Node names preserved: hot-air-balloon | hot-air-balloon_body,
+    hot-air-balloon_envelope. Model origin/mast: basket bottom at y = 0.
+  - Measured: 980,472 B -> 38,372 B (3.9 % of the original, Draco)
+              14,203 tris -> 3,358 tris (23.6 %)
+              textures 2 -> 0, materials 8 -> 12 flat, meshes 8 -> 12
+              bounding box 15.54 x 20.80 x 15.54 m (unchanged)
+  - In game (scene/surfaceBalloon.ts) the model is scaled 1.35x: basket
+    1.48 x 1.44 x 1.10 m -> 2.00 x 1.95 x 1.49 m so the 1.755 m player
+    character stands naturally inside the basket.
+
+This notice is kept with the model for CC0 provenance. CC0 requires no
+attribution; the author is credited here and in the game's CREDITS.md
+as a courtesy.
