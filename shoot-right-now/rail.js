@@ -7853,6 +7853,7 @@
     if (!S || !list.length || !FLORA.on) return;
     try { list = floraPlace(S, list); } catch (e) { FLORA_STATE.err = String(e && e.stack || e); }
     FLORA_STATE.placed = list.length;
+    if (window.MGLook && window.MGLook.on) { list = window.MGLook.trees(list); FLORA_STATE.look = FLORA_STATE.placed - list.length; }   /* the new look plants its own trees */
     const groups = new Map();
     list.forEach((p) => { const gk = p.model + (p.cast ? ":c" : ":n"); if (!groups.has(gk)) groups.set(gk, { model: p.model, items: [] }); groups.get(gk).items.push(p); });
     groups.forEach((grp) => {
@@ -13938,6 +13939,7 @@
     /* (v141) Quaternius GLB flora per stage: snow on Paektu and Pyongyang, pine and
        oak in the DMZ and at Panmunjom, broadleaf/autumn in Seoul and the cities */
     floraBegin(dk === "dmz" ? "dmz" : dk === "pyongyang" || dk === "paektu" ? "snow" : dk === "summit" ? "summer" : dk === "citygen" ? "city" : dk === "seoulSpring" ? "cherry" : "autumn");
+    try { if (window.MGLook) window.MGLook.begin(T, stageId, SIDE); } catch (e) { window.__lookErr = String(e && e.stack || e); }
     const out = SIDE === "snipe" ? dressSnipe(ctx) : SIDE ? dressRange(ctx) : STAGE && STAGE.dress === "dmz" ? dressStage2(ctx) : STAGE && STAGE.dress === "pyongyang" ? dressStage3(ctx) : STAGE && STAGE.dress === "summit" ? dressSummit(ctx) : STAGE && STAGE.dress === "paektu" ? dressPaektu(ctx)
       : STAGE && STAGE.dress === "citygen" ? dressCity(ctx)
       : STAGE && STAGE.dress === "seoulFall" ? warify(ctx, dressStage1(ctx)) : STAGE && STAGE.dress === "seoulSpring" ? springify(ctx, dressStage1(ctx)) : dressStage1(ctx);
@@ -13948,6 +13950,7 @@
     try { applyRelief(ctx.scene); } catch (e) { window.__reliefErr = String(e && e.stack || e); }
     /* (v66) the CC0 photographs come in over the canvas textures */
     try { applyPhoto(ctx.scene); } catch (e) { window.__photoErr = String(e && e.stack || e); }
+    try { if (out && out.root && window.MGLook && window.MGLook.on) window.MGLook.build({ ctx: ctx, root: out.root, sky: out.sky, clouds: out.clouds, sea: out.sea, path: PATH_PTS, lamps: lampPools, marks: STAGE && STAGE.city && STAGE.city.landmarks }); } catch (e) { window.__lookErr = String(e && e.stack || e); }
     return out;
   }
 
