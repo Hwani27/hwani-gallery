@@ -112,8 +112,10 @@
     const pick = (l) => l[(R() * l.length) | 0];
 
     const PINE = [0x3f6243, 0x4a6f49, 0x365a40], LEAF = o.zone === "autumn" ? [0xb8742f, 0xa8562c, 0x8d8a3c, 0x6d8743] : o.zone === "cherry" ? [0xe7a9c4, 0x7fa05a, 0xf0c1d5] : [0x5d8a48, 0x6f9a50, 0x4d7a44], GRASS = L.crop === "wild" ? 0x8a8a4a : 0x72904f;
-    const pine = (x, z, h) => { const c = pick(PINE); drum(x, 0, z, h * 0.045, h * 0.3, 0x5a4431, 4); [[0.2, 0.27, 0.42], [0.44, 0.21, 0.36], [0.68, 0.14, 0.32]].forEach((q, i) => drum(x, h * q[0], z, h * q[1], h * q[2], snow && i ? 0xdde6ec : c, 6, null, 0)); };
+    const LK = window.MGLook && window.MGLook.on ? window.MGLook : null, give = (x, z, h, p) => { const w = W([x, 0, z]); LK.tree(w[0], w[1], w[2], h, p, 1); };
+    const pine = (x, z, h) => { if (LK) return give(x, z, h, 1); const c = pick(PINE); drum(x, 0, z, h * 0.045, h * 0.3, 0x5a4431, 4); [[0.2, 0.27, 0.42], [0.44, 0.21, 0.36], [0.68, 0.14, 0.32]].forEach((q, i) => drum(x, h * q[0], z, h * q[1], h * q[2], snow && i ? 0xdde6ec : c, 6, null, 0)); };
     const leafy = (x, z, h) => {
+      if (LK) return give(x, z, h, 0);
       const c = snow ? 0xd9e2ea : pick(LEAF), r = h * 0.34, y = h * 0.62, n = 6; drum(x, 0, z, h * 0.05, h * 0.4, 0x5c4733, 4);
       const ring = (e, q, a0) => { const l = []; for (let i = 0; i < n; i++) { const a = (i + a0) / n * 6.2832; l.push([x + Math.sin(a) * q, y + e, z + Math.cos(a) * q]); } return l; }, A = ring(-r * 0.45, r * 0.85, 0), B = ring(r * 0.35, r, 0.5), t = [x, y + r * 1.05, z], b = [x, y - r * 0.8, z];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, s = 0.9 + R() * 0.2; tri(b, A[j], A[i], c, s * 0.8); tri(A[i], A[j], B[i], c, s); tri(A[j], B[j], B[i], c, s * 1.04); tri(B[i], B[j], t, c, s * 1.08); }
@@ -164,9 +166,9 @@
     /* a wooded hill over a block of lots */
     const hill = (r, h) => {
       const n = 14, m = 5, P = [], jit = R() * 9; for (let j = 0; j <= m; j++) { P.push([]); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, k = j / m, q = r * (1 - k) * (1 + 0.13 * Math.sin(a * 3 + jit) + 0.07 * Math.sin(a * 5 + jit * 2)); P[j].push([Math.sin(a) * q, h * (1 - Math.pow(1 - k, 1.9)) * (0.94 + R() * 0.1) - (j ? 0 : 1), Math.cos(a) * q]); } }
-      const c = snow ? [0xd5dee6, 0xe6edf3, 0xc6d1da] : o.zone === "autumn" ? [0x7d7a3c, 0x96682f, 0x5f7440] : [0x55784a, 0x4b6d45, 0x648553];
+      const c = snow ? [0xd5dee6, 0xe6edf3, 0xc6d1da] : o.zone === "autumn" ? [0x7d7a3c, 0x96682f, 0x5f7440] : LK ? [0x3d4f2e, 0x455833, 0x4d5c38] : [0x55784a, 0x4b6d45, 0x648553];
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const e = (i + 1) % n, q = pick(c); tri(P[j][i], P[j][e], P[j + 1][e], q, 0.92 + R() * 0.14); if (j < m - 1) tri(P[j][i], P[j + 1][e], P[j + 1][i], q, 0.92 + R() * 0.14); }
-      const sx = ox, sz = oz, l0 = LIFT; for (let i = 0; i < 20; i++) { const a = R() * 6.2832, k = 0.12 + R() * 0.75, q = r * (1 - k); const ty = h * (1 - Math.pow(1 - k, 1.9)) * 0.94 - 0.5; at(sx + Math.sin(a) * q, sz + Math.cos(a) * q, 0); lift(l0 + ty); tree(0, 0, 6 + R() * 4, 0.7); lift(l0); } at(sx, sz, 0);
+      const sx = ox, sz = oz, l0 = LIFT; for (let i = 0; i < (LK ? 74 : 20); i++) { const a = R() * 6.2832, k = 0.12 + R() * (LK ? 0.86 : 0.75), q = r * (1 - k); const ty = h * (1 - Math.pow(1 - k, 1.9)) * 0.94 - 0.5; at(sx + Math.sin(a) * q, sz + Math.cos(a) * q, 0); lift(l0 + ty); tree(0, 0, 6 + R() * 4, 0.7); lift(l0); } at(sx, sz, 0);
     };
     /* ---- the lots ---- */
     const eye = L.eye || o.eye || 2.2, HT = { a: 45, b: 24, v: 12, s: 17, m: 17, c: 7, r: 9, t: 6, h: 5, n: 5, k: 5, w: 9, f: 1.2, g: 3, u: 22 };
