@@ -1,4 +1,4 @@
-/* 지금 바로 쏴! — the new look (trial, 2-6 Cheorwon by day and 1-8 Busan by night).
+/* 지금 바로 쏴! — the new look (v193: 2-6 Cheorwon by day and 1-8 Busan by night).
    Brought over from the forest circuit of 별자국 and re-cut for a war game: layered
    ranges in a thin haze, full trees and grass in place of the angular ones, light
    that pools on the road at night. Presentation only: nothing here can be hit,
@@ -196,7 +196,8 @@
       sh.vertexShader = "varying vec3 vLkW;\n" + sh.vertexShader.replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvLkW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvLkW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif");
       let f = "varying vec3 vLkW;uniform sampler2D tLk,tLkM;uniform vec4 uLkR;uniform vec3 uLkS;\n#define LK_UV(p) vec2((p.x-uLkR.x)*uLkR.z,1.-(p.y-uLkR.y)*uLkR.w)\n" + sh.fragmentShader;
       const tint = role === "grass"
-        ? "vec3 lkA=texture2D(tLkM,vLkW.xz/61.).rgb,lkB=texture2D(tLkM,vLkW.zx/17.).rgb;float lkK=lkA.r*.62+lkB.g*.38;diffuseColor.rgb*=mix(vec3(.66,.80,.56),vec3(1.34,1.14,.82),smoothstep(.34,.66,lkK));diffuseColor.rgb*=.80+.40*lkB.r;"
+        /* far blades run together instead of sparkling */
+        ? "\n#ifdef USE_MAP\ndiffuseColor.rgb=mix(diffuseColor.rgb,mapTexelToLinear(texture2D(map,vUv,4.)).rgb*diffuse,.25+.70*smoothstep(12.,48.,length(vViewPosition)));\n#endif\nvec3 lkA=texture2D(tLkM,vLkW.xz/61.).rgb,lkB=texture2D(tLkM,vLkW.zx/17.).rgb;float lkK=lkA.r*.62+lkB.g*.38;diffuseColor.rgb*=mix(vec3(.66,.80,.56),vec3(1.34,1.14,.82),smoothstep(.34,.66,lkK));diffuseColor.rgb*=.80+.40*lkB.r;"
         : role === "road"
           /* the stone grain of the tarmac crawls when it is lit brighter: lay most of it down */
           ? "\n#ifdef USE_MAP\ndiffuseColor.rgb=mix(diffuseColor.rgb,mapTexelToLinear(texture2D(map,vUv,3.2)).rgb*diffuse," + (night ? ".66" : ".40") + ");\n#endif\nvec3 lkA=texture2D(tLkM,vLkW.xz/38.).rgb,lkB=texture2D(tLkM,vLkW.zx/11.).rgb;float lkE=smoothstep(3.6,6.6,abs(vLkW.x));diffuseColor.rgb*=" + (night ? ".82" : ".44") + "+.36*lkA.r;" + (night ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.215,.15)*(.7+.6*lkB.g),lkE*smoothstep(.42,.66,lkB.r+.16*lkE)*.6);")
@@ -269,7 +270,7 @@
       sh.uniforms.uBack = { value: back };
       let v = "attribute float aTip;uniform vec3 uBack;\n" + sh.vertexShader.replace("#include <lights_lambert_vertex>", "#include <lights_lambert_vertex>\n#if NUM_DIR_LIGHTS > 0\n{float bk=pow(max(dot(normalize(mvPosition.xyz),directionalLights[0].direction),0.),3.);vLightFront+=uBack*(aTip*bk*" + (grass ? "1.5" : "2.6") + ");\n#ifdef DOUBLE_SIDED\nvLightBack=vLightFront;vIndirectBack=vIndirectFront;\n#endif\n}\n#endif");
       /* grass sinks into the ground before it is far enough to sparkle, and its blades widen with distance */
-      if (grass) v = v.replace("#include <begin_vertex>", "vec3 transformed=vec3(position);\n{vec3 gp=vec3(instanceMatrix[3]);float gd=length((modelViewMatrix*vec4(gp,1.)).xyz);transformed.xz*=1.+gd*.02;transformed*=1.-smoothstep(34.,54.,gd);}");
+      if (grass) v = v.replace("#include <begin_vertex>", "vec3 transformed=vec3(position);\n{vec3 gp=vec3(instanceMatrix[3]);float gd=length((modelViewMatrix*vec4(gp,1.)).xyz);transformed.xz*=1.+gd*.035;transformed*=1.-smoothstep(26.,48.,gd);}").replace("#include <color_vertex>", "#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor=mix(vColor,instanceColor*.66,smoothstep(8.,30.,length((modelViewMatrix*vec4(vec3(instanceMatrix[3]),1.)).xyz)));\n#endif");
       sh.vertexShader = v;
     };
     m.customProgramCacheKey = () => "lkleaf" + (grass ? "g" : "t"); return m;
@@ -283,7 +284,7 @@
   const tag = (m) => { m.userData.noBlock = 1; m.userData.keep = 1; m.userData.far = 1; m.userData.look = 1; m.castShadow = m.receiveShadow = false; m.raycast = () => {}; return m; };
 
   /* ================= per stage ================= */
-  function begin(three, stage, side) { T = three; id = stage; kind = OFF || side ? null : STAGES[stage] || null; list = []; window.__look = kind; return kind; }
+  function begin(three, stage, side) { T = three; id = stage; kind = OFF || side ? null : STAGES[stage] || null; list = []; window.__look = kind; window.__lookCine = kind === "night" ? 0.82 : 1; return kind; }
   /* far.js: a tree at a world spot */
   function tree(x, y, z, h, pine, small) { list.push({ x: x, y: y, z: z, h: h, r: h * (pine ? 0.2 : 0.36), round: !pine, far: !!small, t: (list.length * 0.61803 + x * 0.013) % 1 }); }
   /* rail.js: takes the pines and street trees off the list, hands back rocks and bushes */

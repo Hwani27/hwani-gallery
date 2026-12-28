@@ -25835,7 +25835,7 @@
       if (i && i.rotor) i.rotor.rotation.y += dt * 30;
       if (i && i.rotors) i.rotors.forEach((o) => { o.rotation.y += dt * 40; });
     });
-    if (CINE.shots.light && ctx.renderer) ctx.renderer.toneMappingExposure = (window.__baseExposure || 1) * (sh.light || CINE.shots.light);
+    if (CINE.shots.light && ctx.renderer) ctx.renderer.toneMappingExposure = (window.__baseExposure || 1) * (sh.light || CINE.shots.light) * (window.__lookCine || 1);   /* the lit night of look.js needs less help */
     CINE.set.updateMatrixWorld(true);
     CINE.men.forEach((a) => { try { cineManStep(a, dt, sec); } catch (e) { window.__cineErr = String(e && e.stack || e); } });
     /* the camera: a move between two marks, a breath of hand-held, a wider lens
