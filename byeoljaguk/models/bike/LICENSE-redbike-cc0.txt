@@ -1,0 +1,40 @@
+Low Poly Motorcycle (red toy-style naked bike) — original asset
+===============================================================
+Title    : Low Poly Motorcycle
+Author   : Mint (mint.gg)
+Source   : https://mint.gg/free-3d-models/low-poly-motorcycle
+Download : https://mint.gg/free-3d-models/download/low-poly-motorcycle.glb
+           (no account required)
+License  : CC0 1.0 Universal (Public Domain Dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+Notes    : "Free under CC0 1.0: no account, no attribution, commercial use
+           allowed." Original GLB — 1,337,784 B (1.3 MB), 18,778 triangles,
+           1 mesh / 1 material, 3 textures at 2048×2048 (diffuse JPEG
+           238,487 B + ORM JPEG 224,782 B + normal JPEG 149,011 B).
+           Delivered size 0.926 × 1.15 × 1.89 m (X × Y × Z, Y up).
+
+Optimised copy in this folder: redbike.glb
+------------------------------------------
+Original is CC0 1.0, so the modified/optimised copy stays in the public domain.
+Changes made for mobile-web memory and frame budget (iOS OOM guard):
+  - Vertices welded by position (15,570 → 9,377), then simplified with
+    meshoptimizer — body 15,824 → 1,074 tris, front wheel/fork assembly
+    2,954 → 354 tris → 1,428 triangles total.
+  - The front wheel + fork connected component was split into its own
+    node "SteerFront" (pivot 0, 0, 0.62 m) so it can steer.
+  - All 3 textures removed (2048² diffuse + ORM + normal → 0 textures).
+    The diffuse atlas only holds three flat colours, so every triangle was
+    sampled from the original UVs and reassigned to one of three flat
+    materials with the same colours:
+      RedPaint   #e83634  (body, frame)
+      TireBlack  #222629  (tyres, seat, handlebars)
+      EngineGray #a0a5ad  (engine block)
+  - Creased-angle normals recomputed (0.9 rad); UVs dropped.
+  - Draco mesh compression (KHR_draco_mesh_compression) applied.
+  - 1,337,784 B → 13,416 B (1.0% of the original).
+  - Triangle counts: original 18,778 → 1,428.
+  - Textures: original 3 × 2048² → 0.
+
+This notice is kept with the model for CC0 provenance. CC0 requires no
+attribution; the author is credited here and in the game's CREDITS.md
+as a courtesy.

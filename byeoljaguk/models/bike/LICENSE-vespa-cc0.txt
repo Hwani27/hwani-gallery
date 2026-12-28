@@ -1,0 +1,37 @@
+Vespa (low-poly scooter) — original asset
+========================================
+Title    : Low Poly Vespa
+Author   : Poki3D
+Source   : https://poki3d.itch.io/low-poly-vespa
+License  : CC0 1.0 Universal (Public Domain Dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+Notes    : The author states "Feel free to use it for anything (CC0)."
+           Original archive LowPolyVespaByPoki3D.zip (4.1 MB) contains
+           .glb / .fbx / .obj / .blend / .stl and two rendered previews.
+           Original GLB: LowPolyVespaByPoki3D.glb — 563,492 B (551 KB),
+           8,711 triangle records in the file (11,255 rendered tris counting
+           4 shared turn-indicator instances), 11 flat-colour materials,
+           no textures.
+
+Optimised copy in this folder: vespa.glb
+----------------------------------------
+Original is CC0 1.0, so the modified/optimised copy stays in the public domain.
+Changes made for mobile-web memory and frame budget (iOS OOM guard):
+  - Vertices welded by position, then simplified with meshoptimizer
+    (silhouette-preserving collapse) → 2,367 triangle records
+    (2,883 rendered tris counting the 4 shared turn-indicator instances).
+  - Creased-angle normals recomputed (0.9 rad); unused TEXCOORD_0 dropped.
+  - Draco mesh compression (KHR_draco_mesh_compression) applied.
+  - Node hierarchy and names preserved: Body, RareWheel (rear wheel),
+    SteeringWheel (steering column + FrontWheel + HeadLight + Mirrors +
+    front turn indicators) so the front wheel turns with the steering.
+  - Material base colours untouched (sky-blue body, brown seat,
+    dark tyres, metal).
+  - 563,492 B → 33,956 B (6.0% of the original).
+  - Triangle counts: original 8,711 → 2,367 records / 2,883 rendered
+    (original rendered: 11,255).
+  - Textures: 0 (original had none — flat material colours only).
+
+This notice is kept with the model for CC0 provenance. CC0 requires no
+attribution; the author is credited here and in the game's CREDITS.md
+as a courtesy.
