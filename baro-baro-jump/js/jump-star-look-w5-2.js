@@ -1,10 +1,10 @@
-/* 지금 바로 점프 — 그림책 나라 '등불 숲'(테마 book2, 월드 재정렬 뒤 표시 4-2 · uid book-2) 전용 새 그림체
+/* 지금 바로 점프 — 그림책 나라 '등불 숲'(테마 book2, 월드 재정렬 뒤 표시 4-2 · uid book-2) 전용 새 그림체 — 원작 톤 복원판
    - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 이 파일은 아무것도 하지 않는다(예전 그림체 그대로).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장 데이터, 광고·결제는 건드리지 않는다.
-   - 밤 그림책 숲: 깊은 청남·인디고 수채화 밤하늘 + 별 두 겹 + 반딧불/별가루, 겹겹이 접힌 종이 밤나무·언덕 실루엣(청보라-앰버 안개로 밑동이 녹아 직선 끊김 0),
-     목재·종이 결의 어두운 숲 바닥 + 반짝이는 이슬·금박 테두리, 접지 그림자가 있는 종이 등불 기둥·줄등불(빛웅덩이는 바닥 셰이더에 구워 드로우콜 0)·접이식 종이 통나무·종이 나방.
-   - 버섯·이끼·우주·초승달, 칼같이 끊기는 직선 수평선, 허공에 뜬 소품은 넣지 않는다.
-   - 그림 파일은 없다. 모든 모양·무늬·하늘은 모양과 셰이더, 작은 캔버스로 만든다. */
+   - 원작 종이 밤숲 모티브를 되살린다: 지그재그 종이 산(접힌 면 명암 + 해치 결) · 삼각 소나무(먹선 윤곽) · 보라 종이 블록 + 민트 윗물감 띠와 보라 물방울 무늬 ·
+     공중에 매달린 네모 종이 등불(실 + 빛웅덩이) · 작은 민트 발광 버섯. 깊은 청남·보라 수채화 밤하늘 + 별 + 반딧불.
+   - 원작의 직선 지평선은 쓰지 않는다: 먼 산·나무 밑동과 바닥 끝은 가우시안 안개와 같은 색으로 녹아 수평선 끊김이 없다.
+   - 버섯(발광)·이끼·초승달은 넣지 않는다(작은 발광 버섯만 원작 모티브로 둔다). 그림 파일은 없다. 모든 모양·무늬·하늘은 모양과 셰이더, 작은 캔버스로 만든다. */
 (function(){
 "use strict";
 const T=window.THREE;
@@ -24,8 +24,9 @@ const SUN=[-13,10,7];
 const lin=h=>new T.Color(h).convertSRGBToLinear();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const rand=seed=>{let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}};
-const PAL={skyTop:"#03061c",skyMid:"#081238",skyLow:"#13225c",skyHor:"#2c3c88",wash:"#1f3574",violet:"#3a2c78",warm:"#c47a3c",
-  haze:"#33437f",hazeCool:"#1c2658",hazeWarm:"#8a6248",lit:"#c8d4ff",shade:"#0a1238"};
+/* 원작 sky2(#141a44→#2a2f6a→#5a4a7e) 결을 살리고, 청남·보라·앰버 지평선을 조금 더 깊고 부드럽게 */
+const PAL={skyTop:"#03051a",skyMid:"#0a0f38",skyLow:"#1b1a52",skyHor:"#443a6a",wash:"#1d3170",violet:"#32266e",warm:"#b47248",
+  haze:"#2b3670",hazeCool:"#161d50",hazeWarm:"#66505c",lit:"#c8d4ff",shade:"#0a1238"};
 const HZC=lin(PAL.haze);
 let S=null;
 
@@ -55,47 +56,73 @@ function shadowTex(){if(shadowTex.t)return shadowTex.t;const c=document.createEl
   q.addColorStop(0,"rgba(6,8,26,.82)");q.addColorStop(.45,"rgba(6,8,26,.52)");q.addColorStop(1,"rgba(6,8,26,0)");
   g.fillStyle=q;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);A.keepTex(t);return shadowTex.t=t}
 
-/* ---------- 재질: 목재·종이 결 블록 (둥근 판 + 나뭇결·종이 섬유·금박 가루) ---------- */
-function woodMat(o,key){const m=A.std({color:16777215,roughness:.93,metalness:0,envMapIntensity:.16});m.extensions={derivatives:true};
-  m.onBeforeCompile=sh=>{sh.uniforms.uA={value:o.a};sh.uniforms.uB={value:o.b};sh.uniforms.uC={value:o.c};sh.uniforms.uGold={value:o.gold};sh.uniforms.uGap={value:o.gap};sh.uniforms.uSz={value:new T.Vector2(o.w,o.h)};
+/* ---------- 재질: 보라 종이 블록 + 민트 윗물감 띠 + 보라 물방울 무늬 + 먹선 테두리 (원작 종이 블록 톤) ---------- */
+function paperMat(o,key){const m=A.std({color:16777215,roughness:.94,metalness:0,envMapIntensity:.14});m.extensions={derivatives:true};
+  m.onBeforeCompile=sh=>{sh.uniforms.uA={value:o.a};sh.uniforms.uB={value:o.b};sh.uniforms.uC={value:o.c};sh.uniforms.uBand={value:o.band};sh.uniforms.uBand2={value:o.band2};
+    sh.uniforms.uDot={value:o.dot};sh.uniforms.uInk={value:o.ink};sh.uniforms.uGap={value:o.gap};sh.uniforms.uSz={value:new T.Vector2(o.w,o.h)};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nlw=instanceMatrix*lw;\n#endif\nvLw=(modelMatrix*lw).xyz;}");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
-varying vec3 vLw;uniform vec3 uA;uniform vec3 uB;uniform vec3 uC;uniform vec3 uGold;uniform vec3 uGap;uniform vec2 uSz;
+varying vec3 vLw;uniform vec3 uA;uniform vec3 uB;uniform vec3 uC;uniform vec3 uBand;uniform vec3 uBand2;uniform vec3 uDot;uniform vec3 uInk;uniform vec3 uGap;uniform vec2 uSz;
 float lh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float lbox(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;}`).replace("#include <color_fragment>",`#include <color_fragment>
 {vec3 an=abs(normalize(cross(dFdx(vLw),dFdy(vLw))));vec2 q=an.y>0.7?vLw.xz:(an.x>an.z?vec2(vLw.z+31.0,vLw.y):vLw.xy);
-float row=floor(q.y/uSz.y+0.001);float sx=q.x/uSz.x+lh(vec2(row,3.0))*0.6;vec2 id=vec2(floor(sx),row);
-vec2 lp=vec2((fract(sx)-0.5)*uSz.x,(fract(q.y/uSz.y+0.001)-0.5)*uSz.y);vec2 hs=uSz*0.5-vec2(0.020);
-float aa=max(0.012,length(fwidth(q))*0.75);float d=lbox(lp,hs,0.095);float ins=1.0-smoothstep(-aa,aa,d);
-float bv=lbox(lp+vec2(0.030,-0.044),hs,0.095)-lbox(lp-vec2(0.030,-0.044),hs,0.095);
-vec3 w=mix(uA,uB,lh(id));w=mix(w,uC,step(0.78,lh(id+7.0))*0.72);w*=0.9+0.2*lh(id+13.0);
-/* 나뭇결 가로결 + 종이 섬유 */
-float gr=sin(lp.y*52.0+id.x*2.3+lh(id+3.0)*6.0)*0.5+0.5;w*=0.9+0.16*gr;
-float fib=lh(floor(vec2(lp.x*16.0,lp.y*84.0))+id*3.7);w*=1.0+0.08*(step(0.86,fib)-0.42);
-/* 금박 가루 드문 반점 */
-float gf=lh(floor(lp*vec2(9.0,9.0))+id*7.1);w=mix(w,uGold,step(0.985,gf)*0.55);
-w*=1.0+clamp(-bv*7.0,-1.0,1.0)*0.24*smoothstep(-0.16,-0.01,d);
-vec3 sc=mix(uGap,w,mix(ins,0.9,smoothstep(0.10,0.34,aa)));
+float cu=q.x/uSz.x+0.001,cv=q.y/uSz.y+0.001;vec2 id=vec2(floor(cu),floor(cv));
+vec2 lp=vec2((fract(cu)-0.5)*uSz.x,(fract(cv)-0.5)*uSz.y);vec2 hs=uSz*0.5-vec2(0.018);
+float aa=max(0.012,length(fwidth(q))*0.75);float d=lbox(lp,hs,0.085);float ins=1.0-smoothstep(-aa,aa,d);
+float bv=lbox(lp+vec2(0.028,-0.040),hs,0.085)-lbox(lp-vec2(0.028,-0.040),hs,0.085);
+/* 바탕: 보라빛 종이 + 물감 얼룩 + 섬유 */
+vec3 pap=mix(uA,uB,lh(id));pap=mix(pap,uC,step(0.70,lh(id+7.0))*0.62);pap*=0.93+0.14*lh(id+13.0);
+pap=mix(pap,uC,0.22*smoothstep(0.55,0.95,0.5+0.5*sin(lp.x*5.0+lp.y*3.6+id.x*2.1+lh(id)*6.0)));
+float fib=lh(floor(vec2(lp.x*17.0,lp.y*88.0))+id*3.7);pap*=1.0+0.085*(step(0.86,fib)-0.42);
+/* 보라 물방울 무늬(원작 콩알 점): 윗줄·아랫줄 엇갈린 타원 */
+vec3 blk=pap;
+if(an.y<=0.7){
+  vec2 dc=lp*vec2(1.9,1.55);vec2 di=floor(dc);vec2 df=fract(dc)-0.5;
+  df+=(vec2(lh(di+id*2.7+1.3),lh(di+id*5.1+4.7))-0.5)*0.18;
+  float dd=length(df*vec2(1.0,1.34))-0.25;
+  float spot=smoothstep(0.07,-0.05,dd)*step(0.10,lh(di+id*7.3+2.1));
+  blk=mix(blk,uDot,spot*0.86);
+  float ddh=length((df+vec2(0.035,-0.05))*vec2(1.0,1.34))-0.16;
+  blk=mix(blk,uC,smoothstep(0.05,-0.04,ddh)*spot*0.28);
+  /* 민트 윗물감 띠: 흐물흐물한 아래 경계 */
+  float edge=0.250+0.045*sin(lp.x*10.0+id.x*1.9+lh(id+2.0)*5.0)+0.025*sin(lp.x*23.0+id.y);
+  float band=smoothstep(edge-0.022,edge+0.030,lp.y);
+  vec3 bc=mix(uBand2,uBand,smoothstep(edge,0.5,lp.y));
+  bc*=0.95+0.10*lh(floor(vec2(lp.x*22.0,lp.y*30.0))+id*2.9);
+  blk=mix(blk,bc,band);
+  blk=mix(blk,uC,smoothstep(edge+0.02,edge+0.07,lp.y)*band*0.35);
+}else{
+  /* 윗면: 민트 물감 + 종이 결 */
+  blk=mix(uBand,uBand2,clamp(0.5-lp.y,0.0,1.0)*0.7);
+  blk*=0.95+0.10*lh(floor(lp*vec2(30.0,30.0))+id*2.3);
+}
+/* 먹선 테두리(둥근 사각) + 모서리 그림자 */
+float ink=(1.0-smoothstep(0.010,0.026,abs(d+0.040)))*0.62;
+blk=mix(blk,uInk,ink);
+blk*=1.0+clamp(-bv*7.0,-1.0,1.0)*0.22*smoothstep(-0.16,-0.01,d);
+vec3 sc=mix(uGap,blk,mix(ins,0.92,smoothstep(0.10,0.34,aa)));
 diffuseColor.rgb*=sc;}`)};
-  m.customProgramCacheKey=()=>"w52wood_"+(key||"a");return m}
+  m.customProgramCacheKey=()=>"w52paper_"+(key||"a");return m}
 
-/* ---------- 재질: 숲 바닥 윗면 (이슬 반짝임 + 등불 빛웅덩이를 셰이더에 구워 드로우콜 0) ---------- */
+/* ---------- 재질: 숲 바닥 윗면 (민트 종이 캡: 물결 이슬 + 등불 빛웅덩이를 셰이더에 구워 드로우콜 0) ---------- */
 function capMat(){const m=new T.MeshLambertMaterial({vertexColors:true});
-  const P={uPool:{value:null},uPoolW:{value:200},uT:{value:0},uPoolCol:{value:lin("#ffb056")},uDew:{value:lin("#9fc4ff")}};m.userData.P=P;
+  const P={uPool:{value:null},uPoolW:{value:200},uT:{value:0},uPoolCol:{value:lin("#ffb45c")},uDew:{value:lin("#bfe2ff")}};m.userData.P=P;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,P);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;varying float vUp;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);vec3 nw=normal;\n#ifdef USE_INSTANCING\nlw=instanceMatrix*lw;nw=mat3(instanceMatrix)*nw;\n#endif\nvLw=(modelMatrix*lw).xyz;vUp=normalize(mat3(modelMatrix)*nw).y;}");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
 varying vec3 vLw;varying float vUp;uniform sampler2D uPool;uniform float uPoolW;uniform float uT;uniform vec3 uPoolCol;uniform vec3 uDew;
 float lh2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}`).replace("#include <color_fragment>",`#include <color_fragment>
 {float top=smoothstep(0.35,0.80,vUp);
- /* 나무판 가로 이음매 + 미세 결 */
- float seam=smoothstep(0.02,0.0,abs(fract(vLw.z*1.9+0.15)-0.5)-0.47);
- diffuseColor.rgb*=0.93+0.10*lh2(floor(vec2(vLw.x*3.0,vLw.z*6.0)));
+ /* 원작 민트 캡의 풀잎 해치: 가늘고 짧은 사선 결 */
+ float hx=vLw.x*7.3+lh2(vec2(floor(vLw.x*3.1),floor(vLw.z*4.7)))*4.0;
+ float hatch=smoothstep(0.45,0.95,sin(hx)*0.5+0.5)*smoothstep(0.25,0.6,sin(vLw.z*6.5+floor(vLw.x*3.1)*1.7)*0.5+0.5);
+ diffuseColor.rgb*=1.0+top*(hatch-0.32)*0.22;
+ diffuseColor.rgb*=0.94+0.10*lh2(floor(vec2(vLw.x*4.0,vLw.z*9.0)));
  /* 반딧불 같은 이슬: 드문 작은 둥근 반짝임 */
  vec2 dq=vLw.xz*2.7; vec2 cid=floor(dq); vec2 cf=fract(dq)-0.5;
  float dd=length(cf-(vec2(lh2(cid+1.3),lh2(cid+2.7))-0.5)*0.62);
  float tw=0.55+0.45*sin(uT*2.4+vLw.x*3.3+vLw.z*2.1);
- diffuseColor.rgb+=uDew*smoothstep(0.11,0.0,dd)*step(0.90,lh2(cid+5.1))*top*0.55*tw;
+ diffuseColor.rgb+=uDew*smoothstep(0.11,0.0,dd)*step(0.90,lh2(cid+5.1))*top*0.50*tw;
  /* 등불 빛웅덩이: 1D 풀 텍스처(가로 위치) × 깊이 감쇠. 추가 메시 0 */
  vec4 pl=texture2D(uPool,vec2(clamp(vLw.x/uPoolW,0.003,0.997),0.5));
  float pf=exp(-pow((vLw.z+0.52)/0.95,2.0));
@@ -104,54 +131,65 @@ float lh2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}`).repl
 }`)};
   m.customProgramCacheKey=()=>"w52cap";return m}
 
-/* ---------- 먼 숲 실루엣 재질: 접힌 종이 면의 각도로 밝기를 나누고, 낮은 밑동은 안개로 녹인다 ---------- */
-function farMat(){const m=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
-  uniforms:{uSun:{value:new T.Vector3(...SUN).normalize()},uShade:{value:new T.Vector3(.52,.58,.88)},uLit:{value:new T.Vector3(1.35,1.38,1.55)},uHaze:{value:HZC},uCool:{value:lin(PAL.hazeCool)}},
-  vertexShader:`attribute vec3 aFar;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
-void main(){vC=color;vN=normalize(mat3(modelMatrix)*normal);vF=aFar;vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;vec4 p=projectionMatrix*viewMatrix*w;vX=p.x/p.w;gl_Position=p;}`,
-  fragmentShader:`uniform vec3 uSun;uniform vec3 uShade;uniform vec3 uLit;uniform vec3 uHaze;uniform vec3 uCool;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
+/* ---------- 먼 숲·산 실루엣 재질: 접힌 종이 면 밝기 + 해치 결 + 밑동은 안개로 녹색 없이 녹인다 ---------- */
+function farMat(fadeLo,fadeHi){const m=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
+  uniforms:{uSun:{value:new T.Vector3(...SUN).normalize()},uShade:{value:new T.Vector3(.58,.64,.90)},uLit:{value:new T.Vector3(.98,1.02,1.14)},uHaze:{value:HZC},uCool:{value:lin(PAL.hazeCool)},uFade:{value:new T.Vector2(fadeLo===undefined?-2.3:fadeLo,fadeHi===undefined?1.5:fadeHi)}},
+  vertexShader:`attribute vec3 aFar;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying vec3 vW;varying float vX;
+void main(){vC=color;vN=normalize(mat3(modelMatrix)*normal);vF=aFar;vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vec4 p=projectionMatrix*viewMatrix*w;vX=p.x/p.w;gl_Position=p;}`,
+  fragmentShader:`uniform vec3 uSun;uniform vec3 uShade;uniform vec3 uLit;uniform vec3 uHaze;uniform vec3 uCool;uniform vec2 uFade;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying vec3 vW;varying float vX;
 void main(){vec3 n=normalize(vN);float k=smoothstep(-0.35,0.85,dot(n,uSun));vec3 c=vC*mix(uShade,uLit,k);
-vec3 hz=mix(uHaze,uCool,smoothstep(-0.9,1.0,vX)*0.12);float h=vF.x+(1.0-vF.x)*vF.y*(1.0-smoothstep(0.0,vF.z,vY));
-/* 밑동(낮은 높이)은 아래 안개와 같은 빛으로 녹여, 숲 실루엣이 직선으로 끊겨 보이지 않게 */
-h=max(h,1.0-smoothstep(-1.7,1.1,vY));
+/* 종이 해치 결: 가는 사선 줄 */
+float hh=fract((vW.x*0.42+vW.y*0.72)*2.3);
+c*=0.94+0.09*smoothstep(0.30,0.70,hh);
+vec3 hz=mix(uHaze,uCool,smoothstep(-0.9,1.0,vX)*0.12);
+float h=vF.x+(1.0-vF.x)*vF.y*(1.0-smoothstep(0.0,max(2.0,vF.z),vW.y));
+h=max(h,1.0-smoothstep(uFade.x,uFade.y,vW.y));
 gl_FragColor=vec4(mix(c,hz,h),1.0);
 #include <encodings_fragment>
 }`});return m}
-const farTag=(g,haze,mist,top)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=haze;a[i*3+1]=mist;a[i*3+2]=top}g.setAttribute("aFar",new T.BufferAttribute(a,3));return g};
+const farTag=(g,haze,mist,top)=>{const n=g.attributes.position.count,a=new Float32Array(n*3),t=top||12;for(let i=0;i<n;i++){a[i*3]=haze;a[i*3+1]=mist;a[i*3+2]=t}g.setAttribute("aFar",new T.BufferAttribute(a,3));return g};
 
-/* ---------- 접힌 종이 밤나무·언덕 한 줄 ---------- */
-function rowGeo(o){
-  const R=rand(o.seed),pos=[],col=[],c=new T.Color,tint=lin(o.tint);
-  const add=(x,y,z,k)=>{pos.push(x,y,z);c.copy(tint).multiplyScalar(k);col.push(c.r,c.g,c.b)};
-  const tri=(a,b,d,ka,kb,kd)=>{add(a[0],a[1],a[2],ka);add(b[0],b[1],b[2],kb);add(d[0],d[1],d[2],kd)};
-  const quad=(a,b,d,e,ka,kb,kd,ke)=>{tri(a,b,d,ka,kb,kd);tri(a,d,e,ka,kd,ke)};
-  const P1=R()*6.28,P2=R()*6.28,P3=R()*6.28;
-  const hf=x=>o.hillH?o.hillH*(0.50+0.30*Math.sin(x*.085+P1)+0.16*Math.sin(x*.21+P2)+0.08*Math.sin(x*.45+P3)):0;
-  /* 완만하게 굽이치는 종이 언덕 커튼: 밑동은 어둡게, 능선은 밝게 */
-  if(o.hillH){const N=Math.round((o.x1-o.x0)/1.4),yb=o.base-3.4;
-    for(let i=0;i<N;i++){const x0=o.x0+(o.x1-o.x0)*i/N,x1=o.x0+(o.x1-o.x0)*(i+1)/N,y0=o.base+hf(x0),y1=o.base+hf(x1);
-      quad([x0,yb,o.z],[x1,yb,o.z],[x1,y1,o.z],[x0,y0,o.z],.40,.40,1.05,1.05)}}
-  /* 접힌 나무들: 소나무(층층 삼각 접기) · 둥근 나무(부채꼴 접기) */
-  if(o.trees){for(let x=o.x0+R()*(o.gap||4);x<o.x1;x+=(o.gap||4)*(.7+R()*.6)){
-    const kind=R(),h=o.hMinT+(o.hMaxT-o.hMinT)*Math.pow(R(),1.3),w=h*(o.wide||.36)+.5;
-    const by=o.base+hf(x)*.9+R()*.25,z=o.z+2.5-R()*5,b0=.86+R()*.24;
-    if(kind<.66){const tiers=h>(o.hMinT+(o.hMaxT-o.hMinT)*.5)?4:3,d=w*.45;
-      for(let k=0;k<tiers;k++){const t0=k/tiers,ht=h*(k===0?.44:.38),yb=by+h*t0*.88,yt=Math.min(by+h,yb+ht),wb=w*(1-.72*t0);
-        const Lp=[x-wb/2,yb,z],Rp=[x+wb/2,yb,z],M=[x,yb,z+d],Ap=[x,yt,z+d*.16],k0=(.72+.34*t0)*b0;
-        tri(Lp,M,Ap,k0*.80,k0*1.06,k0*1.0);tri(M,Rp,Ap,k0*1.06,k0*.90,k0*1.0)}
-    }else{const tw=w*.17,th_=h*.42;
-      const Lp=[x-tw/2,by,z],Rp=[x+tw/2,by,z],M=[x,by,z+tw*.6];
-      quad(Lp,[x-tw/2,by+th_,z],[x,by+th_,z+tw*.6],M,.26*b0,.26*b0,.4*b0,.32*b0);
-      quad(M,[x,by+th_,z+tw*.6],[x+tw/2,by+th_,z],Rp,.32*b0,.4*b0,.4*b0,.26*b0);
-      const cy=by+h*.70,rx=w*.46,ry=h*.30,N=9,d2=w*.4,cc=[x,cy,z+d2];let prev=null;
-      for(let i=0;i<=N;i++){const a=i/N*6.2832,cur=[x+Math.cos(a)*rx,cy+Math.sin(a)*ry,z-.14*d2*Math.abs(Math.cos(a))];
-        if(prev){const k0=(.78+.28*(0.5+0.5*Math.sin((i-.5)/N*6.2832)))*b0;tri(prev,cur,cc,k0*.9,k0*.9,1.06*b0)}prev=cur}
+/* ---------- 원작 '지그재그 종이 산'(forest2): 톱니 능선 여러 겹 + 접힌 면 교대 명암 ---------- */
+function zigRowGeo(o){
+  const R=rand(o.seed||3),pos=[],col=[],c=new T.Color;
+  const add=(x,y,z,k,tint)=>{pos.push(x,y,z);c.copy(tint).multiplyScalar(k);col.push(c.r,c.g,c.b)};
+  (o.layers||[]).forEach(Ly=>{
+    const tint=lin(Ly.col),tw=Ly.tooth||1.5,amp=Ly.amp||4.4,peak=(o.base||-1.7)+Ly.h,valley=peak-amp,z=Ly.z;
+    const xs=[];for(let x=o.x0,k=0;x<=o.x1+tw;x+=tw,k++){const up=(k%2===0);const yy=up?peak*(0.94+R()*0.08):valley*(0.94+R()*0.1);xs.push([x,yy])}
+    const yb=(o.base||-1.7)-8;
+    for(let i=0;i<xs.length-1;i++){
+      const xa=xs[i][0],ya=xs[i][1],xb=xs[i+1][0],ybn=xs[i+1][1];
+      const k=0.78+0.26*R()+(i%2?0.10:-0.04);      /* 접힌 면 교대 명암 */
+      add(xa,yb,z,0.42,tint);add(xb,yb,z,0.42,tint);add(xa,ya,z,1.04*k,tint);
+      add(xb,ybn,z,1.04*k,tint);add(xb,yb,z,0.42,tint);add(xa,ya,z,1.04*k,tint);
     }
-  }}
+  });
+  const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
+  farTag(g,o.hz===undefined?.34:o.hz,o.mist===undefined?.34:o.mist,o.top||12);g.computeBoundingSphere();return g}
+
+/* ---------- 원작 '삼각 소나무'(pine): 층층 삼각 접기 4겹 + 먹선 윤곽 + 접힌 좌우 명암 ---------- */
+function pineRowGeo(o){
+  const R=rand(o.seed||5),pos=[],col=[],c=new T.Color;
+  const add=(x,y,z,k,tint)=>{pos.push(x,y,z);c.copy(tint).multiplyScalar(k);col.push(c.r,c.g,c.b)};
+  const addT=(A,B,Cz,z,k,tint)=>{add(A[0],A[1],z,k,tint);add(B[0],B[1],z,k,tint);add(Cz[0],Cz[1],z,k,tint)};
+  const tints=["#212b58","#263464","#2b3c6c","#314674"].map(lin),ink=lin("#090c20"),trunk=lin("#15122c");
+  for(let x=o.x0+R()*(o.gap||4);x<o.x1;x+=(o.gap||4)*(0.62+R()*0.78)){
+    const h=o.hMin+(o.hMax-o.hMin)*Math.pow(R(),1.22),z=o.z+(R()-0.5)*(o.zJit||3.5);
+    const by0=o.flatY!==undefined?o.flatY:(gy(x,z)+0.02);
+    const tiers=[];for(let i=0;i<4;i++){const ap=[x,by0+h*(0.045+0.165*i)],by=by0+h*(0.045+0.165*i+0.225),hw=h*(0.105+0.047*i);tiers.push({ap,by,hw})}
+    /* 먹선 윤곽: 조금 큰 삼각형을 뒤에 */
+    tiers.forEach(t=>{const y0=(t.ap[1]+2*t.by)/3,ex=1.14,ey=1.07;addT([x,y0+(t.ap[1]-y0)*ey],[x+t.hw*ex,y0+(t.by-y0)*ey],[x-t.hw*ex,y0+(t.by-y0)*ey],z-0.05,1,ink)});
+    /* 줄기 */
+    const tw=h*0.030;addT([x-tw,by0],[x+tw,by0],[x+tw,by0+h*0.20],z-0.02,1,trunk);addT([x-tw,by0],[x+tw,by0+h*0.20],[x-tw,by0+h*0.20],z-0.02,1,trunk);
+    /* 층층 삼각 접기: 왼쪽 면 밝게, 오른쪽 면 어둡게 */
+    tiers.forEach((t,i)=>{const tint=tints[i],mid=[x,t.by];
+      addT([x,t.ap[1]],[x+t.hw,t.by],mid,z,1.06,tint);
+      addT([x,t.ap[1]],mid,[x-t.hw,t.by],z,0.86,tint)});
+  }
   const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
   farTag(g,o.hz,o.mist,o.top);g.computeBoundingSphere();return g}
 
-/* ---------- 밤하늘: 깊은 청남·인디고 수채화 + 별 두 겹 + 종이 결 ---------- */
+/* ---------- 밤하늘: 깊은 청남·보라 수채화 + 별 두 겹 + 종이 결 ---------- */
 function skyMesh(){
   const U={uTop:{value:lin(PAL.skyTop)},uMid:{value:lin(PAL.skyMid)},uLow:{value:lin(PAL.skyLow)},uHor:{value:lin(PAL.skyHor)},uWash:{value:lin(PAL.wash)},uVio:{value:lin(PAL.violet)},uWarm:{value:lin(PAL.warm)},uT:{value:0}};
   const m=new T.Mesh(new T.SphereGeometry(120,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,
@@ -168,7 +206,7 @@ float n2=sin(d.x*3.0+d.y*4.0+0.5)+sin(d.z*3.8+1.1)+0.5*sin(d.y*7.0+uT*0.02);
 k=mix(k,uVio,smoothstep(0.40,1.0,n2*0.33+0.5)*0.20*smoothstep(0.02,0.24,y));
 /* 지평선 근처 등불 기운: 낮은 앰버 안개빛 */
 float wg=exp(-pow((y-0.02)*10.0,2.0));
-k=mix(k,uWarm,wg*0.20*(0.82+0.18*sin(d.x*8.0+1.0)));
+k=mix(k,uWarm,wg*0.24*(0.82+0.18*sin(d.x*8.0+1.0)));
 k=mix(k,uHor,smoothstep(0.01,-0.10,y));
 /* 종이 결 */
 float gr=h21(floor(gl_FragCoord.xy*vec2(0.55,0.55)));
@@ -203,57 +241,40 @@ gl_FragColor=vec4(c,a);
 #include <encodings_fragment>
 }`}));m.name="w52look";m.renderOrder=-8;m.frustumCulled=false;m.userData.U=U;return m}
 
-/* ---------- 숲 바닥 들판(타일 뒤에서 안개까지 이어지는 완만한 흙·이끼빛 숲바닥) ---------- */
+/* ---------- 숲 바닥 들판(타일 뒤에서 안개까지 이어지는 완만한 남보라 숲바닥) ---------- */
 function gy(x,z){const d=-z;let h=-1.05+.10*Math.sin(x*.23+z*.31)+.05*Math.sin(x*.51-z*.17+1.1);
   h+=smooth(5,24,d)*.5+smooth(20,50,d)*1.2;
   h+=smooth(4,22,d)*(.14*Math.sin(x*.26+.4)+.09*Math.sin(x*.57+1.7));
   return h}
 
-/* ---------- 숲 바닥 윗면 한 칸: 둥근 앞자락 + 금박 테두리 ---------- */
+/* ---------- 숲 바닥 윗면 한 칸: 둥근 민트 앞자락(원작 캡 #4a9a9a→#1f5a6a) ---------- */
 function capGeo(v){const NX=12,edge=x=>{const a=[[1,2,.082],[2,1,.072],[1,3,.065]][v];return .048+a[2]*Math.pow(.5-.5*Math.cos(6.2832*a[0]*x),1.25)+.02*(.5-.5*Math.cos(6.2832*a[1]*x))};
-  const pos=[],nor=[],col=[],idx=[],c=new T.Color,topA=lin("#43393a"),topB=lin("#57473d"),topC=lin("#4c4038"),gold=lin("#c89a4a"),goldHi=lin("#ecc470"),goldD=lin("#8e642e"),low=lin("#1a1418"),back=lin("#161c2a");
+  const pos=[],nor=[],col=[],idx=[],c=new T.Color,topA=lin("#55bfae"),topB=lin("#4cb3a3"),topC=lin("#5fc9b8"),lip=lin("#368c92"),lipHi=lin("#80dccb"),lipD=lin("#266478"),low=lin("#184258"),back=lin("#48a894");
   for(let i=0;i<=NX;i++){const x=i/NX,d=edge(x);
-    /* [z, y, nx, ny, nz, 색] — 뒤 가장자리부터 앞 자락(둥근 금박 입술)까지 */
-    [[-.665,-.030,0,0,-1,back],[-.665,.050,0,.58,-.81,topA],[-.595,.058,0,.97,-.24,topA],[-.32,.063,0,1,0,topB],[-.02,.064,0,1,0,topA],[.28,.062,0,1,0,topB],[.52,.058,0,.98,.2,topC],
-     [.585,.042,0,.72,.69,gold],[.64,.012,0,.3,.95,goldHi],[.66,-.028,0,.02,1,goldD],[.645,-.05-d*.55,0,-.2,1,low],[.60,-.05-d,0,-.62,.78,low]].forEach(q=>{pos.push(x-.5,q[1],q[0]);nor.push(q[2],q[3],q[4]);c.copy(q[5]);col.push(c.r,c.g,c.b)})}
+    /* [z, y, nx, ny, nz, 색] — 뒤 가장자리부터 앞 자락(둥근 민트 입술)까지 */
+    [[-.665,-.030,0,0,-1,back],[-.665,.050,0,.58,-.81,topA],[-.595,.058,0,.97,-.24,topA],[-.32,.063,0,1,0,topB],[-.02,.064,0,1,0,topA],[.28,.062,0,1,0,topC],[.52,.058,0,.98,.2,topC],
+     [.585,.042,0,.72,.69,lip],[.64,.012,0,.3,.95,lipHi],[.66,-.028,0,.02,1,lipD],[.645,-.05-d*.55,0,-.2,1,low],[.60,-.05-d,0,-.62,.78,low]].forEach(q=>{pos.push(x-.5,q[1],q[0]);nor.push(q[2],q[3],q[4]);c.copy(q[5]);col.push(c.r,c.g,c.b)})}
   for(let i=0;i<NX;i++)for(let k=0;k<11;k++){const a=i*12+k,b=a+12;idx.push(a,a+1,b,b,a+1,b+1)}
   const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g}
 
-/* ---------- 소품: 종이 등불 기둥 · 줄등불 기둥 · 접이식 통나무 · 접힌 고사리 · 종이 나방 ---------- */
-function postGeo(){const parts=[];
-  parts.push(paint(new T.BoxGeometry(.36,.09,.36).translate(0,.045,0),"#281c16","#52392a",0,.09));
-  parts.push(paint(new T.CylinderGeometry(.082,.115,1.32,6).translate(0,.74,0),"#46301f","#7e5e3e",.08,1.42));
-  parts.push(paint(new T.BoxGeometry(.24,.06,.24).translate(0,1.41,0),"#281c16","#4a3428",1.38,1.44));
-  parts.push(paint(new T.BoxGeometry(.46,.055,.055).translate(.19,1.36,0),"#33221a","#6a4c34",1.33,1.38));
-  parts.push(paint(new T.BoxGeometry(.028,.14,.028).translate(.36,1.27,0),"#22160f","#3a2820",1.2,1.34));
-  parts.push(paint(new T.CylinderGeometry(.14,.10,.05,6).translate(.36,1.18,0),"#20140e","#4a3020",1.15,1.2));
-  parts.push(paint(new T.CylinderGeometry(.10,.14,.05,6).translate(.36,.72,0),"#20140e","#4a3020",.70,.75));
-  return merge(parts)}
-function lampGlowGeo(){return merge([paint(new T.CylinderGeometry(.108,.108,.40,6).translate(.36,.95,0),"#ffb050","#fff0c0",.75,1.15)])}
-function poleGeo(){const parts=[];
-  parts.push(paint(new T.BoxGeometry(.40,.09,.40).translate(0,.045,0),"#281c16","#52392a",0,.09));
-  parts.push(paint(new T.CylinderGeometry(.065,.10,2.92,6).translate(0,1.55,0),"#3f2c1d","#75573a",.08,3.0));
-  parts.push(paint(new T.BoxGeometry(.20,.05,.20).translate(0,2.94,0),"#281c16","#4a3428",2.9,3.0));
-  parts.push(paint(new T.IcosahedronGeometry(.085,0).translate(0,3.05,0),"#c89a4a","#f0c874",2.98,3.12));
-  return merge(parts)}
-function miniLampGeo(){const parts=[];
-  parts.push(paint(new T.CylinderGeometry(.088,.088,.27,6).translate(0,-.135,0),"#ffb050","#fff0c0",-.27,0));
-  parts.push(paint(new T.CylinderGeometry(.095,.06,.045,6).translate(0,.022,0),"#2a1c14","#4a3428",0,.045));
-  return merge(parts)}
-function logsGeo(){const parts=[];
-  const log=(x,y,z,s)=>paint(new T.CylinderGeometry(.145*s,.145*s,.95*s,6).rotateZ(Math.PI/2).translate(x,y,z),"#44301f","#7c5a3c",y-.15*s,y+.15*s);
-  parts.push(log(0,.16,0,1));parts.push(log(.05,.16,.31,1));parts.push(log(.02,.43,.15,.95));
-  [[.476,.16,0],[-.476,.16,0],[.529,.16,.31],[-.421,.16,.31],[.494,.43,.15],[-.418,.43,.15]].forEach(([x,y,z])=>{const g=new T.CircleGeometry(.135,6).rotateY(x>0?Math.PI/2:-Math.PI/2).translate(x,y,z);parts.push(paint(g,"#b89468","#ecd2a2",y-.14,y+.14))});
-  return merge(parts)}
-function fernGeo(){const parts=[];
-  for(let k=0;k<5;k++){const a=(k-2)*.30;const g=new T.ConeGeometry(.05,.46+(k===2?.1:0),3);g.translate(0,.23,0);g.rotateZ(a);g.translate((k-2)*.05,0,(k%2?.06:-.05));parts.push(paint(g,"#1c4640","#58a884",0,.5))}
-  return merge(parts)}
-function mothGeo(){const parts=[];
-  parts.push(paint(new T.BoxGeometry(.035,.04,.13).translate(0,0,0),"#241a14","#4a3624",-.02,.02));
-  [1,-1].forEach(s=>{const g=new T.BoxGeometry(.17,.012,.15);g.rotateZ(s*.42);g.rotateY(-s*.42);g.translate(s*.095,.03,.012);parts.push(paint(g,"#d0b072","#fff0c8",-.01,.05))});
+/* ---------- 소품: 원작 '작은 발광 버섯'(민트 갓 + 흰 점 + 크림 줄기) ---------- */
+function mushGeo(){const parts=[];
+  parts.push(paint(new T.CylinderGeometry(.045,.062,.17,8).translate(0,.085,0),"#e8e2d0","#fbf6e8",0,.17));
+  const cap=new T.IcosahedronGeometry(.15,1);cap.scale(1,.62,.86);cap.translate(0,.20,0);parts.push(paint(cap,"#5fd4c4","#9af2e6",.12,.30));
+  [[.055,.29,.115],[-.065,.275,.105],[.0,.30,.13],[.09,.255,.07]].forEach(([x,y,z])=>{const s=new T.IcosahedronGeometry(.028,0);s.translate(x,y,z);parts.push(paint(s,"#ffffff","#ffffff",0,1))});
   return merge(parts)}
 
-/* ---------- 소품·표식 만들기 ---------- */
+/* ---------- 소품 텍스처: 원작 '공중 네모 등불' 종이 상자 (크림 종이 + 앰버 물감 + 가로 연필선 + 먹 테두리) ---------- */
+function lanternMat(){if(lanternMat.t)return lanternMat.t;const c=document.createElement("canvas");c.width=128;c.height=160;const g=c.getContext("2d");
+  g.fillStyle="#fff2d6";g.fillRect(0,0,128,160);
+  let q=g.createRadialGradient(64,80,4,64,80,90);q.addColorStop(0,"rgba(255,244,190,.95)");q.addColorStop(.55,"rgba(255,196,104,.55)");q.addColorStop(1,"rgba(255,176,96,.35)");
+  g.fillStyle=q;g.fillRect(0,0,128,160);
+  g.strokeStyle="rgba(192,96,42,.55)";g.lineWidth=2.4;for(let y=22;y<150;y+=22){g.beginPath();g.moveTo(7,y);g.lineTo(121,y);g.stroke()}
+  g.strokeStyle="rgba(43,36,64,.9)";g.lineWidth=6;g.strokeRect(4,4,120,152);g.strokeStyle="rgba(43,36,64,.35)";g.lineWidth=2;g.strokeRect(12,12,104,136);
+  g.fillStyle="rgba(255,250,220,.55)";g.beginPath();g.ellipse(64,80,28,38,0,0,6.3);g.fill();
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;A.keepTex(t);return lanternMat.t=new T.MeshBasicMaterial({map:t,toneMapped:false})}
+
+/* ---------- 만들기 ---------- */
 function buildWorldScenery(def){
   const W3=A.W3,L=A.L,R=rand(5202),low=A.GQ&&A.GQ.level==="low";
   S={group:W3.group,layers:[],clouds:null,t:0};
@@ -263,31 +284,36 @@ function buildWorldScenery(def){
   /* 하늘 */
   const sky=skyMesh();W3.group.add(sky);S.sky=sky;S.skyU=sky.material.uniforms;
 
-  /* 겹겹 접힌 종이 밤숲 실루엣 세 줄 (낮게, 밑동은 안개에 닿는다) */
-  const far=farMat();S.farMat=far;
-  const mkRow=(o)=>{const geo=rowGeo(o);const m=new T.Mesh(geo,far);m.renderOrder=-16;m.frustumCulled=false;const grp=new T.Group();grp.name="w52look";grp.add(m);
-    /* 먼 숲의 작은 등불 점(낮게) */
-    const nd=o.dots||0;if(nd){const a=new Float32Array(nd*3),c=new Float32Array(nd*3),col=lin("#ffb050");for(let i=0;i<nd;i++){a[i*3]=o.x0+8+R()*(o.x1-o.x0-16);a[i*3+1]=o.base+0.6+R()*2.8;a[i*3+2]=o.z+3+R()*2;const b=.5+R()*.5;c[i*3]=col.r*b;c[i*3+1]=col.g*b;c[i*3+2]=col.b*b}
+  /* ---------- 지그재그 종이 산 두 줄 (원작 forest2 톱니 능선 + 접힌 면 명암) ---------- */
+  const far=farMat(-2.4,1.5);S.farMat=far;
+  const mkZig=(o)=>{const m=new T.Mesh(zigRowGeo(o),farMat(-2.4,1.8));m.renderOrder=-22;m.frustumCulled=false;m.name="w52look";
+    const grp=new T.Group();grp.name="w52look";grp.add(m);
+    /* 먼 산 뒤쪽 작은 등불 점 */
+    const nd=o.dots||0;if(nd){const a=new Float32Array(nd*3),c=new Float32Array(nd*3),col=lin("#ffb860");for(let i=0;i<nd;i++){a[i*3]=o.x0+8+R()*(o.x1-o.x0-16);a[i*3+1]=(o.base+2.2)+R()*3.4;a[i*3+2]=-54-R()*4;const b=.5+R()*.5;c[i*3]=col.r*b;c[i*3+1]=col.g*b;c[i*3+2]=col.b*b}
       const g=new T.BufferGeometry;g.setAttribute("position",new T.BufferAttribute(a,3));g.setAttribute("color",new T.BufferAttribute(c,3));
-      const pts=new T.Points(g,new T.PointsMaterial({map:glowTex(),size:o.dotS||1.9,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true,fog:false}));pts.name="w52look";grp.add(pts);S.farDots=S.farDots||[];S.farDots.push(pts)}
-    W3.group.add(grp);addLayer(grp,o.f,0,o.fy||.34);return grp};
-  /* 먼 줄: 낮은 접힌 언덕 + 성긴 소나무 */
-  mkRow({tint:"#586ec8",z:-104,seed:17,hillH:3.4,x0:-44,x1:L.W+48,base:-1.9,trees:1,gap:5.4,hMinT:3.8,hMaxT:7.8,wide:.32,hz:.44,mist:.36,top:9,dots:26,dotS:2.4,f:.93,fy:.34});
-  /* 가운데 줄: 접힌 소나무·둥근 나무 숲 */
-  mkRow({tint:"#4c60bc",z:-80,seed:29,hillH:2.4,x0:-42,x1:L.W+46,base:-1.5,trees:1,gap:3.7,hMinT:2.8,hMaxT:6.2,wide:.34,hz:.26,mist:.26,top:8,dots:22,dotS:2.0,f:.955,fy:.4});
-  /* 가까운 줄: 큰 접힌 밤나무 몇 그루 + 낮은 덩불 언덕 */
-  mkRow({tint:"#4356b0",z:-56,seed:43,hillH:1.5,x0:-40,x1:L.W+44,base:-1.1,trees:1,gap:4.8,hMinT:2.2,hMaxT:4.9,wide:.40,hz:.12,mist:.16,top:6,dots:14,dotS:1.7,f:.975,fy:.5});
+      const pts=new T.Points(g,new T.PointsMaterial({map:glowTex(),size:o.dotS||2.4,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true,fog:false}));pts.name="w52look";grp.add(pts);S.farDots=S.farDots||[];S.farDots.push(pts)}
+    W3.group.add(grp);addLayer(grp,o.f||.94,0,o.fy||.34);return grp};
+  /* 먼 줄: 더 높고 옅은 톱니 산 */
+  mkZig({x0:-90,x1:L.W+90,base:-1.8,seed:17,f:.905,fy:.26,dots:22,dotS:3.4,top:24,hz:.26,mist:.30,
+    layers:[{z:-92,h:16.4,amp:6.6,col:"#4a5490",tooth:2.5},{z:-90,h:13.8,amp:6.0,col:"#414b88",tooth:2.2},{z:-88,h:11.4,amp:5.2,col:"#37407c",tooth:1.9}]});
+  /* 가운데 줄: 원작 forest2 톱니 산 (뾰족한 이) */
+  mkZig({x0:-70,x1:L.W+70,base:-1.7,seed:29,f:.935,fy:.32,dots:14,dotS:2.6,top:18,hz:.12,mist:.26,
+    layers:[{z:-58,h:12.8,amp:5.2,col:"#46528e",tooth:1.7},{z:-56,h:10.6,amp:4.6,col:"#3b4682",tooth:1.45},{z:-54,h:8.6,amp:4.0,col:"#313b76",tooth:1.25}]});
 
-  /* 안개 띠 두 겹: 청보라-앰버 가우시안 */
-  const hzA=hazeMesh(L.W+300,24,"#8a6248","#2c3a7e",.9);hzA.position.set(L.W/2-150,5.2,-52);W3.group.add(hzA);addLayer(hzA,1.0,5.2,.42);S.hzA=hzA;
-  const hzB=hazeMesh(L.W+340,40,"#33437f","#3a4a94",.72);hzB.position.set(L.W/2-170,11,-82);W3.group.add(hzB);addLayer(hzB,.98,11,.3);S.hzB=hzB;
-  const hzC=hazeMesh(L.W+320,8.6,"#3a3a62","#2c3a78",.95);hzC.position.set(L.W/2-160,1.75,-50.4);W3.group.add(hzC);addLayer(hzC,1.0,1.35,.42);S.hzC=hzC;
+  /* ---------- 원작 삼각 소나무 두 줄: 먼 줄(푸른 기) · 가까운 줄(먹선 윤곽 또렷) ---------- */
+  const mkPine=(o)=>{const m=new T.Mesh(pineRowGeo(o),farMat(-2.4,o.fadeHi===undefined?1.6:o.fadeHi));m.renderOrder=-18;m.frustumCulled=false;m.name="w52look";
+    const grp=new T.Group();grp.name="w52look";grp.add(m);W3.group.add(grp);addLayer(grp,o.f,0,o.fy||.4);return grp};
+  mkPine({x0:-30,x1:L.W+30,z:-32,zJit:5,gap:9.6,hMin:4.2,hMax:6.0,seed:53,hz:.30,mist:.30,top:10,f:.962,fy:.40,fadeHi:2.0});
+  mkPine({x0:-24,x1:L.W+24,z:-14,zJit:3.5,gap:11.5,hMin:2.8,hMax:4.4,seed:71,hz:.12,mist:.18,top:8,f:.978,fy:.46,fadeHi:.8});
+
+  /* ---------- 안개 띠: 청보라-앰버 가우시안 (직선 없음) ---------- */
+  const hzA=hazeMesh(L.W+320,24,"#76585e","#263068",.9);hzA.position.set(L.W/2-160,4.2,-46);W3.group.add(hzA);addLayer(hzA,1.0,4.2,.42);S.hzA=hzA;
+  const hzB=hazeMesh(L.W+360,44,"#2a3470","#333e80",.72);hzB.position.set(L.W/2-180,12,-72);W3.group.add(hzB);addLayer(hzB,.98,12,.3);S.hzB=hzB;
+  const hzC=hazeMesh(L.W+320,8.2,"#312e62","#273272",.95);hzC.position.set(L.W/2-160,1.55,-44);W3.group.add(hzC);addLayer(hzC,1.0,1.2,.42);S.hzC=hzC;
   const f=mkField(L,R,low);S.ground=f;
-
-  /* 발자국·접지 그림자·등불·소품은 after() 에서 (월드가 다 지어진 뒤) */
 }
 
-/* ---------- 숲 바닥 들판 만들기 ---------- */
+/* ---------- 숲 바닥 들판 만들기 (남보라 종이 바닥, 먼 곳은 안개색으로 완전히 녹는다) ---------- */
 function mkField(L,R,low){
   const x0=-36,x1=L.W+36,NX=Math.round((x1-x0)/1.2),zs=[-.95,-1.3,-1.75,-2.3,-2.95,-3.8,-4.9,-6.4,-8.4,-11,-14.5,-19,-24.5,-31,-38,-45,-52];
   const pos=[],ix=[];
@@ -295,12 +321,12 @@ function mkField(L,R,low){
   for(let j=0;j<zs.length-1;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;ix.push(a,a+1,b,a+1,b+1,b)}
   const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();
   const gm=new T.MeshLambertMaterial({color:0xffffff});
-  const P={uG1:{value:lin("#463630")},uG2:{value:lin("#5a483a")},uG3:{value:lin("#24403c")},uG4:{value:null},uPool:{value:null},uPoolW:{value:L.W},uT:{value:0},uPoolCol:{value:lin("#ffb056")},uHaze:{value:HZC}};
+  const P={uG1:{value:lin("#29356c")},uG2:{value:lin("#303c74")},uG3:{value:lin("#263264")},uG4:{value:null},uPool:{value:null},uPoolW:{value:L.W},uT:{value:0},uPoolCol:{value:lin("#ffb45c")},uHaze:{value:HZC}};
   gm.userData.P=P;
   gm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,P);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);\nlw=modelMatrix*lw;\nvLw=lw.xyz;}");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;uniform vec3 uG1;uniform vec3 uG2;uniform vec3 uG3;uniform vec3 uG4;uniform sampler2D uPool;uniform float uPoolW;uniform float uT;uniform vec3 uPoolCol;uniform vec3 uHaze;\nfloat gh2(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}")
-      .replace("#include <color_fragment>","#include <color_fragment>\n{vec2 q=vLw.xz;\nfloat n1=sin(q.x*.31+q.y*.19)+sin(q.y*.43-q.x*.15+1.4)+0.6*sin(q.x*.8+q.y*.6);\nvec3 cc=mix(uG1,uG2,clamp(.5+.5*sin(q.x*.16+q.y*.3),0.,1.));\ncc=mix(cc,uG3,smoothstep(.7,1.3,n1)*.24);\ncc=mix(cc,uG4,smoothstep(14.0,44.0,-q.y)*.86);\nfloat gr=gh2(floor(q*26.0));cc*=.93+.12*gr;\nvec2 dq=q*2.3;vec2 cid=floor(dq);vec2 cf=fract(dq)-.5;float dd=length(cf-(vec2(gh2(cid+1.3),gh2(cid+2.7))-.5)*.62);cc+=vec3(.45,.6,.95)*smoothstep(.12,.0,dd)*step(.90,gh2(cid+5.1))*.5;\nvec4 pl=texture2D(uPool,vec2(clamp(q.x/uPoolW,.003,.997),.5));\nfloat pf=exp(-pow((q.y+0.75)/1.45,2.0));\ncc+=uPoolCol*(pl.r+pl.g*.72)*pf*(.86+.14*sin(uT*2.1+q.x*.55))*.50;\ndiffuseColor.rgb*=cc;}")};
+      .replace("#include <color_fragment>","#include <color_fragment>\n{vec2 q=vLw.xz;\nfloat n1=sin(q.x*.31+q.y*.19)+sin(q.y*.43-q.x*.15+1.4)+0.6*sin(q.x*.8+q.y*.6);\nvec3 cc=mix(uG1,uG2,clamp(.5+.5*sin(q.x*.16+q.y*.3),0.,1.));\ncc=mix(cc,uG3,smoothstep(.7,1.3,n1)*.28);\nfloat gr=gh2(floor(q*26.0));cc*=.93+.13*gr;\n/* 종이 얼룩: 아주 옅은 물감 번짐 */\ncc=mix(cc,uG2,smoothstep(.55,1.15,sin(q.x*.12-q.y*.22+1.7)+.5*sin(q.y*.4))*0.20);\nvec2 dq=q*2.3;vec2 cid=floor(dq);vec2 cf=fract(dq)-.5;float dd=length(cf-(vec2(gh2(cid+1.3),gh2(cid+2.7))-.5)*.62);cc+=vec3(.50,.62,1.0)*smoothstep(.12,.0,dd)*step(.90,gh2(cid+5.1))*.55;\nvec4 pl=texture2D(uPool,vec2(clamp(q.x/uPoolW,.003,.997),.5));\nfloat pf=exp(-pow((q.y+0.75)/1.45,2.0));\ncc+=uPoolCol*(pl.r+pl.g*.72)*pf*(.86+.14*sin(uT*2.1+q.x*.55))*.52;\ncc=mix(cc,uG4,smoothstep(22.0,47.0,-q.y)*.98);\ndiffuseColor.rgb*=cc;}")};
   gm.customProgramCacheKey=()=>"w52field";
   const mesh=new T.Mesh(g,gm);mesh.name="w52look";mesh.receiveShadow=true;mesh.frustumCulled=false;S.group.add(mesh);return{mesh,P};
 }
@@ -318,9 +344,9 @@ function after(def){
   if(!S)return;
   const W3=A.W3,L=A.L,M=A.M,R=rand(77),low=A.GQ&&A.GQ.level==="low";
   const V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
-  /* 타일 본체(목재·종이 블록) · 벽돌(통나무 결 블록) */
-  const wall=woodMat({a:V("#563a2c"),b:V("#6a4935"),c:V("#7d5a40"),gold:V("#d9a84e"),gap:V("#1a131c"),w:.5,h:.5},"wall");
-  const brick=woodMat({a:V("#6e4c36"),b:V("#835e42"),c:V("#98714c"),gold:V("#e0b058"),gap:V("#1e1524"),w:.5,h:.3333},"brick");
+  /* 보라 종이 블록 + 민트 윗물감 띠 + 보라 물방울 무늬 (원작 soil2·typical 종이 블록 톤) */
+  const wall=paperMat({a:V("#6a6a8e"),b:V("#5c5c82"),c:V("#7a7a9c"),band:V("#52aa9c"),band2:V("#327e86"),dot:V("#3a326c"),ink:V("#181538"),gap:V("#111030"),w:1,h:1},"wall");
+  const brick=paperMat({a:V("#66668a"),b:V("#58587e"),c:V("#767698"),band:V("#52aa9c"),band2:V("#327e86"),dot:V("#3a326c"),ink:V("#181538"),gap:V("#111030"),w:1,h:1},"brick");
   const oldBrick=W3.brickMat;
   W3.group.traverse(o=>{if(o.name==="w52look")return;
     if(o.isInstancedMesh){if(o.geometry===M.box){o.geometry=new T.BoxGeometry(1,1,1.2);o.material=wall;return}
@@ -328,22 +354,25 @@ function after(def){
   for(const k in W3.tiles){const m=W3.tiles[k];if(m.material===oldBrick)m.material=brick}
   W3.brickMat=brick;
 
-  /* 숲 바닥 윗면: 둥근 앞자락 + 금박 테두리 (이슬·빛웅덩이는 셰이더) */
+  /* 숲 바닥 윗면: 둥근 민트 캡 (이슬·빛웅덩이는 셰이더) */
   const caps=[[],[],[]],cR=rand(9);
-  for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++)if(L.t[y*L.W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+x]))caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.93+cR()*.12});
+  for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++)if(L.t[y*L.W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+x]))caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.94+cR()*.10});
   S.capM=capMat();
   caps.forEach((l,i)=>{if(l.length)field(capGeo(i),S.capM,l,{r:1.5,W:60})});
 
-  /* 무빙 발판: 금박 테두리 목재 판 */
-  const trimM=A.std({color:lin("#d8a85a"),roughness:.42,metalness:.42,envMapIntensity:.55});
+  /* 무빙 발판: 보라 종이 판 + 민트 끝 + 등불 무늬 */
+  const trimM=A.std({color:lin("#5fc4b2"),roughness:.55,metalness:.08,envMapIntensity:.3});
   const moveTex=(()=>{const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");
-    g.fillStyle="#5e4230";g.fillRect(0,0,256,64);
-    const R2=rand(5);for(let i=0;i<70;i++){g.fillStyle="rgba(28,18,12,"+(0.08+R2()*.14)+")";g.fillRect(0,R2()*64,256,1+R2()*1.6)}for(let i=0;i<300;i++){g.fillStyle="rgba(190,150,110,"+(0.03+R2()*.06)+")";g.fillRect(R2()*256,R2()*64,R2()*12+2,1.2)}
-    g.strokeStyle="#e8b858";g.lineWidth=5;g.strokeRect(8,8,240,48);g.strokeStyle="rgba(255,232,170,.55)";g.lineWidth=2;g.strokeRect(15,15,226,34);
+    g.fillStyle="#8a88c6";g.fillRect(0,0,256,64);
+    const R2=rand(5);for(let i=0;i<70;i++){g.fillStyle="rgba(40,34,80,"+(0.06+R2()*.12)+")";g.fillRect(0,R2()*64,256,1+R2()*1.6)}for(let i=0;i<220;i++){g.fillStyle="rgba(220,220,255,"+(0.03+R2()*.07)+")";g.fillRect(R2()*256,R2()*64,R2()*12+2,1.2)}
+    /* 보라 물방울 무늬 */
+    for(let i=0;i<6;i++){g.fillStyle="rgba(76,68,136,.5)";g.beginPath();g.ellipse(30+i*38+(i%2?0:10),36+(i%2?8:-6),9,6,0,0,6.3);g.fill()}
+    g.fillStyle="#63c9b6";g.fillRect(0,0,256,9);g.fillRect(0,55,256,9);
+    g.fillStyle="rgba(143,230,210,.85)";g.fillRect(0,2,256,2);
+    g.strokeStyle="#1f1a42";g.lineWidth=4;g.strokeRect(2,2,252,60);
     /* 가운데 종이 등불 무늬 */
-    g.fillStyle="#ffd98a";g.beginPath();g.moveTo(128,16);g.lineTo(144,32);g.lineTo(128,48);g.lineTo(112,32);g.closePath();g.fill();
-    g.fillStyle="#8a3c1c";g.beginPath();g.moveTo(128,24);g.lineTo(136,32);g.lineTo(128,40);g.lineTo(120,32);g.closePath();g.fill();
-    g.fillStyle="rgba(255,240,200,.35)";g.fillRect(0,0,20,64);g.fillRect(236,0,20,64);
+    g.fillStyle="#ffe09a";g.beginPath();g.moveTo(128,17);g.lineTo(142,32);g.lineTo(128,47);g.lineTo(114,32);g.closePath();g.fill();
+    g.fillStyle="#c0602a";g.beginPath();g.moveTo(128,25);g.lineTo(135,32);g.lineTo(128,39);g.lineTo(121,32);g.closePath();g.fill();
     const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;A.keepTex(t);return t})();
   const moveM=A.std({color:16777215,map:moveTex,roughness:.86,envMapIntensity:.22});
   (L.movers||[]).forEach(m=>{const mesh=m.mesh;if(!mesh)return;
@@ -354,129 +383,93 @@ function after(def){
   const solidT=v=>v===1||v===2||v===3||v===4||v===5;
   const colTop=x=>{if(x<0||x>=L.W)return -1;for(let y=L.H-1;y>=0;y--)if(solidT(L.t[y*L.W+x]))return y+1;return -1};
   const cpX=(L.cps&&L.cps[0])?L.cps[0].x:(L.cp?L.cp.x:71.5),goalX=L.goal?L.goal.x:184.5,startX=L.start?L.start[0]:3.5,exitX=L.exitX||191.5;
-  /* 바닥 높이 2 인 평지 구간 */
-  const runs=[];{let st=-1;for(let x=0;x<=L.W;x++){const ok0=x<L.W&&colTop(x)===2;if(ok0&&st<0)st=x;if(!ok0&&st>=0){runs.push([st,x-1]);st=-1}}}
-  const clearAir=(x,a,b)=>{const i0=Math.floor(a),i1=Math.ceil(b);for(let i=i0;i<=i1;i++)if(i<0||i>=L.W||colTop(i)!==2)return false;return true};
+  const flatTop=x=>{const a=colTop(Math.floor(x-.55)),b=colTop(Math.floor(x)),c=colTop(Math.floor(x+.55));return(a===b&&b===c&&b>=2)?b:-1};
+  const runs=[];{let st=-1;for(let x=0;x<=L.W;x++){const ok0=x<L.W&&flatTop(x)===2;if(ok0&&st<0)st=x;if(!ok0&&st>=0){runs.push([st,x-1]);st=-1}}}
 
-  /* 등불 기둥 자리 잡기 (줄등불로 이어질 짝은 긴 기둥) */
-  const posts=[];
-  runs.forEach(([a,b])=>{let x=a+1.7+R()*.9;while(x<b-1.2){
-    const nearCp=Math.abs(x-cpX)<2.4,nearGoal=Math.abs(x-goalX)<3.0,nearStart=Math.abs(x-startX)<1.25;
-    if(nearCp||nearGoal||nearStart){x+=1.0;continue}
-    posts.push({x});x+=3.6+R()*1.7}});
-  /* 줄등불: 이웃한 기둥 사이가 3.2~8.6 이고 그 사이 공기가 비었을 때 */
-  const spans=[],used=new Set();
-  for(let i=0;i<posts.length-1;i++){if(used.has(i))continue;const a=posts[i].x,b=posts[i+1].x,dx=b-a;
-    if(dx<3.2||dx>8.6)continue;
-    if(!clearAir(0,a+0.4,b-0.4))continue;
-    const mid=(a+b)/2;if(Math.abs(mid-cpX)<2.8||Math.abs(mid-goalX)<3.6)continue;
-    if(mid>53&&mid<68)continue;if(mid>136&&mid<149)continue;if(b>exitX-2.5)continue;
-    spans.push({i,j:i+1,a,b,sag:.16+dx*.035,n:Math.max(3,Math.round(dx/1.35))});used.add(i);used.add(i+1)}
-  const tall=new Set();spans.forEach(s=>{tall.add(s.i);tall.add(s.j)});
+  /* ---------- 공중 네모 등불 (원작: 줄에 매달려 둥실거리는 종이 상자) ---------- */
+  const lants=[],lanPool=[],lanSpots=[];
+  for(let x=6.4;x<L.W-7;x+=8.5+R()*4.5){
+    const top=flatTop(x);if(top<2||top>4)continue;
+    if(Math.abs(x-cpX)<1.8||Math.abs(x-goalX)<2.4)continue;
+    const y=top+2.65+R()*1.05,z=-1.45+R()*0.8,s=.86+R()*0.36;
+    lants.push({x,y,z,s,ph:R()*6.28,sw:(R()-.5)*0.14});
+    lanPool.push([x,1.25,1.0,1]);
+    lanSpots.push({x,y:y+.05,z:.45,col:16756832,i:1.15});
+  }
+  S.lants=lants;S.lanPool=lanPool;
+  if(lants.length){
+    const lg=new T.BoxGeometry(.5,.62,.5),lm=lanternMat();
+    S.lanMesh=new T.InstancedMesh(lg,lm,lants.length);S.lanMesh.name="w52look";S.lanMesh.frustumCulled=false;S.lanMesh.castShadow=false;S.lanMesh.receiveShadow=false;S.group.add(S.lanMesh);
+    S.strMesh=new T.InstancedMesh(new T.BoxGeometry(.022,2.2,.022),new T.MeshBasicMaterial({color:lin("#201c44")}),lants.length);S.strMesh.name="w52look";S.strMesh.frustumCulled=false;S.group.add(S.strMesh);
+    /* 등불 빛망울(따뜻한 한 점목록, 한 드로우콜) */
+    const pos=new Float32Array(lants.length*3),col=new Float32Array(lants.length*3),cw=lin("#ffbe6a");
+    lants.forEach((p,i)=>{pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z+.32;col[i*3]=cw.r;col[i*3+1]=cw.g;col[i*3+2]=cw.b});
+    const gg=new T.BufferGeometry;gg.setAttribute("position",new T.BufferAttribute(pos,3));gg.setAttribute("color",new T.BufferAttribute(col,3));
+    S.lanGlow=new T.Points(gg,new T.PointsMaterial({map:glowTex(),size:2.05,transparent:true,opacity:.62,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true}));
+    S.lanGlow.name="w52look";S.lanGlow.frustumCulled=false;S.group.add(S.lanGlow);
+    S.lanGlowArr=pos;
+  }
 
-  /* 소품 배치 */
-  const mkT=()=>({x:[],y:[],z:[],a:[],s:[]});
-  const postL=mkT(),poleL=mkT();
-  const logs=[],ferns=[],shadows=[],haloBig=[],haloSmall=[],poolE=[],mothsP=[],mothsF=[];
-  const cWarm=lin("#ffc46a");
-  posts.forEach((p,i)=>{const s=.98+R()*.12,a=(i%2?Math.PI:0)+ (R()-.5)*.12,y=2.062,z=-.52;
-    const t=tall.has(i)?poleL:postL;(t.x).push(p.x);t.y.push(y);t.z.push(z);t.a.push(t===poleL?(R()-.5)*.1:a);t.s.push(t===poleL?.98+R()*.06:s);
-    if(t!==poleL){const lx=p.x+(a?-.36:.36)*s;haloBig.push([lx,y+.95*s,z+.05,cWarm]);poolE.push([lx,.95,1.0,1]);S.spots=S.spots||[];S.spots.push({x:lx,y:y+1.0,z:.35,col:16760938,i:.85});
-      mothsP.push({x:p.x+(a?-.22:.22)*s,y:y+1.44*s,z:z+.02,s:.9+R()*.25,a:(R()-.5)*.5});
-      shadows.push({x:p.x,y:y+.085,z:z,s:.95,zz:.62,k:1})}
-    else{shadows.push({x:p.x,y:y+.085,z:z,s:.72,zz:.5,k:1})}});
-  /* 줄등불 로프 + 작은 등불 */
-  const ropePos=[],ropeNor=[],ropeIdx=[];let ropeV=0;
-  const miniL=[];
-  spans.forEach((sp,n)=>{const yT=2.062+3.06,a=sp.a,b=sp.b,SEG=18;
-    for(let k=0;k<SEG;k++){const t0=k/SEG,t1=(k+1)/SEG;
-      const P=t=>{const tt=t;return [a+(b-a)*tt, 2.062+3.02 - sp.sag*4*tt*(1-tt), -0.52]};
-      const p0=P(t0),p1=P(t1);
-      /* 가는 네모 줄: 위아래 두 삼각형 띠 */
-      const w=.022;
-      ropePos.push(p0[0],p0[1]+w,p0[2], p1[0],p1[1]+w,p1[2], p1[0],p1[1]-w,p1[2], p0[0],p0[1]-w,p0[2]);
-      for(let q=0;q<4;q++)ropeNor.push(0,0,1);
-      ropeIdx.push(ropeV,ropeV+1,ropeV+2,ropeV,ropeV+2,ropeV+3);ropeV+=4}
-    /* 줄에 매다는 작은 종이 등불 */
-    for(let k=1;k<sp.n;k++){const tt=k/sp.n;const x=a+(b-a)*tt;const y=2.062+3.02-sp.sag*4*tt*(1-tt);const z=-.52;
-      miniL.push({x:x,y:y-.045,z:z,s:.95+R()*.12,a:(R()-.5)*.5});
-      haloSmall.push([x,y-.19,z+.03,cWarm]);poolE.push([x,1.6,.5,2])}
-    const mid=(a+b)/2;S.spots.push({x:mid,y:2.062+2.4,z:.4,col:16760938,i:.5});
-  });
-  if(ropePos.length){const rg=new T.BufferGeometry;rg.setAttribute("position",new T.Float32BufferAttribute(ropePos,3));rg.setAttribute("normal",new T.Float32BufferAttribute(ropeNor,3));rg.setIndex(ropeIdx);
-    const rm=new T.Mesh(rg,new T.MeshBasicMaterial({color:lin("#7a6650"),side:T.DoubleSide}));rm.name="w52look";rm.frustumCulled=false;S.group.add(rm)}
-  /* 통나무·고사리·나방(앉은 것) 배치 */
-  runs.forEach(([a,b])=>{let x=a+1.4+R()*1.6;while(x<b-1.0){
-    const nearCp=Math.abs(x-cpX)<2.2,nearGoal=Math.abs(x-goalX)<2.8,nearStart=Math.abs(x-startX)<1.0,blocked=colTop(Math.floor(x))!==2;
-    if(!blocked&&!nearCp&&!nearGoal&&!nearStart&&R()<.42){logs.push({x:x,y:2.06,z:-.50,s:.86+R()*.16,a:(R()-.5)*.22});shadows.push({x,y:2.06+.085,z:-.50,s:1.18,zz:.86,k:1});
-      if(R()<.8)ferns.push({x:x+(R()<.5?-.68:.66),y:2.06,z:-.72,s:.85+R()*.4,a:R()*.8,k:.92+R()*.12});x+=2.4+R()*.9}
-    else x+=1.5+R()*.9}});
-  /* 들판 가장자리 고사리 (캡 뒤) + 조금 먼 숲바닥 고사리(깊이감) */
-  for(let i=0;i<(low?40:92);i++){const x=-8+R()*(L.W+16),z=-1.1-R()*3.4;ferns.push({x,y:gy(x,z)+.06,z,s:.7+R()*.55,a:R()*.9,k:.62+R()*.2})}
-  for(let i=0;i<(low?22:46);i++){const x=-10+R()*(L.W+20),z=-4.4-R()*9.5;ferns.push({x,y:gy(x,z)+.08,z,s:1.15+R()*.75,a:R()*.9,k:.42+R()*.18})}
-  /* 앉은 나방 */
-  const lo=logs.length;for(let i=0;i<lo;i+=2){const lg=logs[i];mothsP.push({x:lg.x+(R()-.5)*.4,y:2.06+.62,z:-.5+(R()-.5)*.2,s:1.0+R()*.3,a:(R()-.5)*.8})}
-  /* 날아다니는 나방 */
-  for(let i=0;i<(low?6:13);i++){const x=4+R()*(L.W-8);mothsF.push({x0:x,y0:2.8+R()*2.6,z:-.30-R()*.35,ph:R()*6.28,amp:.6+R()*.9,sp:.35+R()*.5,s:1.05+R()*.4})}
+  /* ---------- 작은 발광 버섯 (원작 mush: 민트 갓 + 흰 점, 바닥 위 드문드문) ---------- */
+  const mushes=[],mushGlow=[];
+  runs.forEach(([a,b])=>{let x=a+1.3+R()*1.4;while(x<b-0.8){
+    const nearCp=Math.abs(x-cpX)<1.7,nearGoal=Math.abs(x-goalX)<2.2,nearStart=Math.abs(x-startX)<3.0;
+    if(!nearCp&&!nearGoal&&!nearStart&&R()<.78){
+      const s=.62+R()*.42,z=-1.7+R()*0.75;
+      mushes.push({x,y:2.03,z,s,a:(R()-.5)*.5,k:.92+R()*.14});
+      mushGlow.push([x,2.03+.21*s,z+.05]);
+      if(R()<.45){const x2=x+(R()<.5?-0.34:0.34),s2=s*(.55+R()*.25);if(x2>a+.5&&x2<b-.4){mushes.push({x:x2,y:2.03,z:z-.12,s:s2,a:(R()-.5)*.5,k:.9+R()*.14});mushGlow.push([x2,2.03+.21*s2,z-.05])}}
+      x+=4.2+R()*4.6}else x+=1.4+R()*1.2}});
+  if(mushes.length){
+    const mm=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    field(mushGeo(),mm,mushes,{r:1.0,W:70,recv:false});
+    const pos=new Float32Array(mushGlow.length*3),col=new Float32Array(mushGlow.length*3),ct=lin("#8ff0e2");
+    mushGlow.forEach((p,i)=>{pos[i*3]=p[0];pos[i*3+1]=p[1];pos[i*3+2]=p[2];col[i*3]=ct.r;col[i*3+1]=ct.g;col[i*3+2]=ct.b});
+    const gg=new T.BufferGeometry;gg.setAttribute("position",new T.BufferAttribute(pos,3));gg.setAttribute("color",new T.BufferAttribute(col,3));
+    S.mushGlow=new T.Points(gg,new T.PointsMaterial({map:glowTex(),size:.72,transparent:true,opacity:.42,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true}));
+    S.mushGlow.name="w52look";S.mushGlow.frustumCulled=false;S.group.add(S.mushGlow);
+  }
 
-  /* 반짝이는 이슬·빛웅덩이 텍스처 */
-  S.poolTex=poolTex(L,poolE);
+  /* 빛웅덩이 텍스처 */
+  S.poolTex=poolTex(L,lanPool);
   if(S.capM&&S.capM.userData.P){S.capM.userData.P.uPool.value=S.poolTex;S.capM.userData.P.uPoolW.value=L.W}
-  if(S.ground&&S.ground.P){const P=S.ground.P;P.uPool.value=S.poolTex;P.uPoolW.value=L.W;P.uG4.value=lin("#3a3a62")}
+  if(S.ground&&S.ground.P){const P=S.ground.P;P.uPool.value=S.poolTex;P.uPoolW.value=L.W;P.uG4.value=lin("#2b3670")}
   S.hzA.material.uniforms.uT.value=0;
 
-  /* 소품 인스턴스 그리기 */
-  const propM=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,envMapIntensity:.24});
-  const glowM=new T.MeshBasicMaterial({vertexColors:true});
-  const mkList=(t)=>t.x.map((x,i)=>({x,y:t.y[i],z:t.z[i],s:t.s[i],a:t.a[i],k:1}));
-  field(postGeo(),propM,mkList(postL),{r:1.8,W:70,cast:true,recv:false});
-  field(poleGeo(),propM,mkList(poleL),{r:2.2,W:70,cast:true,recv:false});
-  field(lampGlowGeo(),glowM,mkList(postL),{r:1.4,W:70,recv:false});
-  field(miniLampGeo(),glowM,miniL.map(q=>({x:q.x,y:q.y,z:q.z,s:q.s,a:q.a,k:1})),{r:1.0,W:70,recv:false});
-  field(logsGeo(),propM,logs,{r:1.8,W:70,cast:true});
-  field(fernGeo(),propM,ferns,{r:.8,W:70,recv:false});
-  field(mothGeo(),propM,mothsP.map(q=>({...q,k:1})),{r:1.2,W:70,recv:false});
-  /* 날아다니는 나방: 한 덩어리 인스턴스, tick 에서 행렬 갱신 */
-  if(mothsF.length){const im=new T.InstancedMesh(mothGeo(),propM,mothsF.length);im.name="w52look";im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;
-    const d0=new T.Object3D;mothsF.forEach((q,i)=>{d0.position.set(q.x0,q.y0,q.z);d0.scale.setScalar(q.s);d0.updateMatrix();im.setMatrixAt(i,d0.matrix)});
-    S.group.add(im);S.mothM=im;S.mothL=mothsF}
-
-  /* 접지 그림자 */
-  {const shM=new T.MeshBasicMaterial({map:shadowTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,color:0xffffff});
-    field(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shM,shadows,{r:1.5,W:80,recv:false})}
-
-  /* 등불 빛망울(한 점목록, 추가 드로우콜 최소) */
-  const gt=glowTex();
-  const mkPts=(list,size,op)=>{if(!list.length)return null;const pos=new Float32Array(list.length*3),col=new Float32Array(list.length*3);
-    list.forEach((p,i)=>{pos[i*3]=p[0];pos[i*3+1]=p[1];pos[i*3+2]=p[2];const c=p[3];col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b});
-    const g=new T.BufferGeometry;g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("color",new T.BufferAttribute(col,3));
-    const m=new T.PointsMaterial({map:gt,size,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true});
-    const pt=new T.Points(g,m);pt.name="w52look";pt.frustumCulled=false;S.group.add(pt);return pt};
-  S.haloBig=mkPts(haloBig,1.75,.72);S.haloSmall=mkPts(haloSmall,1.05,.62);
-
   /* 반딧불·별가루 */
-  const nM=low?40:86,mp=new Float32Array(nM*3),mc=new Float32Array(nM*3),mv=new Float32Array(nM*2);
-  const cols=["#ffd27a","#ffe6a8","#bcd6ff","#ffb85c"].map(lin);
+  const nM=low?34:72,mp=new Float32Array(nM*3),mc=new Float32Array(nM*3),mv=new Float32Array(nM*2);
+  const cols=["#ffd27a","#ffe6a8","#bcd6ff","#8ff0e2"].map(lin);
   for(let i=0;i<nM;i++){mp[i*3]=-10+R()*(L.W+20);mp[i*3+1]=2.2+R()*8;mp[i*3+2]=-.9-R()*4.5;const c=cols[(R()*cols.length)|0],b=.55+R()*.45;mc[i*3]=c.r*b;mc[i*3+1]=c.g*b;mc[i*3+2]=c.b*b;mv[i*2]=.0012+R()*.0026;mv[i*2+1]=R()*6.28}
   const mg=new T.BufferGeometry;mg.setAttribute("position",new T.BufferAttribute(mp,3));mg.setAttribute("color",new T.BufferAttribute(mc,3));
-  S.fire=new T.Points(mg,new T.PointsMaterial({map:gt,size:.30,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true}));
+  S.fire=new T.Points(mg,new T.PointsMaterial({map:glowTex(),size:.30,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true}));
   S.fire.name="w52look";S.fire.frustumCulled=false;S.group.add(S.fire);S.fireV=mv;
 
-  /* 등불 자리 실광원(가까운 8개) */
-  if(S.spots&&S.spots.length)W3.lightSpots=W3.lightSpots.concat(S.spots);
+  /* 등불 자리 실광원 */
+  if(lanSpots.length)W3.lightSpots=W3.lightSpots.concat(lanSpots);
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
-  A.scene.background=lin("#060a20");A.scene.fog.color.copy(HZC);
+  A.scene.background=lin("#0a0e30");A.scene.fog.color.copy(HZC);
   light();
+  /* 첫 프레임에 등불·실 자리 한 번 잡기 */
+  animLants(0);
+}
+/* 등불·실·빛망울 둥실거림 */
+function animLants(t){if(!S||!S.lants)return;const L=S.lants;if(!S.lanMesh)return;const d=new T.Object3D;
+  for(let i=0;i<L.length;i++){const p=L[i],dy=Math.sin(t*0.9+p.ph)*0.09;
+    d.position.set(p.x,p.y+dy,p.z);d.rotation.set(0,p.sw*Math.sin(t*0.6+p.ph),p.sw*0.5*Math.sin(t*0.7+p.ph));d.scale.setScalar(p.s);d.updateMatrix();S.lanMesh.setMatrixAt(i,d.matrix);
+    d.position.set(p.x,p.y+dy+0.31+1.1,p.z);d.rotation.set(0,0,0);d.scale.setScalar(1);d.updateMatrix();S.strMesh.setMatrixAt(i,d.matrix);
+    if(S.lanGlowArr){S.lanGlowArr[i*3]=p.x;S.lanGlowArr[i*3+1]=p.y+dy;S.lanGlowArr[i*3+2]=p.z+0.32}}
+  S.lanMesh.instanceMatrix.needsUpdate=true;S.strMesh.instanceMatrix.needsUpdate=true;
+  if(S.lanGlow){S.lanGlow.geometry.attributes.position.needsUpdate=true}
 }
 function light(){const LT=A.LT;
-  LT.moon.color.copy(lin("#a9c0ff"));LT.moon.intensity=.94;
-  LT.hemi.color.copy(lin("#7b8bdc"));LT.hemi.groundColor.copy(lin("#4a3a4e"));LT.hemi.intensity=.46;
-  LT.amb.color.copy(lin("#6a6fb8"));LT.amb.intensity=.20;
-  LT.key.color.copy(lin("#ffd7a2"));LT.key.intensity=.40;
-  LT.rim.color.copy(lin("#ffb878"));LT.rim.intensity=1.05;
-  A.renderer.toneMappingExposure=.98}
+  LT.moon.color.copy(lin("#b2c4ff"));LT.moon.intensity=1.02;
+  LT.hemi.color.copy(lin("#8590e2"));LT.hemi.groundColor.copy(lin("#4e4a72"));LT.hemi.intensity=.55;
+  LT.amb.color.copy(lin("#6f74c2"));LT.amb.intensity=.24;
+  LT.key.color.copy(lin("#ffd9a8"));LT.key.intensity=.38;
+  LT.rim.color.copy(lin("#ffbe86"));LT.rim.intensity=1.0;
+  A.renderer.toneMappingExposure=.94}
 
-/* 매 화면: 겹마다 다른 속도로 따라오게 하고, 별·안개·등불·반딧불·나방을 움직인다 */
+/* 매 화면: 겹마다 다른 속도로 따라오게 하고, 별·안개·등불·반딧불을 움직인다 */
 function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(st==="map"||st==="select")return;light();
   const cx=A.camera.position.x,cy=A.camera.position.y;S.t+=1/60;const t=S.t;
   S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f;l.m.position.y=l.y+(cy-4)*l.fy});
@@ -484,20 +477,16 @@ function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(s
   if(S.hzA){S.hzA.material.uniforms.uT.value=t}if(S.hzB){S.hzB.material.uniforms.uT.value=t}if(S.hzC){S.hzC.material.uniforms.uT.value=t}
   if(S.capM&&S.capM.userData.P)S.capM.userData.P.uT.value=t;
   if(S.ground&&S.ground.P)S.ground.P.uT.value=t;
+  animLants(t);
+  if(S.lanGlow)S.lanGlow.material.opacity=.58+.12*Math.sin(t*1.9);
+  if(S.mushGlow)S.mushGlow.material.opacity=.38+.10*Math.sin(t*1.5+0.7);
   if(S.fire){const a=S.fire.geometry.attributes.position.array,n=a.length/3,v=S.fireV;
     for(let i=0;i<n;i++){a[i*3]+=Math.sin(t*.5+v[i*2+1])*.0035;a[i*3+1]+=v[i*2];if(a[i*3+1]>10.4)a[i*3+1]=2.0;if(a[i*3]>cx+20)a[i*3]-=40;if(a[i*3]<cx-20)a[i*3]+=40}
     S.fire.geometry.attributes.position.needsUpdate=true;S.fire.material.opacity=.70+.16*Math.sin(t*1.7)}
-  if(S.haloBig)S.haloBig.material.opacity=.66+.12*Math.sin(t*1.9);
-  if(S.haloSmall)S.haloSmall.material.opacity=.58+.10*Math.sin(t*2.5+1);
-  if(S.farDots)S.farDots.forEach((p,i)=>{p.material.opacity=.46+.14*Math.sin(t*(1.1+i*.5)+i*2)});
-  if(S.mothM&&S.mothL){const m=S.mothM,d=new T.Object3D,px=m.position.x,py=m.position.y,pz=m.position.z;
-    for(let i=0;i<S.mothL.length;i++){const q=S.mothL[i];
-      const x=q.x0+Math.sin(t*q.sp+q.ph)*q.amp, y=q.y0+Math.sin(t*q.sp*1.7+q.ph*2)*.16, z=q.z+Math.cos(t*q.sp*.8+q.ph)*.18;
-      d.position.set(x-px,y-py,z-pz);d.rotation.set(0,Math.sin(t*q.sp*.6+q.ph)*.25,Math.sin(t*8+q.ph)*.28);d.scale.setScalar(q.s);d.updateMatrix();m.setMatrixAt(i,d.matrix)}
-    m.instanceMatrix.needsUpdate=true}
+  if(S.farDots)S.farDots.forEach((p,i)=>{p.material.opacity=.42+.14*Math.sin(t*(1.1+i*.5)+i*2)});
   const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;if(A.sky)A.sky.visible=false;
   A.scene.fog.near=cam.d+6;A.scene.fog.far=cam.d+46;A.scene.fog.color.copy(HZC)}
-const GRADE={tint:[.985,.995,1.06],sat:1.14,con:1.06,vig:.22,bl:.24,th:.93,lift:[.002,.004,.018]};
+const GRADE={tint:[.995,1.0,1.03],sat:.99,con:1.05,vig:.20,bl:.22,th:.93,lift:[.000,.002,.010]};
 
 /* 1-1 이 맡는 표정·옷은 그대로 쓰고, 여기서는 등불 숲 풍경만 맡는다 */
 const api={on,world:buildWorldScenery,after,tick,face53:()=>null,bori:h=>h,sun:()=>S?SUN:null,grade:()=>S?GRADE:null,mood(){},state:()=>S};
