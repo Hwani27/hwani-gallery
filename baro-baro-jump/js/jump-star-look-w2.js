@@ -1,6 +1,6 @@
-/* 2-1 '불타는 황무지' 새 그림체 (?look=star 일 때만)
+/* 2-1 '불타는 황무지' 새 그림체 (기본 켜짐 · ?look=off/?look=0/?look=classic 이면 예전 그림체)
    - js/jump-star-look.js 가 만든 window.JUMPLOOK 을 감싸, 2-1 에서만 이 모듈이 그린다. 1-1·1-2 는 그대로 1-1 모듈이 그린다.
-   - 주소에 ?look=star 가 없으면 아무것도 감싸지 않는다 → 게임 화면은 지금과 100% 같다.
+   - 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 아무것도 감싸지 않는다 → 예전 그림체 그대로다.
    - 보이는 모양만 바꾼다. 타일 위치·충돌 크기·적/코인 자리·움직임·카메라·난이도·저장 데이터·광고·결제는 건드리지 않는다.
    - 1-1 새 그림체(합친 모양·조약돌 셰이더·먼 풍경 셰이더·표정/옷)를 황무지로 다시 칠해 쓴다:
      건조한 화산암·균열 용암·불씨·메마른 바위·붉은/호박빛 공기. 나무 대신 탄 자작나무(그을린 고목)·바위·자갈.
@@ -9,7 +9,7 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 if(!ON)return;
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};

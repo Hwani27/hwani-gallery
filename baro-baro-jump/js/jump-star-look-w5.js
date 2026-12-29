@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 그림책 나라 '종이 꽃 초원'(테마 book1, 소스 정의 id 5-1 / 월드 재정렬 뒤 표시 4-1 · uid book-1) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체 그대로다 (?look=star 도 켜짐).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장은 건드리지 않는다.
    - 그림책·종이접기 코지 동화 초원: 따뜻한 크림·피치·하늘빛 종이질감 하늘, 겹겹이 접힌 종이 언덕 팝업북 실루엣(부드러운 크림 헤이즈로 직선 끊김 0),
      크라프트·파스텔 종이 카드 블록, 민트·초록 종이 잔디 윗면, 접지 그림자가 깔린 접힌 종이 꽃(데이지·튤립), 종이 풍차, 하늘 높은 종이 구름,
@@ -8,7 +8,7 @@
 window.JUMPLOOK_W5=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 /* 종이 꽃 초원 한 스테이지에만: 테마 book1 + (재정렬 뒤 uid book-1 / 실행 id 4-1 / 소스 id 5-1). 컷신(def.id==="cut")에는 켜지 않는다 */
 const isMeadow=def=>!!def&&def.theme==="book1"&&(def.uid595==="book-1"||def.id==="4-1"||def.id==="5-1");
 const on=def=>ON&&isMeadow(def);

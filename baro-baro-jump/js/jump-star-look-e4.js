@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 외전 보스 무대 'E-4 그림자 바로'(테마 dreamb, uid dream-4, wk dream, n595 4, bossKind dboss) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 이 파일은 로드 즉시 return(지금 게임 그대로).
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 이 파일은 로드 즉시 return(예전 그림체 그대로).
    - 보이는 모양만 바꾼다. 타일, 적·보스 자리와 AI, 속도, 부딪히는 크기, 카메라, 난이도, 저장·광고·결제는 건드리지 않는다.
    - 꿈속 성의 보스 홀: 어두운 남보라 성벽 대신 중간 톤 보랏빛·딥 인디고 고딕 아치 홀. 아치 스테인드글라스 창과 거울, 달빛 창 안개로
      '까만 그림자 바로'의 몸체와 빨간 눈이 배경에서 또렷하게 돋보이게 한다.
@@ -9,8 +9,8 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let STAR=false;try{STAR=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-if(!STAR)return;                                /* ?look=star 없으면 기존 JUMPLOOK 체인을 건드리지 않는다 */
+let STAR=true;try{const lk=new URLSearchParams(location.search).get("look");STAR=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
+if(!STAR)return;                                /* ?look=off (=0 · classic) 면 기존 JUMPLOOK 체인을 건드리지 않는다 */
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 
