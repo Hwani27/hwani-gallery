@@ -1,16 +1,16 @@
-/* 지금 바로 점프 — 월드 3 (3-1 크레용 언덕 · 3-2 크레용 호수 · 3-3 장난감 마을 · 3-4 낙서 로봇의 놀이터) 바닥 전용 새 그림체 (?look=star 일 때만)
+/* 지금 바로 점프 — 월드 3 (3-1 크레용 언덕 · 3-2 크레용 호수 · 3-3 장난감 마을 · 3-4 낙서 로봇의 놀이터) 바닥 전용 새 그림체 (기본 켜짐 · ?look=off/?look=0/?look=classic 이면 예전 그림체)
    - 배경 복귀: 하늘·언덕·소품·구름·해·장식은 원작 buildCrayon58 가 그대로 그린다.
      이 모듈은 배경·하늘·조명·안개·색보정·주인공 옷을 만들거나 바꾸지 않는다.
    - 바닥/발판만 유지: 모눈종이 블록 · 크레용 덮개 · 종이별 싹 · 크레용 벽돌 · 움직이는 발판 · (3-2) 지워지는 발판·거품 웅덩이 · 끝 문.
    - on(def)은 일부러 false 를 돌려준다 → buildWorld 가 원작 경로(buildCrayon58 + atmo7)를 그대로 타고, after(def)에서 바닥만 덮어쓴다.
-   - ?look=star 가 없으면 아무것도 감싸지 않는다 → 게임 화면은 지금과 100% 같다.
+   - ?look=off (?look=0 · ?look=classic 도 같음) 이면 아무것도 감싸지 않는다 → 예전 그림체 그대로다.
    - 보이는 모양만 바꾼다. 타일 위치·충돌 크기·적/코인 자리·움직임·카메라·난이도·저장 데이터·광고·결제는 건드리지 않는다.
    - #432(3-1) · #436(3-2) · #439(3-4) · #442(3-3) 의 바닥 스타일을 하나로 묶은 통합 모듈. */
 (function(){
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 if(!ON)return;
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};

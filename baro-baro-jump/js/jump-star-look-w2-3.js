@@ -1,7 +1,7 @@
-/* 2-3 '불꽃 요새' 새 그림체 (?look=star 일 때만)
+/* 2-3 '불꽃 요새' 새 그림체 (기본 켜짐 · ?look=off/?look=0/?look=classic 이면 예전 그림체)
    - js/jump-star-look.js(1-1·1-2) 와 js/jump-star-look-w2.js(2-1) 가 만든 window.JUMPLOOK 을 한 겹 더 감싸,
      현재 스테이지가 2-3 일 때만 이 모듈이 그린다. 다른 스테이지는 앞 모듈들에 그대로 넘긴다.
-   - 주소에 ?look=star 가 없으면 아무것도 감싸지 않는다 → 게임 화면은 지금과 100% 같다.
+   - 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 아무것도 감싸지 않는다 → 예전 그림체 그대로다.
    - 보이는 모양만 바꾼다. 타일 위치·충돌 크기·적/코인 자리·움직임·카메라·난이도·저장 데이터·광고·결제는 건드리지 않는다.
    - 2-3 '불꽃 요새'(fortress): 붉은 사암·흑요석 성벽과 요새 탑·성가퀴, 용암 호수와 용암 폭포,
      불꽃 화로와 깃발, 자줏빛 노을 하늘의 성채. 버섯·초록 수풀·막대기형 오브젝트 없이 성채 테마만 쓴다.
@@ -11,7 +11,7 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 if(!ON)return;
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};

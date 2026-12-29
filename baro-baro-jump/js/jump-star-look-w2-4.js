@@ -1,6 +1,6 @@
-/* 2-4 '피의 보루' 새 그림체 (?look=star 일 때만)
+/* 2-4 '피의 보루' 새 그림체 (기본 켜짐 · ?look=off/?look=0/?look=classic 이면 예전 그림체)
    - js/jump-star-look.js 가 만든 window.JUMPLOOK 을 감싸, 2-4 에서만 이 모듈이 그린다. 1-1·1-2·2-1·2-2·2-3 은 기존 모듈이 그대로 그린다.
-   - 주소에 ?look=star 가 없으면 아무것도 감싸지 않는다 → 게임 화면은 지금과 100% 같다.
+   - 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 아무것도 감싸지 않는다 → 예전 그림체 그대로다.
    - 보이는 모양만 바꾼다. 타일 위치·충돌 크기·적/코인 자리·움직임·카메라·난이도·저장 데이터·광고·결제는 건드리지 않는다.
    - 웅장하고 드라마틱한 진홍빛·흑요석 보루: 붉은 달밤 하늘, 거대한 보루 성벽·탑·부서진 아치, 용암 폭포,
      황금빛 보루 깃발·황금 더미·화염 불바·금장 성벽 발판. 잔인하지 않고 귀엽고 장난감 같은 판타지 최종 보루.
@@ -11,7 +11,7 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 if(!ON)return;
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};

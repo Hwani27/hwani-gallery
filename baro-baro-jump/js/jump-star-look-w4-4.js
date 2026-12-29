@@ -1,5 +1,5 @@
-/* 지금 바로 점프 — 4-4 'UFO 모선'(테마 spaceb, 재정렬 뒤 실행 표시 STAGE 5-4 · uid space-4) 전용 ?look=star 새 그림체
-   - 주소에 ?look=star 를 붙였을 때 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+/* 지금 바로 점프 — 4-4 'UFO 모선'(테마 spaceb, 재정렬 뒤 실행 표시 STAGE 5-4 · uid space-4) 전용 새 그림체 (기본 켜짐)
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체 그대로다 (?look=star 도 켜짐).
    - 보이는 모양만 바꾼다. 타일·적/동전 자리·보스 UFO·움직이는 발판·카메라·난이도·저장·광고·결제는 한 줄도 건드리지 않는다.
    - 1-1(jump-star-look.js)의 코지 그림체 문법(둥근 덩이·셰이더 패널·안개 두께·접지 그림자·빛망울)을
      'UFO 모선 안'에 맞게 새로 만든다: 딥 인디고·에메랄드 성운이 보이는 파노라마 우주 창 + 은은한 지구,
@@ -9,7 +9,7 @@
 window.JUMPLOOK_W44=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 /* 4-4 UFO 모선은 테마 spaceb 하나뿐이다(다른 우주 스테이지 space/space2/space3 와 겹치지 않는다) */
 const isShip=def=>!!def&&def.theme==="spaceb";
 const on=def=>ON&&isShip(def);

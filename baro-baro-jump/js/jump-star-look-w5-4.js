@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 그림책 나라 '잉크 드래곤'(테마 bookb, 소스 정의 id 5-4 / 월드 재정렬 뒤 표시 4-4 · uid book-4) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체 그대로다 (?look=star 도 켜짐).
    - 보이는 모양만 바꾼다. 타일, 적·보스 자리, 잉크 방울, 속도, 부딪히는 크기, 카메라, 난이도, 저장·광고·결제는 건드리지 않는다.
    - 그림책 아틀리에·수채화 잉크 드래곤 보스 무대: 따뜻한 크림·세피아 양피지 빛의 수채화 화실 하늘 + 부드럽게 번진 남보라-앰버 잉크 구름·산 실루엣(밑동이 alpha 페이드로 녹아 직선 끊김 0),
      두꺼운 크라프트 화지 제도판 바닥 + 둥근 금박·수채화 잉크 테두리 블록, 접지 그림자가 깔린 종이 성벽 기둥·화실 촛불 등불·두루마리,
@@ -8,7 +8,7 @@
 window.JUMPLOOK_W5_4=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 /* 잉크 드래곤 한 스테이지에만: 테마 bookb + 그림책 월드(wk book) + 4번째(n595 4 = 재정렬 뒤 표시 4-4 · uid book-4). 컷신(def.id==="cut")·다른 그림책 무대와 겹치지 않는다 */
 const isInk=def=>!!def&&def.theme==="bookb"&&def.wk==="book"&&def.n595===4;
 const on=def=>ON&&isInk(def);
