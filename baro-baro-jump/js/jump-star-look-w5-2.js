@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 그림책 나라 '등불 숲'(테마 book2, 월드 재정렬 뒤 표시 4-2 · uid book-2) 전용 새 그림체
-   - 주소에 ?look=star 가 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 이 파일은 아무것도 하지 않는다(지금 게임 그대로).
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 이 파일은 아무것도 하지 않는다(예전 그림체 그대로).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장 데이터, 광고·결제는 건드리지 않는다.
    - 밤 그림책 숲: 깊은 청남·인디고 수채화 밤하늘 + 별 두 겹 + 반딧불/별가루, 겹겹이 접힌 종이 밤나무·언덕 실루엣(청보라-앰버 안개로 밑동이 녹아 직선 끊김 0),
      목재·종이 결의 어두운 숲 바닥 + 반짝이는 이슬·금박 테두리, 접지 그림자가 있는 종이 등불 기둥·줄등불(빛웅덩이는 바닥 셰이더에 구워 드로우콜 0)·접이식 종이 통나무·종이 나방.
@@ -9,8 +9,8 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let STAR=false;try{STAR=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-if(!STAR)return;                                /* ?look=star 없으면 기존 JUMPLOOK 체인을 건드리지 않는다 */
+let STAR=true;try{const lk=new URLSearchParams(location.search).get("look");STAR=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
+if(!STAR)return;                                /* ?look=off 면 기존 JUMPLOOK 체인을 건드리지 않는다 */
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 

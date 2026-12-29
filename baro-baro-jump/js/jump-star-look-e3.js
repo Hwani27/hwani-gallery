@@ -1,5 +1,6 @@
 /* 지금 바로 점프 — 외전 E-3 '악몽 숲'(wk dream · n595 3 · uid595 dream-3, 테마 fortress 공유) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 기존 JUMPLOOK 체인을 건드리지 않는다(지금 게임 그대로).
+   - 기본 켜짐(다른 그림체 모듈과 같은 규칙). 주소에 ?look=off · ?look=0 · ?look=classic 을 붙이면 예전 그림체 그대로다.
+   - 이 무대(E-3)에서만 켜진다. 다른 무대(특히 테마가 같은 2-3 불꽃 요새)에서는 기존 JUMPLOOK 체인을 그대로 넘긴다.
    - 보이는 모양만 바꾼다. 타일·적 자리·속도·부딪히는 크기·카메라·난이도·저장·광고·결제는 한 줄도 건드리지 않는다.
    - '불꽃 지하가 꿈속에서 엉뚱한 숲이 됐다'(악몽 숲): 검붉은 보랏빛 밤하늘 + 붉은보라 안개 바다(직선 수평선 없음),
      밑동이 안개에 녹는 뒤틀린 악몽 나무·부서진 불꽃 지하 아치 실루엣, 땅에 박힌 뒤틀린 나무·불씨 꽃·벽 등불을 받치는 악몽 나무 기둥,
@@ -10,8 +11,8 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let STAR=false;try{STAR=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-if(!STAR)return;                                 /* ?look=star 없으면 기존 JUMPLOOK 체인을 건드리지 않는다 */
+let STAR=true;try{const lk=new URLSearchParams(location.search).get("look");STAR=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
+if(!STAR)return;                                /* ?look=off 면 기존 JUMPLOOK 체인을 건드리지 않는다 */
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 

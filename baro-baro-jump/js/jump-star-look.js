@@ -1,6 +1,6 @@
 /* 새 그림체 시험판 (별자국 그림체를 three.js r128 로 옮긴 것)
-   - 1-1(별빛 장난감 마을)과 1-2(별빛 동굴)에서는 기본으로 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 돌아간다 (?look=star 는 그대로 켜짐).
-   - 1-3(성벽 위 공중 발판)과 1-4(성 안 보스전)는 주소에 ?look=star 를 붙였을 때만 켜진다. 붙이지 않으면 기존 그림체 그대로다.
+   - 1-1(별빛 장난감 마을)·1-2(별빛 동굴)·1-3(성벽 위 공중 발판)·1-4(성 안 보스전) 모두 기본으로 켜진다.
+     주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 돌아간다 (?look=star 도 켜짐).
    - 1-4 이후 스테이지는 이 파일이 손대지 않는다(2-1 은 별도 파일 jump-star-look-w2.js).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라는 건드리지 않는다.
    - 그림 파일은 없다. 나무·구름·언덕은 모양으로, 돌담은 셰이더로, 얼굴과 옷은 작은 캔버스로 만든다.
@@ -10,9 +10,8 @@
 window.JUMPLOOK=function(A){
 "use strict";
 const T=window.THREE;
-/* 기본 켜짐(1-1·1-2). 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 끈다.
-   1-3·1-4 는 주소에 ?look=star 를 붙였을 때만 켜진다 */
-let ON=true,STAR=false;try{const lk=new URLSearchParams(location.search).get("look");if(lk==="star")STAR=true;else if(lk!==null)ON=false}catch(e){}
+/* 기본 켜짐(1-1~1-4). 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 끈다 (?look=star 도 켜짐) */
+let ON=true,STAR=true;try{const lk=new URLSearchParams(location.search).get("look");if(lk==="off"||lk==="0"||lk==="classic")ON=STAR=false}catch(e){}
 const on=def=>!!def&&((ON&&(def.id==="1-1"||def.id==="1-2"))||(STAR&&(def.id==="1-3"||def.id==="1-4")));
 const modeOf=def=>!def?null:def.id==="1-2"?"cave":def.id==="1-1"?"field":def.id==="1-3"?"wall":def.id==="1-4"?"castle":null;
 /* 해: 왼쪽 앞 낮은 자리. 별자국 노을 해(-0.8, 0.46, 0.42)와 같은 쪽 */
@@ -649,7 +648,7 @@ function afterWall(def){const W3=A.W3,L=A.L,M=A.M,R=rand(77),V=h=>{const c=lin(h
   A.scene.background=lin(PAL.haze);A.scene.fog.color.copy(lin("#f3d9b4"));light()}
 
 /* ================= 1-4 (성 안 보스전): 별자국 '촛불 켜진 성 홀' 그림체 =================
-   ?look=star 일 때만 켜진다. 붙이지 않으면 기존 1-4 그대로(100% 동일).
+   기본으로 켜진다. ?look=off (?look=0 · ?look=classic 도 같음)면 기존 1-4 그대로(100% 동일).
    1-3 의 크림빛 석재·산호빛 벽돌 톤을 실내 성 홀로 발전시킨다:
    고딕 기둥·뾰족 아치, 스테인드글라스 창문과 빛줄기, 촛불·샹들리에, 붉은 융단,
    천장 나무 보, 용 보스전 무대(장미창·큰 아치·쌍둥이 기둥).

@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 그림책 나라 '구름 성'(테마 book3, 소스 정의 id 5-3 / 월드 재정렬 뒤 표시 4-3 · uid book-3) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체 그대로다 (?look=star 도 켜짐).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장은 건드리지 않는다.
    - 그림책 하늘 위 파스텔 종이 구름 성: 맑고 따뜻한 하늘빛-크림-로즈골드 그라디언트 하늘 + 겹겹이 접힌 종이 성탑·깃발·아치 다리 실루엣(구름 띠와 헤이즈에 밑동이 부드럽게 묻힌다),
      부드러운 구름 바다 층, 크림/파스텔 석재 + 금빛 책장·리본 포인트 발판 블록, 접지 그림자가 깔린 종이 깃발 기둥·책장 난간·작은 별빛 등불·종이 구름 쿠션, 금빛 책장 살림판(움직이는 발판).
@@ -8,7 +8,7 @@
 window.JUMPLOOK_W5_3=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 /* 구름 성 한 스테이지에만: 테마 book3 + 재정렬 뒤 uid book-3 (실행 표시 id 4-3, 소스 id 5-3). 컷신(def.id==="cut")·다른 그림책 무대에는 켜지 않는다 */
 const isCastle=def=>!!def&&def.theme==="book3"&&def.wk==="book"&&def.n595===3;
 const on=def=>ON&&isCastle(def);
