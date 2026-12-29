@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 외전 '뒤틀린 마을'(E-1 · theme dreamv · uid dream-1) 전용 새 그림체
-   - 주소에 ?look=star 가 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 이 파일은 아무것도 하지 않는다(지금 게임 그대로).
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 이 파일은 아무것도 하지 않는다(예전 그림체 그대로).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장 데이터, 광고·결제는 건드리지 않는다.
    - 원작의 '보랏빛으로 일그러진 잠든 마을' 정체성은 그대로 둔다: 보라-분홍 하늘과 별, 기운 나무집과 계단 지붕 실루엣, 거꾸로 떠다니는 집, 따뜻한 등불·창문, 초록 덤불, 연노랑 반딧불.
      그 위에 ① 벽돌·기와·널판·자갈 결을 셰이더로 깊게, ② 바닥이 지평선에서 직선으로 끊기지 않게 보랏빛 안개 바다로 부드럽게 페이드,
@@ -9,8 +9,8 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let STAR=false;try{STAR=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-if(!STAR)return;                                /* ?look=star 없으면 기존 JUMPLOOK 체인을 건드리지 않는다 */
+let STAR=true;try{const lk=new URLSearchParams(location.search).get("look");STAR=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
+if(!STAR)return;                                /* ?look=off 면 기존 JUMPLOOK 체인을 건드리지 않는다 */
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 
