@@ -2,7 +2,8 @@
    - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장은 건드리지 않는다.
    - 1-1(jump-star-look.js)의 코지 그림체 문법(둥근 덩이·셰이더 돌·원경 안개·표정)을 달에 맞게 새로 만든다.
-   - 숲·버섯·이끼 같은 다른 테마 요소는 넣지 않는다: 달먼지·분화구·달빛 수정·안테나·착륙 표지·지구·초승달·별빛 성운만.
+   - 숲·버섯·이끼 같은 다른 테마 요소는 넣지 않는다: 달먼지·분화구·달빛 수정·안테나·착륙 표지·지구·별빛 성운만.
+   - 플레이어가 이미 달 표면 위에 서 있으므로 하늘에 초승달은 띄우지 않는다(지구·별·성운이 달 하늘의 주인공).
    - 그림 파일은 없다. 모든 모양·무늬·하늘은 모양과 셰이더, 작은 캔버스로 만든다. */
 window.JUMPLOOK_W4=function(A){
 "use strict";
@@ -14,7 +15,8 @@ const on=def=>ON&&isMoon(def);
 /* 달빛: 왼쪽 위 앞. 그림자와 림라이트 방향 */
 const SUN=[-15,9,7];
 const lin=h=>new T.Color(h).convertSRGBToLinear();
-const PAL={skyTop:"#05081f",skyMid:"#0f1750",skyLow:"#282d7c",skyGlo:"#7f8eea",nebA:"#5d40c4",nebB:"#1f80c6",haze:"#7e8cd6",hazeCool:"#414c9e",lit:"#fff2d2",shade:"#2c3484"};
+const PAL={skyTop:"#05081f",skyMid:"#0f1750",skyLow:"#282d7c",skyGlo:"#7f8eea",nebA:"#5d40c4",nebB:"#1f80c6",haze:"#7b87d2",hazeCool:"#4a57a6",lit:"#fff2d2",shade:"#2c3484"};
+const HZC=lin(PAL.haze);
 let S=null,blob0=null;
 const rand=seed=>{let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -71,7 +73,9 @@ function farMat(){const m=new T.ShaderMaterial({vertexColors:true,uniforms:{uSun
 void main(){vC=color;vN=normalize(mat3(modelMatrix)*normal);vF=aFar;vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;vec4 p=projectionMatrix*viewMatrix*w;vX=p.x/p.w;gl_Position=p;}`,
   fragmentShader:`uniform vec3 uSun;uniform vec3 uLit;uniform vec3 uShade;uniform vec3 uHaze;uniform vec3 uCool;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
 void main(){vec3 n=normalize(vN);float k=smoothstep(-0.30,0.75,dot(n,uSun));vec3 c=vC*mix(uShade,uLit,k);
-vec3 hz=mix(uHaze,uCool,smoothstep(-0.9,1.0,vX)*0.75);float h=vF.x+(1.0-vF.x)*vF.y*(1.0-smoothstep(0.0,vF.z,vY));
+vec3 hz=mix(uHaze,uCool,smoothstep(-0.9,1.0,vX)*0.10);float h=vF.x+(1.0-vF.x)*vF.y*(1.0-smoothstep(0.0,vF.z,vY));
+/* 지평선 아래 낮은 부분은 들판 안개와 같은 빛으로 완전히 녹여, 앞 들판 가장자리가 능선을 자르는 선이 보이지 않게 */
+h=max(h,1.0-smoothstep(2.2,3.6,vY));
 gl_FragColor=vec4(mix(c,hz,h),1.0);
 #include <encodings_fragment>
 }`});m.fog=false;return m}
@@ -170,23 +174,6 @@ gl_FragColor=vec4(col,1.0);
 }`}));
   earth.name="moonlook";earth.position.set(9,15.8,-78);earth.rotation.z=.32;earth.frustumCulled=false;W3.group.add(earth);S.layers.push({m:earth,f:.955,x:9,y:15.8,fy:.55});S.earthU=earthU;S.earth=earth;
 
-  /* 초승달: 밤하늘에 뜬 크림빛 반달과 옅은 빛무리 */
-  const crU={uCol:{value:lin("#fff3cf")},uGlo:{value:lin("#ffe6a8")},uT:{value:0}};
-  const cres=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:crU,
-    vertexShader:"varying vec2 vU;void main(){vU=uv*2.0-1.0;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-    fragmentShader:`uniform vec3 uCol;uniform vec3 uGlo;uniform float uT;varying vec2 vU;
-void main(){vec2 p=vU;float R=0.5;
-float disk=smoothstep(0.0,0.035,R-length(p));
-float cut=smoothstep(0.0,0.035,R-length(p-vec2(0.19,0.08)));
-float cres=clamp(disk-cut,0.0,1.0);
-float halo=exp(-pow(length(p)/0.46,2.0)*2.4);
-float tw=0.9+0.1*sin(uT*1.3);
-vec3 c=uCol*cres*tw*1.15+uGlo*halo*0.30;
-gl_FragColor=vec4(c,cres*0.95+halo*0.35);
-#include <encodings_fragment>
-}`}));
-  cres.name="moonlook";cres.position.set(-3,15.4,-74);cres.scale.set(9.5,9.5,1);cres.frustumCulled=false;W3.group.add(cres);S.layers.push({m:cres,f:.975,x:-3,y:15.4,fy:.78});S.crU=crU;S.cres=cres;
-
   /* 먼 달 능선 세 줄 + 분화구 테두리 아치 */
   const far=farMat(),peaks=[];
   const dome=(x,y,z,w,h,lo,hi,hz,mist,top)=>{const g=new T.SphereGeometry(1,20,8,0,6.2832,0,1.58);g.scale(w,h,w*.5);g.translate(x,y,z);g.computeVertexNormals();return farTag(paint(g,lo,hi,y,y+h),hz,mist,top)};
@@ -195,7 +182,6 @@ gl_FragColor=vec4(c,cres*0.95+halo*0.35);
   peaks.push(...makeRow(-90,21,14,24,10,20,"#2a3278","#6776c8",.24,.95,false));
   peaks.push(...makeRow(-66,17,10,17,6,11,"#38468e","#808ed8",.2,.9,true));
   peaks.push(...makeRow(-46,13,7,12,3.4,6.4,"#4c5aa4","#a4b0ea",.18,.82,true));
-  peaks.push(...makeRow(-31,10,4.6,8.4,1.8,3.6,"#6472b8","#c2cdf6",.16,.68,false));
   addLayer(new T.Mesh(merge(peaks,FK),far),.93);
   S.farMat=far;
 
@@ -204,13 +190,16 @@ gl_FragColor=vec4(c,cres*0.95+halo*0.35);
   for(let i=0;i<15;i++){const cx=-10+R()*(L.W+20),cz=-2.6-Math.pow(R(),1.3)*10,r=1.4+R()*2.2;craters.push([cx,cz,r,0])}
   for(let i=0;i<7;i++){const cx=-14+R()*(L.W+28),cz=-15-R()*19,r=3.2+R()*4;craters.push([cx,cz,r,1])}
   const craterAt=(x,z)=>{let dip=0,rim=0;for(let i=0;i<craters.length;i++){const c=craters[i],q=Math.hypot((x-c[0])/c[2],(z-c[1])/(c[2]*(c[3]?1.75:1.6)));if(q<1.4){if(q<1)dip+=(c[3]?.85:.4)*(1-q*q);rim+=Math.exp(-Math.pow((q-1)/.15,2))*(c[3]?.3:.26)}}return[dip,rim]};
-  const gy=S.gy=(x,z)=>{const d=-z;let h=1.55-.28*smooth(.8,6,d)+smooth(6,26,d)*1.05+.12*Math.sin(x*.17+z*.3)+.08*Math.sin(x*.31-z*.21+1);const c=craterAt(x,z);return h-c[0]+Math.min(c[1],.6)};
+  const gy=S.gy=(x,z)=>{const d=-z;let h=1.55-.28*smooth(.8,6,d)+smooth(6,26,d)*.34+.10*Math.sin(x*.17+z*.3)+.07*Math.sin(x*.31-z*.21+1);
+    /* 먼 가장자리는 완만한 능선으로 물결쳐 수평선이 직선으로 도드라지지 않게 */
+    h+=smooth(9,30,d)*(.34*Math.sin(x*.27+.8)+.22*Math.sin(x*.56+2.1)+.11*Math.sin(x*1.07+.4));
+    const c=craterAt(x,z);return h-c[0]+Math.min(c[1],.6)};
   const x0=-34,x1=L.W+34,NX=Math.round((x1-x0)/.8),zs=[-.98,-1.5,-2.1,-2.8,-3.6,-4.6,-5.8,-7.2,-9,-11.2,-13.8,-17,-21,-26,-32,-40];
-  const pos=[],col=[],ix=[],gBase=lin("#4f4f98"),gLit=lin("#7474bc"),gHi=lin("#9aa0de"),gFar=lin("#393c7e"),gDk=lin("#201f52"),cT=new T.Color;
+  const pos=[],col=[],ix=[],gBase=lin("#4f4f98"),gLit=lin("#7474bc"),gHi=lin("#aab2ec"),gFar=lin("#5a66b8"),gDk=lin("#201f52"),cT=new T.Color;
   for(let j=0;j<zs.length;j++)for(let i=0;i<=NX;i++){const x=x0+(x1-x0)*i/NX,z=zs[j];pos.push(x,gy(x,z),z);
     const n=.5+.28*Math.sin(x*.37+z*.6)+.2*Math.sin(x*.15-z*.27+2);cT.copy(gBase).lerp(gLit,clamp(n,0,1));
-    const cr=craterAt(x,z);if(cr[1]>0)cT.lerp(gHi,clamp(cr[1]*1.6,0,1)*.38);if(cr[0]>0)cT.lerp(gDk,clamp(cr[0]*1.9,0,0.85));
-    cT.lerp(gFar,smooth(16,42,-z)*.62);col.push(cT.r,cT.g,cT.b)}
+    const cr=craterAt(x,z);if(cr[1]>0)cT.lerp(gHi,clamp(cr[1]*1.7,0,1)*.5);if(cr[0]>0)cT.lerp(gDk,clamp(cr[0]*1.9,0,0.85));
+    cT.lerp(gFar,smooth(18,44,-z)*.5);col.push(cT.r,cT.g,cT.b)}
   for(let j=0;j<zs.length-1;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;ix.push(a,a+1,b,b,a+1,b+1)}
   const mg=new T.BufferGeometry;mg.setAttribute("position",new T.Float32BufferAttribute(pos,3));mg.setAttribute("color",new T.Float32BufferAttribute(col,3));mg.setIndex(ix);mg.computeVertexNormals();
   S.plainM=new T.MeshLambertMaterial({vertexColors:true});
@@ -220,9 +209,6 @@ gl_FragColor=vec4(c,cres*0.95+halo*0.35);
   for(let i=0;i<sp.count;i++){const t=Math.pow((sp.getY(i)+8)/16,4);cT.copy(s2).lerp(s1,t);sc.push(cT.r,cT.g,cT.b)}
   sk.setAttribute("color",new T.Float32BufferAttribute(sc,3));
   const skirt=new T.Mesh(sk,new T.MeshBasicMaterial({vertexColors:true,fog:false}));skirt.position.set((x0+x1)/2,1.55-8,-.99);skirt.name="moonlook";skirt.frustumCulled=false;W3.group.add(skirt);
-  /* 가까운 분화구 테두리에 옅은 달돌 고리: 들판에서도 분화구가 또렷이 읽히게 */
-  {const rings=[];craters.forEach(c=>{if(c[3])return;const r=c[2]*.98,g=new T.TorusGeometry(r,r*.06,4,18);g.rotateX(Math.PI/2);g.scale(1,1,1.6);g.translate(c[0],gy(c[0]+r,c[1])+.03,c[1]);rings.push(paint(g,"#8896d4","#c4cef6",0,1))});
-    const rm=new T.Mesh(merge(rings),new T.MeshLambertMaterial({vertexColors:true}));rm.name="moonlook";rm.frustumCulled=false;W3.group.add(rm);}
 
   /* 달 수정·바위·안테나·착륙 표지 (전부 달/우주 테마) */
   const solid=(x,y)=>x>=0&&x<L.W&&y>=0&&y<L.H&&L.t[y*L.W+x]===A.TS;
@@ -250,6 +236,18 @@ gl_FragColor=vec4(c,cres*0.95+halo*0.35);
   field(S.rockGeo,rockM,rocks,{r:3,recv:false,W:60});
   field(S.antGeo,metalM,ants,{r:6,recv:false,cast:true,W:60});
   field(S.mkGeo,metalM,marks,{r:3,recv:false,cast:true,W:60});
+  /* 접지 그림자: 수정·바위·안테나·표지 발밑에 부드러운 그림자 링을 깔아 땅에 단단히 꽂혀 보이게 */
+  {const shC=document.createElement("canvas");shC.width=shC.height=64;const sg=shC.getContext("2d"),sq=sg.createRadialGradient(32,32,2,32,32,32);
+    sq.addColorStop(0,"rgba(12,14,52,.92)");sq.addColorStop(.45,"rgba(12,14,52,.62)");sq.addColorStop(1,"rgba(12,14,52,0)");
+    sg.fillStyle=sq;sg.fillRect(0,0,64,64);const shT=new T.CanvasTexture(shC);A.keepTex(shT);
+    const shM=new T.MeshBasicMaterial({map:shT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const shL=[];
+    cry.forEach(p=>{const y=p.z>-.7?p.y+.055:gy(p.x,p.z)+.05;shL.push({x:p.x,y,z:p.z,s:p.s*1.12,k:1})});
+    rocks.forEach(p=>shL.push({x:p.x,y:gy(p.x,p.z)+.04,z:p.z,s:p.s*2.1,k:1}));
+    ants.forEach(p=>shL.push({x:p.x,y:gy(p.x,p.z)+.045,z:p.z,s:p.s*1.7,k:1}));
+    marks.forEach(p=>shL.push({x:p.x,y:p.y+.055,z:p.z,s:p.s*1.45,k:1}));
+    field(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shM,shL,{r:2,recv:false,W:120});
+  }
 
   /* 빛망울 두 겹(수정·등불) + 떠다니는 달먼지 */
   const gt=glowTex();S.glowT=gt;
@@ -286,7 +284,7 @@ function after(def){
     if(m.map===mossy&&!o.isInstancedMesh)o.material=tower;else if(m===M.chim&&!o.isInstancedMesh)o.material=post;});
   W3.lightSpots.forEach(s=>s.i*=.35);
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
-  A.scene.background=lin("#0b1038");A.scene.fog.color.copy(lin("#2a2e6e"));light();
+  A.scene.background=lin("#0b1038");A.scene.fog.color.copy(HZC);light();
 }
 function light(){const LT=A.LT;LT.moon.color.copy(lin("#e8e6ff"));LT.moon.intensity=1.02;LT.hemi.color.copy(lin("#a9b0f0"));LT.hemi.groundColor.copy(lin("#56527e"));LT.hemi.intensity=.34;LT.amb.color.copy(lin("#857fc4"));LT.amb.intensity=.16;
   LT.key.color.copy(lin("#ffeed0"));LT.key.intensity=.45;LT.rim.color.copy(lin("#98d4ff"));LT.rim.intensity=1.3;A.renderer.toneMappingExposure=.92}
@@ -295,12 +293,12 @@ function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(s
   const cx=A.camera.position.x,cy=A.camera.position.y;S.t+=1/60;const t=S.t;
   S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f;l.m.position.y=l.y+(cy-4)*l.fy});
   S.sky.position.set(cx,cy-2,A.camera.position.z);if(S.skyU)S.skyU.uT.value=t;
-  if(S.earthU)S.earthU.uT.value=t;if(S.crU)S.crU.uT.value=t;
+  if(S.earthU)S.earthU.uT.value=t;
   if(S.motes){const a=S.motes.geometry.attributes.position.array,n=a.length/3,v=S.moteV;for(let i=0;i<n;i++){a[i*3+1]+=v[i];a[i*3]+=Math.sin(t*.6+i)*.0015;if(a[i*3+1]>15.2)a[i*3+1]=2.0;if(a[i*3+1]<2.0)a[i*3+1]=15.2}S.motes.geometry.attributes.position.needsUpdate=true}
   if(S.glowA)S.glowA.material.opacity=.68+.12*Math.sin(t*1.8);
   if(S.glowB)S.glowB.material.opacity=.72+.16*Math.sin(t*2.3+1);
   const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;if(A.sky)A.sky.visible=false;
-  A.scene.fog.near=cam.d+6;A.scene.fog.far=cam.d+44}
+  A.scene.fog.near=cam.d+5;A.scene.fog.far=cam.d+40;A.scene.fog.color.copy(HZC)}
 const GRADE={tint:[.97,.99,1.1],sat:1.12,con:1.05,vig:.26,bl:.5,th:.9,lift:[.004,.004,.024]};
 
 /* 1-1 이 맡는 표정·옷은 그대로 쓰고, 여기서는 달 풍경만 맡는다 */
