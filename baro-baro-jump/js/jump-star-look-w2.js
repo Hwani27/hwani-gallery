@@ -198,9 +198,18 @@ function lavaTex(){if(texs.lava)return texs.lava;const c=document.createElement(
   for(let i=0;i<28;i++){const x=r()*256,y=r()*128,w=8+r()*30;g.fillStyle=`rgba(255,${220+r()*30|0},${120+r()*60|0},${.35+r()*.35})`;g.beginPath();g.ellipse(x,y,w,2+r()*4,0,0,6.3);g.fill()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.lava=t}
 function glowTex(){if(texs.glow)return texs.glow;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,"rgba(255,255,255,1)");q.addColorStop(.35,"rgba(255,220,150,.7)");q.addColorStop(1,"rgba(255,140,60,0)");g.fillStyle=q;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;A.keepTex(t);return texs.glow=t}
+/* 황무지 특수 블록 그림: 마그마(7)·빛나는 돌(8)·소울 샌드(9) */
+function blockTex(kind){const k="w2b"+kind;if(texs[k])return texs[k];const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),r=rand(300+kind);
+  if(kind===7){g.fillStyle="#2e1a16";g.fillRect(0,0,64,64);for(let i=0;i<30;i++){const x=r()*64,y=r()*64,w=3+r()*10,h=2+r()*6;g.fillStyle=["#ff7a26","#ffb24a","#ffd76a","#d9541c"][(r()*4)|0];g.beginPath();g.ellipse(x,y,w,h,r()*3,0,6.3);g.fill()}g.strokeStyle="rgba(18,8,10,.85)";g.lineWidth=2;for(let i=0;i<4;i++){g.beginPath();g.moveTo(r()*64,0);g.lineTo(r()*64,64);g.stroke()}}
+  else if(kind===8){g.fillStyle="#3a2612";g.fillRect(0,0,64,64);for(let y=4;y<64;y+=12)for(let x=4;x<64;x+=12){g.fillStyle=(x+y)%24?"#ffe08a":"#ffb44a";g.fillRect(x,y,9,9);g.fillStyle="rgba(255,250,220,.6)";g.fillRect(x+2,y+2,4,4)}}
+  else{g.fillStyle="#3e2a20";g.fillRect(0,0,64,64);for(let i=0;i<80;i++){const x=r()*64,y=r()*64,s=2+r()*4;g.fillStyle=["#4f3628","#33201a","#5c4032","#2a1a14"][(r()*4)|0];g.fillRect(x,y,s,s)}
+    g.fillStyle="#1c100c";g.beginPath();g.ellipse(20,24,5,6,0,0,6.3);g.fill();g.beginPath();g.ellipse(44,24,5,6,0,0,6.3);g.fill();
+    g.strokeStyle="#1c100c";g.lineWidth=4;g.lineCap="round";g.beginPath();g.moveTo(16,46);g.quadraticCurveTo(32,54,48,46);g.stroke();
+    g.fillStyle="rgba(255,220,170,.10)";g.fillRect(0,0,64,3)}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.magFilter=T.NearestFilter;A.keepTex(t);return texs[k]=t}
 
 /* ---------- 뒤 풍경: 붉은/호박빛 하늘, 화산 능선, 용암 바다, 메사(평정산), 탄 고목 ---------- */
-function world(def){const W3=A.W3,L=A.L,R=rand(3307);S={group:W3.group,layers:[],t:0,hero:null};
+function world(def){const W3=A.W3,L=A.L,R=rand(3307);S={group:W3.group,layers:[],t:0,hero:null,glows:[]};
   W3.far.visible=false;
   const add=(m,follow,y)=>{m.name="skylook2";m.frustumCulled=false;m.castShadow=m.receiveShadow=false;W3.group.add(m);S.layers.push({m,f:follow,y:y||0,x:m.position.x});return m};
   /* 하늘: 위는 연기 낀 자줏빛, 지평선은 호박빛. 해 쪽에 노을 번짐 */
@@ -336,6 +345,15 @@ function after(def){if(!on(def)){if(S){try{A.LT.rim.userData.tod7=undefined}catc
   /* 끝의 돌기둥·문 위 돌: 현무암 돌로 */
   const st=A.stone(true).map;W3.group.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||!m.isMeshStandardMaterial)return;
     if(!o.isInstancedMesh&&(m.map===st||m===M.chim)){o.material=slate}});
+  /* 원래 넷허 블록 자리(마그마 7 · 빛나는 돌 8 · 소울 샌드 9)도 새 그림체로: 마그마 = 어두운 화산암+주황 균열, 빛나는 돌 = 황금빛 발광, 소울 샌드 = 얼굴 무늬 흙 */
+  {const byT={7:[],8:[],9:[]};for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++){const v=L.t[y*L.W+x];if(byT[v])byT[v].push({x:x+.5,y:y+.5,z:0,s:1,k:1})}
+   const tb=new T.BoxGeometry(1,1,1.2);
+   const magmaB=new T.MeshLambertMaterial({map:blockTex(7),emissive:lin("#ff7a22"),emissiveMap:blockTex(7),emissiveIntensity:.82,roughness:.78});
+   const glowB=new T.MeshLambertMaterial({map:blockTex(8),emissive:lin("#ffd76a"),emissiveMap:blockTex(8),emissiveIntensity:.95,roughness:.7});
+   const soulB=new T.MeshLambertMaterial({map:blockTex(9),roughness:.96});
+   if(byT[7].length)field(tb,magmaB,byT[7],{r:1});
+   if(byT[8].length){field(tb,glowB,byT[8],{r:1});byT[8].forEach(p=>{const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:lin("#ffd27a").multiplyScalar(1.15),blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false}));gl.material.opacity=.42;gl.userData.base=.42;gl.position.set(p.x,p.y,p.z+.7);gl.scale.set(2.1,2.1,1);gl.name="skylook2";W3.group.add(gl);S.glows.push(gl)})}
+   if(byT[9].length)field(tb,soulB,byT[9],{r:1});}
   /* 2-1 하늘을 떠다니는 웃는 큐브형 유령(ghastsky)은 이 그림체에서 화산재 구름으로 바꾼다: 원래 메시는 숨긴다. 게임 로직·판정은 그대로 */
   try{if(!S.ghast||S.ghast.parent!==W3.group)S.ghast=null;if(!S.ghast)W3.group.children.forEach(o=>{if(!o||o===S.group||o.name==="skylook2"||!o.children||o.children.length!==1)return;const m=o.children[0];if(m&&m.scale&&Math.abs(m.scale.x-2.2)<.01&&m.position&&Math.abs(m.position.z+26)<.01){S.ghast=o}});if(S.ghast)S.ghast.visible=false}catch(e){}
   /* 용암 웅덩이: 별 모양 굴절 대신 매끈한 용암 그림으로 (움직임·높낮이 L.lavaY 는 게임 그대로) */
@@ -351,6 +369,7 @@ function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(s
   const cx=A.camera.position.x;S.t+=1/60;
   S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f+(l.m===S.cloud?((S.t*.05)%20):0)});S.sky.position.set(cx,A.camera.position.y-2,A.camera.position.z);
   if(S.ghast)S.ghast.visible=false;
+  if(S.glows)for(let i=0;i<S.glows.length;i++){const g=S.glows[i];g.material.opacity=g.userData.base+.1*Math.sin(S.t*2.2+i*1.7)}
   if(S.embers)S.embers.position.x=cx;
   if(S.emberM2)S.emberM2.uniforms.uT.value=S.t;
   if(S.lavaM&&S.lavaM.map){S.lavaM.map.offset.x=S.t*.028;S.lavaM.map.offset.y=Math.sin(S.t*.7)*.03}
