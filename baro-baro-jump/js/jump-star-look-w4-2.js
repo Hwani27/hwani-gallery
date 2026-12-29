@@ -15,8 +15,9 @@ if(!STAR)return;                                /* ?look=star 없으면 기존 J
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 
-/* 정거장 무대 하나: 소스 id 4-2, 실행 중 uid space-2. 숨은 방 S-1(theme space2, uid star-1)은 제외한다 */
-const isStation=def=>!!def&&(def.id==="4-2"||(def.theme==="space2"&&def.wk==="space"&&def.n595===2));
+/* 정거장 무대 하나: 테마 space2 + 우주 월드 2번째(실행 표시 id 5-2, uid space-2). 숨은 방 S-1(theme space2, uid star-1)은 제외한다.
+   월드 재정렬 뒤 실행 id '4-2'는 그림책 나라 '등불 숲'(book2)이므로 id 문자열만으로 고르면 안 된다(등불 숲은 jump-star-look-w5-2.js 가 맡는다). */
+const isStation=def=>!!def&&def.theme==="space2"&&def.wk==="space"&&def.n595===2;
 function make(A){
 const on=def=>STAR&&isStation(def);
 
