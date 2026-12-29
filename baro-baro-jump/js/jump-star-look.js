@@ -1,6 +1,7 @@
 /* 새 그림체 시험판 (별자국 그림체를 three.js r128 로 옮긴 것)
    - 1-1(별빛 장난감 마을)과 1-2(별빛 동굴)에서는 기본으로 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 돌아간다 (?look=star 는 그대로 켜짐).
-   - 1-3 이후 스테이지는 어느 경우에도 기존 그림체 그대로다.
+   - 1-3(성벽 위 공중 발판)은 주소에 ?look=star 를 붙였을 때만 켜진다. 붙이지 않으면 기존 그림체 그대로다.
+   - 1-4 이후 스테이지는 어느 경우에도 기존 그림체 그대로다.
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라는 건드리지 않는다.
    - 그림 파일은 없다. 나무·구름·언덕은 모양으로, 돌담은 셰이더로, 얼굴과 옷은 작은 캔버스로 만든다.
    옮겨 온 곳(Hwani27/toss-boardgames, games/byeoljaguk/src/scene):
@@ -9,10 +10,11 @@
 window.JUMPLOOK=function(A){
 "use strict";
 const T=window.THREE;
-/* 기본 켜짐. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 끈다 */
-let ON=true;try{const lk=new URLSearchParams(location.search).get("look");if(lk!==null&&lk!=="star")ON=false}catch(e){}
-const on=def=>ON&&!!def&&(def.id==="1-1"||def.id==="1-2");
-const modeOf=def=>!def?null:def.id==="1-2"?"cave":def.id==="1-1"?"field":null;
+/* 기본 켜짐(1-1·1-2). 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 끈다.
+   1-3 은 주소에 ?look=star 를 붙였을 때만 켜진다 */
+let ON=true,STAR=false;try{const lk=new URLSearchParams(location.search).get("look");if(lk==="star")STAR=true;else if(lk!==null)ON=false}catch(e){}
+const on=def=>!!def&&((ON&&(def.id==="1-1"||def.id==="1-2"))||(STAR&&def.id==="1-3"));
+const modeOf=def=>!def?null:def.id==="1-2"?"cave":def.id==="1-1"?"field":def.id==="1-3"?"wall":null;
 /* 해: 왼쪽 앞 낮은 자리. 별자국 노을 해(-0.8, 0.46, 0.42)와 같은 쪽 */
 const SUN=[-12,5.6,5];
 const lin=h=>new T.Color(h).convertSRGBToLinear();
@@ -105,7 +107,7 @@ const farTag=(g,haze,mist,top)=>{const n=g.attributes.position.count,a=new Float
 const FK=["position","normal","color","aFar"];
 
 /* ---------- 뒤 풍경 ---------- */
-function world(def){if(modeOf(def)==="cave")return worldCave(def);const W3=A.W3,L=A.L,R=rand(1101);S={group:W3.group,layers:[],t:0,hero:null,mode:"field"};
+function world(def){if(modeOf(def)==="cave")return worldCave(def);if(modeOf(def)==="wall")return worldWall(def);const W3=A.W3,L=A.L,R=rand(1101);S={group:W3.group,layers:[],t:0,hero:null,mode:"field"};
   W3.far.visible=false;
   const add=(m,follow,y)=>{m.name="skylook";m.frustumCulled=false;m.castShadow=m.receiveShadow=false;W3.group.add(m);S.layers.push({m,f:follow,y:y||0,x:m.position.x});return m};
   /* 하늘 */
@@ -174,7 +176,7 @@ k=mix(k,c,pow(q,6.0)*0.55);k+=g*(pow(q,60.0)*0.20+smoothstep(0.99905,0.99935,q)*
   const ray=new T.Mesh(rg,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:lin("#ffe2a6")}},vertexShader:"varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"uniform vec3 c;varying vec2 vU;void main(){float e=sin(vU.x*3.1416);gl_FragColor=vec4(c*e*e*smoothstep(0.0,0.7,vU.y)*0.15,1.0);}"}));ray.name="skylook light";ray.frustumCulled=false;W3.group.add(ray)}
 
 /* ---------- 발판과 빛: 월드가 다 지어진 뒤 ---------- */
-function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if(blob0&&A.blob){A.blob.material.map=blob0;blob0=null}return}if(modeOf(def)==="cave")return afterCave(def);
+function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if(blob0&&A.blob){A.blob.material.map=blob0;blob0=null}return}if(modeOf(def)==="cave")return afterCave(def);if(modeOf(def)==="wall")return afterWall(def);
   const W3=A.W3,L=A.L,M=A.M,LT=A.LT;
   const V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
   const wall=stoneMat({a:V("#cfa873"),b:V("#c98f62"),c:V("#a48c94"),gap:V("#6a4534"),w:.62,h:.5}),brick=stoneMat({a:V("#e8805c"),b:V("#d9694f"),c:V("#f09a6c"),gap:V("#7a3a34"),w:.5,h:.3333});
@@ -192,7 +194,7 @@ function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if
   W3.lightSpots.forEach(s=>s.i*=.35);
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
   A.scene.background=lin(PAL.haze);A.scene.fog.color.copy(lin("#f3d9b4"));light()}
-function light(){if(S&&S.mode==="cave"){const LT=A.LT;LT.moon.color.copy(lin("#a9c2e8"));LT.moon.intensity=.82;LT.hemi.color.copy(lin("#5f6f85"));LT.hemi.groundColor.copy(lin("#12161e"));LT.hemi.intensity=.36;LT.amb.color.copy(lin("#2f3540"));LT.amb.intensity=.20;LT.key.color.copy(lin("#ffb066"));LT.key.intensity=.36;LT.rim.color.copy(lin("#8aa8e0"));LT.rim.intensity=.85;A.renderer.toneMappingExposure=.98;return}const LT=A.LT;LT.moon.color.copy(lin("#ffc98a"));LT.moon.intensity=2.05;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.42;LT.amb.color.copy(lin("#b9a6d6"));LT.amb.intensity=.20;
+function light(){if(S&&S.mode==="wall"){const LT=A.LT;LT.moon.color.copy(lin("#ffd18e"));LT.moon.intensity=2.0;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.44;LT.amb.color.copy(lin("#bfa8d8"));LT.amb.intensity=.19;LT.key.color.copy(lin("#fff1d6"));LT.key.intensity=.42;LT.rim.color.copy(lin("#ffd39c"));LT.rim.intensity=1.22;A.renderer.toneMappingExposure=.98;return}if(S&&S.mode==="cave"){const LT=A.LT;LT.moon.color.copy(lin("#a9c2e8"));LT.moon.intensity=.82;LT.hemi.color.copy(lin("#5f6f85"));LT.hemi.groundColor.copy(lin("#12161e"));LT.hemi.intensity=.36;LT.amb.color.copy(lin("#2f3540"));LT.amb.intensity=.20;LT.key.color.copy(lin("#ffb066"));LT.key.intensity=.36;LT.rim.color.copy(lin("#8aa8e0"));LT.rim.intensity=.85;A.renderer.toneMappingExposure=.98;return}const LT=A.LT;LT.moon.color.copy(lin("#ffc98a"));LT.moon.intensity=2.05;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.42;LT.amb.color.copy(lin("#b9a6d6"));LT.amb.intensity=.20;
   LT.key.color.copy(lin("#fff1dc"));LT.key.intensity=.40;LT.rim.color.copy(lin("#ffdca8"));LT.rim.intensity=1.15;A.renderer.toneMappingExposure=.96}
 /* 매 화면: 겹마다 다른 속도로 따라오게 하고, 빛과 안개를 지킨다 */
 function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(st==="map"||st==="select")return;light();
@@ -518,5 +520,127 @@ function caveTick(cam,cx){
       if(a[i*3]<D.userData.left)a[i*3]=D.userData.right;else if(a[i*3]>D.userData.right)a[i*3]=D.userData.left}
     D.geometry.attributes.position.needsUpdate=true}
 }
-const api={on,world,after,tick,face53,bori,sun:()=>S?(S.mode==="cave"?SUN_C:SUN):null,grade:()=>S?(S.mode==="cave"?GRADE_C:GRADE):null,mood:k=>{if(S)S.mood=k||null},state:()=>S};
+/* ================= 1-3 (성벽 위 공중 발판): 별자국 '성벽과 구름' 그림체 =================
+   1-1 과 같은 규칙: 보이는 모양만 바꾼다. 타일·적·동전·부딪히는 크기·카메라는 그대로.
+   성벽에 어울리는 것만 쓴다: 크림빛 석재, 총안(흉벽), 깃발, 화살 구멍, 맑은 하늘·구름 바다·원경 성채, 따뜻한 햇빛 */
+const SUNW=[-12,5.6,5];
+const GRADE_W={tint:[1.04,1,.94],sat:1.14,con:1.05,vig:.2,bl:.44,th:.94,lift:[0,.004,.008]};
+/* 성벽 위 턱: 잔디 대신 곧게 깎은 크림빛 석재 단. 윗면 높이는 지금 덮개와 같다 */
+function capWallGeo(v){const NX=12,pos=[],nor=[],col=[],idx=[],c=new T.Color,top=lin("#ecdab6"),lip=lin("#fff2d6"),low=lin("#bfa987"),sh=lin("#9a8568"),back=lin("#d6c096");
+  const prof=[[-.66,-.06,0,0,-1,back],[-.66,.055,0,.5,-.8,back],[-.30,.058,0,1,0,top],[.30,.058,0,1,0,top],[.59,.054,0,.95,.3,lip],[.655,.02,0,.7,.7,lip],[.675,-.02,0,.2,1,lip],[.675,-.085,0,0,1,low],[.64,-.10,0,-.6,.7,sh]];
+  for(let i=0;i<=NX;i++){const x=i/NX;prof.forEach(q=>{pos.push(x-.5,q[1],q[0]);nor.push(q[2],q[3],q[4]);c.copy(q[5]);col.push(c.r,c.g,c.b)})}
+  for(let i=0;i<NX;i++)for(let k=0;k<8;k++){const a=i*9+k,b=a+9;idx.push(a,a+1,b,b,a+1,b+1)}
+  const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g}
+/* 총안(성가퀴 돌): 발판 가장자리 뒤로 솟은 깎은 돌 블록 */
+function merlonGeo(){const a=paint(new T.BoxGeometry(.5,.42,.28).translate(0,.21,0),"#d9c49c","#f6ead0",0,.42),b=paint(new T.BoxGeometry(.58,.11,.36).translate(0,.475,0),"#f1e2c0","#fffaf0",.42,.53);return merge([a,b])}
+/* 화살 구멍: 성벽 앞면에 낸 좁고 긴 어두운 틈 + 뾰족한 윗머리 */
+function slitGeo(){const gs=[paint(new T.BoxGeometry(.15,.5,.045).translate(0,.25,0),"#241c2e","#3a2e44",0,.5)];const t=new T.ConeGeometry(.106,.22,4);t.rotateY(Math.PI/4);t.translate(0,.61,0);gs.push(paint(t,"#241c2e","#3a2e44",.5,.72));return merge(gs)}
+/* 깃발: 나무 기둥 꼭대기에 깃발과 금빛 별. 깃발의 바람결은 모양으로 구운다 */
+function bannerGeo(){const gs=[paint(new T.CylinderGeometry(.035,.045,1.95,6,1,true).translate(0,.975,0),"#7a5638","#b98a58",0,1.95),paint(ball(.085,0,1.97,0,0,1),"#ffd766","#fff0a8",1.85,2.1)];
+  const nx=6,ny=2,Wf=1.02,Hf=.58,y0=1.3,pos=[],col=[],idx=[],c=new T.Color,a=lin("#e0513c"),b=lin("#ff9e6e");
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx,v=j/ny;pos.push(.05+u*Wf*(u>.78?1-(u-.78)*.9*v:1),y0+v*Hf-Math.max(0,u-.55)*.10,.04+Math.sin(u*5.4+1.0)*.11*u+.28*u);c.copy(a).lerp(b,clamp(v*.75+u*.25,0,1));col.push(c.r,c.g,c.b)}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=j*(nx+1)+i,q=p+nx+1;idx.push(p,p+1,q,q,p+1,q+1)}
+  const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();gs.push(g);
+  const s1=new T.OctahedronGeometry(.125,0);s1.scale(1,.42,.2);s1.translate(.52,y0+.31,.2);gs.push(paint(s1,"#fff3c8","#ffffff",0,1));
+  const s2=new T.OctahedronGeometry(.125,0);s2.scale(.42,1,.2);s2.translate(.52,y0+.31,.2);gs.push(paint(s2,"#fff3c8","#ffffff",0,1));
+  return merge(gs,["position","normal","color"])}
+
+function worldWall(def){const W3=A.W3,L=A.L,W=L.W,low=A.GQ&&A.GQ.level==="low",R=rand(3103);
+  S={group:W3.group,layers:[],t:0,hero:null,mode:"wall"};
+  W3.far.visible=false;
+  const add=(m,follow,y)=>{m.name="skylook";m.frustumCulled=false;m.castShadow=m.receiveShadow=false;W3.group.add(m);S.layers.push({m,f:follow,y:y||0,x:m.position.x});return m};
+  /* 0) 하늘: 1-1 과 같은 맑은 하늘. 왼쪽 아래 낮은 해가 따뜻하게 비친다 */
+  const sky=new T.Mesh(new T.SphereGeometry(118,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{a:{value:lin(PAL.skyTop)},b:{value:lin(PAL.skyMid)},c:{value:lin(PAL.skyLow)},g:{value:lin(PAL.glow)},s:{value:new T.Vector3(-.50,.17,-.85).normalize()}},
+    vertexShader:"varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader:`uniform vec3 a;uniform vec3 b;uniform vec3 c;uniform vec3 g;uniform vec3 s;varying vec3 vD;
+void main(){vec3 d=normalize(vD);float y=d.y;vec3 k=mix(c,b,smoothstep(0.02,0.20,y));k=mix(k,a,smoothstep(0.16,0.52,y));float q=max(dot(d,s),0.0);
+k=mix(k,c,pow(q,6.0)*0.55);k+=g*(pow(q,60.0)*0.20+smoothstep(0.99905,0.99935,q)*0.8);gl_FragColor=vec4(k,1.0);
+#include <encodings_fragment>
+}`}));sky.renderOrder=-50;add(sky,1);S.sky=sky;
+  const far=farMat();
+  /* 눈 덮인 먼 봉우리 */
+  const peaks=[];for(let i=0;i<10;i++){const x=-92+i*23+R()*8,h=19+R()*15,r=15+R()*8,z=-96+R()*8,seg=22,ring=9,pos=[],col=[],ix=[],lo=lin("#6f93c8"),mid=lin("#8aabdc"),sn=lin("#ffffff"),c=new T.Color;
+    for(let j=0;j<=ring;j++)for(let k=0;k<seg;k++){const a=k/seg*6.2832,t=j/ring,y=t*.97,w=.9+.1*Math.sin(a*3+i*2.1)+.05*Math.sin(a*5+i),rr=Math.max(0,(1-y)*(.94-.1*Math.sin(t*Math.PI)))*w*(j===ring?0:1);
+      pos.push(x+Math.cos(a)*rr*r,(j===ring?.975:y)*h-1,z+Math.sin(a)*rr*r);const ln=.60+.07*Math.sin(a*7+i*1.7)+.04*Math.sin(a*13+i);c.copy(lo).lerp(mid,Math.min(1,t*1.6)).lerp(sn,clamp((t-ln)/.05,0,1));col.push(c.r,c.g,c.b)}
+    for(let j=0;j<ring;j++)for(let k=0;k<seg;k++){const n=(k+1)%seg,b=j*seg;ix.push(b+k,b+seg+k,b+seg+n,b+k,b+seg+n,b+n)}
+    const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();peaks.push(farTag(g.toNonIndexed(),.24,.95,h*.62))}
+  add(new T.Mesh(merge(peaks,FK),far),.93);
+  /* 계곡과 겹겹의 언덕: 성벽은 구름 위 높은 곳이라 멀리 봉우리와 초록 계곡이 내려다보인다 */
+  const dome=(x,y,z,w,h,lo,hi,hz,mist,top)=>{const g=new T.SphereGeometry(1,24,9,0,6.2832,0,1.58);g.scale(w,h,w*.6);g.translate(x,y,z);g.computeVertexNormals();return farTag(paint(g,lo,hi,y,y+h),hz,mist,top)};
+  const crown=(x,y,z,s,lo,hi,hz)=>farTag(paint(ball(s,x,y+s*.7,z,1,1.1),lo,hi,y,y+s*1.8),hz,.15,3);
+  const row=(z,span,n,w,h,lo,hi,hz,mist,trees,tl,th)=>{const o=[];for(let i=0;i<n;i++){const x=-span+2*span*i/(n-1)+R()*5,k=.75+R()*.5,hh=h*k,ww=w*k;o.push(dome(x,-1,z,ww,hh,lo,hi,hz,mist,h*.95));for(let t=0;t<trees;t++){const u=(R()-.5)*1.5,yy=hh*Math.sqrt(Math.max(0,1-u*u))-1.3;o.push(crown(x+u*ww,yy,z+ww*.12,.7+R()*.75,tl,th,hz*.9))}}return o};
+  add(new T.Mesh(merge(row(-78,84,9,19,13,"#7fa6cf","#a9c8e6",.26,.95,0),FK),far),.86);
+  add(new T.Mesh(merge(row(-62,72,10,14,9.4,"#6fae92","#a2d3a6",.22,.92,low?2:5,"#5f9d80","#93c597"),FK),far),.76);
+  add(new T.Mesh(merge(row(-50,110,16,12,7,"#69ab58","#a6d272",.20,.82,low?2:4,"#4f9550","#98cc6c"),FK),far),.62);
+  /* 원경 성채: 구름 바다 사이로 솟은 큰 성. 1-1 성과 같은 모양에 산호빛 지붕 */
+  const cs=[],stone=["#e9cfa6","#fff0d2"],roof=["#d8604f","#ff9a7c"],tw=(x,w,h)=>{cs.push(farTag(paint(new T.CylinderGeometry(w,w*1.08,h,12,1,true).translate(x,h/2,0),stone[0],stone[1],0,h),.16,0,1),farTag(paint(new T.CylinderGeometry(w*1.22,w*1.1,w*.55,12).translate(x,h,0),stone[0],stone[1],h-w,h+w*.4),.16,0,1),farTag(paint(new T.ConeGeometry(w*1.42,w*3,12).translate(x,h+w*1.72,0),roof[0],roof[1],h,h+w*3),.14,0,1));
+    [.45,.72].forEach(k=>cs.push(farTag(paint(ball(w*.26,x-w*.35,h*k,w*.86,1,1.5),"#5d6fa8","#5d6fa8",0,1),.12,0,1)))};
+  tw(-4.6,1,6.4);tw(4.4,1.1,7);tw(-1.9,1.25,9.4);tw(1.7,1.05,11.6);
+  cs.push(farTag(paint(new T.BoxGeometry(10.4,4.2,1.8).translate(0,2.1,0),stone[0],stone[1],0,4.2),.16,0,1));for(let i=0;i<9;i++)cs.push(farTag(paint(new T.BoxGeometry(.6,.7,1.9).translate(-4.6+i*1.15,4.5,0),stone[1],stone[1],0,1),.16,0,1));
+  cs.push(farTag(paint(ball(1,0,1,.75,1,1.5),"#7a5a4a","#7a5a4a",0,1),.1,0,1));
+  const castle=new T.Mesh(merge(cs,FK),far);castle.position.set(26,6.6,-56);castle.scale.setScalar(1.3);add(castle,.88);
+  /* 먼 구름 바닥: 지평선까지 낮게 깔린 구름 층 */
+  {const ps=[];const n=low?6:9;for(let i=0;i<n;i++){const x=-30+i*(W+60)/(n-1)+R()*6,z=-42-R()*9,w=9+R()*7,h=1.3+R()*1.3;
+     const g=new T.SphereGeometry(1,16,7,0,6.2832,0,1.5);g.scale(w,h,w*.35);g.translate(x,-0.8+R()*.6,z);g.computeVertexNormals();ps.push(farTag(paint(g,"#fff3e0","#ffffff",-2,3),.14,.82,4.5))}
+   add(new T.Mesh(merge(ps,FK),far),.52)}
+  /* 구름 바다: 성벽 아래로 펼쳐진 뭉게구름. 발판 사이로 이 구름이 보인다 */
+  {const ps=[];const n=low?28:48;for(let i=0;i<n;i++){const x=-24+R()*(W+48),z=-10-R()*32,y=-1.05+R()*1.0,s=1.15+R()*1.45;
+    [[-2.0,-.04,.66],[-1.1,.2,.9],[-.2,.34,1.02],[.7,.32,1.0],[1.55,.14,.82],[2.3,-.04,.58]].forEach(q=>ps.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(R()-.5)*s*.4,1,.6),"#fff6e6","#ffffff",0,1),.10,.72,5.5)))}
+    add(new T.Mesh(merge(ps,FK),far),.62)}
+  /* 뭉게구름: 높은 하늘과 망루 뒤 낮은 구름 */
+  const puffs=[];for(let i=0;i<10;i++){const x=-84+i*18+R()*8,y=i%3?25+R()*7:35+R()*8,s=2.7+R()*2.1,z=-90+R()*12;[[-1.9,-.1,.72],[-.85,.28,1.05],[.35,.52,1.3],[1.5,.12,.95],[2.4,-.12,.6]].forEach(q=>puffs.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(R()-.5)*s*.5,2,.8),"#ffffff","#ffffff",0,1),.08,0,1)))}
+  S.cloud=add(new T.Mesh(merge(puffs,FK),far),.94);
+  {const ps=[];const n=low?8:14;for(let i=0;i<n;i++){const x=-30+i*(W+60)/(n-1)+R()*6,y=8.5+R()*5.5,z=-60-R()*12,s=1.4+R()*1.5;
+     [[-1.5,0,.7],[-.6,.3,.95],[.4,.45,1.1],[1.4,.2,.85],[2.2,-.05,.6]].forEach(q=>ps.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(R()-.5)*s*.4,1,.72),"#fff8ee","#ffffff",0,1),.16,0,1)))}
+     add(new T.Mesh(merge(ps,FK),far),.82)}
+  /* 성벽 망루: 발판 뒤로 늘어선 크림빛 둥근 탑. 산호빛 지붕과 깃발, 화살 구멍 */
+  {const gs=[],txs=[[8,9.4],[40,11.2],[74,8.8],[108,12],[142,9.6],[174,10.4]];
+   txs.forEach(([x,hb],ti)=>{const by=-5,z=-10.5,w=.95,top=by+hb;
+     gs.push(farTag(paint(new T.CylinderGeometry(w*1.18,w*1.36,1.7,14,1).translate(x,by+.85,z),"#c9a878","#e8cfa2",by,by+1.7),.14,.08,top+4));
+     gs.push(farTag(paint(new T.CylinderGeometry(w*1.0,w*1.12,hb,14,1).translate(x,by+1.7+hb/2,z),"#e2c698","#f8ecd2",by+1.7,top),.14,.08,top+4));
+     gs.push(farTag(paint(new T.CylinderGeometry(w*1.26,w*1.08,.8,14,1).translate(x,top+.4,z),"#ecd6ae","#fff3da",top,top+.8),.13,.08,top+4));
+     for(let k=0;k<8;k++){const a=k/8*6.2832+ti*.4,bx=x+Math.cos(a)*w*1.16,bz=z+Math.sin(a)*w*1.16;const m=new T.BoxGeometry(.42,.46,.34);m.rotateY(-a);m.translate(bx,top+1.02,bz);gs.push(farTag(paint(m,"#ecd6ae","#fff6e4",top+.8,top+1.3),.13,.08,top+4))}
+     gs.push(farTag(paint(new T.ConeGeometry(w*1.5,2.9,14).translate(x,top+1.25+1.45,z),"#c9523f","#ff9a7c",top+1.2,top+4.2),.12,.06,top+4));
+     gs.push(farTag(paint(new T.CylinderGeometry(.05,.05,1.9,6).translate(x,top+4.1+.95,z),"#7a5638","#b98a58",top+4.1,top+6),.12,.06,top+6));
+     const fl=new T.PlaneGeometry(1.05,.46,4,1);fl.translate(x+.56,top+5.62,z+.02);const ap=fl.attributes.position;for(let i=0;i<ap.count;i++)ap.setZ(i,Math.sin(ap.getX(i)*4.2)*.09);fl.computeVertexNormals();gs.push(farTag(paint(fl,"#d9503c","#ff9a6c",0,1),.12,.04,top+6));
+     [-1,1].forEach(s=>{const win=new T.BoxGeometry(.16,.56,.05);win.translate(x+s*w*.34,by+3.2+(s>0?1.9:0),z+w*1.05);gs.push(farTag(paint(win,"#3d4a76","#5d6fa8",0,1),.1,0,top+4))})});
+   add(new T.Mesh(merge(gs,FK),far),.7)}
+  /* 비스듬한 햇살: 1-1 과 같은 따뜻한 빛줄기 */
+  const rp=[],rc=[],ri=[];for(let i=0;i<26;i++){const x=i*8.5-8+R()*5,z=-2.2-R()*6,w=.8+R()*1.6,b=rp.length/3,h=11,dx=h*1.25;rp.push(x,13,z,x+w,13,z,x+dx+w*1.7,13-h,z,x+dx,13-h,z);rc.push(.5+R()*.5,0,0,1,0,0,0,1,0,0,1,0);ri.push(b,b+3,b+1,b+1,b+3,b+2)}
+  const rg=new T.BufferGeometry;rg.setAttribute("position",new T.Float32BufferAttribute(rp,3));const uv=[];for(let i=0;i<26;i++)uv.push(0,1,1,1,1,0,0,0);rg.setAttribute("uv",new T.Float32BufferAttribute(uv,2));rg.setIndex(ri);
+  const ray=new T.Mesh(rg,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:lin("#ffe2a6")}},vertexShader:"varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"uniform vec3 c;varying vec2 vU;void main(){float e=sin(vU.x*3.1416);gl_FragColor=vec4(c*e*e*smoothstep(0.0,0.7,vU.y)*0.15,1.0);}"}));ray.name="skylook light";ray.frustumCulled=false;W3.group.add(ray)}
+
+function afterWall(def){const W3=A.W3,L=A.L,M=A.M,R=rand(77),V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
+  const wallW=stoneMat({a:V("#ead2a8"),b:V("#dcb88c"),c:V("#c8aea6"),gap:V("#7d5a44"),w:.72,h:.46});
+  const brickW=stoneMat({a:V("#e8805c"),b:V("#d9694f"),c:V("#f09a6c"),gap:V("#7a3a34"),w:.5,h:.3333});
+  const towerW=stoneMat({a:V("#e6cfa4"),b:V("#d9b98c"),c:V("#bfa9ac"),gap:V("#86654f"),w:.5,h:.36});
+  const old=W3.brickMat;
+  /* 바닥·담: 성벽의 크림빛 석재로. 잔디 덮개·풀·이끼·총안 블록은 숨기고 새로 깐다 */
+  W3.group.traverse(o=>{if(!o.isInstancedMesh||o.name==="skylook")return;
+    if(o.geometry===M.box){o.geometry=new T.BoxGeometry(1,1,1.2);o.material=wallW;return}
+    if(o===W3.capMesh||o.geometry.type==="BoxGeometry")o.visible=false});
+  for(const k in W3.tiles)if(W3.tiles[k].material===old)W3.tiles[k].material=brickW;W3.brickMat=brickW;
+  /* 끝 성탑도 크림빛 돌 + 산호빛 지붕으로 */
+  const mossy=A.stone(true).map;W3.group.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||!m.isMeshStandardMaterial)return;
+    if(m.map===mossy&&!o.isInstancedMesh){o.material=towerW}else if(o.geometry.type==="ConeGeometry"&&m.color.getHex()===lin(2894396).getHex()){m.color.copy(lin("#e8705a"))}});
+  const S0=S,caps=[[],[],[]],mer=[],slits=[],banners=[];
+  for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++)if(L.t[y*L.W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+x]))caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.95+R()*.1});
+  S0.capM=new T.MeshLambertMaterial({vertexColors:true});caps.forEach((l,i)=>field(capWallGeo(i),S0.capM,l,{r:1.5}));
+  /* 총안(성가퀴): 두 칸마다 놓여 발판 뒤 가장자리를 성벽처럼 만든다 */
+  for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++)if(L.t[y*L.W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+x])&&x%2===0)mer.push({x:x+.5,y:y+1.0,z:-.5,s:1,k:.94+R()*.08});
+  S0.leafM=new T.MeshLambertMaterial({vertexColors:true});
+  if(mer.length)field(merlonGeo(),S0.leafM,mer,{r:1.2});
+  /* 성벽 앞면 화살 구멍: 세 칸 이상 높은 벽마다 듬성듬성 */
+  for(let x=3;x<L.W-1;x+=7){let top=-1,depth=0;for(let y=L.H-1;y>=0;y--){if(L.t[y*L.W+x]===A.TS){if(top<0)top=y;depth++;}else if(top>=0)break}
+    if(top>=0&&depth>=3)slits.push({x:x+.5,y:top+1-1.02,z:.615,s:1,k:1})}
+  if(slits.length)field(slitGeo(),S0.leafM,slits,{r:1,recv:false});
+  /* 깃발: 발판 뒤 가장자리에 꽂힌 기둥과 산호빛 깃발 */
+  [5,38,65,84,112,126,151,169].forEach(bx=>{let top=-1;for(let y=L.H-1;y>=0;y--)if(L.t[y*L.W+bx]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+bx]===A.TS)){top=y+1;break}
+    if(top>0)banners.push({x:bx+.5,y:top,z:-.55,s:1,k:.96+R()*.08})});
+  if(banners.length){S0.flagM=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});field(bannerGeo(),S0.flagM,banners,{r:2,recv:false})}
+  W3.lightSpots.forEach(s=>s.i*=.5);
+  if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
+  A.scene.background=lin(PAL.haze);A.scene.fog.color.copy(lin("#f3d9b4"));light()}
+
+const api={on,world,after,tick,face53,bori,sun:()=>S?(S.mode==="wall"?SUNW:S.mode==="cave"?SUN_C:SUN):null,grade:()=>S?(S.mode==="wall"?GRADE_W:S.mode==="cave"?GRADE_C:GRADE):null,mood:k=>{if(S)S.mood=k||null},state:()=>S};
 return api};
