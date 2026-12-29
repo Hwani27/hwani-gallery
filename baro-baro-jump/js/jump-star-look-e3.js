@@ -51,6 +51,11 @@ function limb(p0,p1,r0,r1,seg){const dx=p1[0]-p0[0],dy=p1[1]-p0[1],dz=p1[2]-p0[2
   const g=new T.CylinderGeometry(Math.max(.004,r1),Math.max(.004,r0),len,seg||5,1,true);
   const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,dy,dz).normalize());
   g.translate(0,len/2,0);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(q));g.translate(p0[0],p0[1],p0[2]);return g}
+/* 굽은 줄기: CatmullRom 곡선을 따라 원뿔대를 이어 붙여 굵기를 밑동 r0 → 끝 r1 로 점점 줄인다 */
+function tube(pts,r0,r1,seg,steps){const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2])),false,"catmullrom",.5);
+  const n=steps||Math.max(2,pts.length*2-2),out=[];
+  for(let i=0;i<n;i++){const a=cv.getPoint(i/n),b=cv.getPoint((i+1)/n);out.push(limb([a.x,a.y,a.z],[b.x,b.y,b.z],r0+(r1-r0)*i/n,r0+(r1-r0)*(i+1)/n,seg))}
+  return out}
 /* 같은 모양을 폭 W 칸 덩어리로 나눠 한 번에 그린다. 화면 밖 덩어리는 그리지 않는다 */
 function field(geo,mat,list,o){o=o||{};const W=o.W||60,by=new Map,out=[];list.forEach(p=>{const k=Math.floor(p.x/W);(by.get(k)||by.set(k,[]).get(k)).push(p)});
   const d=new T.Object3D,c=new T.Color;
@@ -120,34 +125,59 @@ function capGeo(v){const NX=12,drip=x=>{const a=[[1,2,.085],[2,1,.11],[1,3,.07]]
   const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g}
 
 /* ---------- 소품: 뒤틀린 악몽 나무 · 부서진 불꽃 지하 아치 · 벽 등불 나무 · 불씨 꽃 · 가시 새싹 · 자갈 ---------- */
-function treeShape(R,h,twist,leafy){const body=[],buds=[],eyes=[];const n=4;
+function treeShape(R,h,twist,leafy){const body=[],buds=[],eyes=[];const n=5;
+  /* 굽은 고목 줄기: 5마디 곡선 제어점 + 밑동 뿌리 → 끝 굵기 테이퍼 */
   let x=0,y=0,z=0,ang=(R()-.5)*.5;const pts=[[0,0,0]];
-  for(let i=1;i<=n;i++){const seg=h/n*(0.86+R()*.28);x+=Math.sin(ang)*seg*.52;y+=seg*.94;z+=(R()-.5)*.14;ang+=(R()-.5)*twist*2.2;pts.push([x,y,z])}
-  for(let i=0;i<n;i++)body.push(paint(limb(pts[i],pts[i+1],.27-i*.046,.20-i*.041,5),"#241030","#6e2a62",0,h));
-  const tips=[];
-  for(let i=1;i<=3;i++){const a=pts[Math.min(n-1,i+1)];const dir=(i%2?1:-1)*(.55+R()*.7),up=.32+R()*.5,len=h*(.20+R()*.16);
-    const b=[a[0]+dir*len,a[1]+up*len*.8,a[2]+(R()-.5)*.18];
-    body.push(paint(limb(a,b,.11,.045,4),"#2a1236","#7c2e6a",0,h));tips.push(b);
-    if(R()<.55){const c=[b[0]+dir*len*.45,b[1]+up*len*.4,b[2]+(R()-.5)*.2];body.push(paint(limb(b,c,.06,.022,4),"#2a1236","#7c2e6a",0,h));tips.push(c)}}
+  for(let i=1;i<=n;i++){const seg=h/n*(.88+R()*.22);ang+=(R()-.5)*twist*1.7;x+=Math.sin(ang)*seg*.42;y+=seg*.95;z+=(R()-.5)*.14;pts.push([x,y,z])}
+  tube(pts,.36,.115,5,7).forEach(g=>body.push(paint(g,"#241030","#6e2a62",0,h)));
+  /* 뿌리: 밑동에서 옆·앞뒤로 퍼지며 땅으로 내려가는 굽은 뿌리 세 갈래 */
+  for(let i=0;i<3;i++){const ra=(i/3)*6.2832+(R()-.5)*.7,dx=Math.cos(ra),dz=Math.sin(ra)*.42,d=.58+R()*.34;
+    tube([[0,.30+R()*.08,0],[dx*d*.42,.19+R()*.06,dz*d*.42],[dx*d*.78,.05,dz*d*.8],[dx*d,-.16,dz*d]],.165,.028,4,3).forEach(g=>body.push(paint(g,"#241030","#5a2252",0,h)))}
+  const at=t=>{const f=t*n,i0=Math.min(n-1,Math.floor(f)),u=f-i0,a=pts[i0],b=pts[i0+1];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u]};
+  const tips=[],twigs=[];
+  /* 불규칙하게 굽은 가지 네 갈래(층마다 좌우 번갈아, 아래 가지가 더 길다) + 곡선 곁가지 */
+  for(let i=0;i<4;i++){const t=.42+i*.155,a=at(t),side=(i%2?1:-1);
+    const len=h*(.34+R()*.15)*(1.08-.45*t),lift=(i===3?.34:.16)+R()*.2,dir=side*(.62+R()*.55);
+    const m1=[a[0]+dir*len*.32,a[1]+len*(.02+R()*.07),a[2]+(R()-.5)*.14];
+    const m2=[a[0]+dir*len*.68,a[1]+len*(lift*.5+R()*.06),a[2]+(R()-.5)*.22];
+    const b=[a[0]+dir*len,a[1]+len*(lift+R()*.16),a[2]+(R()-.5)*.28];
+    tube([a,m1,m2,b],.125*(1-.3*t),.034,4,4).forEach(g=>body.push(paint(g,"#2a1236","#7c2e6a",0,h)));
+    tips.push(b);
+    for(let k=0;k<2;k++){if(R()<(k?.5:.9)){const base=k?m2:m1,tl=len*(.32+R()*.3),s2=(R()<.5?1:-1);
+      const t1=[base[0]+dir*tl*.45,base[1]+tl*(.14+R()*.14),base[2]+(R()-.5)*.2];
+      const t2=[base[0]+(dir*.82+s2*.24)*tl,base[1]+tl*(.32+R()*.3),base[2]+(R()-.5)*.3];
+      tube([base,t1,t2],.05,.015,4,3).forEach(g=>body.push(paint(g,"#2a1236","#7c2e6a",0,h)));
+      twigs.push(t2)}}}
   if(leafy){const k=Math.min(1.6,Math.max(.8,h/4.2));
-    tips.forEach((tp,i)=>{const r=(.34+R()*.22)*k;body.push(paint(ball(r,tp[0],tp[1]+r*.12,tp[2],1,.66),"#2c0f42","#8a2f72",tp[1]-r,tp[1]+r*1.2));
+    const canopy=tips.concat(twigs.slice(0,2));
+    canopy.forEach((tp,i)=>{const r=(.34+R()*.22)*k;body.push(paint(ball(r,tp[0],tp[1]+r*.12,tp[2],1,.66),"#2c0f42","#8a2f72",tp[1]-r,tp[1]+r*1.2));
       body.push(paint(ball(r*.72,tp[0]+(.35+R()*.4)*(i%2?1:-1)*r,tp[1]+r*.45,tp[2]+(R()-.5)*.24,1,.7),"#2c0f42","#a83a7a",tp[1]-r,tp[1]+r*1.4));
       if(R()<.6)body.push(paint(ball(r*.55,tp[0]+(R()-.5)*r*1.2,tp[1]+r*.72,tp[2]+(R()-.5)*.2,1,.72),"#2c0f42","#b24484",tp[1]-r,tp[1]+r*1.6))});
-    const t0=pts[n];body.push(paint(ball((.42+R()*.22)*k,t0[0],t0[1]+.2,t0[2],1,.68),"#2c0f42","#a03a7c",t0[1]-.4,t0[1]+.9))}
+    const t0=at(.98);body.push(paint(ball((.42+R()*.22)*k,t0[0],t0[1]+.2,t0[2],1,.68),"#2c0f42","#a03a7c",t0[1]-.4,t0[1]+.9))}
   tips.slice(0,3).forEach(tp=>{if(R()<.7){const bx=tp[0]+(R()-.5)*.24,by=tp[1]-.05-R()*.12,bz=tp[2]+.28+R()*.12;
     buds.push(paint(new T.OctahedronGeometry(.078,0).scale(.8,1.4,.8).translate(bx,by,bz),"#ff7a2a","#ffe493",by-.1,by+.12))}});
-  if(R()<.72){const a=pts[2],ex=a[0]+(R()-.5)*.24,ey=a[1]+.14,ez=a[2]+.36;eyes.push([ex-.085,ey,ez],[ex+.085,ey,ez])}
+  if(R()<.72){const a=pts[2],ex=a[0]+(R()-.5)*.24,ey=a[1]+.14,ez=a[2]+.34;eyes.push([ex-.085,ey,ez],[ex+.085,ey,ez])}
   return {body:merge(body),buds:buds.length?merge(buds):null,eyes}}
 /* 꿈속 벽 등불을 받치는 기둥 같은 뒤틀린 나무(높이 ~7.3). 게임의 wtorch 등불이 허공에 뜨지 않게 그 자리 뒤에 세운다 */
 function lanternTree(R){const body=[],buds=[],eyes=[];const h=7.3;
-  const pts=[[0,0,0],[.14,1.5,-.02],[-.10,3.0,.03],[.10,4.2,.0],[-.03,5.05,-.02],[.05,5.9,-.04],[.0,6.6,-.02]];
-  for(let i=0;i<pts.length-1;i++)body.push(paint(limb(pts[i],pts[i+1],.34-i*.036,.31-i*.036,6),"#231030","#6a2a60",0,h));
+  /* 줄기: 벽 등불 받침(로컬 y≈6.5) 바로 아래에서 끝난다. 예전 꼭대기 수관 구슬이 등불을 가리던 자리를 비웠다 */
+  const pts=[[0,0,0],[.14,1.4,-.02],[-.10,2.8,.03],[.10,4.0,.0],[-.04,4.9,-.02],[.06,5.7,-.04],[.02,6.30,-.03]];
+  {const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2])),false,"catmullrom",.5);
+   for(let i=0;i<8;i++){const a=cv.getPoint(i/8),b=cv.getPoint((i+1)/8);body.push(paint(limb([a.x,a.y,a.z],[b.x,b.y,b.z],.36-i*.034,.36-(i+1)*.034,6),"#231030","#6a2a60",0,h))}}
+  for(let i=0;i<3;i++){const ra=(i/3)*6.2832+.4+i*.5,dx=Math.cos(ra),dz=Math.sin(ra)*.4,d=.62;
+    tube([[0,.32,0],[dx*d*.45,.18,dz*d*.45],[dx*d*.85,.0,dz*d*.85],[dx*d,-.16,dz*d]],.17,.03,4,3).forEach(g=>body.push(paint(g,"#231030","#5a2252",0,h)))}
   [[3.75,-1.55,-.06],[4.95,1.55,-.12],[6.05,.55,0]].forEach((q,i)=>{const a=pts[3],b=[q[0],q[1],q[2]];
-    body.push(paint(limb(a,b,.13,.045,4),"#281236","#7a2e68",0,h));
-    const c=[b[0]+(i%2?-1:1)*.55,b[1]+.42,b[2]+.12];body.push(paint(limb(b,c,.07,.022,4),"#281236","#7a2e68",0,h));
+    tube([a,[b[0]*.5,(a[1]+b[1])*.5+.1,b[2]],b],.13,.045,4,3).forEach(g=>body.push(paint(g,"#281236","#7a2e68",0,h)));
+    const c=[b[0]+(i%2?-1:1)*.55,b[1]+.42,b[2]+.12];
+    tube([b,[c[0],c[1]-.06,c[2]],c],.07,.022,4,2).forEach(g=>body.push(paint(g,"#281236","#7a2e68",0,h)));
     body.push(paint(ball(.42,b[0]+(i%2?-.25:.25),b[1]+.52,.04,0,.6),"#34104a","#9a3478",b[1],b[1]+.95));
     if(i!==1)buds.push(paint(new T.OctahedronGeometry(.085,0).scale(.8,1.4,.8).translate(c[0],c[1]-.06,.36),"#ff7a2a","#ffe493",c[1]-.2,c[1]+.05))});
-  body.push(paint(ball(.62,.06,6.95,-.02,0,.6),"#34104a","#a83c80",6.3,7.6));
+  /* 등불 좌우로 비켜난 수관 두 무리: 등불(로컬 x≈0, y≈6.5~6.8)과 사이를 띄워 겹침을 없앤다 */
+  [[-1,6.55,.42],[1,6.2,.36]].forEach((q,i)=>{const a=pts[5],b=[q[0]*1.55,q[1]+.25,-.05],c=[q[0]*2.0,q[1]+.62,0];
+    tube([a,[b[0]*.55,b[1]-.12,-.04],b],.11,.045,4,3).forEach(g=>body.push(paint(g,"#281236","#7a2e68",0,h)));
+    tube([b,[b[0]+(c[0]-b[0])*.5,b[1]+.2,-.02],c],.055,.018,4,2).forEach(g=>body.push(paint(g,"#281236","#7a2e68",0,h)));
+    body.push(paint(ball(q[2],c[0],c[1]+.05,0,0,.62),"#34104a","#9a3478",c[1]-.3,c[1]+.5));
+    body.push(paint(ball(q[2]*.66,c[0]-(i?q[2]*.9:-q[2]*.5),c[1]-.15,0,0,.6),"#34104a","#84306e",c[1]-.4,c[1]+.4))});
   eyes.push([.5,5.42,.44],[.68,5.42,.44]);
   return {body:merge(body),buds:buds.length?merge(buds):null,eyes}}
 function ruinShape(R,w,hA,hB){const body=[],buds=[];
@@ -246,10 +276,11 @@ function bandGeo(R,x0,x1,z,o){const gs=[],fl=o.floor===undefined?-1.7:o.floor;
     const h=o.hMin+R()*(o.hMax-o.hMin),tw=.55+R()*.75;
     let px=x,py=fl,ang=(R()-.5)*.5;const pts=[[px,py,z]];
     for(let i=1;i<=4;i++){const seg=h/4;px+=Math.sin(ang)*seg*.5;py+=seg;ang+=(R()-.5)*tw*1.8;pts.push([px,py,z+(R()-.5)*.5])}
-    for(let i=0;i<4;i++)gs.push(P(limb(pts[i],pts[i+1],.32-i*.055,.24-i*.05,4)));
+    tube(pts,.33,.15,4,5).forEach(g=>gs.push(P(g)));
     for(let i=1;i<=3;i++){const a=pts[Math.min(4,i+1)];const d=(i%2?1:-1)*(.45+R()*.85)*h*.30;
       const e=[a[0]+d,a[1]+h*(.14+R()*.22),a[2]+(R()-.5)*.5];
-      gs.push(P(limb(a,e,.13,.045,4)));
+      const m=[a[0]+d*.42,a[1]+(e[1]-a[1])*.35,a[2]+(e[2]-a[2])*.4];
+      tube([a,m,e],.135,.045,4,3).forEach(g=>gs.push(P(g)));
       if(o.blobs!==false){const br=h*(.15+R()*.08);gs.push(P(ball(br,e[0],e[1]+br*.15,e[2],0,.6)))}}
     if(o.blobs!==false){const br=h*(.16+R()*.09);gs.push(P(ball(br,pts[4][0],pts[4][1]+br*.1,pts[4][2],0,.58)))}
     x+=(o.step||6)*(.72+R()*.55);
@@ -356,8 +387,8 @@ function mkField(L,R,low){const x0=-40,x1=L.W+44,NX=Math.round((x1-x0)/1.1),zs=[
   const gm=new T.MeshLambertMaterial({color:0xffffff});
   gm.onBeforeCompile=sh=>{sh.uniforms.uK1={value:lin("#1e0c2c")};sh.uniforms.uK2={value:lin("#30123a")};sh.uniforms.uK3={value:lin("#4c1c44")};sh.uniforms.uEm={value:lin("#ff9a4e")};sh.uniforms.uHaze={value:HZC};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);\nlw=modelMatrix*lw;\nvLw=lw.xyz;}");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;uniform vec3 uK1;uniform vec3 uK2;uniform vec3 uK3;uniform vec3 uEm;uniform vec3 uHaze;\nfloat gh(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}")
-      .replace("#include <color_fragment>","#include <color_fragment>\n{vec2 q=vLw.xz;\nfloat n1=sin(q.x*.33+q.y*.21)+sin(q.y*.47-q.x*.16+1.4)+0.6*sin(q.x*.83+q.y*.61);\nvec3 c=mix(uK1,uK2,clamp(.5+.5*sin(q.x*.15+q.y*.31),0.,1.));\nc=mix(c,uK3,smoothstep(.62,1.25,n1)*.32);\nc=mix(c,uEm,step(.992,gh(floor(q*vec2(22.0,16.0))+2.3))*.5);\nc*=1.0+.04*sin((q.x+q.y*.6)*3.1);\nc=mix(c,uK3,smoothstep(8.0,26.0,-q.y)*0.42);\nc=mix(c,uHaze,smoothstep(26.0,52.0,-q.y)*0.92);\ndiffuseColor.rgb*=c;}")};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;uniform vec3 uK1;uniform vec3 uK2;uniform vec3 uK3;uniform vec3 uEm;uniform vec3 uHaze;\nfloat gh(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}\n/* 불씨 가루 산란: 격자 셀마다 위치·크기·밝기를 해시로 지터, 저주파 마스크로 밀도를 불규칙하게 */\nfloat eDust(vec2 q,vec2 sc,float seed,float dens,float rmin,float rmax){vec2 g=q*sc,c=floor(g),f=fract(g);float a=gh(c+seed);\n  float mask=.5+.5*sin(q.x*.17+sin(q.y*.29+seed)*1.7)*cos(q.y*.23-q.x*.06+seed*1.9);\n  vec2 off=vec2(gh(c+seed+5.3),gh(c+seed+9.7));\n  float d=length((f-off)/sc);\n  float r=mix(rmin,rmax,gh(c+seed+15.1)*(.55+.45*gh(c+seed+17.9)));\n  float aa=fwidth(q.x)*.55;\n  float e=1.0-smoothstep(max(r,aa)*.25,max(r,aa),d);\n  return step(1.0-dens*(.4+.6*mask),a)*e*(.35+.65*gh(c+seed+21.3));}")
+      .replace("#include <color_fragment>","#include <color_fragment>\n{vec2 q=vLw.xz;\nfloat n1=sin(q.x*.33+q.y*.21)+sin(q.y*.47-q.x*.16+1.4)+0.6*sin(q.x*.83+q.y*.61);\nvec3 c=mix(uK1,uK2,clamp(.5+.5*sin(q.x*.15+q.y*.31),0.,1.));\nc=mix(c,uK3,smoothstep(.62,1.25,n1)*.32);\nfloat ed=clamp(eDust(q,vec2(8.5,6.5),1.7,.062,.0055,.014)+eDust(q,vec2(15.0,11.0),7.3,.028,.0035,.009),0.,1.);\nc=mix(c,uEm,ed*.78);\nc*=1.0+.04*sin((q.x+q.y*.6)*3.1);\nc=mix(c,uK3,smoothstep(8.0,26.0,-q.y)*0.42);\nc=mix(c,uHaze,smoothstep(26.0,52.0,-q.y)*0.92);\ndiffuseColor.rgb*=c;}")};
   gm.customProgramCacheKey=()=>"e3field";
   const mesh=new T.Mesh(g,gm);mesh.name="e3look";mesh.receiveShadow=true;mesh.frustumCulled=false;S.group.add(mesh);return mesh}
 
