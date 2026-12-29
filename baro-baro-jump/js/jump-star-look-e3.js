@@ -27,7 +27,7 @@ const lin=h=>new T.Color(h).convertSRGBToLinear();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const rand=seed=>{let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}};
 
-const PAL={skyTop:"#0e0828",skyMid:"#301044",skyLow:"#6e1c48",skyHor:"#c2504a",glow:"#ffb46e",ember:"#ff7a3a",
+const PAL={skyTop:"#0e0828",skyMid:"#301044",skyLow:"#6e1c48",skyHor:"#b84a4c",glow:"#ffb46e",ember:"#ff7a3a",
   washA:"#7c2666",washB:"#d8604a",haze:"#8e365e",hazeCool:"#452060",hazeDeep:"#2a1040",lit:"#ffc8a6",shade:"#431a54"};
 const HZC=lin(PAL.haze);
 let S=null;
@@ -96,14 +96,14 @@ st*=1.0-0.22*smoothstep(0.62,0.92,lh(floor(lp*9.0)+id*2.3));
 st*=1.0+clamp(-bev*7.0,-1.0,1.0)*0.26*smoothstep(-0.15,-0.01,d);
 float far=smoothstep(0.10,0.34,aa);
 vec3 sc=mix(uGap,st,mix(ins,0.88,far));
-${emberLine?`/* 가시 벽돌: 틈 줄눈이 불씨로 달아오른다 */float gl=step(0.30,lh(id+4.4))*ins;sc=mix(sc,uHot,(1.0-ins)*0.82*gl);
-/* 가시 긁힌 자국 */float th=1.0-smoothstep(0.0,0.030,abs(lp.x*0.72-lp.y*0.72+0.08*sin(lp.y*15.0+id.x*2.0)));sc=mix(sc,uHot,th*step(0.58,lh(id+6.1))*0.55);`
+${emberLine?`/* 가시 벽돌: 틈 줄눈이 불씨로 달아오른다 */float gl=step(0.42,lh(id+4.4))*ins;sc=mix(sc,uHot,(1.0-ins)*0.58*gl);
+/* 가시 긁힌 자국 */float th=1.0-smoothstep(0.0,0.030,abs(lp.x*0.72-lp.y*0.72+0.08*sin(lp.y*15.0+id.x*2.0)));sc=mix(sc,uHot,th*step(0.58,lh(id+6.1))*0.38);`
 :`/* 악몽 벽돌: 드문 벽돌에 스며든 불씨 균열 */float f0=step(0.76,lh(id+5.3))*0.8+step(0.94,lh(id+9.1))*0.45;float ck=(1.0-smoothstep(0.0,0.020,abs(lp.x+0.10*sin(lp.y*11.0+id.x*2.7+id.y*1.3)+0.03*sin(lp.y*27.0+id.y))));sc=mix(sc,uHot,ck*f0*ins*0.88);`}
 diffuseColor.rgb*=sc;}`)
       .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
 {vec3 an=abs(normalize(cross(dFdx(vLw),dFdy(vLw))));vec2 q=an.y>0.7?vLw.xz:(an.x>an.z?vec2(vLw.z+31.0,vLw.y):vLw.xy);
 vec2 lp,id,hs;float ins,aa;float d=e3q(q,uSz,lp,id,hs,ins,aa);
-${emberLine?`float gl=step(0.30,lh(id+4.4))*ins;totalEmissiveRadiance+=uHot*(1.0-ins)*gl*0.55;`
+${emberLine?`float gl=step(0.42,lh(id+4.4))*ins;totalEmissiveRadiance+=uHot*(1.0-ins)*gl*0.38;`
 :`float f0=step(0.76,lh(id+5.3))*0.8+step(0.94,lh(id+9.1))*0.45;float ck=(1.0-smoothstep(0.0,0.020,abs(lp.x+0.10*sin(lp.y*11.0+id.x*2.7+id.y*1.3)+0.03*sin(lp.y*27.0+id.y))));totalEmissiveRadiance+=uHot*ck*f0*ins*0.95;`}}`);
   };m.customProgramCacheKey=()=>"e3brick_"+(key||"a");return m}
 
@@ -172,7 +172,7 @@ function flowerGeo(v){const g=[];const h=.26+v*.05;
   return merge(g)}
 function flowerGeos(){if(!flowerGeos.g)flowerGeos.g=[flowerGeo(0),flowerGeo(1),flowerGeo(2)];return flowerGeos.g}
 function sprigGeo(){const g=[];for(let k=0;k<4;k++){const a=(k-1.5)*.42;const c=new T.ConeGeometry(.035,.34+((k===1||k===2)?.12:0),4);c.translate(0,.17,0);c.rotateZ(a);c.translate((k-1.5)*.035,0,(k%2?.05:-.04));g.push(paint(c,"#24102e","#8a2e58",0,.48))}return merge(g)}
-function pebbleGeo(){return merge([chunk(.17,0,.09,0,0,.6)].map(g=>paint(g,"#3a1434","#a23850",0,.2)))}
+function pebbleGeo(){return merge([chunk(.17,0,.09,0,0,.6)].map(g=>paint(g,"#240e2c","#6a2444",0,.2)))}
 
 /* ---------- 뒤 풍경 ---------- */
 /* 1D 높이: 발판 뒤 들판(먼 곳은 붉은보라 안개 바다로 녹는다) */
@@ -195,8 +195,8 @@ k=mix(k,uTop,smoothstep(0.14,0.46,y));
 float q=max(dot(d,uS),0.0);
 float lb=exp(-pow((y-0.015)/0.055,2.0));
 k=mix(k,uLow,pow(q,4.0)*0.20);
-k+=uGlow*pow(q,12.0)*0.20*lb;
-k+=uEm*pow(q,60.0)*0.42*lb;
+k+=uGlow*pow(q,12.0)*0.14*lb;
+k+=uEm*pow(q,60.0)*0.30*lb;
 float w1=sin(d.x*2.6+d.y*3.4+0.7)*sin(d.x*1.3-d.y*5.1+uT*0.006+1.4);
 float w2=sin(d.x*5.2-d.y*2.2+2.1+uT*0.004)*sin(d.z*2.4+d.y*4.3);
 float band=smoothstep(0.03,0.24,y)*(1.0-smoothstep(0.28,0.56,y));
@@ -295,7 +295,7 @@ function world(def){
   addMist(L.W+380,8,"#4a1c5a","#8e3268",.80,L.W/2-190,1.25,-27,.99,-41);
 
   /* 들판 바닥: 먼 곳은 안개 바다로 녹아드는 검붉은 숲바닥 */
-  S.fieldMesh=mkField(L,R,low);
+  mkField(L,R,low);
 
   /* 중경: 들판에 땅으로 박은 뒤틀린 악몽 나무 4종 + 부서진 불꽃 지하 아치 3종 (전부 접지) */
   const treeM=new T.MeshLambertMaterial({vertexColors:true});
@@ -345,7 +345,6 @@ function world(def){
       vertexShader:`attribute float aSeed;uniform float uT;varying float vA;varying float vM;void main(){vec3 p=position;p.y=mod(p.y+uT*(.35+.55*aSeed),10.0);p.x+=sin(uT*.7+aSeed*40.0)*.5;p.z+=cos(uT*.5+aSeed*30.0)*.3;vA=.45+.55*sin(uT*2.0+aSeed*25.0)*.5+.25;vM=step(.78,aSeed);vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=clamp((12.0+20.0*aSeed)/max(1.0,-mv.z),2.0,24.0);gl_Position=projectionMatrix*mv;}`,
       fragmentShader:`uniform sampler2D uGlow;uniform vec3 uColA;uniform vec3 uColB;varying float vA;varying float vM;void main(){vec4 t=texture2D(uGlow,gl_PointCoord);vec3 c=mix(uColA,uColB,vM);gl_FragColor=vec4(c*t.rgb,t.a*vA);}`});
     const pts=new T.Points(pg,pm);pts.frustumCulled=false;pts.name="e3look ember";W3.group.add(pts);S.embers=pts;S.emberM=pm}
-  window.__E3=S;
 }
 
 /* ---------- 들판 바닥 셰이더 ---------- */
@@ -358,7 +357,7 @@ function mkField(L,R,low){const x0=-40,x1=L.W+44,NX=Math.round((x1-x0)/1.1),zs=[
   gm.onBeforeCompile=sh=>{sh.uniforms.uK1={value:lin("#1e0c2c")};sh.uniforms.uK2={value:lin("#30123a")};sh.uniforms.uK3={value:lin("#4c1c44")};sh.uniforms.uEm={value:lin("#ff9a4e")};sh.uniforms.uHaze={value:HZC};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);\nlw=modelMatrix*lw;\nvLw=lw.xyz;}");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;uniform vec3 uK1;uniform vec3 uK2;uniform vec3 uK3;uniform vec3 uEm;uniform vec3 uHaze;\nfloat gh(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}")
-      .replace("#include <color_fragment>","#include <color_fragment>\n{vec2 q=vLw.xz;\nfloat n1=sin(q.x*.33+q.y*.21)+sin(q.y*.47-q.x*.16+1.4)+0.6*sin(q.x*.83+q.y*.61);\nvec3 c=mix(uK1,uK2,clamp(.5+.5*sin(q.x*.15+q.y*.31),0.,1.));\nc=mix(c,uK3,smoothstep(.62,1.25,n1)*.32);\nc=mix(c,uEm,step(.986,gh(floor(q*vec2(14.0,10.0))+2.3))*.7);\nc*=1.0+.04*sin((q.x+q.y*.6)*3.1);\nc=mix(c,uK3,smoothstep(8.0,26.0,-q.y)*0.42);\nc=mix(c,uHaze,smoothstep(26.0,52.0,-q.y)*0.92);\ndiffuseColor.rgb*=c;}")};
+      .replace("#include <color_fragment>","#include <color_fragment>\n{vec2 q=vLw.xz;\nfloat n1=sin(q.x*.33+q.y*.21)+sin(q.y*.47-q.x*.16+1.4)+0.6*sin(q.x*.83+q.y*.61);\nvec3 c=mix(uK1,uK2,clamp(.5+.5*sin(q.x*.15+q.y*.31),0.,1.));\nc=mix(c,uK3,smoothstep(.62,1.25,n1)*.32);\nc=mix(c,uEm,step(.992,gh(floor(q*vec2(22.0,16.0))+2.3))*.5);\nc*=1.0+.04*sin((q.x+q.y*.6)*3.1);\nc=mix(c,uK3,smoothstep(8.0,26.0,-q.y)*0.42);\nc=mix(c,uHaze,smoothstep(26.0,52.0,-q.y)*0.92);\ndiffuseColor.rgb*=c;}")};
   gm.customProgramCacheKey=()=>"e3field";
   const mesh=new T.Mesh(g,gm);mesh.name="e3look";mesh.receiveShadow=true;mesh.frustumCulled=false;S.group.add(mesh);return mesh}
 
@@ -371,7 +370,7 @@ function after(def){
   /* 검붉은 악몽 벽돌 발판(S) — 드문 벽돌에 불씨 균열 */
   const wall=brickMat({a:V("#62172e"),b:V("#4c1126"),c:V("#86253c"),gap:V("#16050f"),hot:V("#ff8a42"),w:.98,h:.5},"wall");
   /* 흑보랏빛 가시 벽돌(BR) — 틈 줄눈이 불씨로 달아오른다 */
-  const brick=brickMat({a:V("#451c5e"),b:V("#2e1146"),c:V("#612a80"),gap:V("#e85a34"),hot:V("#ffb45a"),w:.5,h:.3333},"brick");
+  const brick=brickMat({a:V("#451c5e"),b:V("#2e1146"),c:V("#612a80"),gap:V("#6a1e2a"),hot:V("#ff8a4a"),w:.5,h:.3333},"brick");
   S.mats=[wall,brick];
   const oldBrick=W3.brickMat;
   W3.group.traverse(o=>{if(o.name==="e3look")return;
@@ -433,7 +432,7 @@ function after(def){
     const pts=new T.Points(g,m);pts.name="e3look cores";pts.frustumCulled=false;W3.group.add(pts);S.cores=pts}
 
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
-  A.scene.background=lin("#2a0e30");A.scene.fog.color.copy(HZC);light();window.__E3=S;
+  A.scene.background=lin("#2a0e30");A.scene.fog.color.copy(HZC);light();
 }
 function light(){const LT=A.LT;
   LT.moon.color.copy(lin("#ffd0ba"));LT.moon.intensity=.96;
