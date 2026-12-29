@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 달 월드 '고요한 달'(테마 space, 소스 정의 id 4-1 / 월드 재정렬 뒤 표시 5-1) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체 그대로다 (?look=star 도 켜짐).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장은 건드리지 않는다.
    - 1-1(jump-star-look.js)의 코지 그림체 문법(둥근 덩이·셰이더 돌·원경 안개·표정)을 달에 맞게 새로 만든다.
    - 숲·버섯·이끼 같은 다른 테마 요소는 넣지 않는다: 달먼지·분화구·달빛 수정·안테나·착륙 표지·지구·별빛 성운만.
@@ -8,7 +8,7 @@
 window.JUMPLOOK_W4=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 /* 달(space) 월드 첫째 스테이지. 소스에서는 id 4-1 '고요한 달'이지만, 게임이 월드를 재정렬해 실행 중에는 5-1(space-1)이 된다 */
 const isMoon=def=>!!def&&def.theme==="space"&&((def.wk==="space"&&def.n595===1)||def.id==="4-1");
 const on=def=>ON&&isMoon(def);

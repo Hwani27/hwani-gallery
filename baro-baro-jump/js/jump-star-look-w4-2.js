@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 우주 정거장 '유성우 정거장'(테마 space2, 소스 정의 id 4-2 / 월드 재정렬 뒤 표시 5-2) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 이 파일은 아무것도 하지 않는다(지금 게임 그대로).
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 이 파일은 아무것도 하지 않는다(예전 그림체 그대로).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장 데이터, 광고·결제는 건드리지 않는다.
    - 1-1(jump-star-look.js)·2-1(jump-star-look-w2.js) 의 코지 그림체 문법(둥근 덩이·셰이더 패널·원경 안개·겹겹 시차)을 정거장에 맞게 새로 만든다.
    - 숲·버섯·이끼, 달 하늘의 초승달/둥근 달, 칼같이 끊기는 직선 수평선, 허공에 떠 보이는 토러스 링은 넣지 않는다.
@@ -10,8 +10,8 @@
 "use strict";
 const T=window.THREE;
 if(!T)return;
-let STAR=false;try{STAR=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-if(!STAR)return;                                /* ?look=star 없으면 기존 JUMPLOOK 체인을 건드리지 않는다 */
+let STAR=true;try{const lk=new URLSearchParams(location.search).get("look");STAR=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
+if(!STAR)return;                                /* ?look=off 면 기존 JUMPLOOK 체인을 건드리지 않는다 */
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 
