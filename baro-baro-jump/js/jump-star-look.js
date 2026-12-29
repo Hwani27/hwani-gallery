@@ -65,14 +65,14 @@ function capGeo(v,pal){const NX=12,drip=x=>{const a=[[1,2,.10],[2,1,.13],[1,3,.0
   const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g}
 
 /* 같은 모양을 22칸 덩어리로 나눠 한 번에 그린다. 화면 밖 덩어리는 그리지 않는다 */
-function field(geo,mat,list,o){o=o||{};const W=22,by=new Map;list.forEach(p=>{const k=Math.floor(p.x/W);(by.get(k)||by.set(k,[]).get(k)).push(p)});
+function field(geo,mat,list,o){o=o||{};const W=22,by=new Map,out=[];list.forEach(p=>{const k=Math.floor(p.x/W);(by.get(k)||by.set(k,[]).get(k)).push(p)});
   const d=new T.Object3D,c=new T.Color;
   by.forEach((ps,k)=>{const g=new T.BufferGeometry;for(const a in geo.attributes)g.setAttribute(a,geo.attributes[a]);g.setIndex(geo.index);
     const cx=k*W+W/2;let y=0,z=0;ps.forEach(p=>{y+=p.y;z+=p.z});y/=ps.length;z/=ps.length;let R=0;ps.forEach(p=>R=Math.max(R,Math.hypot(p.x-cx,p.y-y,p.z-z)));
     g.boundingSphere=new T.Sphere(new T.Vector3,R+(o.r||1));
-    const m=new T.InstancedMesh(g,mat,ps.length);m.name="skylook";
+    const m=new T.InstancedMesh(g,mat,ps.length);m.name="skylook";m.userData.pts=ps;
     ps.forEach((p,i)=>{d.position.set(p.x-cx,p.y-y,p.z-z);d.rotation.set(0,p.a||0,p.t||0);d.scale.set(p.s*(p.w||1),p.s*(p.h||1),p.s*(p.w||1));d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,p.c?c.copy(p.c):c.setScalar(p.k||1))});
-    m.position.set(cx,y,z);m.castShadow=!!o.cast;m.receiveShadow=o.recv!==false;S.group.add(m)})}
+    m.position.set(cx,y,z);m.castShadow=!!o.cast;m.receiveShadow=o.recv!==false;S.group.add(m);out.push(m)});return out}
 
 /* ---------- 재질 ---------- */
 /* 조약돌: 세상 좌표로 바로 그려 칸마다 무늬가 되풀이되지 않는다. 멀면 고른 색으로 녹여 반짝임을 막는다 */
@@ -185,8 +185,8 @@ function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if
   const caps=[[],[],[]],R=rand(5);
   W3.group.traverse(o=>{if(!o.isInstancedMesh||o.name==="skylook")return;if(o.geometry===M.box){o.geometry=new T.BoxGeometry(1,1,1.2);o.material=wall;return}/* 이어진 담은 모서리를 깎지 않은 상자로: 칸 사이 금이 사라지고 면 수도 준다 */
     if(o===W3.capMesh||o.geometry.type==="BoxGeometry")o.visible=false});
-  for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++)if(L.t[y*L.W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+x]))caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.94+R()*.1});
-  S.capM=new T.MeshLambertMaterial({vertexColors:true});caps.forEach((l,i)=>field(capGeo(i),S.capM,l,{r:1.5}));
+  for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++)if(L.t[y*L.W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*L.W+x]))caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.94+R()*.1,tx:x,ty:y,tv:A.TS});
+  S.capM=new T.MeshLambertMaterial({vertexColors:true});S.capChunks=[];caps.forEach((l,i)=>{if(l.length)field(capGeo(i),S.capM,l,{r:1.5}).forEach(m=>S.capChunks.push(m))});
   const old=W3.brickMat;for(const k in W3.tiles)if(W3.tiles[k].material===old)W3.tiles[k].material=brick;W3.brickMat=brick;
   /* 끝에 선 성탑: 같은 모양에 크림빛 돌과 산호빛 지붕 */
   const mossy=A.stone(true).map;W3.group.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||!m.isMeshStandardMaterial)return;
@@ -196,8 +196,14 @@ function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if
   A.scene.background=lin(PAL.haze);A.scene.fog.color.copy(lin("#f3d9b4"));light()}
 function light(){if(S&&S.mode==="wall"){const LT=A.LT;LT.moon.color.copy(lin("#ffd18e"));LT.moon.intensity=2.0;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.44;LT.amb.color.copy(lin("#bfa8d8"));LT.amb.intensity=.19;LT.key.color.copy(lin("#fff1d6"));LT.key.intensity=.42;LT.rim.color.copy(lin("#ffd39c"));LT.rim.intensity=1.22;A.renderer.toneMappingExposure=.98;return}if(S&&S.mode==="cave"){const LT=A.LT;LT.moon.color.copy(lin("#a9c2e8"));LT.moon.intensity=.82;LT.hemi.color.copy(lin("#5f6f85"));LT.hemi.groundColor.copy(lin("#12161e"));LT.hemi.intensity=.36;LT.amb.color.copy(lin("#2f3540"));LT.amb.intensity=.20;LT.key.color.copy(lin("#ffb066"));LT.key.intensity=.36;LT.rim.color.copy(lin("#8aa8e0"));LT.rim.intensity=.85;A.renderer.toneMappingExposure=.98;return}const LT=A.LT;LT.moon.color.copy(lin("#ffc98a"));LT.moon.intensity=2.05;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.42;LT.amb.color.copy(lin("#b9a6d6"));LT.amb.intensity=.20;
   LT.key.color.copy(lin("#fff1dc"));LT.key.intensity=.40;LT.rim.color.copy(lin("#ffdca8"));LT.rim.intensity=1.15;A.renderer.toneMappingExposure=.96}
+/* 깨진 블록(벽돌) 위 덮개: 타일이 원래 값에서 바뀌면(파괴·소멸) 그 칸 덮개 인스턴스를 0 크기로 숨긴다 */
+const capZero=new T.Matrix4().makeScale(0,0,0);
+function capSync(){if(!S||!S.capChunks||!A.L)return;const L=A.L,W=L.W,H=L.H,t=L.t;
+  for(const m of S.capChunks){const ps=m.userData.pts;if(!ps)continue;let dirty=false;
+    for(let i=0;i<ps.length;i++){const p=ps[i];if(p.off)continue;const cur=(p.tx>=0&&p.tx<W&&p.ty>=0&&p.ty<H)?t[p.ty*W+p.tx]:0;if(cur!==p.tv){p.off=1;m.setMatrixAt(i,capZero);dirty=true}}
+    if(dirty)m.instanceMatrix.needsUpdate=true}}
 /* 매 화면: 겹마다 다른 속도로 따라오게 하고, 빛과 안개를 지킨다 */
-function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(st==="map"||st==="select")return;light();
+function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(st==="map"||st==="select")return;light();capSync();
   const cx=A.camera.position.x;S.t+=1/60;
   S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f+(l.m===S.cloud?((S.t*.05)%20):0)});if(S.sky)S.sky.position.set(cx,A.camera.position.y-2,A.camera.position.z);
   const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;if(A.sky)A.sky.visible=false;
@@ -469,9 +475,9 @@ function afterCave(def){
   /* 발판 윗면 턱: 이끼 대신 깎아 놓은 슬레이트 판석 테두리 */
   const caps=[[],[],[]];
   for(let x=0;x<L.W;x++)for(let y=0;y<12;y++){const v=L.t[y*L.W+x];if(v!==A.TS&&v!==2)continue;const up=y+1<L.H?L.t[(y+1)*L.W+x]:0;if(up===A.TS||up===2)continue;
-    caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.92+R()*.14})}
-  S.capM=new T.MeshLambertMaterial({vertexColors:true});
-  caps.forEach((l,i)=>{if(l.length)field(slabCapGeo(i),S.capM,l,{r:1.5})});
+    caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.92+R()*.14,tx:x,ty:y,tv:v})}
+  S.capM=new T.MeshLambertMaterial({vertexColors:true});S.capChunks=[];
+  caps.forEach((l,i)=>{if(l.length)field(slabCapGeo(i),S.capM,l,{r:1.5}).forEach(m=>S.capChunks.push(m))});
   /* 불빛: 게임의 벽 등불은 따뜻하게 더 밝게, 따뜻한 횃불을 중간 높이에 더 놓고, 수정 자리는 찬 점광으로 */
   W3.lightSpots.forEach(s=>{if(s.col===16748608)s.i=3.6});
   const floorTop=x=>{const xi=Math.floor(x);for(let y=12;y>=0;y--)if(L.t[y*L.W+xi]===A.TS)return y+1;return 2};
