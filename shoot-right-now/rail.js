@@ -11648,6 +11648,7 @@
   let curve = null;
   let pathLen = 1;
   let pathU = 0;
+  let railMoveSp = 0;   /* (v194) m/s the rail is travelling this frame (above 7.4 = crossing a long empty approach) */
   let bossHold = { x: YARD_MID, z: BOSS_DEF.hold[1] };
   let bossYaw = 0;
   let bossU = 0;
@@ -24441,7 +24442,8 @@
       else { tx = a.position.x; tz = a.position.z; }
     }
     const px = a.position.x, pz = a.position.z;
-    const k = Math.min(1, dt * 4.2);
+    /* (v194) he keeps pace with a rail that runs the long approach faster than the walk */
+    const k = Math.min(1, dt * (4.2 + Math.max(0, railMoveSp - 9) * 7));
     a.position.x += (tx - a.position.x) * k;
     a.position.z += (tz - a.position.z) * k;
     if (wallBoxes.length) {
@@ -24829,6 +24831,7 @@
     // ---- camera rail ----
     let lookGoal = null;
     let arrived = false;
+    railMoveSp = 0;
     if (!ended) {
       if (phase === "intro") {
         /* 3.8 s of camera intro with the radio open */
@@ -24865,7 +24868,16 @@
         skipToBoss(ctx);
       } else if (phase === "move" || phase === "toBoss") {
         const goalU = phase === "toBoss" ? bossU : (waves[waveI] ? waves[waveI].u : bossU);
-        pathU = Math.min(goalU, pathU + ((chase ? 6.2 : 7.4) * dt) / pathLen);
+        /* (v194) no long empty walk-in: the plain (22), the riverside road (23) and
+           the other approaches whose first zone sits far from the start used to be
+           crossed at the 7.4 m/s walk (Cheorwon: 182 m, 25 s of nothing). The farther
+           the next zone, the faster the rail goes — up to 28 m/s — easing back to
+           the walk over the last 11 m, the same stretch the camera blends the zone's
+           look over, so the arrival reads the same as everywhere else. */
+        const leftM = Math.max(0, (goalU - pathU) * pathLen);
+        const sp = chase ? 6.2 : (leftM > 11 ? Math.min(28, 7.4 + (leftM - 11) * 0.5) : 7.4);
+        railMoveSp = sp;
+        pathU = Math.min(goalU, pathU + (sp * dt) / pathLen);
         const p = pathAt(pathU);
         const tng = curve.getTangentAt(Math.max(0, Math.min(1, pathU)));
         const tl = Math.hypot(tng.x, tng.z) || 1;
@@ -24874,7 +24886,7 @@
         const alt = chaseAlt(pathU);
         cam.position.set(p.x + tz * so, CAM_Y + alt, p.z - tx * so);
         if (chase && !chase.heli && !chase.train && !chase.para) vehSmash(ctx, cam.position.x, cam.position.z, tx, tz);
-        const ahead = pathAt(pathU + (7 + alt * 1.3) / pathLen);
+        const ahead = pathAt(pathU + (7 + sp * 0.42 + alt * 1.3) / pathLen);
         const zone = phase === "toBoss" ? { x: BOSS_DEF.look[0], y: BOSS_DEF.look[1], z: BOSS_DEF.look[2] }
                                         : (waves[waveI] ? waves[waveI].look : null);
         const left = (goalU - pathU) * pathLen;
@@ -29323,7 +29335,7 @@
   }
   /* a concrete watchtower / sentry post whose deck top sits exactly at the
      height the stage's wall gunners were given, so nobody stands in the air */
-  function crPost(S, x, z, top, rot) {
+  function crPost(S, x, z, top, rot, open) {
     /* (v150) corr 는 재질이 아니라 텍스처다. 그대로 넘기면 양철 지붕이 안 그려지고, 로딩 때
        셰이더 미리 컴파일이 예외로 멈춰 철원과 그 뒤 스테이지가 전투 중에 컴파일하며 끊겼다. */
     const C = hanMats().conc, rail = cmat(0x7a7e80, 0.6, 0.4);
@@ -29334,9 +29346,11 @@
     bx(G, 4.1, 0.16, 4.1, 0, 0.25 + H * 0.42, 0, C, { noCast: 1 });      /* a ring course */
     bx(G, 4.6, 0.32, 4.6, 0, top - 0.16, 0, C);                          /* the platform deck */
     [-1, 1].forEach((s) => { bx(G, 4.6, 0.1, 0.1, 0, top + 0.95, s * 2.25, rail, { noCast: 1 }); bx(G, 0.1, 0.1, 4.6, s * 2.25, top + 0.95, 0, rail, { noCast: 1 }); });
-    [-1, 1].forEach((s) => [-1, 1].forEach((k) => bx(G, 0.16, 2.4, 0.16, s * 2.1, top + 1.2, k * 2.1, rail, { noCast: 1 })));
-    bx(G, 5.0, 0.16, 5.0, 0, top + 2.45, 0, sheet);                       /* a tin roof */
-    bx(G, 4.6, 0.5, 4.6, 0, top + 2.2, 0, cmat(0x3a3a36, 0.8));
+    [-1, 1].forEach((s) => [-1, 1].forEach((k) => bx(G, 0.16, open ? 1.1 : 2.4, 0.16, s * 2.1, top + (open ? 0.55 : 1.2), k * 2.1, rail, { noCast: 1 })));
+    if (!open) {                                                         /* (v194) open: a railed deck with no roof — the lens stands over it */
+      bx(G, 5.0, 0.16, 5.0, 0, top + 2.45, 0, sheet);                       /* a tin roof */
+      bx(G, 4.6, 0.5, 4.6, 0, top + 2.2, 0, cmat(0x3a3a36, 0.8));
+    }
     /* a ladder and a searchlight */
     for (let k = 0; k < 6; k++) bx(G, 1.0, 0.07, 0.36, 0, 0.9 + k * 0.9, 1.95, rail, { noCast: 1 });
     cyl(G, 0.28, 0.34, 0.5, 1.5, top + 0.7, -1.5, cmat(0x4a4e4a, 0.6, 0.3), 8);
@@ -29396,6 +29410,13 @@
     crPost(S, -19.3, -200, 12.0, 0.2); crPost(S, 19.3, -194, 5.45, -0.2);
     crPost(S, 19.3, -152, 5.45, 0.1); crPost(S, -19.3, -146, 5.45, -0.15);
     crPost(S, -15.8, -108, 5.45, 0.15); crPost(S, 15.8, -100, 5.45, -0.1);
+    /* (v194) the roadside watch post the 2-6 opening scene's sniper cut stands on
+       (cine.js S[22] shot 4: three men at y 7.1 around x -10, z -186.4). Its deck
+       comes out at 7.1 m — the height those men were given — so they stand on it
+       instead of in mid-air, and it is the nearest watchtower Kim points at. It is
+       an open railed deck (no roof) so the camera behind the shooters can look
+       over it down the road. */
+    crPost(S, -10.0, -186.4, 7.1, 0.1, 1);
     /* farm hamlets behind the fields — a cluster of low houses with tiled or
        rusted roofs — and pines on the far side */
     const walls = [0xf2efe6, 0xe8e2d4, 0xf6f4ee], roofs = [0x5a5e64, 0x8a4a32, 0x4a5a6a];
