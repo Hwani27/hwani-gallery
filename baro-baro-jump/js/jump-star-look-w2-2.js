@@ -62,7 +62,8 @@ function treeGeo(kind,d){
     parts.push(paint(limb(.08,.14,1.15,.72,.1,-.05,1.95,0),bA,bB,1.9,3));
     parts.push(paint(limb(.07,.13,.95,-.78,-.12,.05,2.1,0),bA,bB,1.9,3));
     const lo="#1a6244",hi="#7fd062";
-    [[1.18,0,3.45,0],[.9,-.9,3.0,.18],[.86,.92,3.05,-.14],[.78,.1,2.9,.82],[.72,.05,2.85,-.82],[.7,0,4.22,.02]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.94),lo,hi,2.3,4.65)));
+    /* 여러 겹으로 둥글게 모인 수관: 꼭대기 돔 + 가운데 둘레 + 아래로 늘어진 잎 덩이 (납작한 모자처럼 보이지 않게) */
+    [[1.0,0,3.62,0],[.84,-.92,3.12,.22],[.82,.94,3.16,-.18],[.76,.08,3.02,.84],[.74,-.02,3.0,-.84],[.64,-.5,2.72,.5],[.62,.52,2.75,-.48],[.66,.1,4.32,.04]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.97),lo,hi,2.25,4.9)));
     return merge(parts);
   }
   if(kind===1){
@@ -71,7 +72,7 @@ function treeGeo(kind,d){
     parts.push(paint(limb(.09,.19,1.95,-.40,-.05,.05,1.5,0),bA,bB,1.3,3.2));
     parts.push(paint(limb(.07,.12,1.25,.02,-.5,0,1.7,.12),bA,bB,1.6,3));
     const lo="#175f54",hi="#6ccfa8";
-    [[1.08,-.78,3.72,.02],[1.0,.86,3.55,.1],[.96,.04,4.35,0],[.74,.05,3.25,.76],[.68,-.04,3.2,-.74]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.9),lo,hi,2.5,4.7)));
+    [[.98,-.82,3.84,.02],[.95,.86,3.68,.1],[.9,.04,4.42,0],[.8,.06,3.35,.78],[.76,-.04,3.3,-.76],[.66,-.55,3.02,.42],[.64,.6,3.05,-.4]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.94),lo,hi,2.5,5.0)));
     return merge(parts);
   }
   if(kind===2){
@@ -79,23 +80,25 @@ function treeGeo(kind,d){
     parts.push(paint(limb(.07,.16,1.55,.52,.05,-.02,1.42,0),"#2c211c","#5c402e",1.3,2.8));
     parts.push(paint(limb(.07,.15,1.45,-.56,-.06,.04,1.46,0),"#2c211c","#5c402e",1.3,2.8));
     const lo="#a83a1c",hi="#ffe08a";
-    [[1.0,-.6,3.25,.02],[.95,.68,3.15,.08],[.9,.02,3.95,0],[.7,.04,2.95,.68],[.64,0,2.9,-.66]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.9),lo,hi,2.2,4.4)));
+    [[.94,-.62,3.4,.02],[.9,.68,3.3,.08],[.86,.02,4.06,0],[.74,.06,3.08,.7],[.7,0,3.02,-.68],[.6,-.42,2.8,.48],[.58,.44,2.82,-.46]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.95),lo,hi,2.15,4.65)));
     return merge(parts);
   }
-  /* kind 3: 이끼 덮인 고목 */
+  /* kind 3: 이끼 덮인 고목 — 부러진 밑동 위로 둥근 이끼 덩이 세 겹 */
   parts.push(paint(lathe([[.52,0],[.42,.14],[.34,.5],[.3,1.3],[.27,1.85],[.35,2.1],[.21,2.28]],seg),"#2a3128","#6a5840",0,2.3));
   parts.push(paint(limb(.07,.13,.95,.95,.15,.06,1.5,0),"#2a3128","#6a5840",1.3,2.4));
   parts.push(paint(limb(.06,.1,.6,-1.15,-.1,-.04,1.1,0),"#2a3128","#6a5840",1,1.8));
-  parts.push(paint(ball(.44,.02,2.28,.02,d,.55),"#2f8f58","#b6ef8a",2.0,2.75));
-  parts.push(paint(ball(.3,.36,2.06,.1,d<2?0:1,.7),"#2f8f58","#a8e67a",2.0,2.55));
+  parts.push(paint(ball(.46,.01,2.32,.01,d,.86),"#2f8f58","#b6ef8a",1.95,2.82));
+  parts.push(paint(ball(.34,.34,2.14,.1,d<2?0:1,.9),"#2f8f58","#a8e67a",1.95,2.55));
+  parts.push(paint(ball(.32,-.32,2.12,-.06,d<2?0:1,.9),"#2f8f58","#a8e67a",1.95,2.5));
+  parts.push(paint(ball(.26,.06,2.6,.06,d<2?0:1,.95),"#359a5c","#c4f29a",2.2,2.92));
   return merge(parts);
 }
 /* 이끼 바위: 청록빛 바위 위에 이끼 덩이 */
 function rockGeo(kind,d){const parts=[];
   const rk=g=>paint(g,"#20404c","#6b9a94",0,1.7),ms=g=>paint(g,"#2f9558","#a8e87c",0,1.1);
-  if(kind===0){parts.push(rk(chunk(.62,0,.42,0,d?1:0,.74)),rk(chunk(.4,.44,.3,.12,0,.78)),ms(ball(.5,.02,.8,.02,d?1:0,.34)));}
-  else if(kind===1){parts.push(rk(chunk(.92,0,.62,0,d?1:0,.72)),rk(chunk(.52,-.7,.4,.2,0,.78)),rk(chunk(.44,.72,.36,-.1,0,.8)),ms(ball(.76,-.02,.95,.02,d?1:0,.32)),ms(ball(.4,-.68,.68,.22,0,.34)));}
-  else{parts.push(rk(chunk(.62,0,.5,0,d?1:0,.9)),rk(chunk(.5,.08,1.45,.04,d?1:0,.9)),rk(chunk(.36,-.03,2.2,.02,0,.85)),ms(ball(.4,0,2.68,.02,d?1:0,.52)),ms(ball(.22,.16,1.98,.26,0,.5)));}
+  if(kind===0){parts.push(rk(chunk(.62,0,.42,0,d?1:0,.74)),rk(chunk(.4,.44,.3,.12,0,.78)),ms(ball(.5,.02,.8,.02,d?1:0,.5)));}
+  else if(kind===1){parts.push(rk(chunk(.92,0,.62,0,d?1:0,.72)),rk(chunk(.52,-.7,.4,.2,0,.78)),rk(chunk(.44,.72,.36,-.1,0,.8)),ms(ball(.76,-.02,.95,.02,d?1:0,.48)),ms(ball(.4,-.68,.68,.22,0,.48)));}
+  else{parts.push(rk(chunk(.62,0,.5,0,d?1:0,.9)),rk(chunk(.5,.08,1.45,.04,d?1:0,.9)),rk(chunk(.36,-.03,2.2,.02,0,.85)),ms(ball(.4,0,2.68,.02,d?1:0,.72)),ms(ball(.22,.16,1.98,.26,0,.62)));}
   return merge(parts);}
 const bushGeo=()=>merge([ball(.55,0,.34,0,1,.82),ball(.4,.5,.26,.1,0,.82),ball(.38,-.48,.25,.06,0,.82),ball(.32,.08,.62,-.08,0,.8)].map(g=>paint(g,"#1b7248","#86d062",0,.95)));
 function tuftGeo(){const r=rand(23),pos=[],col=[],lo=lin("#19624a"),mid=lin("#339a60"),hi=lin("#b6ea7e");
@@ -198,12 +201,31 @@ k=mix(k,c,pow(q,3.2)*0.55);k+=g*(pow(q,9.0)*0.14+pow(q,44.0)*0.22+pow(q,320.0)*0
   /* 화산 입구·용암 줄은 hot 메시 하나로 합친다 */
   const smokeIdx=[];const hp=[],hc=[];const pushTri=(a,b,c,col)=>{hp.push(...a,...b,...c);for(let k=0;k<3;k++)hc.push(col[0],col[1],col[2])};
   volPos.forEach((v,i)=>{const {x,h,r,z}=v;if(v.k)smokeIdx.push([x,h,r,z]);const seed=rand(900+i);
-    const cAt=t=>{const c=new T.Color().copy(lin("#ff6a18")).lerp(lin("#ffb44a"),t);return [c.r*.5,c.g*.5,c.b*.5]};
-    for(let j=0;j<(low?1:2);j++){const ang=(seed()-.5)*.9,t0=.9,t1=.22,steps=6;let prev=null;
-      for(let s2=0;s2<=steps;s2++){const t=t0+(t1-t0)*s2/steps,y=t*h,rr=r*vAt(t)+.15,a2=ang+Math.sin(t*8+seed()*2.5)*.09,ax=x+Math.sin(a2)*rr,az=z+Math.cos(a2)*rr+.5;
-        const w=r*.02*(1.1-t*.5),tx=Math.cos(a2)*w,tz=-Math.sin(a2)*w,pt=[[ax-tx,y,az-tz],[ax+tx,y,az+tz]],col=cAt(s2/steps);
-        if(prev){pushTri(prev[0],pt[0],prev[1],col);pushTri(pt[0],pt[1],prev[1],col)}
-        prev=pt}}});
+    /* 빛깔: 화구 아래는 밝은 노랑, 흘러내릴수록 주황→붉은 주황 */
+    const cAt=(u,k)=>{const c=new T.Color().copy(lin("#fff0b8")).lerp(lin("#ffa63c"),clamp(u*1.35,0,1)).lerp(lin("#ff6a20"),smooth(.55,1,u)*.9);return [c.r*k,c.g*k,c.b*k]};
+    /* 굽이치는 중심선: 화구에서 산 아래로 내려가며 좌우로 자연스럽게 굽이친다 */
+    const line=(t0,t1,a0,drift,ph1,ph2,amp)=>{const N=low?9:16,out=[];
+      for(let k=0;k<=N;k++){const u=k/N,t=t0+(t1-t0)*u;
+        const a2=clamp(a0+drift*u*u+amp*(.62*Math.sin(u*3.7+ph1)+.38*Math.sin(u*8.6+ph2))*Math.pow(u,.85),-.93,.93);
+        const rr=r*vAt(t)*.995+.12;
+        out.push([x+Math.sin(a2)*rr,t*h,z+Math.cos(a2)*rr+.55,u]);}
+      return out};
+    /* 중심선을 따라 너비가 변하는 띠: 화구는 가늘고, 아래로 갈수록 넓어졌다 좁아지기를 반복 */
+    const ribbon=(cs,tint,w0,w1,ph)=>{let prev=null;
+      for(let k=0;k<cs.length;k++){const c=cs[k],u=c[3],a=cs[Math.max(0,k-1)],b=cs[Math.min(cs.length-1,k+1)];
+        let tx=b[0]-a[0],ty=b[1]-a[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+        const nx=-ty,ny=tx,hw=r*(w0+(w1-w0)*Math.pow(u,1.45))*(.8+.34*Math.sin(u*9.2+ph))*.5;
+        const pt=[[c[0]-nx*hw,c[1]-ny*hw,c[2]],[c[0]+nx*hw,c[1]+ny*hw,c[2]]],col=cAt(u,tint);
+        if(prev){pushTri(prev[0],pt[0],prev[1],col);pushTri(pt[0],pt[1],prev[1],col)}prev=pt}};
+    const s1=seed()*6.283,s2=seed()*6.283,s3=seed()*6.283,s4=seed()*6.283,a0=(seed()-.5)*.8,dr=(seed()<.5?-1:1)*(.12+seed()*.16);
+    /* 주 줄기: 화구(t .96)에서 산 아래(t .14)까지 굽이치며 흐른다 */
+    ribbon(line(.96,.14,a0,dr,s1,s2,.32),.8,.032,.105,s2);
+    /* 곁가지: 중턱에서 갈라져 반대쪽으로 비스듬히 흐르다 더 일찍 멈추는 비대칭 갈래 */
+    const bt0=.58-seed()*.08,bt1=.27+seed()*.06,side=dr<0?1:-1;
+    const mAt=(t)=>{const u=(.96-t)/(.96-.14);return clamp(a0+dr*u*u+(.62*Math.sin(u*3.7+s1)+.38*Math.sin(u*8.6+s2))*Math.pow(u,.85),-.88,.88)};
+    ribbon(line(bt0,bt1,mAt(bt0)+side*.05,side*(.28+seed()*.18),s3,s4,.16),.6,.02,.058,s3);
+    if(!low&&v.k){const bt0b=.55+seed()*.05,bt1b=.24+seed()*.05;ribbon(line(bt0b,bt1b,mAt(bt0b)+side*.1,side*(.36+seed()*.2),s4,s3,.14),.48,.016,.04,s4)}
+  });
   const hg=new T.BufferGeometry;hg.setAttribute("position",new T.Float32BufferAttribute(hp,3));hg.setAttribute("color",new T.Float32BufferAttribute(hc,3));
   add(new T.Mesh(hg,new T.MeshBasicMaterial({vertexColors:true,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false})),.93);
   /* 화산 입구의 부드러운 불빛 한 점 */
@@ -216,9 +238,10 @@ k=mix(k,c,pow(q,3.2)*0.55);k+=g*(pow(q,9.0)*0.14+pow(q,44.0)*0.22+pow(q,320.0)*0
   if(sm.length)add(new T.Mesh(merge(sm,FK),far),.90);
   /* 이끼 능선 세 줄: 멀수록 하늘빛이 섞이고, 능선마다 둥근 수관 덩이가 솟는다 */
   const dome=(x,y,z,w,h,lo,hi,hz,mist,top)=>{const g=new T.SphereGeometry(1,16,7,0,6.2832,0,1.58);g.scale(w,h,w*.6);g.translate(x,y,z);g.computeVertexNormals();return farTag(paint(g,lo,hi,y,y+h),hz,mist,top)};
-  const crown=(x,y,z,s,lo,hi,hz)=>farTag(paint(ball(s,x,y+s*.7,z,1,1.1),lo,hi,y,y+s*1.8),hz,.15,3);
+  /* 능선의 둥근 수관 덩이: 언덕 표면에 충분히 파묻어 땅에서 자연스럽게 솟게 한다 */
+  const crown=(x,y,z,s,lo,hi,hz)=>farTag(paint(ball(s,x,y+s*.42,z,1,1.05),lo,hi,y,y+s*1.55),hz,.15,3);
   const row=(z,span,n,w,h,lo,hi,hz,mist,trees,tl,th)=>{const o=[];for(let i=0;i<n;i++){const x=-span+2*span*i/(n-1)+R()*5,k=.75+R()*.5,hh=h*k,ww=w*k;o.push(dome(x,-1,z,ww,hh,lo,hi,hz,mist,h*.95));
-      for(let t=0;t<trees;t++){const u=(R()-.5)*1.5,yy=hh*Math.sqrt(Math.max(0,1-u*u))-1.3;o.push(crown(x+u*ww,yy,z+ww*.12,.72+R()*.78,tl,th,hz*.9))}}return o};
+      for(let t=0;t<trees;t++){const u=(R()-.5)*1.24,yy=hh*Math.sqrt(Math.max(.05,1-u*u))-1.35-.28*Math.abs(u);o.push(crown(x+u*ww,yy,z+ww*.07,.72+R()*.78,tl,th,hz*.9))}}return o};
   add(new T.Mesh(merge(row(-64,92,9,18,8.4,"#1a5860","#358c80",.30,.92,low?3:5,"#17525a","#5fb298"),FK),far),.86);
   add(new T.Mesh(merge(row(-47,78,10,14,7.0,"#196254","#43a072",.24,.88,low?2:5,"#17584e","#80d08e"),FK),far),.72);
   add(new T.Mesh(merge(row(-32,150,20,10,4.4,"#18664c","#5fb866",.19,.76,low?2:4,"#165c48","#90d872"),FK),far),.52);
@@ -261,7 +284,7 @@ k=mix(k,c,pow(q,3.2)*0.55);k+=g*(pow(q,9.0)*0.14+pow(q,44.0)*0.22+pow(q,320.0)*0
   const warpX=L.warpX||1e9;
   const tint=x=>x<warpX?new T.Color(1.06,1.0,.86):new T.Color(.84,1.02,1.08);
   const near=[[],[],[],[]],rock0=[],rock1=[],rock2=[],bush=[],tuft=[],flow=[],crys=[];
-  for(let x=-14;x<L.W+16;x+=2.7+R()*3.5){const z=-3.0-R()*4.4,k=R()<.16?2:R()<.34?3:R()<.68?1:0,h=2.8+R()*2.0;near[k].push({x,y:gy(x,z)-.06,z,s:h/TH[k],w:.94+R()*.22,a:R()*6.3,k:.92+R()*.14,c:tint(x)})}
+  for(let x=-14;x<L.W+16;x+=2.7+R()*3.5){const z=-3.0-R()*4.4,k=R()<.16?2:R()<.34?3:R()<.68?1:0,h=2.8+R()*2.0;near[k].push({x,y:gy(x,z)-.22,z,s:h/TH[k],w:.94+R()*.22,a:R()*6.3,k:.92+R()*.14,c:tint(x)})}
   for(let x=-12;x<L.W+14;x+=4.0+R()*5.2){const z=-2.4-R()*4.4,kk=R();if(kk<.42)rock0.push({x,y:gy(x,z)-.08,z,s:.5+R()*.6,a:R()*6.3,k:.9+R()*.18,c:tint(x)});else if(kk<.82)rock1.push({x,y:gy(x,z)-.1,z,s:.42+R()*.5,a:R()*6.3,k:.9+R()*.18,c:tint(x)});else rock2.push({x,y:gy(x,z)-.1,z,s:.5+R()*.45,a:R()*6.3,k:.9+R()*.16,c:tint(x)})}
   for(let x=-10;x<L.W+12;x+=9+R()*9){const z=-3.2-R()*3.6;rock2.push({x,y:gy(x,z)-.1,z,s:.7+R()*.55,a:R()*6.3,k:.9+R()*.16,c:tint(x)})}
   for(let x=-10;x<L.W+12;x+=1.6+R()*2.4){const z=-2.2-R()*4.2;bush.push({x,y:gy(x,z)-.05,z,s:.5+R()*.55,a:R()*6.3,k:.88+R()*.22,c:tint(x)})}
