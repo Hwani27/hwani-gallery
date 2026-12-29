@@ -25,8 +25,8 @@ function make(A){
 const on=def=>ON&&is63(def);
 /* 달: 오른쪽 위 앞. 그림자·원경 하이라이트 방향이 같은 쪽을 본다 */
 const SUN=[9.5,7.2,5.0];
-/* 하늘 돔 안에서 달이 보이는 방향(원점=돔 중심) */
-const MOON=[0.060,0.123,-0.992];
+/* 하늘 돔 안에서 달이 보이는 방향(원점=돔 중심): 상단 별 바·우상단 '낮음' 버튼을 피해 아래·안쪽(왼쪽) 빈 하늘로 */
+const MOON=[-0.014,0.116,-0.993];
 const lin=h=>new T.Color(h).convertSRGBToLinear();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 const rand=seed=>{let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}};
@@ -422,9 +422,13 @@ function buildProps(W3,L,R,low,S,SP){
   if(shard.length){const sm=[];stamp(shardGeo(),shard,sm);oneMesh(sm,new T.MeshLambertMaterial({vertexColors:true,emissive:lin("#8ae8f0"),emissiveIntensity:.5}))}
   /* 사각 입간판(네온 아이콘 4종) — static, 종류마다 합쳐 그린다 */
   const byK=[[],[],[],[]];const boards=[];
-  for(let x=4.5;x<L.W;x+=8.5+R()*6){const z=-5.7-R()*1.2,k=(R()*4)|0;const y=gy(x,z)+.42;
-    byK[k].push({x,y,z,s:.62+R()*.1,a:(R()-.5)*.3,k:1});SP.push({x,y,z:z+.2,col:SIGN_COL[k]});
-    const bg=box(.74,.82,.06);bg.translate(x,y-.03,z-.06);boards.push(bg)}
+  for(let x=4.5;x<L.W;x+=8.5+R()*6){const z=-5.7-R()*1.2;
+    /* 가로등 밑동을 가리지 않게 가까우면 옆으로 비키고, 그래도 겹치면 건너뛴다 */
+    let bx=x;for(let q=0;q<2;q++)for(const l of lampX)if(Math.abs(l[0]-bx)<1.3)bx=l[0]+(bx>=l[0]?1.6:-1.6);
+    if(lampX.some(l=>Math.abs(l[0]-bx)<1.25))continue;
+    const k=(R()*4)|0;const y=gy(bx,z)+.42;
+    byK[k].push({x:bx,y,z,s:.62+R()*.1,a:(R()-.5)*.3,k:1});SP.push({x:bx,y,z:z+.2,col:SIGN_COL[k]});
+    const bg=box(.74,.82,.06);bg.translate(bx,y-.03,z-.06);boards.push(bg)}
   byK.forEach((list,k)=>{if(!list.length)return;const sm=signQuads(list,signTex(k));W3.group.add(sm)});
   if(boards.length)oneMesh(boards.map(b=>paint(b,"#33296a","#493c88",-4,3)),new T.MeshLambertMaterial({vertexColors:true}));
   /* 가로등·입간판 아래 젖은 바닥에 번지는 빛웅덩이 */

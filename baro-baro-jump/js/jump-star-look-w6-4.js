@@ -273,11 +273,23 @@ k+=vec3(0.84,0.93,1.0)*s1*0.95*smoothstep(-0.02,0.04,y);
 vec2 g2=vec2(u*62.0+3.1,y*54.0+1.7);vec2 id2=floor(g2);vec2 f2=fract(g2)-0.5;float h2=h21(id2+7.3);
 float s2=step(0.90,h2)*smoothstep(0.11,0.02,length(f2))*(0.5+0.5*sin(uT*(0.5+h2*1.5)+h2*40.0));
 k+=vec3(1.0,0.95,0.82)*s2*1.05*smoothstep(-0.02,0.05,y);
-/* 은은한 달 */
+/* 은은한 달: 매끈한 원형 그라디언트(가장자리로 갈수록 살짝 어둡게) + 부드러운 크레이터, 사선 줄무늬 없음 */
 vec3 md=normalize(vec3(-0.118,0.205,-1.0));float q=max(dot(d,md),0.0);
 k+=uMoon*(pow(q,70.0)*0.13+pow(q,900.0)*0.2);
 float disc=smoothstep(0.99972,0.99994,q);
-k=mix(k,uMoon*(0.92+0.06*sin(d.x*800.0+d.y*640.0)),disc*0.88);
+vec3 mx=normalize(cross(md,vec3(0.0,1.0,0.0)));vec3 my=cross(md,mx);
+vec2 muv=vec2(dot(d,mx),dot(d,my))/0.0195;
+float mr=length(muv)/1.26;
+float limb=1.0-0.24*smoothstep(0.25,1.0,mr);
+float cr=0.0;
+cr+=exp(-dot(muv-vec2(-0.34,0.20),muv-vec2(-0.34,0.20))/0.070)*0.16;
+cr+=exp(-dot(muv-vec2(0.30,-0.16),muv-vec2(0.30,-0.16))/0.045)*0.14;
+cr+=exp(-dot(muv-vec2(0.05,0.42),muv-vec2(0.05,0.42))/0.022)*0.11;
+cr+=exp(-dot(muv-vec2(-0.10,-0.44),muv-vec2(-0.10,-0.44))/0.030)*0.09;
+cr+=exp(-dot(muv-vec2(0.44,0.36),muv-vec2(0.44,0.36))/0.018)*0.08;
+cr+=exp(-dot(muv-vec2(-0.52,-0.12),muv-vec2(-0.52,-0.12))/0.020)*0.08;
+vec3 mc=uMoon*(limb*(0.96-cr)+0.05*smoothstep(0.0,0.9,mr));
+k=mix(k,mc,disc*0.90);
 /* 오로라 커튼: 부드러운 물결 띠 + 아래로 흐르는 빛살 */
 float vf=smoothstep(-0.01,0.035,y)*(1.0-smoothstep(0.20,0.30,y));
 float ray=0.42+0.58*sin(u*46.0+sin(u*6.0+uT*0.10)*2.2+uT*0.14);
