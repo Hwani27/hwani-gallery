@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 외전 '깜깜한 성벽'(E-2, uid dream-2, 꿈속 성벽 · 테마 cave) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 이 파일은 아무것도 하지 않는다(지금 게임 그대로).
+   - 이 무대에서 기본으로 켜진다(v6.9.90). 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 이 파일은 아무것도 하지 않는다(예전 그림체 그대로).
    - 보이는 모양만 바꾼다. 타일·적 자리·속도·부딪히는 크기·카메라·난이도·저장·광고·결제는 건드리지 않는다.
    - 원작 특색 유지: 동굴처럼 깜깜해진 꿈속 성벽. 깊은 남보라 석재 성벽 + 아치 감실 + 천장 둥근 볼트·종유석 + 벽면 횃불의 따뜻한 빛웅덩이.
      * 100% 절차적 캔버스/셰이더 자산(외부 그림 파일 0).
@@ -8,8 +8,8 @@
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
-let STAR=false;try{STAR=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-if(!STAR)return;                                /* ?look=star 없으면 기존 JUMPLOOK 체인을 건드리지 않는다 */
+let STAR=true;try{const lk=new URLSearchParams(location.search).get("look");STAR=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
+if(!STAR)return;                                /* ?look=off(?look=0 · ?look=classic) 이면 기존 JUMPLOOK 체인을 건드리지 않는다(예전 그림체) */
 const BASE=typeof window.JUMPLOOK==="function"?window.JUMPLOOK:null;
 const NOOP={on:()=>false,world(){},after(){},tick(){},face53:()=>null,bori:h=>h,sun:()=>null,grade:()=>null,mood(){},state:()=>null};
 
