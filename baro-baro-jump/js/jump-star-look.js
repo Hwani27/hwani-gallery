@@ -1,5 +1,5 @@
 /* 1-1 새 그림체 시험판 (별자국 '별빛 장난감 마을' 그림체를 three.js r128 로 옮긴 것)
-   - 주소에 ?look=star 를 붙였을 때, 1-1 에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+   - 1-1 에서는 기본으로 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 돌아간다.
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라는 건드리지 않는다.
    - 그림 파일은 없다. 나무·구름·언덕은 모양으로, 돌담은 셰이더로, 얼굴과 옷은 작은 캔버스로 만든다.
    옮겨 온 곳(Hwani27/toss-boardgames, games/byeoljaguk/src/scene):
@@ -8,7 +8,8 @@
 window.JUMPLOOK=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+/* 기본 켜짐. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 끈다 */
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");if(lk!==null&&lk!=="star")ON=false}catch(e){}
 const on=def=>ON&&!!def&&def.id==="1-1";
 /* 해: 왼쪽 앞 낮은 자리. 별자국 노을 해(-0.8, 0.46, 0.42)와 같은 쪽 */
 const SUN=[-12,5.6,5];
@@ -222,7 +223,7 @@ function faceTex(who,mood){return tex("lk-"+who+"-"+mood,256,256,g=>{g.scale(2,2
 function soft(){return tex("lk-blob",64,64,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);q.addColorStop(0,"rgba(0,0,0,.9)");q.addColorStop(.55,"rgba(0,0,0,.5)");q.addColorStop(1,"rgba(0,0,0,0)");g.clearRect(0,0,w,w);g.fillStyle=q;g.fillRect(0,0,w,w)})}
 /* 바로의 표정 이름(지금 게임) → 별자국 표정 */
 const MOOD={open:"calm",blink:"blink",hurt:"surprise",happy:"smile",focus:"focus"};
-function face53(skin,ex){if(!ON||skin!=="cap")return null;return faceTex("baro",A.state==="dying"&&ex==="hurt"?"sulk":MOOD[ex]||"calm")}
+function face53(skin,ex){if(!ON||skin!=="cap"||!(A.L&&on(A.L.def)))return null;return faceTex("baro",A.state==="dying"&&ex==="hurt"?"sulk":MOOD[ex]||"calm")}
 /* 바로 옷: 색과 멜빵·고글은 지금 설정 그대로, 잔무늬만 펴서 매끈한 장난감 결로 */
 function cloth(slot){return tex("lk-cl-"+slot,64,128,(g,w,h)=>{const v=(y,H,a,b)=>{const q=g.createLinearGradient(0,y,0,y+H);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,y,w,H)};
   if(slot==="leg"){v(0,h*.8,"#3c4f78","#2c3c61");v(h*.8,h*.2,"#8a5636","#6d4128");g.fillStyle="#a86c45";g.fillRect(0,h*.8,w,5);return}
@@ -243,7 +244,7 @@ function hero(){const p=A.player;if(!p||!p.userData.face53)return;const u=p.user
   S.idle=pl&&Math.abs(pl.vx)<.002&&pl.ground&&A.state==="play"?S.idle+1:0;
   if(S.mood){F.mat.map=faceTex("baro",S.mood);F.m.visible=true}else if(S.idle>420&&F.ex==="open"){F.mat.map=faceTex("baro","sleepy");F.m.visible=true;S.slp=1}else if(S.slp){S.slp=0;F.m.visible=F.ex!=="open";if(F.m.visible)F.mat.map=face53("cap",F.ex)}}
 /* 약콩: 노란 머리·밀짚모자·초록 셔츠 설정은 그대로, 얼굴·깃·단추·물뿌리개는 별자국 것 */
-function bori(h){if(!ON)return h;const ud=h.children[0].userData,flat=c=>A.std({color:c,roughness:.82,envMapIntensity:.35}),skin=flat("#f6bd8c"),hair=flat("#e2a53a"),straw=flat("#ecc878"),shirt=flat("#4f9f55"),trou=flat("#7a5a3a");
+function bori(h){if(!ON||!(A.L&&on(A.L.def)))return h;const ud=h.children[0].userData,flat=c=>A.std({color:c,roughness:.82,envMapIntensity:.35}),skin=flat("#f6bd8c"),hair=flat("#e2a53a"),straw=flat("#ecc878"),shirt=flat("#4f9f55"),trou=flat("#7a5a3a");
   const box=(p,w,hh,d,m,x,y,z)=>{const q=new T.Mesh(A.bevelBox(w,hh,d,Math.min(w,hh,d)*.3),m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;p.add(q);return q};
   let face=null;ud.head.traverse(o=>{if(!o.isMesh)return;if(o.userData.fce53){face=o;return}const c=o.material.color;if(o.material.map)o.material=skin;else o.material=c.getHex()===lin(15251530).getHex()?hair:c.getHex()===lin(15257738).getHex()?straw:o.material});
   ud.torso.children.forEach(o=>{if(o.isMesh)o.material=shirt});[ud.armL,ud.armR].forEach(a=>a.traverse(o=>{if(o.isMesh)o.material=skin}));[ud.legL,ud.legR].forEach(a=>a.traverse(o=>{if(o.isMesh)o.material=trou}));
