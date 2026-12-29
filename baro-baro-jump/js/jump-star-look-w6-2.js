@@ -292,15 +292,16 @@ gl_FragColor=vec4(k,1.0);
 
   /* 원경 지붕 마을 두 줄 + 풍차: 멀수록 노을 헤이즈가 짙고, 밑동은 헤이즈·구름에 묻힌다 */
   /* 원경 겹은 카메라를 따라 cx*f 만큼 밀려(패럴랙스) 화면에는 geoX≈[-17,L.W*.06+24] 구간만 보인다. 그 구간만 짓는다 */
-  const farA=farMat({lit:"#ffe8d6",shade:"#8f4d74",haze:PAL.haze,cool:PAL.hazeCool,lo:1.2,hi:6.0});
-  const farB=farMat({lit:"#ffe2cc",shade:"#7a3a56",haze:PAL.haze,cool:PAL.hazeCool,lo:0,hi:2.6});
+  const farA=farMat({lit:"#ffe8d6",shade:"#8f4d74",haze:PAL.haze,cool:PAL.hazeCool,lo:1.6,hi:7.6});
+  const farB=farMat({lit:"#ffe2cc",shade:"#7a3a56",haze:PAL.haze,cool:PAL.hazeCool,lo:.4,hi:3.6});
   const farC=farMat({lit:"#fff6ea",shade:"#f2b6a6",haze:PAL.haze,cool:PAL.hazeCool,lo:.5,hi:3.0});
   const farD=farMat({lit:"#fffaf0",shade:"#f8cdb8",haze:PAL.haze,cool:PAL.hazeCool,lo:.2,hi:1.9});
 
   const rowA=roofRow(R,-21,27,-98,{step:11.5,millXs:[-7.0,21.0],w0:4.6,h0:8.8,hz:.34,mist:.6,lo:"#5e3466",hi:"#9a5a88",roofLo:"#8f427a",roofHi:"#ff9470"});
-  const mA=new T.Mesh(rowA.geo,farA);addLayer(mA,.955);
+  /* 두 줄 모두 아래로 내려 밑동이 구름 띠 안으로 잠기게 (떠 보이지 않게) */
+  const mA=new T.Mesh(rowA.geo,farA);addLayer(mA,.955,-1.5);
   const rowB=roofRow(R,-15,30,-66,{step:10.5,millXs:[8.6],w0:3.0,h0:6.4,hz:.10,mist:.35,lo:"#3c1c48",hi:"#703a68",roofLo:"#6e2e50",roofHi:"#ff9462"});
-  const mB=new T.Mesh(rowB.geo,farB);addLayer(mB,.915);
+  const mB=new T.Mesh(rowB.geo,farB);addLayer(mB,.915,-1.15);
   /* 가까운 지붕의 작은 불 켜진 창 (원경 겹과 같은 붙박이 점) */
   {const mkWin=(m,list,zf)=>{if(!list.length)return;const a=new Float32Array(list.length*3),c=new Float32Array(list.length*3),w=lin("#ffd98e");
      list.forEach((p,i)=>{a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2]+zf;c[i*3]=w.r;c[i*3+1]=w.g;c[i*3+2]=w.b});
@@ -310,15 +311,16 @@ gl_FragColor=vec4(k,1.0);
    mkWin(mA,rowA.wins,.6);mkWin(mB,rowB.wins,.6);}
   /* 풍차 날개: 겹과 같은 패럴랙스로 따라오며 돈다 */
   {const millMat=farMat({lit:"#f0d0b8",shade:"#a05a72",haze:PAL.haze,cool:PAL.hazeCool,lo:-50,hi:-40});
-   const addMills=(mills,f)=>{mills.forEach((q,i)=>{const mm=new T.Mesh(bladeGeo(q.r),millMat);mm.name=NAME;mm.frustumCulled=false;mm.castShadow=mm.receiveShadow=false;
-     mm.position.set(q.x,q.y,q.z);W3.group.add(mm);S.mills.push({m:mm,x:q.x,f,sp:(i%2?-1:1)*(.42+R()*.14),ph:R()*6.28});})};
-   addMills(rowA.mills,.955);addMills(rowB.mills,.915);}
+   const addMills=(mills,f,dy)=>{mills.forEach((q,i)=>{const mm=new T.Mesh(bladeGeo(q.r),millMat);mm.name=NAME;mm.frustumCulled=false;mm.castShadow=mm.receiveShadow=false;
+     mm.position.set(q.x,q.y+dy,q.z);W3.group.add(mm);S.mills.push({m:mm,x:q.x,f,sp:(i%2?-1:1)*(.42+R()*.14),ph:R()*6.28});})};
+   addMills(rowA.mills,.955,-1.5);addMills(rowB.mills,.915,-1.15);}
 
   /* 노을 구름 바다 층 */
   const addCloud=(x0,x1,z,o,f,amp,sp,mat)=>{const c=new T.Mesh(cloudSea(R,x0,x1,z,o),mat);
     c.name=NAME;c.frustumCulled=false;c.castShadow=c.receiveShadow=false;W3.group.add(c);
     S.clouds.push({m:c,f,x0:0,amp:amp||0,sp:sp||0,ph:R()*6.28});return c};
-  addCloud(-10,20,-44,{step:11,s0:1.6,s1:2.4,y0:-1.0,yoff:.5,hz:.28,mist:.72,det:0,lo:"#e8a0b0",hi:"#ffe2cc"},.94,0,0,farC);
+  /* 먼 지붕 마을 밑동을 감싸는 노을 구름 띠: 좌우로 넓게, 둥근 구름을 촘촘히 얹어 밑동을 안개처럼 덮는다 */
+  addCloud(-26,34,-44,{step:7.6,s0:1.15,s1:1.75,y0:-.85,yoff:.5,hz:.28,mist:.74,det:1,lo:"#e8a0b0",hi:"#ffe6d2"},.94,0,0,farC);
   addCloud(-8,25,-28,{step:10,s0:1.0,s1:1.5,y0:-0.4,yoff:.35,hz:.12,mist:.5,det:1,lo:"#eaaab0",hi:"#ffead8"},.895,.35,.09,farC);
   addCloud(-5,44,-13.5,{step:7.4,s0:.55,s1:.85,y0:-0.35,yoff:.2,hz:.03,mist:.3,det:1,lo:"#f2b8b4",hi:"#fff4e6"},.76,.25,.08,farD);
 
@@ -388,6 +390,20 @@ gl_FragColor=vec4(k,1.0);
     p.name=NAME;p.frustumCulled=false;S.group.add(p);S.motes=p;S.moteV=vel;S.moteX=bx;}
 }
 
+/* 체크포인트 깃발: 흐린 회색 천 대신 선명한 색 + 어두운 테두리 실루엣으로 노을 배경과 또렷이 구분 */
+function restyleCpFlags(L,o){
+  const cps=(L&&L.cps)||[];const col=lin(o.cloth),em=lin(o.emissive),ol=lin(o.outline);
+  cps.forEach(cp=>{const u=cp&&cp.mesh&&cp.mesh.userData;if(!u||!u.cloth)return;const cl=u.cloth,m=cl.material;
+    if(!m||(m.userData&&m.userData.cpFlag62))return;
+    m.color.copy(col);if(m.emissive){m.emissive.copy(em);m.emissiveIntensity=o.ei||.4}
+    m.roughness=.72;m.needsUpdate=true;
+    cl.scale.set(1.18,1.18,1);cl.position.set(.40,.52,0);
+    const om=new T.MeshBasicMaterial({map:m.map||null,color:ol,alphaTest:.5,side:T.DoubleSide,fog:false,toneMapped:false,depthWrite:false});
+    const edge=new T.Mesh(cl.geometry,om);edge.scale.set(1.2,1.2,1);edge.position.set(0,0,-.02);edge.renderOrder=-1;cl.add(edge);
+    m.userData=Object.assign(m.userData||{},{cpFlag62:1});
+  });
+}
+
 /* ---------- 발판·빛: 월드가 다 지어진 뒤 ---------- */
 function after(def){
   if(!on(def)){if(S){S=null;try{A.renderer.toneMappingExposure=1.15}catch(e){}}return}
@@ -434,6 +450,7 @@ function after(def){
   W3.group.traverse(o=>{if(o.isMesh&&o.material===chim0)o.material=chimM});
   /* 벽 등불이 있으면 은은하게 */
   W3.lightSpots.forEach(s=>s.i*=.32);
+  restyleCpFlags(L,{cloth:"#1fd8c8",emissive:"#0a6e66",outline:"#0b2f3e",ei:.45});
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
   A.scene.background=lin(PAL.horizon);A.scene.fog.color.copy(HZC);light();
 }
