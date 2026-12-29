@@ -64,13 +64,13 @@ function field(geo,mat,list,o){o=o||{};const W=22,by=new Map;list.forEach(p=>{co
 
 /* ---------- 재질 ---------- */
 /* 성벽돌 셰이더(1-1·2-1 것과 같은 셈): 도드라진 사각 성벽돌과 그 사이 줄눈. 가까우면 돌마다 둥근 모서리, 멀면 고른 색으로 녹인다 */
-function stoneMat(o){const m=A.std({color:16777215,roughness:.92,envMapIntensity:.22,flatShading:true});m.extensions={derivatives:true};
+function stoneMat(o){const m=A.std({color:16777215,roughness:.92,envMapIntensity:.22,flatShading:false});m.extensions={derivatives:true};
   m.onBeforeCompile=sh=>{sh.uniforms.uA={value:o.a};sh.uniforms.uB={value:o.b};sh.uniforms.uC={value:o.c};sh.uniforms.uGap={value:o.gap};sh.uniforms.uSz={value:new T.Vector2(o.w,o.h)};
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nlw=instanceMatrix*lw;\n#endif\nvLw=(modelMatrix*lw).xyz;}");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vLw;uniform vec3 uA;uniform vec3 uB;uniform vec3 uC;uniform vec3 uGap;uniform vec2 uSz;
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;varying vec3 vNw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);vec3 nw=normal;\n#ifdef USE_INSTANCING\nlw=instanceMatrix*lw;nw=mat3(instanceMatrix)*nw;\n#endif\nvLw=(modelMatrix*lw).xyz;vNw=normalize(mat3(modelMatrix)*nw);}");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vLw;varying vec3 vNw;uniform vec3 uA;uniform vec3 uB;uniform vec3 uC;uniform vec3 uGap;uniform vec2 uSz;
 float lh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float lbox(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;}`).replace("#include <color_fragment>",`#include <color_fragment>
-{vec3 an=abs(normalize(cross(dFdx(vLw),dFdy(vLw))));vec2 q=an.y>0.7?vLw.xz:(an.x>an.z?vec2(vLw.z+31.0,vLw.y):vLw.xy);
+{vec3 an=abs(normalize(vNw));vec2 q=an.y>0.7?vLw.xz:vLw.xy;
 float row=floor(q.y/uSz.y+0.001);float wd=uSz.x*(0.86+0.34*lh(vec2(row,3.0)));float sx=q.x/wd+lh(vec2(row,9.0));vec2 id=vec2(floor(sx),row);
 vec2 lp=vec2((fract(sx)-0.5)*wd,(fract(q.y/uSz.y+0.001)-0.5)*uSz.y);vec2 hs=vec2(wd,uSz.y)*0.5-0.022;
 float aa=max(0.012,length(fwidth(q))*0.75);float d=lbox(lp,hs,0.115);float ins=1.0-smoothstep(-aa,aa,d);
@@ -100,11 +100,15 @@ function lavaTex(){if(texs.lava)return texs.lava;const c=document.createElement(
   for(let i=0;i<28;i++){const x=r()*256,y=r()*128,w=8+r()*30;g.fillStyle=`rgba(255,${220+r()*30|0},${120+r()*60|0},${.35+r()*.35})`;g.beginPath();g.ellipse(x,y,w,2+r()*4,0,0,6.3);g.fill()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.lava=t}
 function glowTex(){if(texs.glow)return texs.glow;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,"rgba(255,255,255,1)");q.addColorStop(.35,"rgba(255,220,150,.7)");q.addColorStop(1,"rgba(255,140,60,0)");g.fillStyle=q;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;A.keepTex(t);return texs.glow=t}
-/* 용암 폭포 그림: 위는 밝고 아래로 갈수록 붉게, 세로 줄기 결 */
+/* 용암 폭포 그림: 위아래로 이어 붙여도 이음새가 없도록 세로 주기 결만 담는다 (밝기 색 변화는 정점 색으로) */
 function fallTex(){if(texs.fall)return texs.fall;const c=document.createElement("canvas");c.width=64;c.height=128;const g=c.getContext("2d");
-  const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,"#ffd27a");gr.addColorStop(.25,"#ff9a2e");gr.addColorStop(1,"#ff5a1c");g.fillStyle=gr;g.fillRect(0,0,64,128);
-  const r=rand(19);for(let i=0;i<26;i++){const x=r()*64,w=2+r()*7,y0=r()*128,h=18+r()*60;g.fillStyle=`rgba(255,${210+r()*40|0},${120+r()*70|0},${.18+r()*.3})`;g.fillRect(x,y0,w,h);if(y0+h>128)g.fillRect(x,y0-128,w,h)}
-  for(let i=0;i<16;i++){const x=r()*64;g.fillStyle="rgba(140,40,14,.22)";g.fillRect(x,r()*128,1+r()*2,20+r()*40)}
+  for(let y=0;y<128;y++){const k=.5+.5*Math.cos(y/128*6.2832*2);g.fillStyle=`rgb(${Math.round(250+5*k)},${Math.round(158+40*k)},${Math.round(62+22*k)})`;g.fillRect(0,y,64,1)}
+  const r=rand(19);
+  for(let i=0;i<30;i++){const x=r()*64,w=2+r()*7,y0=r()*128,h=18+r()*60,bright=r()<.6,a=.28+r()*.34,b=.16+r()*.2;
+    const q=g.createLinearGradient(0,0,0,h);
+    if(bright){q.addColorStop(0,"rgba(255,246,206,0)");q.addColorStop(.5,`rgba(255,${222+r()*28|0},${140+r()*60|0},${a})`);q.addColorStop(1,"rgba(255,246,206,0)")}
+    else{q.addColorStop(0,"rgba(140,40,14,0)");q.addColorStop(.5,`rgba(140,42,14,${b})`);q.addColorStop(1,"rgba(140,40,14,0)")}
+    g.save();g.translate(x,y0);g.fillStyle=q;g.fillRect(0,0,w,h);g.fillRect(0,128,w,h);g.fillRect(0,-128,w,h);g.restore()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.fall=t}
 /* 마그마 블록 그림: 검붉은 현무암 바탕에 노란 균열 */
 function crackTex(){if(texs.crack)return texs.crack;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
@@ -159,9 +163,12 @@ function fTower(o,x,base,z,w,h,op){op=op||{};const d=op.d||1.3,top=base+h;
   if(op.roof)fCone(o,x,top+mh*.5,z,w*(op.rw||.84),rh,op.rseg||4,op.rlo||R_LO,op.rhi||R_HI,(op.rseg||4)===4?Math.PI/4:0,top+mh*.5+rh);
   if(op.win!==0){const nw=op.win||2;for(let i=0;i<nw;i++){const wy=base+h*(.34+.26*(i%3))+(i>=3?.1*h:0),wx=x+(op.wx||0)+(i%2&&nw>1?(i%2?w*.17:-w*.17):0);
     fGlow(o,wx,wy,z+d/2+.04,op.ww||.18,op.wh||.4,op.wlo,op.whi);if(op.halo&&i===0)o.H.push([wx,wy,z+d/2+.14,0xffb04a])}}
-  if(op.flag){const fh=op.flag,ft=top+(op.roof?mh*.5+rh*.92:mh),fx=x+(op.fx||0);
-    fBox(o,fx,top+mh*.3,z,.06,ft-top-mh*.3+.02,.06,"#4a2c44","#7a4a5c",ft);
-    fFlag(o,fx,ft+.02,z,fh*1.5,fh*.42)}}
+  if(op.flag){const fh=op.flag,fx=x+(op.fx||0);
+    /* 깃대를 지붕 꼭대기(또는 성가퀴 위)부터 세우고, 깃발은 깃대 꼭대기에 달아 허공에 뜬 조각처럼 보이지 않게 한다 */
+    const apex=top+mh*.5+(op.roof?rh:0),pb=op.roof?apex-.18:top+mh*.3,pt=(op.roof?apex:top+mh)+fh*.95;
+    fBox(o,fx,pb,z,.075,pt-pb,.075,"#3a1e3a","#8a5a70",pt);
+    fFlag(o,fx,pt+.02,z+.07,fh*1.35,fh*.46);
+    fGlow(o,fx,pt+.07,z+.1,.11,.11,"#ffd66a","#fff2b8")}}
 /* 이어지는 성벽 + 아래 턱돌·버팀벽 + 윗 성가퀴 + 총안(발광 창) */
 function fWall(o,x0,x1,base,z,h,op){op=op||{};const w=x1-x0;if(w<.3)return;const x=(x0+x1)/2,top=base+h,d=op.d||1.05;
   fBody(o,x,base,z,w,h,d,(op.far?FST:WST)(base,h),top);
@@ -275,19 +282,26 @@ k=mix(k,c,pow(q,4.0)*0.5);k+=g*(pow(q,10.0)*0.16+pow(q,60.0)*0.26+pow(q,400.0)*0
     add(commit(o,farFar,.9,.4),.90);}
   /* 3) 주 성채 스카이라인 (f .85, z -25): 탑과 탑을 잇는 성가퀴 성벽, 창과 깃발, 성벽 틈으로 흐르는 용암 폭포 */
   {const rr=rand(4409),o=farLayer(.05,.5),Z=-25;
-    let px=-16,pr=null;
+    let px=-16,pr=null;const walls=[];
     while(px<48){const w=1.9+rr()*.8,h=4.6+rr()*3.0,cx0=px+w/2;
-      if(pr!==null&&px-pr>1) fWall(o,pr,px,0,Z-1.0,2.1+rr()*1.3,{d:.85});
+      if(pr!==null&&px-pr>1){const hW=2.1+rr()*1.3; fWall(o,pr,px,0,Z-1.0,hW,{d:.85}); walls.push([pr,px,hW]);}
       const rf=rr()<.62;
       const top=h+(rf?w*(.9+rr()*.25)+.44:.44);
       fTower(o,cx0,0,Z,w,h,{d:1.15,roof:rf,rh:w*(.9+rr()*.25),win:1+(rr()<.5?1:0),flag:!rf&&rr()<.55?.7+rr()*.4:0,halo:true,
         hi:rr()<.5?"#e4885a":"#d67a5c",lo:rr()<.5?B_LO:"#5e2850"});
       if(!rf&&rr()<.55)fBrazier(o,cx0,top+.02,Z+.2,.8,true);
       pr=px+w;px=pr+5+rr()*4.5;}
-    const g=commit(o,farMid,1.25,.5);
     S.fallT=fallTex().clone();S.fallT.needsUpdate=true;S.fallT.wrapS=S.fallT.wrapT=T.RepeatWrapping;
-    S.fallM=new T.MeshBasicMaterial({map:S.fallT,color:lin("#ffffff"),toneMapped:false,fog:false,transparent:true,opacity:.95,side:T.DoubleSide});
-    [3,11,20,29].forEach((fx,i)=>{const len=4.4+(i%2)*.7;const m=new T.Mesh(new T.PlaneGeometry(1.0,len),S.fallM);m.position.set(fx,4.2-len/2,Z+1.25);m.name="skylook23";g.add(m)});
+    S.fallM=new T.MeshBasicMaterial({map:S.fallT,color:lin("#ffffff"),toneMapped:false,fog:false,transparent:true,opacity:.95,side:T.DoubleSide,vertexColors:true});
+    /* 성가퀴 위로 흘러넘쳐 벽면을 타고 용암 호수까지 떨어지는 폭포: 탑과 탑 사이 성벽에 세운다 */
+    const fp=[],fu=[],fc=[],fi=[];let fn=0;const ct=lin("#fff2cc"),cb=lin("#ff6a24");
+    walls.forEach(([a,b,hW],i)=>{const w=b-a;if(w<1.4)return;const cx1=(a+b)/2,wt=Math.min(.62,w*.24),wb=wt*1.65,ty=hW+.34,by=-1.5,zz=Z-1+.5;
+      fp.push(cx1-wt,ty,zz, cx1+wt,ty,zz, cx1+wb,by,zz, cx1-wb,by,zz);fu.push(0,0, 1,0, 1,(ty-by)/2.6, 0,(ty-by)/2.6);fi.push(fn,fn+3,fn+1,fn+1,fn+3,fn+2);fn+=4;
+      for(let q=0;q<4;q++){const c=q<2?ct:cb;fc.push(c.r,c.g,c.b)}
+      o.H.push([cx1,ty+.15,zz+.3,0xffb04a]);});
+    const g=commit(o,farMid,1.25,.5);
+    if(fn){const fg=new T.BufferGeometry;fg.setAttribute("position",new T.Float32BufferAttribute(fp,3));fg.setAttribute("uv",new T.Float32BufferAttribute(fu,2));fg.setAttribute("color",new T.Float32BufferAttribute(fc,3));fg.setIndex(fi);
+      const fmesh=new T.Mesh(fg,S.fallM);fmesh.name="skylook23";g.add(fmesh);}
     add(g,.85);}
   /* 4) 용암 호수 위 망루와 큰 성문 (f .72, z -12.5): 가까이서 올려다보는 요새 안쪽 성채. 화로 불꽃과 깃발 */
   {const rr=rand(5501),o=farLayer(.06,.48),Z=-12.5;
@@ -298,10 +312,16 @@ k=mix(k,c,pow(q,4.0)*0.5);k+=g*(pow(q,10.0)*0.16+pow(q,60.0)*0.26+pow(q,400.0)*0
       fTower(o,kx,-1,Z,kw,kh,{d:1.5,roof:i%2===0,rh:kw*.95,win:3,flag:i%2===1?.9:0,halo:true,ww:.22,wh:.46});
       fBanner(o,kx-kw*.17,top-1.15,Z+1.52,kw*.17,1.7);fBanner(o,kx+kw*.17,top-1.15,Z+1.52,kw*.17,1.4);
       fBrazier(o,kx+(i%2?kw*.32:-kw*.32),top+.46,Z+1.05,1.1,true);});
-    /* 큰 성문: 양쪽 탑 + 아치 + 철문 격자, 문 안쪽으로 용암이 쏟아진다 */
+    /* 큰 성문: 양쪽 탑 + 아치 + 철문 격자. 폭포는 성문 앞을 가로막지 않게 오른쪽 성문 탑 성가퀴 틈으로 옮긴다 */
     fGate(o,28,-1,Z,3.4,1.9,7.8,{tvA:{flag:.95},tvB:{}});
+    o.H.push([30.33,7.26,Z+.95,0xffb04a]);
     const g=commit(o,farMid,2.1,.5);
-    const m=new T.Mesh(new T.PlaneGeometry(1.15,4.2),S.fallM);m.position.set(28,1.9,Z+1.6);m.name="skylook23";g.add(m);
+    {const gx1=30.33,ty=7.22,by=-1.5,zz=Z+.80;const fg=new T.BufferGeometry;
+      fg.setAttribute("position",new T.Float32BufferAttribute([gx1-.23,ty,zz, gx1+.23,ty,zz, gx1+.44,by,zz, gx1-.44,by,zz],3));
+      fg.setAttribute("uv",new T.Float32BufferAttribute([0,0, 1,0, 1,(ty-by)/2.6, 0,(ty-by)/2.6],2));
+      const ct=lin("#fff2cc"),cb=lin("#ff6a24"),cc=[];for(let q=0;q<4;q++){const c=q<2?ct:cb;cc.push(c.r,c.g,c.b)}
+      fg.setAttribute("color",new T.Float32BufferAttribute(cc,3));fg.setIndex([0,3,1,1,3,2]);
+      const fm2=new T.Mesh(fg,S.fallM);fm2.name="skylook23";g.add(fm2);}
     add(g,.72);}
   /* 5) 가까운 폐허·현무암 (f .60, z -6.8): 부서진 성벽 조각, 현무암 주상절리, 흑요석 바위 */
   {const rr=rand(6607),o=farLayer(.06,.44),Z=-6.8;
@@ -377,7 +397,14 @@ function after(def){if(!on(def)){if(S){try{A.LT.rim.userData.tod7=undefined}catc
   const caps=[[],[],[]],R=rand(9);
   /* 발판(솔리드) 더미는 가장 큰 인스턴스 박스 메시. 성벽돌 재질로 바꾼다 */
   let groundMesh=null;W3.group.traverse(o=>{if(!o.isInstancedMesh||o.name==="skylook23")return;if(o.geometry===M.box&&o.count>50&&(!groundMesh||o.count>groundMesh.count))groundMesh=o});
-  if(groundMesh){groundMesh.geometry=new T.BoxGeometry(1,1,1.2);groundMesh.material=wall}
+  /* 바닥 블록: 이웃 블록과 살짝 겹치게(x 1.02) 하고, 옆·위 면의 앞쪽 모서리를 뒤로 살짝 물려(0.585)
+     옆면이 앞면과 같은 깊이에서 깜박이던 1px 세로 이음새를 없앤다 */
+  if(groundMesh){const bg=new T.BoxGeometry(1.02,1,1.2),bp=bg.attributes.position,bn=bg.attributes.normal;
+    for(let i=0;i<bp.count;i++){
+      if(bn.getZ(i)<.5&&bp.getZ(i)>.55)bp.setZ(i,.585);
+      /* 블록 경계에 1px 보이는 +x 옆면 조각은 앞면과 같은 법선·같은 패턴을 쓰게 해서 이음새가 보이지 않게 한다 */
+      if(bn.getX(i)>.5)bn.setXYZ(i,0,0,1);}
+    bg.attributes.position.needsUpdate=true;bg.attributes.normal.needsUpdate=true;groundMesh.geometry=bg;groundMesh.material=wall}
   if(W3.capMesh&&W3.capMesh.isInstancedMesh)W3.capMesh.visible=false;
   /* 벽돌 타일(BR)은 흑요석 성벽돌로 */
   const old=W3.brickMat;for(const k in W3.tiles)if(W3.tiles[k].material===old)W3.tiles[k].material=brick;W3.brickMat=brick;

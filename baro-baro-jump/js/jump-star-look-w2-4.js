@@ -192,17 +192,33 @@ function lavaTex(){if(texs.lava)return texs.lava;const c=document.createElement(
   const r=rand(31);for(let i=0;i<46;i++){const x=r()*256,y=r()*128,w=14+r()*46,h=4+r()*9;g.fillStyle=`rgba(${150+r()*40|0},${40+r()*30|0},${16+r()*12|0},${.25+r()*.3})`;g.beginPath();g.ellipse(x,y,w,h,r()*.5,0,6.3);g.fill()}
   for(let i=0;i<28;i++){const x=r()*256,y=r()*128,w=8+r()*30;g.fillStyle=`rgba(255,${220+r()*30|0},${120+r()*60|0},${.35+r()*.35})`;g.beginPath();g.ellipse(x,y,w,2+r()*4,0,0,6.3);g.fill()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.lava=t}
-/* 세로로 흐르는 용암 폭포 그림 */
+/* 세로로 흐르는 용암 폭포 그림: 위아래로 이어 붙여도 이음새가 없도록 세로 주기 결만 담는다 */
 function fallTex(){if(texs.fall)return texs.fall;const c=document.createElement("canvas");c.width=64;c.height=256;const g=c.getContext("2d"),r=rand(83);
-  const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#fff0b0");gr.addColorStop(.25,"#ffc24e");gr.addColorStop(.7,"#ff8226");gr.addColorStop(1,"#ff5a1c");g.fillStyle=gr;g.fillRect(0,0,64,256);
-  for(let i=0;i<34;i++){const x=r()*64,y=r()*256,len=40+r()*120,w=3+r()*7;const q=g.createLinearGradient(0,y,0,y+len);q.addColorStop(0,"rgba(255,246,200,.0)");q.addColorStop(.4,`rgba(255,${200+r()*40|0},120,${.35+r()*.4})`);q.addColorStop(1,"rgba(255,246,200,0)");g.fillStyle=q;g.fillRect(x,y,w,len)}
-  for(let i=0;i<12;i++){const x=r()*64,y=r()*256,h=30+r()*90;g.fillStyle=`rgba(${170+r()*40|0},${50+r()*30|0},20,${.18+r()*.22})`;g.fillRect(x,y,2+r()*3,h)}
+  /* 바탕: 위아래가 같은 밝기로 이어지는 주기적인 오렌지빛 물결 */
+  for(let y=0;y<256;y++){const k=.5+.5*Math.cos(y/256*6.2832*2);g.fillStyle=`rgb(${Math.round(246+8*k)},${Math.round(150+64*k)},${Math.round(58+30*k)})`;g.fillRect(0,y,64,1)}
+  /* 밝은 줄기와 어두운 줄기: 위아래 경계를 넘는 줄기는 반대편에도 그려 이어지게 한다 */
+  for(let i=0;i<36;i++){const x=r()*64,y=r()*256,len=44+r()*126,w=2.5+r()*6.5,bright=r()<.62,a=.32+r()*.34,b=.15+r()*.2;
+    const q=g.createLinearGradient(0,0,0,len);
+    if(bright){q.addColorStop(0,"rgba(255,246,206,0)");q.addColorStop(.45,`rgba(255,${226+r()*24|0},${150+r()*50|0},${a})`);q.addColorStop(1,"rgba(255,246,206,0)")}
+    else{q.addColorStop(0,"rgba(140,44,14,0)");q.addColorStop(.5,`rgba(146,46,16,${b})`);q.addColorStop(1,"rgba(140,44,14,0)")}
+    g.save();g.translate(x,y);g.fillStyle=q;g.fillRect(0,0,w,len);g.fillRect(0,256,w,len);g.fillRect(0,-256,w,len);g.restore()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.fall=t}
-/* 용암 바다 그림: 어두운 굳은 암반 사이로 가늘고 밝은 용암 줄기가 가로로 흐른다 */
-function seaTex(){if(texs.sea)return texs.sea;const c=document.createElement("canvas");c.width=256;c.height=128;const g=c.getContext("2d"),r=rand(67);
-  const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,"#7a2218");gr.addColorStop(.5,"#c2441c");gr.addColorStop(1,"#7a2218");g.fillStyle=gr;g.fillRect(0,0,256,128);
-  for(let i=0;i<14;i++){const y=r()*128;g.fillStyle=`rgba(${40+r()*20|0},${8+r()*10|0},${20+r()*12|0},${.35+r()*.3})`;g.beginPath();g.ellipse(r()*256,y,24+r()*46,4+r()*7,0,0,6.3);g.fill()}
-  for(let i=0;i<58;i++){const y=r()*128,x=r()*256,len=28+r()*86,w=2.0+r()*4.4,a=.45+r()*.5;const q=g.createLinearGradient(0,y,0,y+w);q.addColorStop(0,"rgba(255,150,60,0)");q.addColorStop(.5,`rgba(255,${190+r()*55|0},${70+r()*80|0},${a})`);q.addColorStop(1,"rgba(255,150,60,0)");g.fillStyle=q;g.fillRect(x,y,len,w)}
+/* 용암 바다 그림: 어두운 굳은 암반 사이로 부드럽게 흐르는 용암. 가로세로 모두 이어 붙여도 이음새가 없다 */
+function seaTex(){if(texs.sea)return texs.sea;const W=256,H=128,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),img=g.createImageData(W,H),d=img.data,TAU=6.283185307;
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},mx=(a,b,t)=>a+(b-a)*t;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=x/W,v=y/H;
+    /* 주기적인 굽이(도메인 왜곡): 정수 배 사인파라 경계에서도 값이 이어진다 */
+    const wu=u+.055*Math.sin(TAU*(v*2+u)+.4)+.035*Math.sin(TAU*(v*3-u*2)+1.9);
+    const wv=v+.07*Math.sin(TAU*(u*2-v)+2.2)+.04*Math.sin(TAU*(u*3+v*2)+.7);
+    const f=.42*Math.sin(TAU*(wu*2+wv)+.5)+.30*Math.sin(TAU*(wu*3-wv*2)+1.1)+.22*Math.sin(TAU*(wu+wv*3)+2.6)+.15*Math.sin(TAU*(wu*4+wv*3)+4.4)+.10*Math.sin(TAU*(wu*5-wv*4)+3.1)+.07*Math.sin(TAU*(wu*8+wv*5)+5.5);
+    const m=sm(-.55,.85,f),vein=sm(.86,1,Math.abs(Math.sin(TAU*(wu*3+wv*2)+.6*f)))*sm(0,.6,f+.4);
+    let R=mx(.20,.36,sm(0,.28,m)),G=mx(.06,.10,sm(0,.28,m)),B=mx(.10,.11,sm(0,.28,m));
+    R=mx(R,.62,sm(.18,.42,m));G=mx(G,.17,sm(.18,.42,m));B=mx(B,.08,sm(.18,.42,m));
+    R=mx(R,.90,sm(.40,.62,m));G=mx(G,.33,sm(.40,.62,m));B=mx(B,.10,sm(.40,.62,m));
+    R=mx(R,1,sm(.62,.85,m));G=mx(G,.64,sm(.62,.85,m));B=mx(B,.24,sm(.62,.85,m));
+    R=mx(R,1,vein*.65);G=mx(G,.88,vein*.65);B=mx(B,.58,vein*.65);
+    const i=(y*W+x)*4;d[i]=Math.round(cl(R,0,1)*255);d[i+1]=Math.round(cl(G,0,1)*255);d[i+2]=Math.round(cl(B,0,1)*255);d[i+3]=255}
+  g.putImageData(img,0,0);
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.sea=t}
 function glowTex(){if(texs.glow)return texs.glow;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,"rgba(255,255,255,1)");q.addColorStop(.35,"rgba(255,220,150,.7)");q.addColorStop(1,"rgba(255,140,60,0)");g.fillStyle=q;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;A.keepTex(t);return texs.glow=t}
 function haloTex(){if(texs.halo)return texs.halo;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),q=g.createRadialGradient(32,32,0,32,32,32);
@@ -301,23 +317,25 @@ k=mix(k,m*(0.88+0.08*c1+0.08*c2)+mg*0.06,disk);gl_FragColor=vec4(k,1.0);
    {const hg=new T.BufferGeometry;hg.setAttribute("position",new T.Float32BufferAttribute(hot,3));hg.setAttribute("color",new T.Float32BufferAttribute(hc,3));
     const hm=new T.Mesh(hg,new T.MeshBasicMaterial({vertexColors:true,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false}));add(hm,.93);}
   }
-  /* ===== 2) 거대한 용암 폭포 (성벽에서 아래로 쏟아진다) + 밑 불빛 ===== */
-  {const topY=17.6,botY=-5,pos=[],uv=[],ix=[];let n=0;
-   for(let gi=-2;gi<6;gi++){const fx=gi*44+2,w=gi%2?3.2:4.0,x0=fx-w/2,x1=fx+w/2;
-     pos.push(x0,topY,-100.2, x1,topY,-100.2, x1,botY,-100.2, x0,botY,-100.2);
-     uv.push(0,1, 1,1, 1,0, 0,0);ix.push(n,n+3,n+1,n+1,n+3,n+2);n+=4;
-     S.farSpots.push([fx,-1.2,-97,"#ffac4a"]);S.farSpots.push([fx,topY-3.8,-97,"#ffd27a"]);
+  /* ===== 2) 거대한 용암 폭포 (성채 아치에서 성벽 앞을 타고 아래 용암 바다까지 쏟아진다) + 밑 불빛 ===== */
+  {const topY=16.4,botY=-4,wz=-101,pos=[],uv=[],fc=[],ix=[];let n=0;const ct=lin("#fff2cc"),cb=lin("#ff6a24");
+   for(let gi=-2;gi<6;gi++){const fx=gi*44+2,wt=1.6+(gi%2?.2:0),wb=3.4+(gi%2?.4:0),zz=wz+1.75;
+     pos.push(fx-wt,topY,zz, fx+wt,topY,zz, fx+wb,botY,zz, fx-wb,botY,zz);
+     uv.push(0,0, 1,0, 1,(topY-botY)/10, 0,(topY-botY)/10);ix.push(n,n+3,n+1,n+1,n+3,n+2);n+=4;
+     for(let q=0;q<4;q++){const c=q<2?ct:cb;fc.push(c.r,c.g,c.b)}
+     S.farSpots.push([fx,8.2,wz+3.6,"#ffac4a"]);S.farSpots.push([fx,topY-3.2,wz+3.6,"#ffd27a"]);
    }
-   const fg=new T.BufferGeometry;fg.setAttribute("position",new T.Float32BufferAttribute(pos,3));fg.setAttribute("uv",new T.Float32BufferAttribute(uv,2));fg.setIndex(ix);
-   const ft=fallTex().clone();ft.needsUpdate=true;ft.repeat.set(1,2.2);S.fallT=ft;
-   const fm=new T.Mesh(fg,new T.MeshBasicMaterial({map:ft,transparent:true,opacity:.95,toneMapped:true,fog:false,depthWrite:false,side:T.DoubleSide}));
+   const fg=new T.BufferGeometry;fg.setAttribute("position",new T.Float32BufferAttribute(pos,3));fg.setAttribute("uv",new T.Float32BufferAttribute(uv,2));fg.setAttribute("color",new T.Float32BufferAttribute(fc,3));fg.setIndex(ix);
+   const ft=fallTex().clone();ft.needsUpdate=true;S.fallT=ft;
+   const fm=new T.Mesh(fg,new T.MeshBasicMaterial({map:ft,vertexColors:true,transparent:true,opacity:.96,toneMapped:true,fog:false,depthWrite:false,side:T.DoubleSide}));
    add(fm,.93);
    /* 중간 성벽 성가퀴를 넘어 쏟아지는 용암 폭포 (z=-55.6): 바다로 떨어진다 */
-   {const p2=[],u2=[],i2=[];let m2=0;
-    [0,1,3,4,6,7,9].forEach((si,k)=>{const fx=si*26+10,wt=k%2?1.0:1.25,wb=k%2?1.9:2.4,ty=6.75,by=-1.6,zz=-55.5;
-      p2.push(fx-wt,ty,zz, fx+wt,ty,zz, fx+wb,by,zz, fx-wb,by,zz);u2.push(0,1, 1,1, 1,0, 0,0);i2.push(m2,m2+3,m2+1,m2+1,m2+3,m2+2);m2+=4;
+   {const p2=[],u2=[],c2=[],i2=[];let m2=0;
+    [0,1,3,4,6,7,9].forEach((si,k)=>{const fx=si*26+10,wt=k%2?1.0:1.25,wb=k%2?1.9:2.4,ty=6.75,by=-1.8,zz=-55.5;
+      p2.push(fx-wt,ty,zz, fx+wt,ty,zz, fx+wb,by,zz, fx-wb,by,zz);u2.push(0,0, 1,0, 1,(ty-by)/7, 0,(ty-by)/7);i2.push(m2,m2+3,m2+1,m2+1,m2+3,m2+2);m2+=4;
+      for(let q=0;q<4;q++){const c=q<2?ct:cb;c2.push(c.r,c.g,c.b)}
       S.farSpots.push([fx,.5,zz+2.5,"#ffac4a"]);S.farSpots.push([fx,ty-1.4,zz+2.5,"#ffd27a"]);});
-    const g2=new T.BufferGeometry;g2.setAttribute("position",new T.Float32BufferAttribute(p2,3));g2.setAttribute("uv",new T.Float32BufferAttribute(u2,2));g2.setIndex(i2);
+    const g2=new T.BufferGeometry;g2.setAttribute("position",new T.Float32BufferAttribute(p2,3));g2.setAttribute("uv",new T.Float32BufferAttribute(u2,2));g2.setAttribute("color",new T.Float32BufferAttribute(c2,3));g2.setIndex(i2);
     add(new T.Mesh(g2,fm.material),.74);}
    /* 폭포 끝·꼭대기의 불빛 (점 하나로) */
    const hp=haloPoints(S.farSpots.slice(),7,.32);if(hp)add(hp,.93);
@@ -337,10 +355,9 @@ k=mix(k,m*(0.88+0.08*c1+0.08*c2)+mg*0.06,disk);gl_FragColor=vec4(k,1.0);
         gs.push(paintStops(box(sw,6.4+2,3.2).translate(sx+sw/2,6.4/2-1,z),[[-2,"#120c2c"],[2,"#24123c"],[5,"#3c163e"],[6.4,"#5e1e48"]]));
         gs.push(paint(box(sw+.4,.5,.6).translate(sx+sw/2,6.12,z+1.66),"#dca43c","#ffe6a6",5.85,6.4));
         for(let k=0;k<6;k++){const m=box(2.2,1.5,3.4);m.translate(sx+1.8+k*3.3,7.1,z);gs.push(paint(m,"#62264e","#c85a7c",6.4,7.9))}
-        for(let k=0;k<3;k++)hquad(sx+4.6+k*5.4,4.5,.8,1.7,z+1.7,"#ffc870");
+        /* 성벽 앞 낮은 창은 근교 회랑의 성가퀴에 가려 작은 부유 조각처럼 보이므로 두지 않는다 */
         for(let k=0;k<2;k++){const bx=sx+5.6+k*9;gs.push(paint(box(1.9,3.2,.35).translate(bx,3.3,z+1.74),"#7c183a","#e2465f",1.7,4.9));gs.push(paint(box(2.05,.4,.5).translate(bx,1.74,z+1.76),"#dca43c","#ffe6a6",1.5,1.98));gs.push(paint(box(.45,1.4,.22).translate(bx,3.4,z+1.97),"#e69a2a","#fff2b8",2.6,4.2))}
-        /* 성벽 위 신호 불꽃 */
-        S.farSpots.push([sx+sw/2,8.6,z+2.4,"#ffae52"]);
+        /* 성벽 위 신호 불꽃: 불꽃 몸체 없이 빛점만 뜨면 부유 조각처럼 보여서 두지 않는다 */
       }else{
         /* 무너진 틈: 양쪽 버팀기둥과 반쯤 남은 아치 */
         [-1,1].forEach(s=>{const px=sx+(s<0?0:sw);
@@ -350,7 +367,6 @@ k=mix(k,m*(0.88+0.08*c1+0.08*c2)+mg*0.06,disk);gl_FragColor=vec4(k,1.0);
         });
         const a=new T.TorusGeometry(4.3,.66,5,low?9:12,Math.PI*.64);a.translate(sx+sw-4.3,6.4,z);gs.push(paint(a,"#501c44","#b44468",6.4,11.4));
         const rb=box(1.6,1.2,2.2);rb.rotateZ(.4);rb.translate(sx+sw*.42,1.3,z+.3);gs.push(paint(rb,"#38163c","#823058",0,2));
-        hquad(sx+sw/2,3.6,.75,1.6,z+1.8,"#ffc870");
       }
     }
     gs.forEach(q=>farTag(q,.16,.80,20));
@@ -375,11 +391,11 @@ k=mix(k,m*(0.88+0.08*c1+0.08*c2)+mg*0.06,disk);gl_FragColor=vec4(k,1.0);
   /* ===== 6) 가까운 흑요석 첨탑들 (z=-18) ===== */
   {const gs=[],z=-18;
     for(let i=0;i<9;i++){
-      const px=-24+i*24+((i*11)%7)*1.8,h=4.2+((i*5)%4)*.55,r=.78+((i*3)%3)*.15,brk=i%4===2;
+      const px=-24+i*24+((i*11)%7)*1.8,h=3.8+((i*5)%4)*.46,r=.78+((i*3)%3)*.15,brk=i%4===2;
       if(brk){gs.push(paintStops(lathe([[r*1.5,0],[r*1.3,.24],[r*1.02,1.0],[r*.9,h*.48],[r*1.05,h*.54],[r*.7,h*.6],[r*.5,h*.56],[r*.44,h*.46]],low?7:9).translate(px,0,z),[[0,"#0c0a24"],[h*.25,"#221238"],[h*.5,"#441e48"]]));}
       else{gs.push(paintStops(lathe([[r*1.5,0],[r*1.3,.24],[r*1.02,1.0],[r*.9,h*.62],[r*1.07,h*.7],[r*.88,h*.78],[r*.52,h*.94],[.001,h*1.02]],low?7:9).translate(px,0,z),[[0,"#0c0a24"],[h*.35,"#221238"],[h*.72,"#441e48"],[h,"#8a3862"]]));
         gs.push(paint(lathe([[r*1.12,0],[r*1.12,.4]],low?7:9).translate(px,h*.7,z),"#c8862a","#ffe487",h*.69,h*.7+.4));
-        gs.push(paint(ball(r*.4,px,h+.35,z,-1,1.14),"#e69a2a","#fff2b8",h,h+1));}
+        /* 꼭대기 금 구슬은 앞쪽 큰 소품에 몸통이 가려 허공에 뜬 조각처럼 보여서 뺄는다 */}
     }
     gs.forEach(q=>farTag(q,.08,.6,12));
     add(new T.Mesh(merge(gs,FK),far),.30);
@@ -482,7 +498,7 @@ function after(def){if(!on(def)){if(S){try{A.LT.rim.userData.tod7=undefined}catc
   S.lavaM=new T.MeshBasicMaterial({map:lavaTex(),color:lin("#ffffff").multiplyScalar(1.15),toneMapped:true});
   (W3.lavaMeshes||[]).forEach(o=>{o.m.material=S.lavaM;o.m.receiveShadow=false});
   /* 용암 바다: 붉은 달빛 아래 보루 성벽 사이로 넘실거린다 */
-  const seaT=seaTex().clone();seaT.needsUpdate=true;seaT.wrapS=seaT.wrapT=T.RepeatWrapping;seaT.repeat.set(Math.round((L.W+160)/14),4);S.seaT=seaT;
+  const seaT=seaTex().clone();seaT.needsUpdate=true;seaT.wrapS=seaT.wrapT=T.RepeatWrapping;seaT.repeat.set(Math.round((L.W+160)/22),2);S.seaT=seaT;
   const sea=new T.Mesh(new T.PlaneGeometry(L.W+160,42),new T.MeshBasicMaterial({map:seaT,color:lin("#ffffff").multiplyScalar(1.12),toneMapped:true,fog:false}));
   sea.rotation.x=-Math.PI/2;sea.position.set(L.W/2,-.35,-27);sea.name="skylook24";W3.group.add(sea);S.sea=sea;
   /* 간헐천: 게임의 분출 높이·판정(게임 그대로)에 맞춰 보이는 기둥과 불빛만 새 그림체로 단다 */
