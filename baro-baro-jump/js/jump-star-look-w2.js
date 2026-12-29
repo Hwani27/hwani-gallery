@@ -44,30 +44,82 @@ function ball(r,x,y,z,detail,sy){const g=detail<0?new T.OctahedronGeometry(r):ne
 function tube(r0,r1,h,seg){return new T.CylinderGeometry(r0,r1,h,seg||1,1,false)}
 /* 면이 꺾인 바위 덩이(납작하게 쓸 수 있게) */
 function chunk(r,x,y,z,detail,sy){const g=(new T.IcosahedronGeometry(r,detail||0)).toNonIndexed();g.scale(1,sy||1,1);g.computeVertexNormals();g.translate(x||0,y||0,z||0);return g}
-/* 그을린 고목: 줄기 + 비스듬히 뻗은 마른 가지. 불씨가 붙은 끝은 노랗게 */
+/* 그을린 고목 4종: 밑동이 굵고 위로 갈수록 가늘어지는 굽은 줄기 + 갈라지는 가지 + 둥근 탄 수관 덩이.
+   예전 '막대기 두 개를 V자로 뻗은' 모양을 자연스러운 나무 실루엣으로 다듬었다. 불씨 고목은 가지 끝이 노랗게 빛난다 */
 function snagGeo(kind,d){
-  const seg=d>1?8:5,parts=[],darkA="#34283c",darkB="#7d5658";
-  const add=(g,rz,ry,rx,x,y,z)=>{g.rotateZ(rz||0);g.rotateY(ry||0);g.rotateX(rx||0);g.translate(x||0,y||0,z||0);parts.push(g);return g};
-  if(kind===0){/* 한 줄기 고목 */
-    add(tube(.07,.23,2.9,seg),.06,0,0,0,1.42,0);
-    add(tube(.03,.07,.85,seg),-.95,0,.2,.42,1.9,0);
-    add(tube(.025,.06,.6,seg),.9,0,-.15,-.32,2.25,0);}
-  else if(kind===1){/* 갈라진 두 줄기 */
-    add(tube(.1,.24,1.7,seg),.03,0,0,0,.85,0);
-    add(tube(.05,.13,1.9,seg),.34,0,-.12,-.47,2.0,0);
-    add(tube(.05,.12,1.65,seg),-.42,0,.1,.5,1.92,0);}
-  else if(kind===2){/* 타 버린 수관: 까맣게 탄 잎 덩이 */
-    add(tube(.09,.22,1.55,seg),-.03,0,.03,0,.77,0);
-    parts.push(chunk(.72,-.28,1.92,0,d>1?1:0,.88),chunk(.56,.58,1.76,.1,d>1?1:0,.88),chunk(.46,.08,2.55,-.05,d>1?1:0,.88));}
-  else{/* 불씨 고목: 가지 끝마다 작은 불티 */
-    add(tube(.07,.22,2.55,seg),.05,0,0,0,1.27,0);
-    add(tube(.035,.09,1.15,seg),.72,.3,0,-.52,2.2,0);
-    add(tube(.035,.09,1.05,seg),-.68,-.4,0,.5,2.15,0);
-    add(tube(.028,.075,.85,seg),.25,2.35,0,.15,2.5,.28);}
-  const base=merge(parts.map(g=>paint(g,darkA,darkB,0,3.0)));
+  const seg=d>1?8:5,parts=[],darkA="#34283c",darkB="#7d5658",UP=new T.Vector3(0,1,0),Q=new T.Quaternion(),V=new T.Vector3,A=new T.Matrix4;
+  /* 밑동 r0 -> 끝 r1 로 가늘어지는 열린 원통 한 마디. 제자리에서 밑동이 (x,y,z), 방향은 (dx,dy,dz). 끝 좌표를 돌려준다 */
+  const limb=(x,y,z,dx,dy,dz,len,r0,r1,s)=>{const g=new T.CylinderGeometry(r1,r0,len,s||seg,1,true);g.translate(0,len/2,0);V.set(dx,dy,dz).normalize();Q.setFromUnitVectors(UP,V);g.applyMatrix4(A.makeRotationFromQuaternion(Q));g.translate(x,y,z);parts.push(g);
+    return [x+V.x*len,y+V.y*len,z+V.z*len]};
+  /* 땅을 붙잡는 밑동 벌어짐(굵은 밑동 + 옆으로 뻗은 뿌리돌기) */
+  const roots=()=>{limb(0,0,0,0,1,0,.42,.34,.21);limb(0,0,0,-.6,.8,.04,.4,.15,.055);limb(0,0,0,.58,.82,-.03,.38,.14,.05)};
+  /* 둥근 탄 수관 덩이: 큰 덩이만 조금 더 둥글게, 작은 덩이는 가벼운 20면체 */
+  const clump=(r,x,y,z)=>parts.push(chunk(r,x,y,z,(d>1&&r>=.5)?1:0,.86));
+  const embers=[];
+  if(kind===0){/* 칠흑 소나무형 한 줄기 고목: 굽은 줄기 + 좌우로 갈라지는 가지 + 둥근 탄 수관 */
+    roots();
+    const t1=limb(0,.3,0,.08,1,.02,1.2,.2,.13);
+    const t2=limb(t1[0],t1[1],t1[2],.24,1,.04,1.05,.13,.085);
+    const t3=limb(t2[0],t2[1],t2[2],-.14,1,0,.85,.085,.05);
+    const b1=limb(t1[0]*.35,t1[1]*.85,0,-.78,.72,.04,.82,.075,.036);
+    const b1t=limb(b1[0],b1[1],b1[2],-.32,.95,-.04,.5,.036,.014);
+    const b2=limb(t2[0],t2[1]-.32,t2[2],.76,.7,.03,.92,.068,.033);
+    const b2t=limb(b2[0],b2[1],b2[2],.34,.95,.05,.55,.033,.013);
+    const b3=limb(t2[0],t2[1]+.28,t2[2],-.5,.86,-.05,.5,.045,.02);
+    clump(.62,t3[0]+.02,t3[1]+.05,0);
+    clump(.46,b2t[0]-.02,b2t[1]+.14,.05);
+    clump(.42,b2[0]+.12,b2[1]+.12,.02);
+    clump(.4,b1t[0],b1t[1]+.14,.02);
+    clump(.34,b3[0],b3[1]+.08,-.04);
+  }
+  else if(kind===1){/* 두 갈래 고목: 굵은 밑동에서 비스듬히 둘로 갈라져 각각 가지와 둥근 탄 수관 */
+    roots();
+    const t=limb(0,.32,0,.05,1,0,1.4,.22,.15);
+    const a=limb(t[0],t[1]-.06,t[2],.38,1,.04,1.25,.14,.085);
+    const b=limb(t[0],t[1]-.06,t[2],-.44,1,-.05,1.12,.12,.065);
+    const ab=limb(a[0]-.08,a[1]-.58,a[2],.68,.78,.03,.78,.065,.03);
+    const abt=limb(ab[0],ab[1],ab[2],.22,.98,0,.45,.03,.012);
+    const bb=limb(b[0]+.07,b[1]-.5,b[2],-.7,.76,-.04,.7,.06,.028);
+    const bbt=limb(bb[0],bb[1],bb[2],-.28,.96,0,.42,.028,.012);
+    clump(.6,a[0]+.02,a[1]+.1,a[2]);
+    clump(.48,abt[0],abt[1]+.12,abt[2]+.02);
+    clump(.4,ab[0]+.08,ab[1]+.08,ab[2]);
+    clump(.56,b[0]-.02,b[1]+.1,b[2]);
+    clump(.42,bbt[0],bbt[1]+.1,bbt[2]);
+    clump(.38,t[0]+.05,t[1]+.3,t[2]+.02);
+  }
+  else if(kind===2){/* 타 버린 수관: 굽은 줄기 위로 둥근 탄 잎 덩이가 풍성하게 얹힌 모습 */
+    roots();
+    const t1=limb(0,.28,0,-.05,1,.02,1.05,.2,.14);
+    const t2=limb(t1[0],t1[1],t1[2],.1,1,.03,.95,.14,.1);
+    const b=limb(t1[0],t1[1]-.05,t1[2],.65,.76,.02,.72,.065,.03);
+    clump(.82,t2[0],t2[1]+.45,0);
+    clump(.6,t2[0]-.62,t2[1]+.08,.05);
+    clump(.62,t2[0]+.64,t2[1]+.1,-.05);
+    clump(.55,t2[0]+.08,t2[1]+1.05,0);
+    clump(.46,b[0]+.1,b[1]+.08,.04);
+    clump(.42,t2[0]-.28,t2[1]-.24,.42);
+    clump(.4,t2[0]+.32,t2[1]-.28,-.4);
+  }
+  else{/* 불씨 고목: 굽은 줄기·자연스러운 가지 분기·작은 탄 수관, 가지 끝마다 작은 불티 */
+    roots();
+    const t1=limb(0,.28,0,.04,1,.02,1.15,.19,.125);
+    const t2=limb(t1[0],t1[1],t1[2],-.2,1,-.02,.95,.125,.07);
+    const b1=limb(t1[0]+.03,t1[1]-.1,t1[2],.8,.7,.02,.95,.07,.032);
+    const b1t=limb(b1[0],b1[1],b1[2],.32,.95,0,.55,.032,.013);
+    const b2=limb(t2[0],t2[1]-.28,t2[2],-.72,.78,-.03,.9,.062,.028);
+    const b2t=limb(b2[0],b2[1],b2[2],-.28,.95,0,.5,.028,.012);
+    const b3=limb(t2[0],t2[1],t2[2],.22,1,0,.78,.05,.022);
+    const b3t=limb(b3[0],b3[1],b3[2],-.42,.9,.05,.4,.022,.01);
+    const b3s=limb(b3[0],b3[1]-.12,b3[2],.56,.84,-.05,.4,.022,.01);
+    clump(.34,b2[0],b2[1]+.08,b2[2]);
+    clump(.32,b1[0]+.12,b1[1]+.1,b1[2]);
+    clump(.3,t2[0]-.02,t2[1]-.05,t2[2]+.35);
+    embers.push(b1t,b2t,b3t,b3s);
+  }
+  const base=merge(parts.map(g=>paint(g,darkA,darkB,0,3.4)));
   if(kind!==3)return base;
-  const tips=[[-.98,2.72,.1],[.95,2.62,-.08],[.22,2.92,.34]];
-  const em=tips.map(([x,y,z])=>{const g=new T.OctahedronGeometry(.115).toNonIndexed();g.scale(1,1.5,1);g.translate(x,y,z);g.computeVertexNormals();return paint(g,"#ff6a1c","#ffc458",y-.15,y+.15)});
+  const em=embers.map(([x,y,z])=>{const g=new T.OctahedronGeometry(.105).toNonIndexed();g.scale(1,1.5,1);g.translate(x,y+.04,z);g.computeVertexNormals();return paint(g,"#ff6a1c","#ffc458",y-.11,y+.19)});
   return merge([base,...em]);}
 /* 메마른 바위·화산암 주상절리: 면이 꺾인 화산암 덩이 */
 function rockGeo(kind,d){const parts=[];
@@ -206,6 +258,9 @@ k=mix(k,c,pow(q,4.0)*0.6);k+=g*(pow(q,10.0)*0.2+pow(q,60.0)*0.3+pow(q,400.0)*0.6
     add(new T.Mesh(merge(o,FK),far),.66);}
   /* 높은 하늘의 재구름 */
   const puffs=[];for(let i=0;i<9;i++){const x=-84+i*20+R()*8,y=i%3?34+R()*7:43+R()*8,s=2.2+R()*1.6,z=-90+R()*12;[[-1.9,-.1,.72],[-.85,.28,1.05],[.35,.52,1.3],[1.5,.12,.95],[2.4,-.12,.6]].forEach(q=>puffs.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(R()-.5)*s*.5,2,.8),"#cf8b82","#ffe6c0",y-s,y+s*1.3),.07,.28,38)))}
+  /* 낮게 흐르는 화산재 연기 구름: 예전 하늘 유령(웃는 큐브) 자리를 대신한다. 위쪽 하늘을 천천히 지나간다 */
+  {const AR=rand(8812);for(let i=0;i<8;i++){const x=-30+i*9+AR()*4,y=11.5+((i*37)%5)*.34+AR()*1.1,s=1.2+AR()*.6,z=-26-AR()*6;
+    [[-1.8,.02,.62],[-.78,.32,.9],[.28,.52,1.12],[1.32,.2,.86],[2.18,0,.58]].forEach(q=>puffs.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(AR()-.5)*s*.5,1,.78),"#4b3156","#a4665f",y-1.2,y+s*1.4),.05,.42,y+s*1.7)))}}
   S.cloud=add(new T.Mesh(merge(puffs,FK),far),.94);
   /* 가까운 황무지 둑: 발판 바로 뒤에서 살짝 꺼졌다가 용암 바다 쪽으로 기운다 */
   const gy=S.gy=(x,z)=>{const d=-z,b=1.62-.42*smooth(1,4.2,d),drop=smooth(4.6,9.4,d)*2.05,roll=(.26*smooth(1.5,4,d))*(Math.sin(x*.19+1.2)*.6+Math.sin(x*.43+z*.31)*.4);return b-drop+roll};
@@ -281,6 +336,8 @@ function after(def){if(!on(def)){if(S){try{A.LT.rim.userData.tod7=undefined}catc
   /* 끝의 돌기둥·문 위 돌: 현무암 돌로 */
   const st=A.stone(true).map;W3.group.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||!m.isMeshStandardMaterial)return;
     if(!o.isInstancedMesh&&(m.map===st||m===M.chim)){o.material=slate}});
+  /* 2-1 하늘을 떠다니는 웃는 큐브형 유령(ghastsky)은 이 그림체에서 화산재 구름으로 바꾼다: 원래 메시는 숨긴다. 게임 로직·판정은 그대로 */
+  try{if(!S.ghast||S.ghast.parent!==W3.group)S.ghast=null;if(!S.ghast)W3.group.children.forEach(o=>{if(!o||o===S.group||o.name==="skylook2"||!o.children||o.children.length!==1)return;const m=o.children[0];if(m&&m.scale&&Math.abs(m.scale.x-2.2)<.01&&m.position&&Math.abs(m.position.z+26)<.01){S.ghast=o}});if(S.ghast)S.ghast.visible=false}catch(e){}
   /* 용암 웅덩이: 별 모양 굴절 대신 매끈한 용암 그림으로 (움직임·높낮이 L.lavaY 는 게임 그대로) */
   S.lavaM=new T.MeshBasicMaterial({map:lavaTex(),color:lin("#ffffff").multiplyScalar(1.18),toneMapped:true});
   (W3.lavaMeshes||[]).forEach(o=>{o.m.material=S.lavaM;o.m.receiveShadow=false});
@@ -293,6 +350,7 @@ function light(){const LT=A.LT;LT.moon.color.copy(lin("#ffc08c"));LT.moon.intens
 function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(st==="map"||st==="select")return;light();
   const cx=A.camera.position.x;S.t+=1/60;
   S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f+(l.m===S.cloud?((S.t*.05)%20):0)});S.sky.position.set(cx,A.camera.position.y-2,A.camera.position.z);
+  if(S.ghast)S.ghast.visible=false;
   if(S.embers)S.embers.position.x=cx;
   if(S.emberM2)S.emberM2.uniforms.uT.value=S.t;
   if(S.lavaM&&S.lavaM.map){S.lavaM.map.offset.x=S.t*.028;S.lavaM.map.offset.y=Math.sin(S.t*.7)*.03}
