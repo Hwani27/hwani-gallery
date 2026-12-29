@@ -27,11 +27,11 @@
     'width:min(calc(100% - 24px),440px);z-index:25;border-radius:12px;overflow:hidden;pointer-events:auto}' +
     '#tossMenuBanner.on{display:block}' +
     '#baRotate{display:none !important}' +
-    '#baMap{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important}' +
-    '#baMap .mp{max-height:calc(100dvh - 190px);overflow-y:auto}' +
-    '#baSelect{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important}' +
-    '#baOver{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px)) !important}' +
-    '#baOver .ba-panel{max-height:calc(100dvh - 132px - env(safe-area-inset-bottom,0px));overflow-y:auto}';
+    'html.jumpHasBanner #baMap{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important}' +
+    'html.jumpHasBanner #baMap .mp{max-height:calc(100dvh - 190px);overflow-y:auto}' +
+    'html.jumpHasBanner #baSelect{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px)) !important}' +
+    'html.jumpHasBanner #baOver{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px)) !important}' +
+    'html.jumpHasBanner #baOver .ba-panel{max-height:calc(100dvh - 132px - env(safe-area-inset-bottom,0px));overflow-y:auto}';
   document.head.appendChild(style);
 
   var bannerSlot = document.createElement('div');
@@ -47,6 +47,8 @@
       (selEl && selEl.classList.contains('show')) ||
       (overEl && overEl.classList.contains('show'));
     T.syncBanner(BANNER_ID, bannerSlot, !!menuVisible);
+    /* 배너가 실제로 붙었을 때만 메뉴 아래 여백을 비워요 — 없으면 메뉴가 화면 아래까지 내려가요 */
+    document.documentElement.classList.toggle('jumpHasBanner', bannerSlot.classList.contains('on'));
   }
 
   var obs = new MutationObserver(syncMenuBanner);
@@ -54,6 +56,7 @@
     var el = document.getElementById(id);
     if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] });
   });
+  new MutationObserver(syncMenuBanner).observe(bannerSlot, { attributes: true, attributeFilter: ['class'] });
   setTimeout(syncMenuBanner, 150);
 
   // Show interstitial ad when transitioning to another world:
