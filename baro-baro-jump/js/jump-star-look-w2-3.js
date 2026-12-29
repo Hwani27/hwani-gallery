@@ -110,7 +110,21 @@ function fallTex(){if(texs.fall)return texs.fall;const c=document.createElement(
     else{q.addColorStop(0,"rgba(140,40,14,0)");q.addColorStop(.5,`rgba(140,42,14,${b})`);q.addColorStop(1,"rgba(140,40,14,0)")}
     g.save();g.translate(x,y0);g.fillStyle=q;g.fillRect(0,0,w,h);g.fillRect(0,128,w,h);g.fillRect(0,-128,w,h);g.restore()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;A.keepTex(t);return texs.fall=t}
-/* 마그마 블록 그림: 검붉은 현무암 바탕에 노란 균열 */
+/* 마그마 블록: 둥근 화산석 판(보로노이 셀) 사이로 은은하게 새는 용암 빛. 128px·이음매 없이 타일링·부드러운 필터 */
+function magmaTex(k,seed,pal){const S=128,c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d"),img=g.createImageData(S,S),d=img.data,r=rand(seed),N=3,sites=[];
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)sites.push([(i+.5+(r()-.5)*.68)/N,(j+.5+(r()-.5)*.68)/N,1+(r()-.5)*.2]);
+  const hx=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+  const RA=hx(pal.A),RB=hx(pal.B),RC=hx(pal.C),L0=hx(pal.L0),L1=hx(pal.L1),L2=hx(pal.L2),sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+  const g0=.036,g1=.077,gr=rand(seed*7+13),grain=new Float32Array(S*S);for(let i=0;i<S*S;i++)grain[i]=gr()-.5;
+  const bevW=S*.06;let p=0;
+  for(let y=0;y<S;y++){const Y=(y+.5)/S;for(let x=0;x<S;x++){const X=(x+.5)/S;let f1=9,f2=9,ci=0;
+    for(let s=0;s<sites.length;s++){let dx=X-sites[s][0];dx-=Math.round(dx);let dy=Y-sites[s][1];dy-=Math.round(dy);const dd=Math.sqrt(dx*dx+dy*dy);if(dd<f1){f2=f1;f1=dd;ci=s}else if(dd<f2)f2=dd}
+    const e=f2-f1,u=Math.min(1,e/g0),t1=sm(0,.42,u),t2=sm(.42,1,u),q=Math.min(1,f1/.215),q1=sm(.22,.92,q),q2=sm(.78,1,q)*.62,k2=sites[ci][2],tt=sm(g0*.86,g1,e),gn=1+grain[y*S+x]*.07*tt;
+    const bd=Math.max(0,Math.min(1,Math.min(x,S-1-x,y,S-1-y)/bevW)),bev=.76+.24*sm(0,1,bd);
+    for(let ch=0;ch<3;ch++){const lv=L2[ch]+(L1[ch]-L2[ch])*t1,lc=lv+(L0[ch]-lv)*t2;let rc=RB[ch]+(RA[ch]-RB[ch])*q1;rc=rc+(RC[ch]-rc)*q2;rc*=k2;d[p++]=Math.max(0,Math.min(255,Math.round((lc*(1-tt)+rc*tt)*gn*bev*255)))}
+    d[p++]=255}}
+  g.putImageData(img,0,0);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.magFilter=T.LinearFilter;A.keepTex(t);return texs[k]=t}
+/* 영혼 모래 그림: 검붉은 현무암 바탕에 노란 균열 */
 function crackTex(){if(texs.crack)return texs.crack;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
   g.fillStyle="#2a1230";g.fillRect(0,0,64,64);const r=rand(71);
   for(let i=0;i<14;i++){const x=r()*64,y=r()*64,w=8+r()*18,h=5+r()*10;g.fillStyle="rgba(80,32,52,.55)";g.beginPath();g.ellipse(x,y,w,h,r(),0,6.3);g.fill()}
@@ -240,7 +254,7 @@ function buildNth(W3,L){
   for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const v=L.t[y*L.W+x];if(v===7)mg.push([x+.5,y+.5,0]);else if(v===8)gs.push([x+.5,y+.5,0]);else if(v===9)ss.push([x+.5,y+.5,0])}
   const mk=(list,mat,h,top)=>{if(!list.length)return null;const geo=new T.BoxGeometry(1,h,1.2);const m=new T.InstancedMesh(geo,mat,list.length);m.name="skylook23";const d=new T.Object3D;
     list.forEach((p,i)=>{d.position.set(p[0],p[1]+(top||0),p[2]);d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;W3.group.add(m);return m};
-  if(mg.length){const t=crackTex();const mat=new T.MeshStandardMaterial({map:t,emissive:new T.Color("#ff6a1a"),emissiveIntensity:.85,emissiveMap:t,roughness:.86,envMapIntensity:.15});
+  if(mg.length){const t=magmaTex("w23magma",607,{A:"#52303c",B:"#3a2232",C:"#824a44",L0:"#d9581e",L1:"#ff8b33",L2:"#ffd47a"});const mat=new T.MeshStandardMaterial({map:t,emissive:new T.Color("#ff6a1a"),emissiveIntensity:.46,emissiveMap:t,roughness:.82,envMapIntensity:.15});
     mk(mg,mat,1.05,.02);W3.lightSpots.push({x:mg[0][0]+.5,y:mg[0][1]+.3,z:.6,col:16734746,i:1.4})}
   if(gs.length){const t=glowBlockTex();const mat=new T.MeshStandardMaterial({map:t,emissive:new T.Color("#ffffff"),emissiveIntensity:.9,emissiveMap:t,roughness:.55,envMapIntensity:.2});
     mk(gs,mat,1,0);

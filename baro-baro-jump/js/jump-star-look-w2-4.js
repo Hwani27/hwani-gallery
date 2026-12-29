@@ -230,12 +230,27 @@ function haloPoints(list,size,op){if(!list||!list.length)return null;const pos=n
   const m=new T.PointsMaterial({map:haloTex(),size:size,sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:op||.6});
   const q=new T.Points(g,m);q.name="skylook24";q.frustumCulled=false;q.renderOrder=-5;return q}
 /* 보루 특수 블록 그림: 금빛 등불 블록(8)·불씨 덩이(7)·영혼 모래(9) */
-function blockTex(kind){const k="w24b"+kind;if(texs[k])return texs[k];const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),r=rand(500+kind);
+/* 마그마 블록: 둥근 화산석 판(보로노이 셀) 사이로 은은하게 새는 용암 빛. 128px·이음매 없이 타일링·부드러운 필터 */
+function magmaTex(k,seed,pal){const S=128,c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d"),img=g.createImageData(S,S),d=img.data,r=rand(seed),N=3,sites=[];
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)sites.push([(i+.5+(r()-.5)*.68)/N,(j+.5+(r()-.5)*.68)/N,1+(r()-.5)*.2]);
+  const hx=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+  const RA=hx(pal.A),RB=hx(pal.B),RC=hx(pal.C),L0=hx(pal.L0),L1=hx(pal.L1),L2=hx(pal.L2),sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+  const g0=.036,g1=.077,gr=rand(seed*7+13),grain=new Float32Array(S*S);for(let i=0;i<S*S;i++)grain[i]=gr()-.5;
+  const bevW=S*.06;let p=0;
+  for(let y=0;y<S;y++){const Y=(y+.5)/S;for(let x=0;x<S;x++){const X=(x+.5)/S;let f1=9,f2=9,ci=0;
+    for(let s=0;s<sites.length;s++){let dx=X-sites[s][0];dx-=Math.round(dx);let dy=Y-sites[s][1];dy-=Math.round(dy);const dd=Math.sqrt(dx*dx+dy*dy);if(dd<f1){f2=f1;f1=dd;ci=s}else if(dd<f2)f2=dd}
+    const e=f2-f1,u=Math.min(1,e/g0),t1=sm(0,.42,u),t2=sm(.42,1,u),q=Math.min(1,f1/.215),q1=sm(.22,.92,q),q2=sm(.78,1,q)*.62,k2=sites[ci][2],tt=sm(g0*.86,g1,e),gn=1+grain[y*S+x]*.07*tt;
+    const bd=Math.max(0,Math.min(1,Math.min(x,S-1-x,y,S-1-y)/bevW)),bev=.76+.24*sm(0,1,bd);
+    for(let ch=0;ch<3;ch++){const lv=L2[ch]+(L1[ch]-L2[ch])*t1,lc=lv+(L0[ch]-lv)*t2;let rc=RB[ch]+(RA[ch]-RB[ch])*q1;rc=rc+(RC[ch]-rc)*q2;rc*=k2;d[p++]=Math.max(0,Math.min(255,Math.round((lc*(1-tt)+rc*tt)*gn*bev*255)))}
+    d[p++]=255}}
+  g.putImageData(img,0,0);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.magFilter=T.LinearFilter;A.keepTex(t);return texs[k]=t}
+function blockTex(kind){const k="w24b"+kind;if(texs[k])return texs[k];
+  if(kind===7)return magmaTex(k,507,{A:"#51303a",B:"#3b222d",C:"#7e4644",L0:"#d65021",L1:"#ff8331",L2:"#ffd07a"});
+  const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),r=rand(500+kind);
   if(kind===8){g.fillStyle="#5a3210";g.fillRect(0,0,64,64);
     for(let y=2;y<64;y+=15)for(let x=(y%30?2:9);x<64;x+=15){g.fillStyle="#ffd45a";g.fillRect(x,y,11,11);g.fillStyle="rgba(255,248,210,.75)";g.fillRect(x+2,y+2,5,5)}
     g.strokeStyle="#ffe9a0";g.lineWidth=3;g.beginPath();g.moveTo(32,8);g.lineTo(52,32);g.lineTo(32,56);g.lineTo(12,32);g.closePath();g.stroke();
     g.fillStyle="#fff2b8";g.beginPath();g.moveTo(32,20);g.lineTo(41,32);g.lineTo(32,44);g.lineTo(23,32);g.closePath();g.fill()}
-  else if(kind===7){g.fillStyle="#3a2018";g.fillRect(0,0,64,64);for(let i=0;i<26;i++){const x=r()*64,y=r()*64,w=4+r()*12,h=3+r()*7;g.fillStyle=["#ff7a26","#ffb24a","#ffd76a","#d9541c"][(r()*4)|0];g.beginPath();g.ellipse(x,y,w,h,r()*3,0,6.3);g.fill()}g.strokeStyle="rgba(40,16,10,.8)";g.lineWidth=2;for(let i=0;i<4;i++){g.beginPath();g.moveTo(r()*64,0);g.lineTo(r()*64,64);g.stroke()}}
   else{g.fillStyle="#3a2548";g.fillRect(0,0,64,64);for(let i=0;i<70;i++){const x=r()*64,y=r()*64,s=2+r()*5;g.fillStyle=["#5a3c6e","#4a2e5e","#7a5a8e","#c98743","#e0a24a"][(r()*5)|0];g.fillRect(x,y,s,s)}}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.magFilter=T.NearestFilter;A.keepTex(t);return texs[k]=t}
 
@@ -489,7 +504,7 @@ function after(def){if(!on(def)){if(S){try{A.LT.rim.userData.tod7=undefined}catc
   {const byT={7:[],8:[],9:[]};for(let x=0;x<L.W;x++)for(let y=0;y<L.H;y++){const v=L.t[y*L.W+x];if(byT[v])byT[v].push({x:x+.5,y:y+.5,z:0,s:1,k:1})}
    const tb=new T.BoxGeometry(1,1,1.2);
    const glowB=new T.MeshLambertMaterial({map:blockTex(8),emissive:lin("#ffcf5a"),emissiveMap:blockTex(8),emissiveIntensity:.95,roughness:.7});
-   const emberB=new T.MeshLambertMaterial({map:blockTex(7),emissive:lin("#ff7a22"),emissiveMap:blockTex(7),emissiveIntensity:.78,roughness:.75});
+   const emberB=new T.MeshLambertMaterial({map:blockTex(7),emissive:lin("#ff7a22"),emissiveMap:blockTex(7),emissiveIntensity:.44,roughness:.7});
    const soulB=new T.MeshLambertMaterial({map:blockTex(9),roughness:.95});
    if(byT[8].length){field(tb,glowB,byT[8],{r:1});byT[8].forEach(p=>{const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:lin("#ffd27a").multiplyScalar(1.2),blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,fog:false}));gl.material.opacity=.45;gl.userData.base=.45;gl.position.set(p.x,p.y,p.z+.72);gl.scale.set(2.4,2.4,1);gl.name="skylook24";W3.group.add(gl);S.glows.push(gl);W3.lightSpots.push({x:p.x,y:p.y,z:1.0,col:16767010,i:2.3})})}
    if(byT[7].length)field(tb,emberB,byT[7],{r:1});
