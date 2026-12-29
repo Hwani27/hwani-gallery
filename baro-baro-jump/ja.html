@@ -5,7 +5,7 @@
 window.fmtNum=function(v){var n=Number(v);if(!isFinite(n))n=0;try{return n.toLocaleString()}catch(e){return String(n)}};
 window.loadFail71=function(){if(document.getElementById("lf71"))return;var d=document.createElement("div");d.id="lf71";d.setAttribute("role","alertdialog");d.setAttribute("aria-labelledby","lf71t");d.style.cssText="position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#14110e;color:#fff;font:600 15px/1.5 system-ui,sans-serif;text-align:center;padding:24px;word-break:keep-all";var h=document.createElement("b");h.id="lf71t";h.style.fontSize="18px";h.textContent="ゲームファイルをすべて読み込めませんでした。";var p=document.createElement("span");p.textContent="インターネット接続を確認して、もう一度開いてください。記録はそのままです。";var b=document.createElement("button");b.type="button";b.textContent="もう一度開く";b.style.cssText="margin-top:6px;min-height:48px;padding:12px 26px;border-radius:999px;border:0;background:#ffd84a;color:#2a1a00;font:800 16px system-ui,sans-serif";b.onclick=function(){location.reload()};d.appendChild(h);d.appendChild(p);d.appendChild(b);document.body.appendChild(d);b.focus()};
 </script>
-<meta name="ba-version" content="v6.9.89">
+<meta name="ba-version" content="v6.9.90">
 <link rel="preload" href="./js/three.min.js?v=6.9.85" as="script">
 <link rel="preload" href="./js/jump-game.ja.js?v=6.9.85" as="script">
 <meta charset="UTF-8">

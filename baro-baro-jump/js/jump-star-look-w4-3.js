@@ -1,5 +1,5 @@
 /* 지금 바로 점프 — 달 월드 '달 뒷면 광산'(테마 space, 소스 정의 id 4-3 / 월드 재정렬 뒤 표시 5-3, uid space-3) 전용 새 그림체
-   - 주소에 ?look=star 를 붙였을 때, 이 무대에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+   - 기본으로 이 무대에서만 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체 그대로다 (?look=star 도 켜짐).
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라, 난이도, 저장은 건드리지 않는다.
    - 4-1(고요한 달, jump-star-look-w4.js)의 달 그림체 문법을 이어받아 '어두운 달 뒷면의 코지 광산'으로 새로 만든다.
    - 숲·버섯·이끼는 넣지 않는다. 하늘에 달·행성 같은 둥근 천체도 띄우지 않는다(별·은하수 성운만).
@@ -8,7 +8,7 @@
 window.JUMPLOOK_W4_3=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
+let ON=true;try{const lk=new URLSearchParams(location.search).get("look");ON=!(lk==="off"||lk==="0"||lk==="classic")}catch(e){}
 /* 달(space) 월드 셋째 스테이지. 소스에서는 id 4-3 '달 뒷면 광산'이지만, 게임이 월드를 재정렬해 실행 중에는 5-3(space-3)이 된다.
    재정렬 뒤 '4-3'은 그림책 나라 스테이지이므로 id 문자열만으로는 고르지 않는다 */
 const isMine=def=>!!def&&def.theme==="space"&&def.wk==="space"&&def.n595===3;
