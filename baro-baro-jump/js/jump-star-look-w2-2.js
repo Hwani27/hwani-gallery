@@ -61,7 +61,7 @@ function treeGeo(kind,d){
     parts.push(paint(lathe([[.47,0],[.39,.14],[.28,.5],[.23,1.15],[.18,1.9],[.145,2.45]],seg),bA,bB,0,2.4));
     parts.push(paint(limb(.08,.14,1.15,.72,.1,-.05,1.95,0),bA,bB,1.9,3));
     parts.push(paint(limb(.07,.13,.95,-.78,-.12,.05,2.1,0),bA,bB,1.9,3));
-    const lo="#1e6a48",hi="#92dd6c";
+    const lo="#1a6244",hi="#7fd062";
     [[1.18,0,3.45,0],[.9,-.9,3.0,.18],[.86,.92,3.05,-.14],[.78,.1,2.9,.82],[.72,.05,2.85,-.82],[.7,0,4.22,.02]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.94),lo,hi,2.3,4.65)));
     return merge(parts);
   }
@@ -70,7 +70,7 @@ function treeGeo(kind,d){
     parts.push(paint(limb(.1,.22,2.15,.36,.06,-.02,1.45,0),bA,bB,1.3,3.2));
     parts.push(paint(limb(.09,.19,1.95,-.40,-.05,.05,1.5,0),bA,bB,1.3,3.2));
     parts.push(paint(limb(.07,.12,1.25,.02,-.5,0,1.7,.12),bA,bB,1.6,3));
-    const lo="#1b6a5c",hi="#84dbb4";
+    const lo="#175f54",hi="#6ccfa8";
     [[1.08,-.78,3.72,.02],[1.0,.86,3.55,.1],[.96,.04,4.35,0],[.74,.05,3.25,.76],[.68,-.04,3.2,-.74]].forEach(([r,x,y,z])=>parts.push(paint(ball(r,x,y,z,d,.9),lo,hi,2.5,4.7)));
     return merge(parts);
   }
@@ -97,9 +97,9 @@ function rockGeo(kind,d){const parts=[];
   else if(kind===1){parts.push(rk(chunk(.92,0,.62,0,d?1:0,.72)),rk(chunk(.52,-.7,.4,.2,0,.78)),rk(chunk(.44,.72,.36,-.1,0,.8)),ms(ball(.76,-.02,.95,.02,d?1:0,.32)),ms(ball(.4,-.68,.68,.22,0,.34)));}
   else{parts.push(rk(chunk(.62,0,.5,0,d?1:0,.9)),rk(chunk(.5,.08,1.45,.04,d?1:0,.9)),rk(chunk(.36,-.03,2.2,.02,0,.85)),ms(ball(.4,0,2.68,.02,d?1:0,.52)),ms(ball(.22,.16,1.98,.26,0,.5)));}
   return merge(parts);}
-const bushGeo=()=>merge([ball(.55,0,.34,0,1,.82),ball(.4,.5,.26,.1,0,.82),ball(.38,-.48,.25,.06,0,.82),ball(.32,.08,.62,-.08,0,.8)].map(g=>paint(g,"#1e7a50","#98de6c",0,.95)));
-function tuftGeo(){const r=rand(23),pos=[],col=[],lo=lin("#1c6b4c"),mid=lin("#3aa66a"),hi=lin("#c6f08c");
-  for(let i=0;i<8;i++){const a=i/8*6.283+r()*.5,lean=.1+r()*.22,h=.18+r()*.2,w=.036,bx=Math.cos(a)*.055,bz=Math.sin(a)*.055,px=-Math.sin(a)*w,pz=Math.cos(a)*w,mx=bx+Math.cos(a)*lean*.45,mz=bz+Math.sin(a)*lean*.45;
+const bushGeo=()=>merge([ball(.55,0,.34,0,1,.82),ball(.4,.5,.26,.1,0,.82),ball(.38,-.48,.25,.06,0,.82),ball(.32,.08,.62,-.08,0,.8)].map(g=>paint(g,"#1b7248","#86d062",0,.95)));
+function tuftGeo(){const r=rand(23),pos=[],col=[],lo=lin("#19624a"),mid=lin("#339a60"),hi=lin("#b6ea7e");
+  for(let i=0;i<6;i++){const a=i/6*6.283+r()*.5,lean=.1+r()*.22,h=.18+r()*.2,w=.036,bx=Math.cos(a)*.055,bz=Math.sin(a)*.055,px=-Math.sin(a)*w,pz=Math.cos(a)*w,mx=bx+Math.cos(a)*lean*.45,mz=bz+Math.sin(a)*lean*.45;
     const P=[[bx-px,0,bz-pz],[bx+px,0,bz+pz],[mx+px*.8,h*.62,mz+pz*.8],[mx-px*.8,h*.62,mz-pz*.8],[bx+Math.cos(a)*lean,h,bz+Math.sin(a)*lean]];
     [[0,1,2,lo,lo,mid],[0,2,3,lo,mid,mid],[3,2,4,mid,mid,hi]].forEach(q=>{for(let k=0;k<3;k++){pos.push(...P[q[k]]);const c=q[k+3];col.push(c.r,c.g,c.b)}})}
   const g=new T.BufferGeometry,n=pos.length/3;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));
@@ -112,8 +112,8 @@ function emberGeo(){const ps=[];
   [[0,.2,0,.17,.42],[.16,.11,.05,.12,.3],[-.13,.1,-.06,.11,.26],[.02,.09,.16,.09,.22]].forEach(([x,y,z,r,h])=>{const g=new T.OctahedronGeometry(r);g.scale(1,h/r*.75,1);g.translate(x,y+h*.42,z);ps.push(g)});
   return merge(ps.map(g=>paint(g,"#ff7a26","#fff0a0",0,.55)));}
 /* 발판 윗면의 이끼 덮개: 앞 모서리가 둥글고 아래로 물결지며 늘어진다. 윗면 높이는 지금 덮개와 같다 */
-const CAPG={top:"#3f8f58",back:"#286a50",lip:"#7fd078",low:"#2a8568"};
-function capGeo(v){const NX=12,drip=x=>{const a=[[1,2,.10],[2,1,.13],[1,3,.08]][v];return .07+a[2]*Math.pow(.5-.5*Math.cos(6.2832*a[0]*x),1.3)+.05*(.5-.5*Math.cos(6.2832*a[1]*x))};
+const CAPG={top:"#3a8754",back:"#266650",lip:"#74c672",low:"#278060"};
+function capGeo(v){const NX=8,drip=x=>{const a=[[1,2,.10],[2,1,.13],[1,3,.08]][v];return .07+a[2]*Math.pow(.5-.5*Math.cos(6.2832*a[0]*x),1.3)+.05*(.5-.5*Math.cos(6.2832*a[1]*x))};
   const pos=[],nor=[],col=[],idx=[],c=new T.Color,top=lin(CAPG.top),back=lin(CAPG.back),lip=lin(CAPG.lip),low=lin(CAPG.low);
   for(let i=0;i<=NX;i++){const x=i/NX,d=drip(x);
     [[-.66,-.05,0,0,-1,back],[-.66,.05,0,.6,-.8,back],[-.3,.055,0,1,0,top],[.3,.055,0,1,0,top],[.6,.051,0,.95,.3,lip],[.655,.015,0,.7,.7,lip],[.675,-.04,0,.15,1,lip],[.67,-.04-d*.6,0,-.05,1,low],[.635,-.05-d,0,-.6,.7,low]].forEach(q=>{pos.push(x-.5,q[1],q[0]);nor.push(q[2],q[3],q[4]);c.copy(q[5]);col.push(c.r,c.g,c.b)})}
@@ -212,16 +212,16 @@ k=mix(k,c,pow(q,3.2)*0.55);k+=g*(pow(q,9.0)*0.14+pow(q,44.0)*0.22+pow(q,320.0)*0
     add(crt,.93);}
   /* 화산 연기 기둥: 두 큰 화산 위로 청록 안개구름이 솟는다 */
   const sm=[];smokeIdx.forEach(([x,h,r,z])=>{for(let j=0;j<7;j++){const t=j/6,x2=x+t*4.5+(j%2?1.2:-.9),y=h+1+t*11,s=(1.5+t*1.5)*r/15;
-    sm.push(farTag(paint(ball(s,x2,y,z-.5,2,.85),"#1f4a56","#eeb07a",h+1,h+13),.02,.28,h+12))}});
+    sm.push(farTag(paint(ball(s,x2,y,z-.5,low?1:2,.85),"#1f4a56","#eeb07a",h+1,h+13),.02,.28,h+12))}});
   if(sm.length)add(new T.Mesh(merge(sm,FK),far),.90);
   /* 이끼 능선 세 줄: 멀수록 하늘빛이 섞이고, 능선마다 둥근 수관 덩이가 솟는다 */
-  const dome=(x,y,z,w,h,lo,hi,hz,mist,top)=>{const g=new T.SphereGeometry(1,24,9,0,6.2832,0,1.58);g.scale(w,h,w*.6);g.translate(x,y,z);g.computeVertexNormals();return farTag(paint(g,lo,hi,y,y+h),hz,mist,top)};
+  const dome=(x,y,z,w,h,lo,hi,hz,mist,top)=>{const g=new T.SphereGeometry(1,16,7,0,6.2832,0,1.58);g.scale(w,h,w*.6);g.translate(x,y,z);g.computeVertexNormals();return farTag(paint(g,lo,hi,y,y+h),hz,mist,top)};
   const crown=(x,y,z,s,lo,hi,hz)=>farTag(paint(ball(s,x,y+s*.7,z,1,1.1),lo,hi,y,y+s*1.8),hz,.15,3);
   const row=(z,span,n,w,h,lo,hi,hz,mist,trees,tl,th)=>{const o=[];for(let i=0;i<n;i++){const x=-span+2*span*i/(n-1)+R()*5,k=.75+R()*.5,hh=h*k,ww=w*k;o.push(dome(x,-1,z,ww,hh,lo,hi,hz,mist,h*.95));
       for(let t=0;t<trees;t++){const u=(R()-.5)*1.5,yy=hh*Math.sqrt(Math.max(0,1-u*u))-1.3;o.push(crown(x+u*ww,yy,z+ww*.12,.72+R()*.78,tl,th,hz*.9))}}return o};
-  add(new T.Mesh(merge(row(-64,92,9,18,8.4,"#1a5860","#3a9486",.30,.92,low?3:5,"#17525a","#5fb298"),FK),far),.86);
-  add(new T.Mesh(merge(row(-47,78,10,14,7.0,"#196254","#4aa878",.24,.88,low?2:5,"#17584e","#80d08e"),FK),far),.72);
-  add(new T.Mesh(merge(row(-32,150,20,10,4.4,"#18664c","#66c06e",.19,.76,low?2:4,"#165c48","#90d872"),FK),far),.52);
+  add(new T.Mesh(merge(row(-64,92,9,18,8.4,"#1a5860","#358c80",.30,.92,low?3:5,"#17525a","#5fb298"),FK),far),.86);
+  add(new T.Mesh(merge(row(-47,78,10,14,7.0,"#196254","#43a072",.24,.88,low?2:5,"#17584e","#80d08e"),FK),far),.72);
+  add(new T.Mesh(merge(row(-32,150,20,10,4.4,"#18664c","#5fb866",.19,.76,low?2:4,"#165c48","#90d872"),FK),far),.52);
   /* 거대한 고목 실루엣: 능선 위로 솟은 큰 나무들. 몇 그루는 불꽃 잎(주황·금빛) 수관 */
   {const gs=[],fire=[false,true,false,false,true,false];
     const bigTree=(x,z,s,fr)=>{const w=s*.42,h=s,tA="#0f3a3a",tB="#286856";
@@ -229,13 +229,13 @@ k=mix(k,c,pow(q,3.2)*0.55);k+=g*(pow(q,9.0)*0.14+pow(q,44.0)*0.22+pow(q,320.0)*0
       const limb=(rz,r,px,py)=>{const g=tube(.1,r,s*.44,6);g.translate(0,s*.22,0);g.rotateZ(rz);g.translate(x+px,-1+py,z);gs.push(paint(g,tA,tB,-1,h-1))};
       limb(.66,s*.08,-.06,h*.7);limb(-.7,s*.075,.05,h*.72);
       const lo=fr?"#7f3a20":"#124a42",hi=fr?"#e6a04a":"#3f9a78";
-      [[.44,-.34,.9],[.4,.36,.88],[.42,0,1.1],[.3,.02,.74],[.28,-.02,.58]].forEach(([rr,ox,oy])=>gs.push(paint(ball(s*rr,x+ox*s,-1+h*oy,z,2,.9),lo,hi,-1+h*.5,h*1.05)));
+      [[.44,-.34,.9],[.4,.36,.88],[.42,0,1.1],[.3,.02,.74],[.28,-.02,.58]].forEach(([rr,ox,oy])=>gs.push(paint(ball(s*rr,x+ox*s,-1+h*oy,z,low?1:2,.9),lo,hi,-1+h*.5,h*1.05)));
       };
     for(let i=0;i<6;i++){const x=-12+i*42+R()*14,z=-56+R()*8,s=3.2+R()*1.2;bigTree(x,z,s,fire[i])}
     gs.forEach(g=>farTag(g,.26,.30,12));
     add(new T.Mesh(merge(gs,FK),far),.62);}
   /* 높은 하늘의 안개구름: 아래는 청록, 해 쪽 윗면은 따뜻한 호박빛 */
-  const puffs=[];for(let i=0;i<7;i++){const x=-96+i*32+R()*10,y=46+R()*8,s=1.5+R()*1.1,z=-124+R()*10;[[-1.9,-.1,.72],[-.85,.28,1.05],[.35,.52,1.3],[1.5,.12,.95],[2.4,-.12,.6]].forEach(q=>puffs.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(R()-.5)*s*.5,2,.72),"#2f6a66","#f0d2a0",y-s,y+s*1.2),.05,.22,52)))}
+  const puffs=[];for(let i=0;i<7;i++){const x=-96+i*32+R()*10,y=46+R()*8,s=1.5+R()*1.1,z=-124+R()*10;[[-1.9,-.1,.72],[-.85,.28,1.05],[.35,.52,1.3],[1.5,.12,.95],[2.4,-.12,.6]].forEach(q=>puffs.push(farTag(paint(ball(q[2]*s,x+q[0]*s,y+q[1]*s,z+(R()-.5)*s*.5,low?1:2,.72),"#2f6a66","#f0d2a0",y-s,y+s*1.2),.05,.22,52)))}
   S.cloud=add(new T.Mesh(merge(puffs,FK),far),.94);
   /* 가까운 이끼 둑: 발판 바로 뒤에서 살짝 꺼졌다가 먼 숲 쪽으로 기운다 */
   const gy=S.gy=(x,z)=>{const d=-z,b=1.62-.42*smooth(1,4.2,d),drop=smooth(4.4,10.2,d)*2.35,roll=(.27*smooth(1.5,4,d))*(Math.sin(x*.18+1.2)*.6+Math.sin(x*.42+z*.31)*.4);return b-drop+roll};
