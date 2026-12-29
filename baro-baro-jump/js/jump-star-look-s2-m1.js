@@ -161,7 +161,13 @@ gl_FragColor=vec4(mix(c,hz,h),1.0);
       g.push(paint(new T.ConeGeometry(.115,.2,8).translate(s*W2,H0+.05,0),"#f3dccb","#fff6ea",H0,H0+.24));
     });
     const arc=new T.TorusGeometry(W2,.085,5,16,Math.PI);arc.translate(0,H0,0);g.push(paint(arc,"#f3dccb","#fff6ea",H0,H0+W2));
-    const arc2=new T.TorusGeometry(W2*.62,.055,4,12,Math.PI);arc2.translate(0,H0,0);g.push(paint(arc2,"#f0d6c4","#fff3e6",H0,H0+W2*.7));
+    const W2i=W2*.62,arc2=new T.TorusGeometry(W2i,.055,4,12,Math.PI);arc2.translate(0,H0,0);g.push(paint(arc2,"#f0d6c4","#fff3e6",H0,H0+W2*.7));
+    /* 안쪽 작은 반원 아치의 양 끝 기둥: 바닥(발판 윗면)까지 내려 접지한다 */
+    [-1,1].forEach(s=>{
+      g.push(paint(new T.CylinderGeometry(.055,.075,H0,7).translate(s*W2i,H0/2,0),"#f0d6c4","#fff3e6",0,H0));
+      g.push(paint(box(.20,.10,.20,s*W2i,.05,0),"#e3c4b0","#fff0e0",0,.10));
+      g.push(paint(new T.ConeGeometry(.078,.14,8).translate(s*W2i,H0+.03,0),"#f0d6c4","#fff3e6",H0,H0+.12));
+    });
     /* 덩굴 잎과 장미: 아치를 따라 작은 잎·꽃 덩이 */
     let k=0;
     for(let a=0;a<=Math.PI+.001;a+=.4,k++){
@@ -478,14 +484,26 @@ gl_FragColor=vec4(k,1.0);
     /* 5) 천장 전구 등: 줄 + 갓 + 빛나는 전구 + 빛망울 */
     const glows=[];
     {const cords=[],shadeC=[["#d96a54","#ff9e84"],["#3fa88a","#7fd8bc"],["#d9a23c","#ffd47a"],["#5a8fc8","#9ec8ec"]],TOP=7.4;
+      /* 별(스타 코인) 주변은 비워 둔다: 별과 겹치는 천장 전구 등은 옆으로 살짝 비켜 놓는다 */
+      const avoidX=[];
+      try{const v=new T.Vector3();W3.group.updateMatrixWorld(true);W3.group.traverse(o=>{if(o.name==="coin_star_p2"&&o.isMesh){o.getWorldPosition(v);avoidX.push(v.x)}})}catch(e){}
+      for(const c of(L.coins||[]))if(c.bon45)avoidX.push(c.x);
+      const STAR_PAD=2.1,lampX=[];
+      const freeX=x=>{let lx=x;for(let i=0;i<5;i++){let hit=null;for(const ax of avoidX){if(Math.abs(ax-lx)<STAR_PAD){hit=ax;break}}if(hit===null)return lx;lx=lx>=hit?hit+STAR_PAD+.25:hit-STAR_PAD-.25}return null};
       let k=0;
-      for(let x=7;x<L.W+4;x+=11.5+R()*3.5){const ly=5.92+R()*.32,cc=shadeC[k%4],zz=ZB+.62;
-        const cg=paint(new T.CylinderGeometry(.016,.016,TOP-ly-.06,5,1,true).translate(x,(TOP+ly+.06)/2,zz),"#6e4c3a","#9a7458",0,TOP);cords.push(cg);
-        const sh=new T.ConeGeometry(.33,.30,14);sh.translate(x,ly+.17,zz);cords.push(paint(sh,cc[0],cc[1],ly+.02,ly+.32));
-        const sh2=new T.CylinderGeometry(.045,.045,.06,8);sh2.translate(x,ly+.35,zz);cords.push(paint(sh2,"#6e4c3a","#9a7458",ly+.32,ly+.38));
-        const bulb=new T.Mesh(new T.SphereGeometry(.07,10,8),new T.MeshBasicMaterial({color:lin("#fff0bc"),toneMapped:false,fog:false}));bulb.position.set(x,ly+.01,zz);addM(bulb);
-        glows.push([x,ly-.02,zz+.08]);k++;}
+      for(let x=7;x<L.W+4;){
+        const ly=5.92+R()*.32,step=11.5+R()*3.5,lx=freeX(x);
+        if(lx!==null&&lx>5&&lx<L.W+6&&!lampX.some(p=>Math.abs(p-lx)<3.5)){
+          const cc=shadeC[k%4],zz=ZB+.62;
+          const cg=paint(new T.CylinderGeometry(.016,.016,TOP-ly-.06,5,1,true).translate(lx,(TOP+ly+.06)/2,zz),"#6e4c3a","#9a7458",0,TOP);cords.push(cg);
+          const sh=new T.ConeGeometry(.33,.30,14);sh.translate(lx,ly+.17,zz);cords.push(paint(sh,cc[0],cc[1],ly+.02,ly+.32));
+          const sh2=new T.CylinderGeometry(.045,.045,.06,8);sh2.translate(lx,ly+.35,zz);cords.push(paint(sh2,"#6e4c3a","#9a7458",ly+.32,ly+.38));
+          const bulb=new T.Mesh(new T.SphereGeometry(.07,10,8),new T.MeshBasicMaterial({color:lin("#fff0bc"),toneMapped:false,fog:false}));bulb.position.set(lx,ly+.01,zz);addM(bulb);
+          lampX.push(lx);glows.push([lx,ly-.02,zz+.08]);k++;
+        }
+        x+=step;}
       addM(new T.Mesh(merge(cords),lamDS));
+      S.lampX=lampX;S.starX=avoidX;
     }
     /* 6) 발판 위 소품: 화분·물감통 (뒤쪽 가장자리) */
     const clear1=(x,pad)=>{for(const c of(L.cps||[]))if(Math.abs(c.x-x)<pad)return false;if(L.goal&&Math.abs(L.goal.x-x)<pad+1)return false;if(L.exitX!==undefined&&Math.abs(L.exitX-x)<pad+1)return false;
