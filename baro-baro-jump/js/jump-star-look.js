@@ -1,5 +1,7 @@
-/* 새 그림체 시험판 (별자국 '별빛 장난감 마을' 그림체를 three.js r128 로 옮긴 것)
-   - 주소에 ?look=star 를 붙였을 때, 1-1(성 밖 들판)과 1-3(성벽 위 공중 발판)에서만 켜진다. 붙이지 않으면 지금 게임 그대로다.
+/* 새 그림체 시험판 (별자국 그림체를 three.js r128 로 옮긴 것)
+   - 1-1(별빛 장난감 마을)과 1-2(별빛 동굴)에서는 기본으로 켜진다. 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 돌아간다 (?look=star 는 그대로 켜짐).
+   - 1-3(성벽 위 공중 발판)은 주소에 ?look=star 를 붙였을 때만 켜진다. 붙이지 않으면 기존 그림체 그대로다.
+   - 1-4 이후 스테이지는 어느 경우에도 기존 그림체 그대로다.
    - 보이는 모양만 바꾼다. 타일, 적 자리, 속도, 부딪히는 크기, 카메라는 건드리지 않는다.
    - 그림 파일은 없다. 나무·구름·언덕은 모양으로, 돌담은 셰이더로, 얼굴과 옷은 작은 캔버스로 만든다.
    옮겨 온 곳(Hwani27/toss-boardgames, games/byeoljaguk/src/scene):
@@ -8,9 +10,11 @@
 window.JUMPLOOK=function(A){
 "use strict";
 const T=window.THREE;
-let ON=false;try{ON=new URLSearchParams(location.search).get("look")==="star"}catch(e){}
-const on=def=>ON&&!!def&&(def.id==="1-1"||def.id==="1-3");
-const isWall3=def=>!!def&&def.id==="1-3";
+/* 기본 켜짐(1-1·1-2). 주소에 ?look=off (?look=0 · ?look=classic 도 같음)를 붙이면 예전 그림체로 끈다.
+   1-3 은 주소에 ?look=star 를 붙였을 때만 켜진다 */
+let ON=true,STAR=false;try{const lk=new URLSearchParams(location.search).get("look");if(lk==="star")STAR=true;else if(lk!==null)ON=false}catch(e){}
+const on=def=>!!def&&((ON&&(def.id==="1-1"||def.id==="1-2"))||(STAR&&def.id==="1-3"));
+const modeOf=def=>!def?null:def.id==="1-2"?"cave":def.id==="1-1"?"field":def.id==="1-3"?"wall":null;
 /* 해: 왼쪽 앞 낮은 자리. 별자국 노을 해(-0.8, 0.46, 0.42)와 같은 쪽 */
 const SUN=[-12,5.6,5];
 const lin=h=>new T.Color(h).convertSRGBToLinear();
@@ -41,7 +45,8 @@ function treeGeo(kind,d){const trunk=paint(new T.CylinderGeometry(.17,.27,2.3,d>
   const b=ball,crown=kind===1?[b(1.35,0,3,0,d),b(1.05,-.95,2.45,.25,d),b(1,.95,2.5,-.2,d),b(.85,.15,2.4,.95,d),b(.9,.1,4.05,0,d)]:[b(1.5,0,3.1,0,d,.94),b(1.1,1.05,2.65,.3,d),b(1,-1.05,2.8,-.2,d),b(.9,-.2,2.45,1,d)];
   return merge([trunk].concat(crown.map(g=>paint(g,lo,hi,1.7,4.5))))}
 const bushGeo=()=>merge([ball(.62,0,.34,0,2,.86),ball(.46,.58,.24,.12,1,.86),ball(.44,-.56,.25,.06,1,.86)].map(g=>paint(g,"#3f8f45","#a2d65e",0,.9)));
-function tuftGeo(){const r=rand(7),pos=[],col=[],lo=lin("#55993c"),mid=lin("#7cbc48"),hi=lin("#cbe878");
+const TUFG={lo:"#55993c",mid:"#7cbc48",hi:"#cbe878"};
+function tuftGeo(pal){const r=rand(7),pos=[],col=[],P0=pal||TUFG,lo=lin(P0.lo),mid=lin(P0.mid),hi=lin(P0.hi);
   for(let i=0;i<9;i++){const a=i/9*6.283+r()*.5,lean=.08+r()*.17,h=.2+r()*.19,w=.034,bx=Math.cos(a)*.06,bz=Math.sin(a)*.06,px=-Math.sin(a)*w,pz=Math.cos(a)*w,mx=bx+Math.cos(a)*lean*.45,mz=bz+Math.sin(a)*lean*.45;
     const P=[[bx-px,0,bz-pz],[bx+px,0,bz+pz],[mx+px*.8,h*.62,mz+pz*.8],[mx-px*.8,h*.62,mz-pz*.8],[bx+Math.cos(a)*lean,h,bz+Math.sin(a)*lean]];
     [[0,1,2,lo,lo,mid],[0,2,3,lo,mid,mid],[3,2,4,mid,mid,hi]].forEach(q=>{for(let k=0;k<3;k++){pos.push(...P[q[k]]);const c=q[k+3];col.push(c.r,c.g,c.b)}})}
@@ -50,9 +55,10 @@ function tuftGeo(){const r=rand(7),pos=[],col=[],lo=lin("#55993c"),mid=lin("#7cb
 function flowerGeo(){const ps=[paint(new T.CylinderGeometry(.012,.016,.26,5,1,true).translate(0,.13,0),"#3f8a3a","#6fb347",0,.26)];
   for(let i=0;i<5;i++){const a=i/5*6.283;ps.push(paint(ball(.055,Math.cos(a)*.068,.28,Math.sin(a)*.068,-1,.5),"#ffffff","#ffffff",0,1))}
   ps.push(paint(ball(.045,0,.3,0,-1,.8),"#ffb52e","#ffd766",.27,.34));return merge(ps)}
-/* 잔디 덮개 한 칸: 앞 모서리가 둥글고, 아래로 물결지며 늘어진다. 윗면 높이는 지금 덮개와 같다 */
-function capGeo(v){const NX=12,drip=x=>{const a=[[1,2,.10],[2,1,.13],[1,3,.08]][v];return .07+a[2]*Math.pow(.5-.5*Math.cos(6.2832*a[0]*x),1.3)+.05*(.5-.5*Math.cos(6.2832*a[1]*x))};
-  const pos=[],nor=[],col=[],idx=[],c=new T.Color,top=lin("#7dbb3c"),back=lin("#569a38"),lip=lin("#b4dc58"),low=lin("#357f34");
+const CAPG={top:"#7dbb3c",back:"#569a38",lip:"#b4dc58",low:"#357f34"};
+/* 잔디 덮개 한 칸: 앞 모서리가 둥글이고, 아래로 물결지며 늘어진다. 윗면 높이는 지금 덮개와 같다 */
+function capGeo(v,pal){const NX=12,drip=x=>{const a=[[1,2,.10],[2,1,.13],[1,3,.08]][v];return .07+a[2]*Math.pow(.5-.5*Math.cos(6.2832*a[0]*x),1.3)+.05*(.5-.5*Math.cos(6.2832*a[1]*x))};
+  const pos=[],nor=[],col=[],idx=[],c=new T.Color,PG=pal||CAPG,top=lin(PG.top),back=lin(PG.back),lip=lin(PG.lip),low=lin(PG.low);
   for(let i=0;i<=NX;i++){const x=i/NX,d=drip(x);
     [[-.66,-.05,0,0,-1,back],[-.66,.05,0,.6,-.8,back],[-.3,.055,0,1,0,top],[.3,.055,0,1,0,top],[.6,.051,0,.95,.3,lip],[.655,.015,0,.7,.7,lip],[.675,-.04,0,.15,1,top],[.67,-.04-d*.6,0,-.05,1,low],[.635,-.05-d,0,-.6,.7,low]].forEach(q=>{pos.push(x-.5,q[1],q[0]);nor.push(q[2],q[3],q[4]);c.copy(q[5]);col.push(c.r,c.g,c.b)})}
   for(let i=0;i<NX;i++)for(let k=0;k<8;k++){const a=i*9+k,b=a+9;idx.push(a,a+1,b,b,a+1,b+1)}
@@ -88,7 +94,7 @@ float far=smoothstep(0.10,0.34,aa);vec3 sc=mix(uGap,st,mix(ins,0.88,far));
 diffuseColor.rgb*=sc;}`)};
   m.customProgramCacheKey=()=>"lookstone";return m}
 /* 먼 풍경: 빛을 받지 않고, 해 쪽 면과 그늘 면만 나눠 칠한 뒤 골짜기부터 안개를 채운다 */
-function farMat(){const m=new T.ShaderMaterial({vertexColors:true,uniforms:{uSun:{value:new T.Vector3(...SUN).normalize()},uLit:{value:lin(PAL.lit)},uShade:{value:lin(PAL.shade)},uHaze:{value:lin(PAL.haze)},uCool:{value:lin(PAL.hazeCool)}},
+function farMat(pal,sun){const P0=pal||PAL;const m=new T.ShaderMaterial({vertexColors:true,uniforms:{uSun:{value:new T.Vector3(...(sun||SUN)).normalize()},uLit:{value:lin(P0.lit)},uShade:{value:lin(P0.shade)},uHaze:{value:lin(P0.haze)},uCool:{value:lin(P0.hazeCool)}},
   vertexShader:`attribute vec3 aFar;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
 void main(){vC=color;vN=normalize(mat3(modelMatrix)*normal);vF=aFar;vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;vec4 p=projectionMatrix*viewMatrix*w;vX=p.x/p.w;gl_Position=p;}`,
   fragmentShader:`uniform vec3 uSun;uniform vec3 uLit;uniform vec3 uShade;uniform vec3 uHaze;uniform vec3 uCool;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
@@ -101,7 +107,7 @@ const farTag=(g,haze,mist,top)=>{const n=g.attributes.position.count,a=new Float
 const FK=["position","normal","color","aFar"];
 
 /* ---------- 뒤 풍경 ---------- */
-function world(def){if(isWall3(def))return worldWall(def);const W3=A.W3,L=A.L,R=rand(1101);S={group:W3.group,layers:[],t:0,hero:null};
+function world(def){if(modeOf(def)==="cave")return worldCave(def);if(modeOf(def)==="wall")return worldWall(def);const W3=A.W3,L=A.L,R=rand(1101);S={group:W3.group,layers:[],t:0,hero:null,mode:"field"};
   W3.far.visible=false;
   const add=(m,follow,y)=>{m.name="skylook";m.frustumCulled=false;m.castShadow=m.receiveShadow=false;W3.group.add(m);S.layers.push({m,f:follow,y:y||0,x:m.position.x});return m};
   /* 하늘 */
@@ -170,7 +176,7 @@ k=mix(k,c,pow(q,6.0)*0.55);k+=g*(pow(q,60.0)*0.20+smoothstep(0.99905,0.99935,q)*
   const ray=new T.Mesh(rg,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:lin("#ffe2a6")}},vertexShader:"varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"uniform vec3 c;varying vec2 vU;void main(){float e=sin(vU.x*3.1416);gl_FragColor=vec4(c*e*e*smoothstep(0.0,0.7,vU.y)*0.15,1.0);}"}));ray.name="skylook light";ray.frustumCulled=false;W3.group.add(ray)}
 
 /* ---------- 발판과 빛: 월드가 다 지어진 뒤 ---------- */
-function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if(blob0&&A.blob){A.blob.material.map=blob0;blob0=null}return}if(isWall3(def))return afterWall(def);
+function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if(blob0&&A.blob){A.blob.material.map=blob0;blob0=null}return}if(modeOf(def)==="cave")return afterCave(def);if(modeOf(def)==="wall")return afterWall(def);
   const W3=A.W3,L=A.L,M=A.M,LT=A.LT;
   const V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
   const wall=stoneMat({a:V("#cfa873"),b:V("#c98f62"),c:V("#a48c94"),gap:V("#6a4534"),w:.62,h:.5}),brick=stoneMat({a:V("#e8805c"),b:V("#d9694f"),c:V("#f09a6c"),gap:V("#7a3a34"),w:.5,h:.3333});
@@ -188,14 +194,14 @@ function after(def){if(!on(def)){if(S)A.LT.rim.userData.tod7=undefined;S=null;if
   W3.lightSpots.forEach(s=>s.i*=.35);
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
   A.scene.background=lin(PAL.haze);A.scene.fog.color.copy(lin("#f3d9b4"));light()}
-function light(){if(S&&S.mode==="wall"){const LT=A.LT;LT.moon.color.copy(lin("#ffd18e"));LT.moon.intensity=2.0;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.44;LT.amb.color.copy(lin("#bfa8d8"));LT.amb.intensity=.19;LT.key.color.copy(lin("#fff1d6"));LT.key.intensity=.42;LT.rim.color.copy(lin("#ffd39c"));LT.rim.intensity=1.22;A.renderer.toneMappingExposure=.98;return}const LT=A.LT;LT.moon.color.copy(lin("#ffc98a"));LT.moon.intensity=2.05;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.42;LT.amb.color.copy(lin("#b9a6d6"));LT.amb.intensity=.20;
+function light(){if(S&&S.mode==="wall"){const LT=A.LT;LT.moon.color.copy(lin("#ffd18e"));LT.moon.intensity=2.0;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.44;LT.amb.color.copy(lin("#bfa8d8"));LT.amb.intensity=.19;LT.key.color.copy(lin("#fff1d6"));LT.key.intensity=.42;LT.rim.color.copy(lin("#ffd39c"));LT.rim.intensity=1.22;A.renderer.toneMappingExposure=.98;return}if(S&&S.mode==="cave"){const LT=A.LT;LT.moon.color.copy(lin("#a9c2e8"));LT.moon.intensity=.82;LT.hemi.color.copy(lin("#5f6f85"));LT.hemi.groundColor.copy(lin("#12161e"));LT.hemi.intensity=.36;LT.amb.color.copy(lin("#2f3540"));LT.amb.intensity=.20;LT.key.color.copy(lin("#ffb066"));LT.key.intensity=.36;LT.rim.color.copy(lin("#8aa8e0"));LT.rim.intensity=.85;A.renderer.toneMappingExposure=.98;return}const LT=A.LT;LT.moon.color.copy(lin("#ffc98a"));LT.moon.intensity=2.05;LT.hemi.color.copy(lin("#cfe3ff"));LT.hemi.groundColor.copy(lin("#c79a68"));LT.hemi.intensity=.42;LT.amb.color.copy(lin("#b9a6d6"));LT.amb.intensity=.20;
   LT.key.color.copy(lin("#fff1dc"));LT.key.intensity=.40;LT.rim.color.copy(lin("#ffdca8"));LT.rim.intensity=1.15;A.renderer.toneMappingExposure=.96}
 /* 매 화면: 겹마다 다른 속도로 따라오게 하고, 빛과 안개를 지킨다 */
 function tick(){if(!S||!A.L||!on(A.L.def))return;const cam=A.cam,st=A.state;if(st==="map"||st==="select")return;light();
   const cx=A.camera.position.x;S.t+=1/60;
-  S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f+(l.m===S.cloud?((S.t*.05)%20):0)});S.sky.position.set(cx,A.camera.position.y-2,A.camera.position.z);
+  S.layers.forEach(l=>{l.m.position.x=l.x+cx*l.f+(l.m===S.cloud?((S.t*.05)%20):0)});if(S.sky)S.sky.position.set(cx,A.camera.position.y-2,A.camera.position.z);
   const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;if(A.sky)A.sky.visible=false;
-  A.scene.fog.near=cam.d+.8;A.scene.fog.far=cam.d+35;hero()}
+  if(S.mode==="cave")caveTick(cam,cx);else{A.scene.fog.near=cam.d+.8;A.scene.fog.far=cam.d+35}hero()}
 const GRADE={tint:[1.03,1,.97],sat:1.13,con:1.05,vig:.2,bl:.42,th:.92,lift:[0,0,0]};
 
 /* ---------- 표정과 옷 ---------- */
@@ -223,7 +229,7 @@ function faceTex(who,mood){return tex("lk-"+who+"-"+mood,256,256,g=>{g.scale(2,2
 function soft(){return tex("lk-blob",64,64,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);q.addColorStop(0,"rgba(0,0,0,.9)");q.addColorStop(.55,"rgba(0,0,0,.5)");q.addColorStop(1,"rgba(0,0,0,0)");g.clearRect(0,0,w,w);g.fillStyle=q;g.fillRect(0,0,w,w)})}
 /* 바로의 표정 이름(지금 게임) → 별자국 표정 */
 const MOOD={open:"calm",blink:"blink",hurt:"surprise",happy:"smile",focus:"focus"};
-function face53(skin,ex){if(!ON||skin!=="cap")return null;return faceTex("baro",A.state==="dying"&&ex==="hurt"?"sulk":MOOD[ex]||"calm")}
+function face53(skin,ex){if(!ON||skin!=="cap"||!(A.L&&on(A.L.def)))return null;return faceTex("baro",A.state==="dying"&&ex==="hurt"?"sulk":MOOD[ex]||"calm")}
 /* 바로 옷: 색과 멜빵·고글은 지금 설정 그대로, 잔무늬만 펴서 매끈한 장난감 결로 */
 function cloth(slot){return tex("lk-cl-"+slot,64,128,(g,w,h)=>{const v=(y,H,a,b)=>{const q=g.createLinearGradient(0,y,0,y+H);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,y,w,H)};
   if(slot==="leg"){v(0,h*.8,"#3c4f78","#2c3c61");v(h*.8,h*.2,"#8a5636","#6d4128");g.fillStyle="#a86c45";g.fillRect(0,h*.8,w,5);return}
@@ -244,14 +250,276 @@ function hero(){const p=A.player;if(!p||!p.userData.face53)return;const u=p.user
   S.idle=pl&&Math.abs(pl.vx)<.002&&pl.ground&&A.state==="play"?S.idle+1:0;
   if(S.mood){F.mat.map=faceTex("baro",S.mood);F.m.visible=true}else if(S.idle>420&&F.ex==="open"){F.mat.map=faceTex("baro","sleepy");F.m.visible=true;S.slp=1}else if(S.slp){S.slp=0;F.m.visible=F.ex!=="open";if(F.m.visible)F.mat.map=face53("cap",F.ex)}}
 /* 약콩: 노란 머리·밀짚모자·초록 셔츠 설정은 그대로, 얼굴·깃·단추·물뿌리개는 별자국 것 */
-function bori(h){if(!ON)return h;const ud=h.children[0].userData,flat=c=>A.std({color:c,roughness:.82,envMapIntensity:.35}),skin=flat("#f6bd8c"),hair=flat("#e2a53a"),straw=flat("#ecc878"),shirt=flat("#4f9f55"),trou=flat("#7a5a3a");
+function bori(h){if(!ON||!(A.L&&on(A.L.def)))return h;const ud=h.children[0].userData,flat=c=>A.std({color:c,roughness:.82,envMapIntensity:.35}),skin=flat("#f6bd8c"),hair=flat("#e2a53a"),straw=flat("#ecc878"),shirt=flat("#4f9f55"),trou=flat("#7a5a3a");
   const box=(p,w,hh,d,m,x,y,z)=>{const q=new T.Mesh(A.bevelBox(w,hh,d,Math.min(w,hh,d)*.3),m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;p.add(q);return q};
   let face=null;ud.head.traverse(o=>{if(!o.isMesh)return;if(o.userData.fce53){face=o;return}const c=o.material.color;if(o.material.map)o.material=skin;else o.material=c.getHex()===lin(15251530).getHex()?hair:c.getHex()===lin(15257738).getHex()?straw:o.material});
   ud.torso.children.forEach(o=>{if(o.isMesh)o.material=shirt});[ud.armL,ud.armR].forEach(a=>a.traverse(o=>{if(o.isMesh)o.material=skin}));[ud.legL,ud.legR].forEach(a=>a.traverse(o=>{if(o.isMesh)o.material=trou}));
   [.15,.27].forEach(y=>box(ud.torso,.045,.045,.02,flat("#ffd766"),0,y,.126));[-1,1].forEach(s=>{box(ud.torso,.15,.06,.03,flat("#fff6e2"),s*.08,.385,.125).rotation.z=s*-.35});
   if(face){const m=new T.MeshStandardMaterial({roughness:.8,map:faceTex("bori","calm")});face.material=m;let fix=0;const MD=["calm","blink","smile","surprise","sulk"];h.userData.mood11=k=>{fix=1;m.map=faceTex("bori",k)};face.userData.fce53=n=>{fix=1;m.map=faceTex("bori",MD[n]||"calm")};const ph=Math.random()*3600;face.onBeforeRender=()=>{if(fix)return;const q=faceTex("bori",(performance.now()+ph)%3600<130?"blink":"calm");if(m.map!==q)m.map=q}}
   const can=new T.Group,tin=flat("#6f9fd0");box(can,.2,.18,.16,tin,0,0,0);box(can,.05,.05,.24,tin,0,.03,.17).rotation.x=-.6;box(can,.09,.05,.05,flat("#a9c9e8"),0,.11,.27);box(can,.03,.03,.18,tin,0,.14,0);can.position.set(0,-.47,.1);ud.armR.add(can);return h}
+/* ================= 1-2 (지하 동굴): 정통 지하 동굴 그림체 =================
+   1-1 과 같은 규칙: 보이는 모양만 바꾼다. 타일·적·동전·부딪히는 크기·카메라는 그대로.
+   버섯·이끼·포자 없이, 어두운 슬레이트/현무암/석회암 바위·돌블록, 층 진 암벽 아치,
+   종유석·석순·석주, 따뜻한 횃불/벽 등불, 드문드문 박힌 광물 수정, 돌먼지·불티만 남긴다 */
+const SUN_C=[-5.5,11,5];
+const GRADE_C={tint:[1.03,1.005,1.02],sat:1.10,con:1.08,vig:.32,bl:.48,th:.64,lift:[.004,.005,.009]};
+const PAL_C={lit:"#d2dae4",shade:"#161c26",haze:"#101720",hazeCool:"#1b2734"};
+const CAP_C={top:"#4a525e",back:"#2c333c",lip:"#616c7a",low:"#1e232a"};
+const CRY=[["#2a6ea8","#9fe4ff"],["#443d94","#b9bcff"]];
+const TORCH_X=[12.5,33.5,59.5,78.5,89.5,107.5,150.5,165.5];
+let haloT=null;
+function haloTex(){if(haloT)return haloT;const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),q=g.createRadialGradient(32,32,0,32,32,32);
+  q.addColorStop(0,"rgba(255,255,255,1)");q.addColorStop(.28,"rgba(255,255,255,.55)");q.addColorStop(.62,"rgba(255,255,255,.14)");q.addColorStop(1,"rgba(255,255,255,0)");
+  g.fillStyle=q;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;A.keepTex(t);return haloT=t}
+/* 불티·빛망울: 점 하나로 한 번에 그린다 */
+function haloPoints(list,size,op){if(!list.length)return null;
+  const pos=new Float32Array(list.length*3),col=new Float32Array(list.length*3),c=new T.Color;
+  list.forEach((p,i)=>{pos[i*3]=p[0];pos[i*3+1]=p[1];pos[i*3+2]=p[2];c.copy(lin(p[3]));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b});
+  const g=new T.BufferGeometry;g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("color",new T.BufferAttribute(col,3));
+  const m=new T.PointsMaterial({map:haloTex(),size:size,sizeAttenuation:true,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:op||.7});
+  const q=new T.Points(g,m);q.name="skylook";q.frustumCulled=false;q.renderOrder=-5;return q}
+/* ---------- 바위 조각 도우미 ---------- */
+/* 돌블록 셰이더: 세상 좌표로 바로 그려 칸마다 무늬가 되풀이되지 않는다. 각진 모서리·베벨·금 간 슬레이트/현무암/석회암 */
+function slateMat(o){const m=A.std({color:16777215,roughness:.94,envMapIntensity:.18,flatShading:true});m.extensions={derivatives:true};
+  m.onBeforeCompile=sh=>{sh.uniforms.uA={value:o.a};sh.uniforms.uB={value:o.b};sh.uniforms.uC={value:o.c};sh.uniforms.uGap={value:o.gap};sh.uniforms.uSz={value:new T.Vector2(o.w,o.h)};
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vLw;").replace("#include <project_vertex>","#include <project_vertex>\n{vec4 lw=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nlw=instanceMatrix*lw;\n#endif\nvLw=(modelMatrix*lw).xyz;}");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vLw;uniform vec3 uA;uniform vec3 uB;uniform vec3 uC;uniform vec3 uGap;uniform vec2 uSz;
+float lh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+float lnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(lh(i),lh(i+vec2(1.,0.)),f.x),mix(lh(i+vec2(0.,1.)),lh(i+vec2(1.,1.)),f.x),f.y);}
+float lbox(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;}`).replace("#include <color_fragment>",`#include <color_fragment>\n{vec3 an=abs(normalize(cross(dFdx(vLw),dFdy(vLw))));vec2 q=an.y>0.7?vLw.xz:(an.x>an.z?vec2(vLw.z+31.0,vLw.y):vLw.xy);
+float row=floor(q.y/uSz.y+0.001);float wd=uSz.x*(0.72+0.56*lh(vec2(row,3.0)));float sx=q.x/wd+lh(vec2(row,9.0));vec2 id=vec2(floor(sx),row);
+vec2 lp=vec2((fract(sx)-0.5)*wd,(fract(q.y/uSz.y+0.001)-0.5)*uSz.y);vec2 hs=vec2(wd,uSz.y)*0.5-0.028;
+float aa=max(0.012,length(fwidth(q))*0.75);float d=lbox(lp,hs,0.04);float ins=1.0-smoothstep(-aa,aa,d);
+float bev=lbox(lp+vec2(0.03,-0.045),hs,0.04)-lbox(lp-vec2(0.03,-0.045),hs,0.04);
+float n=lnoise(q*8.0)+0.5*lnoise(q*19.0+3.1);
+vec3 st=mix(uA,uB,lh(id));st=mix(st,uC,step(0.82,lh(id+7.0))*0.6);st*=0.78+0.46*lh(id+13.0)+0.16*(n-0.75);
+st*=1.0+clamp(-bev*8.0,-1.0,1.0)*0.32*smoothstep(-0.12,-0.005,d);
+st*=1.0-smoothstep(0.024,0.0,abs(lnoise(q*4.3+11.0)-0.5)-0.012)*0.26*ins;
+float far=smoothstep(0.10,0.34,aa);vec3 sc=mix(uGap,st,mix(ins,0.86,far));
+diffuseColor.rgb*=sc;}`)};m.customProgramCacheKey=()=>"lookslate";return m}
+/* 바위 돔: 반구를 조금 울퉁불퉁하게 */
+function rockDome(x,baseY,z,w,h,lo,hi,seed){const g=new T.SphereGeometry(1,14,7,0,6.2832,0,Math.PI/2),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const px=p.getX(i),py=p.getY(i),pz=p.getZ(i),a=Math.atan2(pz,px),k=1+.08*Math.sin(a*3+seed*2.3)+.05*Math.sin(a*5+seed);p.setXYZ(i,px*k*w,py*h*(1+.06*Math.sin(a*2+seed)),pz*k*w*.58)}
+  g.computeVertexNormals();g.translate(x,baseY,z);return paint(g,lo,hi,baseY,baseY+h)}
+/* 석순(위로 뾰족) · 종유석(아래로 뾰족): 울퉁불퉁한 고드름 바위 */
+function spikeGeoUp(x,baseY,z,len,r,seg){const prof=[[1,0],[1.04,.06],[.86,.15],[.9,.27],[.68,.41],[.64,.55],[.44,.71],[.36,.85],[.16,.95],[.001,1]].map(([px,py])=>new T.Vector2(Math.max(.001,px*r),py*len));
+  const g=new T.LatheGeometry(prof,seg||8);g.translate(x,baseY,z);return g}
+function spikeGeoDown(x,topY,z,len,r,seg){const prof=[[.001,0],[.16,.05],[.36,.15],[.44,.29],[.64,.45],[.68,.59],[.9,.73],[.86,.85],[1.04,.94],[1,1]].map(([px,py])=>new T.Vector2(Math.max(.001,px*r),py*len));
+  const g=new T.LatheGeometry(prof,seg||8);g.translate(x,topY-len,z);return g}
+/* 바위 기둥: 위로 갈수록 가늘어지고 굵기가 오르내린다 */
+function pillarGeo(x,botY,z,h,r,seed,seg){const N=9,pts=[];for(let i=0;i<=N;i++){const t=i/N,k=1-.18*t+.12*Math.sin(t*9+seed*3.1)+.06*Math.sin(t*17+seed);pts.push(new T.Vector2(Math.max(.001,r*k),t*h))}
+  const g=new T.LatheGeometry(pts,seg||9);g.translate(x,botY,z);return g}
+/* 층 진 동굴 암벽 아치: 굵은 바깥 아치 + 앞쪽 얇은 안쪽 테두리 + 아치에 매달린 종유석 + 기둥 발치 석순 */
+function archGeo(gs,cx,sy,z,rad,tube,R,lo,hi){
+  [-1,1].forEach(s=>gs.push(paint(pillarGeo(cx+s*(rad-.2),-6,z,sy+6.2,tube*1.35,cx+s,9),lo,hi,-5,sy+4)));
+  const o=new T.TorusGeometry(rad,tube,6,14,Math.PI);o.translate(cx,sy,z);gs.push(paint(o,lo,hi,sy,sy+rad+tube));
+  const q=new T.TorusGeometry(rad-tube*.85,tube*.5,5,12,Math.PI);q.translate(cx,sy,z+.5);gs.push(paint(q,lo,hi,sy,sy+rad));
+  const n=5+(R()*3|0);
+  for(let k=0;k<n;k++){const a=.24+(k+.5)/n*(Math.PI-.48),rr0=rad-tube*.55,px=cx+Math.cos(a)*rr0,py=sy+Math.sin(a)*rr0,len=.7+R()*1.6;
+    gs.push(paint(spikeGeoDown(px,py,z+.12,len,.18+R()*.2,6),hi,lo,py-len,py))}
+  [-1,1].forEach(s=>{const px=cx+s*(rad-.2);for(let k=0;k<2;k++){const len=1.3+R()*1.9;gs.push(paint(spikeGeoUp(px+(R()-.5)*2.2,-5,z+.6,len,.35+R()*.25,7),lo,hi,-5,-5+len))}})}
+/* 광물 수정: 각진 육각 기둥 다발 (작게) */
+function facet(g,ax,az){const p=g.attributes.position,c=g.attributes.color;
+  for(let i=0;i<p.count;i+=3){const cx=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,cz=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,a=Math.atan2(cz-az,cx-ax),f=(Math.floor((a+Math.PI)/(Math.PI/3))%2)?1.15:.55;
+    for(let v=0;v<3;v++){const j=(i+v)*3;c.array[j]*=f;c.array[j+1]*=f;c.array[j+2]*=f}}
+  return g}
+function crystalGeo(x,baseY,z,h,r,col,R){const gs=[],n=2+(R()*3|0),pr=[[.72,0],[1,.07],[.95,.66],[.58,.86],[.001,1]];
+  for(let i=0;i<n;i++){const big=i===0,k=big?1:.45+R()*.4,hh=h*k,rr=r*(big?1:.6+R()*.3),tx=x+(i?(R()-.5)*r*2.2:0),tz=z+(R()-.5)*r*1.4;
+    const g=new T.LatheGeometry(pr.map(([px,py])=>new T.Vector2(Math.max(.001,px*rr),py*hh)),6);
+    g.rotateZ((R()-.5)*.7);g.rotateY(R()*3.1);g.translate(tx,baseY,tz);
+    gs.push(facet(paint(g,col[0],col[1],baseY,baseY+hh),tx,tz))}
+  return gs}
+/* 바닥 장식용 작은 바위 덩이 · 작은 석순 · 작은 수정 · 돌부스러기 (인스턴스로 깐다) */
+function rockChunk(){const g=new T.IcosahedronGeometry(.5,0);g.scale(1,.72,.9);g.translate(0,.27,0);return paint(g,"#1c2430","#5a6a7e",0,.62)}
+function miniStalag(){const gs=[],mk=(x,h,r)=>{const g=new T.LatheGeometry([[1,0],[1.04,.08],[.82,.22],[.86,.38],[.6,.58],[.5,.76],[.24,.9],[.001,1]].map(([px,py])=>new T.Vector2(Math.max(.001,px*r),py*h)),7);g.translate(x,0,0);gs.push(paint(g,"#1b2330","#5d6e82",0,h))};
+  mk(0,1,.34);mk(.32,.62,.22);mk(-.3,.5,.2);return merge(gs)}
+function miniCrystal(){const gs=[],pr=[[.72,0],[1,.06],[.95,.66],[.58,.86],[.001,1]];
+  const mk=(k,y,x,t)=>{const g=new T.LatheGeometry(pr.map(([px,py])=>new T.Vector2(px*.15*k,py*y)),6);if(t)g.rotateZ(t);g.translate(x,0,0);gs.push(facet(paint(g,"#2a6aa0","#8fd4f2",0,y),x,0))};
+  mk(1,1,0,0);mk(.62,.7,.16,.42);mk(.55,.64,-.14,-.38);return merge(gs)}
+function chipGeo(){const g=new T.IcosahedronGeometry(.5,0);g.scale(1,.5,.85);g.translate(0,.15,0);return paint(g,"#262f3c","#6c7c90",0,.42)}
+/* 발판 윗면 돌 턱: 이끼 대신 깎아 놓은 슬레이트 판석 가장자리(도드라진 밝은 회색 테두리) */
+function slabCapGeo(v){const NX=10,RW=9,pos=[],nor=[],col=[],idx=[],c=new T.Color,top=lin(CAP_C.top),back=lin(CAP_C.back),lip=lin(CAP_C.lip),low=lin(CAP_C.low);
+  const hsh=i=>{const s=Math.sin((i+1)*12.9898+v*7.13)*43758.5453;return s-Math.floor(s)};
+  for(let i=0;i<=NX;i++){const x=i/NX,sl=Math.floor(i/NX*5),k=.82+.26*hsh(sl),ch=.028+.034*hsh(sl+3);
+    const rows=[[-.66,-.05,0,0,-1,back],[-.66,.05,0,.6,-.8,back],[-.30,.055,0,1,0,top],[.56,.055,0,1,0,top],[.64,.048,0,.9,.44,lip],[.675,.008,0,.6,.8,lip],[.675,-.022,0,0,1,lip],[.675,-.03-ch,0,0,1,low],[.64,-.05-ch,0,-.6,.8,low]];
+    rows.forEach(q=>{pos.push(x-.5,q[1],q[0]);nor.push(q[2],q[3],q[4]);c.copy(q[5]);col.push(c.r*k,c.g*k,c.b*k)})}
+  for(let i=0;i<NX;i++)for(let k=0;k<RW-1;k++){const a=i*RW+k,b=a+RW;idx.push(a,a+1,b,b,a+1,b+1)}
+  const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g}
+/* 벽 횃불 한 자리: 돌 받침 + 쇠 팔 + 불 그릇 + 불꽃(안쪽 밝은 심) */
+function sconceGeo(body,flame,x,y,z,R){
+  let g=new T.CylinderGeometry(.30,.39,.2,7);g.rotateX(Math.PI/2);g.rotateZ(R()*1);g.translate(x,y+.02,z-.68);body.push(paint(g,"#20262f","#3b4656",y-.5,y+.5));
+  g=new T.BoxGeometry(.09,.09,.46);g.translate(x,y-.16,z-.38);body.push(paint(g,"#1c2026","#343b45",y-.3,y));
+  g=new T.BoxGeometry(.09,.3,.09);g.translate(x,y-.12,z-.64);body.push(paint(g,"#1c2026","#343b45",y-.3,y+.1));
+  g=new T.CylinderGeometry(.2,.11,.17,7);g.translate(x,y+.02,z);body.push(paint(g,"#262b33","#4a4340",y-.1,y+.1));
+  const prof=[[.001,0],[.10,.06],[.17,.16],[.15,.30],[.09,.44],[.03,.56],[.001,.64]].map(([px,py])=>new T.Vector2(px,py));
+  g=new T.LatheGeometry(prof,8);g.translate(x,y+.09,z+.02);flame.push(paint(g,"#ff7a1a","#ffe68a",y+.08,y+.72));
+  g=new T.LatheGeometry(prof.map(v=>new T.Vector2(v.x*.55,v.y*.6)),7);g.translate(x,y+.1,z+.05);flame.push(paint(g,"#ffd46a","#fff6cc",y+.1,y+.5));
+  return [x,y+.38,z+.05]}
 
+function worldCave(def){
+  const W3=A.W3,L=A.L,W=L.W,low=A.GQ&&A.GQ.level==="low",R=rand(2291);
+  S={group:W3.group,layers:[],t:0,hero:null,mode:"cave",haloM:[],embers:null,dust:null,
+     glowM:new T.MeshBasicMaterial({vertexColors:true,fog:false}),stoneL:new T.MeshLambertMaterial({vertexColors:true})};
+  W3.far.visible=false;
+  const addL=(o,f)=>{o.name="skylook";if(o.isMesh||o.isPoints)o.frustumCulled=false;S.group.add(o);S.layers.push({m:o,f:f,x:o.position.x});return o};
+  const farC=farMat(PAL_C,SUN_C);
+  /* 0) 먼 동굴 벽: 위아래는 검고, 가운데로 희미한 찬 안개와 층 진 암벽 결 */
+  {const mat=new T.ShaderMaterial({depthWrite:false,fog:false,uniforms:{c0:{value:lin("#03050a")},c1:{value:lin("#0b1119")},c2:{value:lin("#1b2836")},c3:{value:lin("#465a70")}},
+    vertexShader:"varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader:`uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;uniform vec3 c3;varying vec2 vP;
+void main(){float y=vP.y;vec3 k=mix(c0,c1,smoothstep(1.0,10.0,y));
+float g1=exp(-pow((y-5.2)/3.8,2.0));
+float s1=sin(vP.x*.17+1.3)*.5+.5,s2=sin(vP.x*.41-.9)*.5+.5;
+k=mix(k,c2,g1*(.28+.24*s1*s2));
+k+=c3*pow(max(0.,s2*s1-.42)*2.4,3.0)*g1*.12;
+float st=.5+.5*sin(y*2.7+sin(vP.x*.31)*1.4);k*=0.92+0.12*st;
+k=mix(k,c0*.85,smoothstep(11.0,15.5,y));
+k=mix(k,c0*.6,smoothstep(0.5,-4.0,y));
+gl_FragColor=vec4(k,1.0);
+#include <encodings_fragment>
+}`});
+    const p=new T.Mesh(new T.PlaneGeometry(96,34),mat);p.position.set(W*.07*.5,5.5,-33);p.renderOrder=-40;addL(p,.93);}
+  /* 1) 먼 동굴 암벽 아치: 굵은 바위 아치가 층층이 줄지어 선다 */
+  {const rr=rand(411),gs=[],x0=-20,x1=W+22;let x=x0;
+   while(x<x1){const rad=5.0+rr()*1.4,tube=1.35+rr()*.45,sy=5.4+rr()*.65;
+     archGeo(gs,x,sy,-28,rad,tube,rr,"#333d4c","#677485");
+     x+=rad*2+2.6+rr()*2.4;}
+   gs.forEach(q=>farTag(q,.44,.9,13));
+   addL(new T.Mesh(merge(gs,FK),farC),.86);}
+  /* 1b) 한 겹 더 가까운 동굴 암벽 아치: 조금 작고 어둡게, 반 박자 어긋나게 */
+  {const rr=rand(577),gs=[],x0=-18,x1=W+18;let x=x0-6;
+   while(x<x1){const rad=4.1+rr()*1.2,tube=1.1+rr()*.4,sy=4.9+rr()*.55;
+     archGeo(gs,x,sy,-19.5,rad,tube,rr,"#28313e","#566371");
+     x+=rad*2+2.8+rr()*2.6;}
+   gs.forEach(q=>farTag(q,.30,.88,11));
+   addL(new T.Mesh(merge(gs,FK),farC),.68);}
+  /* 2) 중간층: 바위 봉우리·종유석·석순·석주 사이로 드문드문 광물 수정 */
+  {const rr=rand(733),gs=[],gl=[],hl=[],x0=-14,x1=W*.44+22;
+   for(let x=x0;x<x1;x+=3.8+rr()*3.2){const w=.8+rr()*.9,h=1.0+rr()*1.5;
+     gs.push(rockDome(x,.2+rr()*.5,-11.5,w,h,"#242d39","#586470",rr()*8))}
+   for(let x=x0+2;x<x1;x+=4.2+rr()*4.0){const len=2.0+rr()*2.8,r=.45+rr()*.55,top=13.2;
+     gs.push(paint(spikeGeoDown(x,top,-11.5,len,r,7),"#6f8299","#1a2430",top-len,top))}
+   for(let x=x0+4;x<x1;x+=5.5+rr()*5.0){const len=1.8+rr()*2.6,r=.4+rr()*.5;
+     gs.push(paint(spikeGeoUp(x,.3+rr()*.6,-11.3,len,r,7),"#141b26","#4a5c73",.3,.3+len))}
+   for(let x=x0+7;x<x1;x+=9+rr()*7){const h=11.5+rr()*1.5;
+     gs.push(paint(pillarGeo(x,-1,-11.8,h,.55+rr()*.35,x,8),"#18202c","#3c4c60",-1,-1+h))}
+   for(let x=x0+6;x<x1;x+=20+rr()*12){const col=CRY[rr()<.25?1:0],h=.75+rr()*.5,r=.14+rr()*.1,by=.7+rr()*.6;
+     gl.push(...crystalGeo(x,by,-10.6,h,r,col,rr));hl.push([x,by+h*.9,-10.3,col[1]])}
+   gs.forEach(q=>farTag(q,.18,.85,9));
+   addL(new T.Mesh(merge(gs,FK),farC),.56);
+   addL(new T.Mesh(merge(gl),S.glowM),.56);
+   const hp=haloPoints(hl,1.8,.28);if(hp){addL(hp,.56);S.haloM.push(hp.material)}}
+  /* 3) 가까운 배경층: 큰 바위 봉우리·종유석·석순·석주와 작은 수정 */
+  {const rr=rand(947),gs=[],gl=[],hl=[],x0=-12,x1=W*.72+18;
+   for(let x=x0;x<x1;x+=4.5+rr()*3.4){const w=1.1+rr()*.95,h=1.2+rr()*1.5;
+     gs.push(rockDome(x,.1+rr()*.5,-6.4,w,h,"#1e2731","#5a6674",rr()*8))}
+   for(let x=x0+2;x<x1;x+=6.5+rr()*5.5){const len=2.6+rr()*2.6,r=.65+rr()*.5,top=13.6;
+     gs.push(paint(spikeGeoDown(x,top,-6.4,len,r,7),"#7388a0","#18212e",top-len,top))}
+   for(let x=x0+4;x<x1;x+=7.5+rr()*5.5){const len=2.4+rr()*2.2,r=.65+rr()*.45,by=-.2+rr()*.5;
+     gs.push(paint(spikeGeoUp(x,by,-6.2,len,r,7),"#121923","#4c5e76",by,by+len))}
+   for(let x=x0+6;x<x1;x+=16+rr()*11){const h=12.5+rr()*1.6;
+     gs.push(paint(pillarGeo(x,-1.5,-6.8,h,.6+rr()*.35,x,9),"#161e2a","#3c4d62",-1.5,-1.5+h))}
+   for(let x=x0+9;x<x1;x+=24+rr()*14){const col=CRY[rr()<.3?1:0],h=1.0+rr()*.6,r=.2+rr()*.1,by=.4+rr()*.6;
+     gl.push(...crystalGeo(x,by,-5.6,h,r,col,rr));hl.push([x,by+h*.9,-5.2,col[1]])}
+   gs.forEach(q=>farTag(q,.1,.7,10));
+   addL(new T.Mesh(merge(gs,FK),farC),.28);
+   addL(new T.Mesh(merge(gl),S.glowM),.28);
+   const hp=haloPoints(hl,2.0,.25);if(hp){addL(hp,.28);S.haloM.push(hp.material)}}
+  /* 4) 가까운 천장 종유석: 화면 위쪽을 동굴 천장처럼 덮는다 */
+  {const rr=rand(1559),gs=[],x0=-10,x1=W*.88+10;
+   for(let x=x0;x<x1;x+=2.0+rr()*2.4){const len=6.8+rr()*1.8,top=14.0,r=.65+rr()*.8;
+     gs.push(paint(spikeGeoDown(x,top,-4.6,len,r,7),"#8ea2ba","#232d3b",top-len,top))}
+   for(let x=x0+4;x<x1;x+=15+rr()*9){const len=8.5+rr()*.7,top=14.0,r=1.3+rr()*.4;
+     gs.push(paint(spikeGeoDown(x,top,-4.4,len,r,8),"#94a8c0","#26303f",top-len,top))}
+   gs.forEach(q=>farTag(q,.08,.5,11));
+   addL(new T.Mesh(merge(gs,FK),farC),.12);}
+  /* 5) 발판·바닥 바로 뒤 장식: 바위 덩이·작은 석순·작은 수정·돌부스러기 (이끼·버섯 없음) */
+  const rocks=[],stals=[],crs=[],chips=[];
+  for(let x=1;x<W;x+=1.7+R()*1.9){let top=-1;for(let y=12;y>=0;y--)if(L.t[y*W+x]===A.TS){top=y+1;break}
+    if(top<0)continue;const z=-1.5-R()*1.8,k=R();
+    if(k<.40)rocks.push({x:x+R(),y:top-.14,z:z,s:.8+R()*1.0,w:.8+R()*.5,h:.8+R()*.7,a:R()*6.3,k:.78+R()*.36});
+    else if(k<.72)stals.push({x:x+R(),y:top-.06,z:z-.1,s:.55+R()*.9,a:R()*6.3,k:.85+R()*.3});
+    else if(k<.80)crs.push({x:x+R(),y:top+.02,z:z-.1,s:.28+R()*.3,a:R()*6.3,k:1})}
+  for(let x=0;x<W;x++)for(let y=0;y<12;y++)if(L.t[y*W+x]===A.TS&&!(y+1<L.H&&L.t[(y+1)*W+x]===A.TS)){
+    const nc=low?1:2;for(let k=0;k<nc;k++)chips.push({x:x+R(),y:y+1.055,z:-.46-R()*.12,s:.07+R()*.1,a:R()*6.3,w:1+R()*.6,k:.8+R()*.4});
+    if(R()<.04)crs.push({x:x+.15+R()*.7,y:y+1.02,z:-.55-R()*.08,s:.16+R()*.2,a:R()*6.3,k:1})}
+  field(rockChunk(),S.stoneL,rocks,{r:1.2});
+  field(miniStalag(),S.stoneL,stals,{r:1.0});
+  field(miniCrystal(),S.glowM,crs,{r:.8,recv:false});
+  field(chipGeo(),S.stoneL,chips,{r:.6});
+  S.crys=crs;
+  /* 떠다니는 돌먼지 (숲 포자 아님): 아주 느리고 흐릿한 회색·베이지 먼지만 */
+  {const n=low?35:80,pos=new Float32Array(n*3),col=new Float32Array(n*3),vel=new Float32Array(n*2),c=new T.Color,rr=rand(881),PC=["#b9c2cf","#a3aec0","#cbbfa8","#8e9aad"];
+   for(let i=0;i<n;i++){pos[i*3]=rr()*W;pos[i*3+1]=.8+rr()*8.2;pos[i*3+2]=-1.0-rr()*5.5;vel[i*2]=(rr()-.5)*.006;vel[i*2+1]=-.001-rr()*.003;c.copy(lin(PC[(rr()*4)|0]));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+   const g2=new T.BufferGeometry;g2.setAttribute("position",new T.BufferAttribute(pos,3));g2.setAttribute("color",new T.BufferAttribute(col,3));
+   const m2=new T.PointsMaterial({map:haloTex(),size:.13,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.34,depthWrite:false,blending:T.NormalBlending,fog:false});
+   const pts=new T.Points(g2,m2);pts.name="skylook";pts.frustumCulled=false;pts.userData={vel:vel,top:9.2,bot:.8,left:-8,right:W+8};S.dust=pts;S.group.add(pts)}
+}
+
+function afterCave(def){
+  const W3=A.W3,L=A.L,M=A.M,R=rand(77),V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
+  const wallC=slateMat({a:V("#5f6978"),b:V("#3f4754"),c:V("#7c7566"),gap:V("#0a0d12"),w:.78,h:.56});
+  const brickC=slateMat({a:V("#586372"),b:V("#3a424e"),c:V("#736d5f"),gap:V("#0a0d12"),w:.5,h:.3333});
+  const chimC=slateMat({a:V("#515b69"),b:V("#343c48"),c:V("#6b6659"),gap:V("#0a0d12"),w:.58,h:.42});
+  const old=W3.brickMat,slab=new T.BoxGeometry(1,1,1.2);
+  W3.group.traverse(o=>{if(o.name==="skylook")return;
+    if(o.isInstancedMesh){if(o.geometry===M.box){o.geometry=slab;o.material=wallC}return}
+    if(o.material===M.chim)o.material=chimC});
+  for(const k in W3.tiles)if(W3.tiles[k].material===old)W3.tiles[k].material=brickC;W3.brickMat=brickC;
+  /* 발판 윗면 턱: 이끼 대신 깎아 놓은 슬레이트 판석 테두리 */
+  const caps=[[],[],[]];
+  for(let x=0;x<L.W;x++)for(let y=0;y<12;y++){const v=L.t[y*L.W+x];if(v!==A.TS&&v!==2)continue;const up=y+1<L.H?L.t[(y+1)*L.W+x]:0;if(up===A.TS||up===2)continue;
+    caps[(x*7+y*3)%3].push({x:x+.5,y:y+1.02,z:0,s:1,k:.92+R()*.14})}
+  S.capM=new T.MeshLambertMaterial({vertexColors:true});
+  caps.forEach((l,i)=>{if(l.length)field(slabCapGeo(i),S.capM,l,{r:1.5})});
+  /* 불빛: 게임의 벽 등불은 따뜻하게 더 밝게, 따뜻한 횃불을 중간 높이에 더 놓고, 수정 자리는 찬 점광으로 */
+  W3.lightSpots.forEach(s=>{if(s.col===16748608)s.i=3.6});
+  const floorTop=x=>{const xi=Math.floor(x);for(let y=12;y>=0;y--)if(L.t[y*L.W+xi]===A.TS)return y+1;return 2};
+  const body=[],flame=[],hl=[],embers=[];
+  TORCH_X.forEach((tx,i)=>{const ty=floorTop(tx)+2.35+(i%2)*.35,tz=-1.55;
+    hl.push([...sconceGeo(body,flame,tx,ty,tz,R),"#ffb04a"]);
+    W3.lightSpots.push({x:tx,y:ty+.3,z:-.6,col:16751166,i:4.4});
+    for(let k=0;k<3;k++)embers.push([tx+(R()-.5)*.22,ty+.18,tz+.02,(R()-.5)*.3]);
+  });
+  /* 게임 벽 등불(높은 곳)에도 불티와 빛망울을 보태고 */
+  (L.wtorches||[]).forEach(t=>{hl.push([t.x,t.y+.72,-1.35,"#ffbf5c"]);for(let k=0;k<2;k++)embers.push([t.x+(R()-.5)*.2,t.y+.78,-1.3,(R()-.5)*.3])});
+  const bm=new T.Mesh(merge(body),S.stoneL);bm.name="skylook";bm.frustumCulled=false;S.group.add(bm);
+  const fm=new T.Mesh(merge(flame),S.glowM);fm.name="skylook";fm.frustumCulled=false;S.group.add(fm);
+  const hp=haloPoints(hl,2.7,.46);if(hp){hp.renderOrder=1;S.group.add(hp);S.haloM.push(hp.material)}
+  /* 수정 점광: 발판 위 작은 수정 자리 중 띄엄띄엄 */
+  {let last=-99,k=0;const cs=(S.crys||[]).slice().sort((a,b)=>a.x-b.x);cs.forEach(c=>{if(c.x-last<17)return;last=c.x;
+     W3.lightSpots.push({x:c.x,y:c.y+.35,z:-.5,col:(k++%2)?10124543:7325951,i:1.15})})}
+  /* 횃불 불티 (따뜻한 주황 점) */
+  {const n=embers.length,pos=new Float32Array(n*3),col=new Float32Array(n*3),c=lin("#ffb055");
+   const ex=new Float32Array(n),ey=new Float32Array(n),ez=new Float32Array(n),sd=new Float32Array(n),sp=new Float32Array(n),rs=new Float32Array(n);
+   embers.forEach((e,i)=>{ex[i]=e[0];ey[i]=e[1];ez[i]=e[2];sd[i]=R();sp[i]=.24+R()*.24;rs[i]=.55+R()*.5;
+     pos[i*3]=e[0];pos[i*3+1]=e[1];pos[i*3+2]=e[2];col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b});
+   const g2=new T.BufferGeometry;g2.setAttribute("position",new T.BufferAttribute(pos,3));g2.setAttribute("color",new T.BufferAttribute(col,3));
+   const m2=new T.PointsMaterial({map:haloTex(),size:.105,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending,fog:false});
+   const pts=new T.Points(g2,m2);pts.name="skylook";pts.frustumCulled=false;S.group.add(pts);
+   S.embers={pts:pts,n:n,x:ex,y:ey,z:ez,seed:sd,spd:sp,rise:rs}}
+  if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
+  A.scene.background=lin("#05080e");A.scene.fog.color.copy(lin("#0b1119"));
+  light();
+}
+
+function caveTick(cam,cx){
+  const S0=S;if(!S0)return;
+  A.scene.fog.near=cam.d+1.0;A.scene.fog.far=cam.d+34;
+  const t=S0.t;
+  for(let i=0;i<S0.haloM.length;i++)S0.haloM[i].opacity=(i===S0.haloM.length-1?.40:.30)+.06*Math.sin(t*(2.1+i*.7)+i*1.7);
+  const E=S0.embers;
+  if(E){const p=E.pts.geometry.attributes.position.array;
+    for(let i=0;i<E.n;i++){const ph=(t*E.spd[i]+E.seed[i])%1;
+      p[i*3]=E.x[i]+Math.sin(t*1.7+E.seed[i]*17.0)*(.03+.07*ph);p[i*3+1]=E.y[i]+ph*E.rise[i];p[i*3+2]=E.z[i]}
+    E.pts.geometry.attributes.position.needsUpdate=true}
+  const D=S0.dust;
+  if(D){const a=D.geometry.attributes.position.array,vel=D.userData.vel,n=a.length/3;
+    for(let i=0;i<n;i++){a[i*3]+=vel[i*2];a[i*3+1]+=vel[i*2+1];
+      if(a[i*3+1]<D.userData.bot)a[i*3+1]=D.userData.top;
+      if(a[i*3]<D.userData.left)a[i*3]=D.userData.right;else if(a[i*3]>D.userData.right)a[i*3]=D.userData.left}
+    D.geometry.attributes.position.needsUpdate=true}
+}
 /* ================= 1-3 (성벽 위 공중 발판): 별자국 '성벽과 구름' 그림체 =================
    1-1 과 같은 규칙: 보이는 모양만 바꾼다. 타일·적·동전·부딪히는 크기·카메라는 그대로.
    성벽에 어울리는 것만 쓴다: 크림빛 석재, 총안(흉벽), 깃발, 화살 구멍, 맑은 하늘·구름 바다·원경 성채, 따뜻한 햇빛 */
@@ -374,5 +642,5 @@ function afterWall(def){const W3=A.W3,L=A.L,M=A.M,R=rand(77),V=h=>{const c=lin(h
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
   A.scene.background=lin(PAL.haze);A.scene.fog.color.copy(lin("#f3d9b4"));light()}
 
-const api={on,world,after,tick,face53,bori,sun:()=>S?(S.mode==="wall"?SUNW:SUN):null,grade:()=>S?(S.mode==="wall"?GRADE_W:GRADE):null,mood:k=>{if(S)S.mood=k||null},state:()=>S};
+const api={on,world,after,tick,face53,bori,sun:()=>S?(S.mode==="wall"?SUNW:S.mode==="cave"?SUN_C:SUN):null,grade:()=>S?(S.mode==="wall"?GRADE_W:S.mode==="cave"?GRADE_C:GRADE):null,mood:k=>{if(S)S.mood=k||null},state:()=>S};
 return api};
