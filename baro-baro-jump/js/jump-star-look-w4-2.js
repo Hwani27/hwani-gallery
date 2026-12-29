@@ -80,63 +80,64 @@ diffuseColor.rgb*=sc;}`)};
   m.customProgramCacheKey=()=>"w42panel_"+(key||"a");return m}
 
 /* ---------- 먼 풍경: 별빛(별자리) 쪽 면과 그늘 면을 나눈 뒤 발밑부터 안개를 채운다 ---------- */
-function farMat(){const m=new T.ShaderMaterial({vertexColors:true,uniforms:{uSun:{value:new T.Vector3(...SUN).normalize()},uLit:{value:lin(PAL.lit)},uShade:{value:lin(PAL.shade)},uHaze:{value:lin(PAL.haze)},uCool:{value:lin(PAL.hazeCool)}},
+function farMat(lo,hi){const m=new T.ShaderMaterial({vertexColors:true,transparent:true,depthWrite:false,uniforms:{uSun:{value:new T.Vector3(...SUN).normalize()},uLit:{value:lin(PAL.lit)},uShade:{value:lin(PAL.shade)},uHaze:{value:lin(PAL.haze)},uCool:{value:lin(PAL.hazeCool)},uLo:{value:lo},uHi:{value:hi}},
   vertexShader:`attribute vec3 aFar;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
 void main(){vC=color;vN=normalize(mat3(modelMatrix)*normal);vF=aFar;vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;vec4 p=projectionMatrix*viewMatrix*w;vX=p.x/p.w;gl_Position=p;}`,
-  fragmentShader:`uniform vec3 uSun;uniform vec3 uLit;uniform vec3 uShade;uniform vec3 uHaze;uniform vec3 uCool;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
+  fragmentShader:`uniform vec3 uSun;uniform vec3 uLit;uniform vec3 uShade;uniform vec3 uHaze;uniform vec3 uCool;uniform float uLo;uniform float uHi;varying vec3 vC;varying vec3 vN;varying vec3 vF;varying float vY;varying float vX;
 void main(){vec3 n=normalize(vN);float k=smoothstep(-0.30,0.75,dot(n,uSun));vec3 c=vC*mix(uShade,uLit,k);
-vec3 hz=mix(uHaze,uCool,smoothstep(-0.9,1.0,vX)*0.10);float h=vF.x+(1.0-vF.x)*vF.y*(1.0-smoothstep(0.0,vF.z,vY));
-/* 발밑(낮은 높이)은 아래 안개빛과 같은 색으로 녹여, 정거장 실루엣 밑동이 직선으로 끊겨 보이지 않게 */
-h=max(h,1.0-smoothstep(1.6,5.2,vY));
-gl_FragColor=vec4(mix(c,hz,h),1.0);
+vec3 hz=mix(uHaze,uCool,smoothstep(-0.9,1.0,vX)*0.10);
+/* 밑동은 안개 빛으로 녹이며 알파까지 0으로 사라진다: 정거장 구조물이 데크 수평선의 안개 바다에서 솟아 보이게 */
+float frac=smoothstep(uLo,uHi,vY);
+float h=mix(vF.x+(1.0-vF.x)*vF.y,vF.x,frac);
+gl_FragColor=vec4(mix(c,hz,h),frac);
 #include <encodings_fragment>
 }`});m.fog=false;return m}
 const farTag=(g,haze,mist,top)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=haze;a[i*3+1]=mist;a[i*3+2]=top}g.setAttribute("aFar",new T.BufferAttribute(a,3));return g};
 const FK=["position","normal","color","aFar"];
 
 /* 데크 윗면 한 칸: 둥근 금속 판 + 시안/앰버 안전선(v=0 시안, 1 앰버, 2 시안·앰버 섞임) */
-function capGeo(v){const XS=[-0.5,-0.485,-0.47,-0.35,-0.2,-0.05,0.1,0.25,0.4,0.47,0.485,0.5];
+function capGeo(v){/* 세그먼트 경량화: XS 12→7열, 프로파일 14→10행 (겉모습은 같은 둥근 금속 판) */const XS=[-0.5,-0.47,-0.05,0.25,0.322,0.498,0.5];
   const cTop=lin("#446894"),cTop2=lin("#5579a4"),cBack=lin("#2a4770"),cLip=lin("#82a6ca"),cLow=lin("#172948"),cGroove=lin("#1b3057");
   const cCy=lin("#79ecfb"),cAm=lin("#f2ba6a"),cMix=lin("#a8eeee");
-  const P=[[-0.657,-0.052,0,-0.15,-0.99,cLow],[-0.664,0.03,0,0.45,-0.89,cBack],[-0.628,0.058,0,0.96,-0.26,cBack],[-0.595,0.06,0,1,0,cTop],
-    [-0.2,0.063,0,1,0,cTop],[0.32,0.063,0,1,0,cTop2],
+  const P=[[-0.66,-0.03,0,-0.2,-0.98,cLow],[-0.64,0.05,0,0.9,-0.42,cBack],[-0.595,0.06,0,1,0,cTop],
+    [0.32,0.063,0,1,0,cTop2],
     [0.322,0.063,0,1,0,"S"],[0.498,0.063,0,1,0,"S"],
-    [0.5,0.063,0,1,0,cTop2],[0.585,0.058,0,0.97,0.2,cTop2],[0.63,0.038,0,0.56,0.83,cLip],[0.658,0.004,0,0.16,0.99,cLip],[0.657,-0.04,0,-0.45,0.89,cLow],[0.6,-0.052,0,-1,0,cLow]];
+    [0.5,0.063,0,1,0,cTop2],[0.585,0.058,0,0.97,0.2,cTop2],[0.645,0.02,0,0.35,0.94,cLip],[0.64,-0.046,0,-0.8,0.55,cLow]];
   const rows=P.length,pos=[],nor=[],col=[],idx=[],c=new T.Color;
   for(let j=0;j<rows;j++){const q=P[j];for(let i=0;i<XS.length;i++){const x=XS[i];pos.push(x,q[1],q[0]);nor.push(q[2],q[3],q[4]);
-      if(q[5]==="S"){if(v===0)c.copy(cCy);else if(v===1)c.copy(cAm);else c.copy(cMix).lerp(cAm,clamp(Math.abs(x)*2.0,0,1)*.85);if(Math.abs(x)>0.46)c.multiplyScalar(.5)}
-      else c.copy(q[5]);if(Math.abs(x)>0.455&&q[5]!=="S")c.lerp(cGroove,.75);
+      if(q[5]==="S"){if(v===0)c.copy(cCy);else if(v===1)c.copy(cAm);else c.copy(cMix).lerp(cAm,clamp(Math.abs(x)*2.0,0,1)*.85);if(Math.abs(x)>0.49)c.multiplyScalar(.55)}
+      else c.copy(q[5]);if(Math.abs(x)>0.49&&q[5]!=="S")c.lerp(cGroove,.6);
       col.push(c.r,c.g,c.b)}}
   for(let j=0;j<rows-1;j++)for(let i=0;i<XS.length-1;i++){const a=j*XS.length+i,b=a+XS.length;idx.push(a,b,a+1,a+1,b,b+1)}
   const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g}
 
 /* ---------- 데크 소품: 관측 돔 · 유성 레이더 접시 · 정거장 신호등 · 보급 상자 · 유리 난간 ---------- */
 function domeGeo(){return merge([
-  paint(new T.CylinderGeometry(.44,.52,.16,14).translate(0,.08,0),"#3f588a","#93b6de",0,.16),
-  paint(new T.CylinderGeometry(.455,.455,.05,16,1,true).translate(0,.175,0),"#2c4778","#6388ba",.14,.2),
-  paint(new T.SphereGeometry(.42,18,9,0,6.2832,0,Math.PI/2).translate(0,.17,0),"#587db4","#dcf1ff",.17,.6),
-  paint(new T.CylinderGeometry(.045,.06,.1,8).translate(0,.62,0),"#7b9dcc","#d2eaff",.57,.67),
-  paint(new T.SphereGeometry(.05,8,6).translate(0,.69,0),"#ffe6a8","#ffffff",.64,.72),
+  paint(new T.CylinderGeometry(.44,.52,.16,10).translate(0,.08,0),"#3f588a","#93b6de",0,.16),
+  paint(new T.CylinderGeometry(.455,.455,.05,10,1,true).translate(0,.175,0),"#2c4778","#6388ba",.14,.2),
+  paint(new T.SphereGeometry(.42,12,6,0,6.2832,0,Math.PI/2).translate(0,.17,0),"#587db4","#dcf1ff",.17,.6),
+  paint(new T.CylinderGeometry(.045,.06,.1,6).translate(0,.62,0),"#7b9dcc","#d2eaff",.57,.67),
+  paint(new T.SphereGeometry(.05,6,4).translate(0,.69,0),"#ffe6a8","#ffffff",.64,.72),
   paint(new T.BoxGeometry(.1,.2,.06).translate(0,.37,.4),"#8ff2ff","#f0ffff",.27,.47),
   paint(new T.BoxGeometry(.28,.045,.07).translate(0,.255,.43),"#2b426c","#4f70a0",.23,.28)])}
 function radarGeo(){
-  const dish=new T.SphereGeometry(.34,16,8,0,6.2832,0,1.08);dish.scale(1,1,.42);dish.rotateX(-.42);dish.rotateZ(.62);dish.translate(.02,.62,0);
-  const rim=new T.CylinderGeometry(.345,.345,.035,16,1,true);rim.rotateX(-.42);rim.rotateZ(.62);rim.translate(.02,.62,0);
+  const dish=new T.SphereGeometry(.34,12,5,0,6.2832,0,1.08);dish.scale(1,1,.42);dish.rotateX(-.42);dish.rotateZ(.62);dish.translate(.02,.62,0);
+  const rim=new T.CylinderGeometry(.345,.345,.035,10,1,true);rim.rotateX(-.42);rim.rotateZ(.62);rim.translate(.02,.62,0);
   return merge([
-  paint(new T.CylinderGeometry(.19,.22,.06,12).translate(0,.03,0),"#3a5484","#7d9cc9",0,.06),
-  paint(new T.CylinderGeometry(.06,.12,.36,10).translate(0,.24,0),"#4d689b","#a6c4e8",.06,.42),
+  paint(new T.CylinderGeometry(.19,.22,.06,8).translate(0,.03,0),"#3a5484","#7d9cc9",0,.06),
+  paint(new T.CylinderGeometry(.06,.12,.36,8).translate(0,.24,0),"#4d689b","#a6c4e8",.06,.42),
   paint(new T.BoxGeometry(.11,.14,.11).translate(0,.47,0),"#2f4a7a","#6b8dbd",.4,.54),
   paint(dish,"#49679c","#d3ebff",.42,.72),
   paint(rim,"#7fa3d2","#d9f1ff",.42,.72),
-  paint(new T.CylinderGeometry(.012,.012,.36,6).rotateZ(.62).rotateX(-.42).translate(-.1,.76,0),"#9fc0e6","#e4f4ff",.6,.9),
-  paint(new T.SphereGeometry(.055,8,6).translate(-.2,.86,0),"#ffe2a0","#ffffff",.8,.92)])}
+  paint(new T.CylinderGeometry(.012,.012,.36,5).rotateZ(.62).rotateX(-.42).translate(-.1,.76,0),"#9fc0e6","#e4f4ff",.6,.9),
+  paint(new T.SphereGeometry(.055,6,4).translate(-.2,.86,0),"#ffe2a0","#ffffff",.8,.92)])}
 function lampGeo(cy){const c0=cy?"#86f2ff":"#ffcf7c",c1=cy?"#f2ffff":"#fff3d2";
   return merge([
-  paint(new T.CylinderGeometry(.105,.14,.07,12).translate(0,.035,0),"#39537f","#86a7d2",0,.07),
-  paint(new T.CylinderGeometry(.028,.045,.66,8).translate(0,.4,0),"#5875a7","#aac9ea",.07,.73),
-  paint(new T.CylinderGeometry(.075,.095,.075,10).translate(0,.755,0),"#2c436e","#5a7aa9",.71,.79),
-  paint(new T.CylinderGeometry(.05,.05,.045,8).translate(0,.805,0),"#3d5889","#86a7d2",.78,.83),
-  paint(new T.SphereGeometry(.085,12,8).translate(0,.875,0),c0,c1,.8,.96)])}
+  paint(new T.CylinderGeometry(.105,.14,.07,8).translate(0,.035,0),"#39537f","#86a7d2",0,.07),
+  paint(new T.CylinderGeometry(.028,.045,.66,6).translate(0,.4,0),"#5875a7","#aac9ea",.07,.73),
+  paint(new T.CylinderGeometry(.075,.095,.075,8).translate(0,.755,0),"#2c436e","#5a7aa9",.71,.79),
+  paint(new T.CylinderGeometry(.05,.05,.045,6).translate(0,.805,0),"#3d5889","#86a7d2",.78,.83),
+  paint(new T.SphereGeometry(.085,8,5).translate(0,.875,0),c0,c1,.8,.96)])}
 function crateGeo(){return merge([
   paint(new T.BoxGeometry(.46,.29,.34).translate(0,.15,0),"#3c5888","#7da2ce",0,.29),
   paint(new T.BoxGeometry(.48,.035,.36).translate(0,.255,0),"#ffd486","#fff0c8",.24,.27),
@@ -154,11 +155,11 @@ function railGlassGeo(){return paint(new T.BoxGeometry(.94,.37,.026).translate(0
 function skylineRow(R,x0,x1,z,o){
   const parts=[],bc=[],wins=[];const hz=o.hz,mist=o.mist;
   const put=(g,lo,hi,top)=>{parts.push(farTag(paint(g,lo,hi,0,top),hz,mist,top))};
-  const dome=(x,r,hm)=>{const g=new T.SphereGeometry(1,16,7,0,6.2832,0,1.571);g.scale(r,r*hm,r*.62);g.translate(x,0,z);g.computeVertexNormals();put(g,o.lo,o.hi,r*hm)};
-  const drum=(x,w,h)=>{const g=new T.CylinderGeometry(w*.42,w*.5,h,14,1,false);g.scale(1,1,.62);g.translate(x,h/2,z);g.computeVertexNormals();put(g,o.lo,o.hi,h);return h};
-  const capTower=(x,w,h,ch)=>{const g=new T.CylinderGeometry(w*.4,w*.5,h,14,1,false);g.scale(1,1,.62);g.translate(x,h/2,z);g.computeVertexNormals();put(g,o.lo,o.hi,h);
-    const d=new T.SphereGeometry(w*.44,14,8);d.scale(1,.72,.62);d.translate(x,h,z);d.computeVertexNormals();put(d,o.lo,o.hi,h+w*.32);return h};
-  const mast=(x,h,wd)=>{const g=new T.CylinderGeometry(wd*.35,wd,h,6,1,false);g.translate(x,h/2,z);g.computeVertexNormals();put(g,o.lo,o.hi,h);bc.push([x,h+.25,z,o.beacon]);};
+  const dome=(x,r,hm)=>{const g=new T.SphereGeometry(1,10,4,0,6.2832,0,1.571);g.scale(r,r*hm,r*.62);g.translate(x,0,z);g.computeVertexNormals();put(g,o.lo,o.hi,r*hm)};
+  const drum=(x,w,h)=>{const g=new T.CylinderGeometry(w*.42,w*.5,h,8,1,true);g.scale(1,1,.62);g.translate(x,h/2,z);g.computeVertexNormals();put(g,o.lo,o.hi,h);return h};
+  const capTower=(x,w,h,ch)=>{const g=new T.CylinderGeometry(w*.4,w*.5,h,8,1,true);g.scale(1,1,.62);g.translate(x,h/2,z);g.computeVertexNormals();put(g,o.lo,o.hi,h);
+    const d=new T.SphereGeometry(w*.44,10,5);d.scale(1,.72,.62);d.translate(x,h,z);d.computeVertexNormals();put(d,o.lo,o.hi,h+w*.32);return h};
+  const mast=(x,h,wd)=>{const g=new T.CylinderGeometry(wd*.35,wd,h,6,1,true);g.translate(x,h/2,z);g.computeVertexNormals();put(g,o.lo,o.hi,h);bc.push([x,h+.25,z,o.beacon]);};
   const bridge=(x,y,len)=>{const g=new T.BoxGeometry(len,.4,.8);g.translate(x,y,z);put(g,o.lo,o.hi,y+.4)};
   const lit=(x,base,h,w,n)=>{/* 탑 앞면에 작은 창 불빛 몇 개 */
     for(let k=0;k<n;k++){const wx=x+(R()-.5)*w*.5,wy=base+h*(.22+R()*.58);wins.push([wx,wy,z+w*.34,R()<.72?"#ffd486":"#8ff2ff"])}};
@@ -168,7 +169,10 @@ function skylineRow(R,x0,x1,z,o){
     else if(k<.66){const hh=capTower(x,w,h);lit(x,0,hh,w,2+Math.floor(R()*3));const h2=drum(x-w*.9,w*.4,h*.45);if(R()<.75)dome(x+w*.95,w*.5,.75+R()*.2);if(R()<.6)mast(x-w*1.35,h*.8+R()*h*.32,Math.max(.14,w*.038))}
     else{dome(x,w*.58,.86);dome(x+w*.95,w*.36,.9);mast(x-w*.72,h*.62+R()*h*.34,Math.max(.14,w*.038));if(R()<.55)bridge(x+w*.2,h*.32,w*2.2);if(R()<.6)drum(x+w*1.7,w*.3,h*.4)}
   }
-  return {geo:merge(parts,FK),beacons:bc,wins};
+  const geo=merge(parts,FK);
+  /* 실루엣 전체를 낮춰(desc) 밑동이 하늘 위가 아니라 데크 수평선의 안개 띠에 잠기게 한다 */
+  if(o.desc){geo.translate(0,-o.desc,0);bc.forEach(b=>b[1]-=o.desc);wins.forEach(w=>w[1]-=o.desc)}
+  return {geo,beacons:bc,wins};
 }
 
 /* ---------- 뒤 풍경 만들기 ---------- */
@@ -181,7 +185,7 @@ function world(def){
 
   /* 하늘: 깊은 남보라~청록 우주 + 별 두 겹 + 성운 + 흐르는 유성우(별똥별) 꼬리 (한 메시·한 셰이더) */
   const skyU={uTop:{value:lin(PAL.skyTop)},uMid:{value:lin(PAL.skyMid)},uLow:{value:lin(PAL.skyLow)},uGlo:{value:lin(PAL.skyGlo)},uNebA:{value:lin(PAL.nebA)},uNebB:{value:lin(PAL.nebB)},uNebC:{value:lin(PAL.nebC)},uHaze:{value:HZC},uT:{value:0}};
-  const sky=new T.Mesh(new T.SphereGeometry(120,36,22),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:skyU,
+  const sky=new T.Mesh(new T.SphereGeometry(120,24,14),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:skyU,
     vertexShader:"varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
     fragmentShader:`uniform vec3 uTop;uniform vec3 uMid;uniform vec3 uLow;uniform vec3 uGlo;uniform vec3 uNebA;uniform vec3 uNebB;uniform vec3 uNebC;uniform vec3 uHaze;uniform float uT;varying vec3 vD;
 float h31(vec3 p){p=fract(p*vec3(0.1031,0.1030,0.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -232,7 +236,7 @@ gl_FragColor=vec4(k,1.0);
 
   /* 지구 원경: 파스텔 바다·육지·구름·대기 림 (한 메시 셰이더, 구름은 uT 로 천천히 돈다) */
   const earthU={uSun:{value:new T.Vector3(...SUN).normalize()},uT:{value:0},uO1:{value:lin("#1f5cc0")},uO2:{value:lin("#5aa8e8")},uL1:{value:lin("#4fb48e")},uL2:{value:lin("#c9e8a4")},uC:{value:lin("#f4fdff")},uA:{value:lin("#7fd8ff")},uNight:{value:lin("#131c56")}};
-  const earth=new T.Mesh(new T.SphereGeometry(4.4,32,20),new T.ShaderMaterial({uniforms:earthU,
+  const earth=new T.Mesh(new T.SphereGeometry(4.4,22,12),new T.ShaderMaterial({uniforms:earthU,
     vertexShader:"varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
     fragmentShader:`uniform vec3 uSun;uniform vec3 uO1;uniform vec3 uO2;uniform vec3 uL1;uniform vec3 uL2;uniform vec3 uC;uniform vec3 uA;uniform vec3 uNight;uniform float uT;varying vec3 vN;varying vec3 vW;
 void main(){vec3 n=normalize(vN);float y=n.y;
@@ -256,7 +260,7 @@ gl_FragColor=vec4(col,1.0);
 
   /* 먼 작은 청록 행성 (고리 없음): 오른쪽 위에 은은하게 */
   const farPU={uSun:{value:new T.Vector3(...SUN).normalize()},uT:{value:0},uA:{value:lin("#657fc4")},uB:{value:lin("#9fd6d8")},uRim:{value:lin("#c6ecff")},uShade:{value:lin("#1a2354")}};
-  const farP=new T.Mesh(new T.SphereGeometry(3.3,26,16),new T.ShaderMaterial({uniforms:farPU,
+  const farP=new T.Mesh(new T.SphereGeometry(3.3,16,9),new T.ShaderMaterial({uniforms:farPU,
     vertexShader:"varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
     fragmentShader:`uniform vec3 uSun;uniform vec3 uA;uniform vec3 uB;uniform vec3 uRim;uniform vec3 uShade;uniform float uT;varying vec3 vN;varying vec3 vW;
 void main(){vec3 n=normalize(vN);float b=0.5+0.5*sin(n.y*9.0+0.7*sin(n.x*3.0+uT*0.04)+0.4*sin(n.z*4.0));
@@ -274,24 +278,26 @@ gl_FragColor=vec4(c,1.0);
     fragmentShader:`uniform vec3 uC;uniform vec3 uD;uniform float uT;varying vec2 vU;
 void main(){float y=vU.y+0.018*sin(vU.x*47.0+uT*0.22)+0.009*sin(vU.x*103.0+1.3-uT*0.16);
 /* 위아래로 모두 부드럽게 사라지는 안개 띠(가우시안): 직선 가장자리가 없다. 정거장 밑동을 앞에서 덮어 잠근다 */
-float a=0.92*exp(-pow((y-0.47)/0.085,2.0));
+float a=0.88*exp(-pow((y-0.47)/0.062,2.0));
 float br=0.88+0.12*sin(vU.x*23.0+y*9.0+uT*0.2);
 vec3 c=mix(uD,uC,clamp((y-0.42)*7.0,0.0,1.0))*br;
 gl_FragColor=vec4(c,a);
 #include <encodings_fragment>
 }`}));
-  haze.material.fog=false;haze.name="w42look";haze.position.set(L.W/2-150,2,-54);haze.renderOrder=-8;haze.frustumCulled=false;W3.group.add(haze);addLayer(haze,1.0,2,.38);S.hazeU=hazeU;S.haze=haze;
+  haze.material.fog=false;haze.name="w42look";haze.position.set(L.W/2-150,-4.4,-54);haze.renderOrder=-8;haze.frustumCulled=false;W3.group.add(haze);addLayer(haze,1.0,-4.4,.38);S.hazeU=hazeU;S.haze=haze;
 
   /* 먼 정거장 구조물 실루엣 두 줄: 돔·원통 탑·안테나 돛대가 안개 밑동에서 솟는다 */
-  const far=farMat();S.farMat=far;
-  const rowA=skylineRow(R,-46,L.W+50,-92,{lo:"#12284f",hi:"#35598a",hz:.5,mist:.96,step:24,w0:8,w1:15,h0:9,h1:17,beacon:"#8ff2ff"});
-  const rowB=skylineRow(R,-40,L.W+46,-66,{lo:"#0b1d42",hi:"#254877",hz:.36,mist:.93,step:19,w0:4.5,w1:9,h0:4.2,h1:9,beacon:"#ffd486"});
+  /* 실루엣 두 줄은 화면 위(지구·행성 바로 아래)가 아니라 데크 수평선의 안개 바다에 밑동이 잠기게 낮춘다(desc).
+     uLo=밑동이 알파 0으로 완전히 녹는 높이, uHi=또렷해지는 높이 (둘 다 월드 Y) */
+  const farA=farMat(-13.0,-6.4),farB=farMat(-9.5,-4.2);S.farMat=farA;S.farMatB=farB;
+  const rowA=skylineRow(R,-46,L.W+50,-92,{lo:"#12284f",hi:"#35598a",hz:.42,mist:.96,step:24,w0:8,w1:15,h0:8,h1:15,beacon:"#8ff2ff",desc:13.0});
+  const rowB=skylineRow(R,-40,L.W+46,-66,{lo:"#0b1d42",hi:"#254877",hz:.28,mist:.93,step:19,w0:4.5,w1:9,h0:4.2,h1:9,beacon:"#ffd486",desc:9.5});
   const mkDot=(grp,list,size,op)=>{if(!list.length)return null;const a=new Float32Array(list.length*3),c=new Float32Array(list.length*3);
     list.forEach((b,k)=>{a[k*3]=b[0];a[k*3+1]=b[1];a[k*3+2]=b[2];const col=lin(b[3]);c[k*3]=col.r;c[k*3+1]=col.g;c[k*3+2]=col.b});
     const g=new T.BufferGeometry;g.setAttribute("position",new T.BufferAttribute(a,3));g.setAttribute("color",new T.BufferAttribute(c,3));
     const pm=new T.PointsMaterial({map:glowTex(),size,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,sizeAttenuation:true});
     const pts=new T.Points(g,pm);pts.name="w42look";pts.frustumCulled=false;grp.add(pts);return pts};
-  [rowA,rowB].forEach((row,i)=>{const grp=new T.Group();grp.name="w42look";const rm=new T.Mesh(row.geo,far);rm.renderOrder=i?-14:-16;rm.frustumCulled=false;grp.add(rm);W3.group.add(grp);addLayer(grp,i?0.955:0.93,0,i?.42:.36);
+  [rowA,rowB].forEach((row,i)=>{const grp=new T.Group();grp.name="w42look";const rm=new T.Mesh(row.geo,i?farB:farA);rm.renderOrder=i?-14:-16;rm.frustumCulled=false;grp.add(rm);W3.group.add(grp);addLayer(grp,i?0.955:0.93,0,i?.42:.36);
     /* 탑 꼭대기 등불과 창 불빛 (은은한 점) */
     const bcP=mkDot(grp,row.beacons,i?2.2:2.6,.72);if(bcP)(S.beacons=S.beacons||[]).push(bcP);
     const wnP=mkDot(grp,row.wins,i?1.0:1.15,.5);if(wnP)(S.wins=S.wins||[]).push(wnP)});
