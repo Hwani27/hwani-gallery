@@ -227,7 +227,7 @@ gl_FragColor=vec4(k,1.0);
   for(let i=0;i<(low?12:24);i++){const x=-6+R()*(L.W+12),z=-1.2-R()*3.4,s=.82+R()*.28,a=(R()-.5)*.36;const y=gy(x,z)-.02;lants.push({x,y,z,s,a});glowB.push([x+.29*s,y+.83*s,z,cWarm]);}
   /* 중간 들판에도 수정·바위를 듬성듬성 */
   for(let i=0;i<(low?7:12);i++){const x=-6+R()*(L.W+12),z=-8-R()*7,s=.8+R()*.6;cry.push({x,y:gy(x,z)-.05,z,s,a:R()*6.3,k:.9+R()*.15});glowA.push([x,gy(x,z)+s*1.0,z,cCyan]);}
-  for(let i=0;i<(low?10:18);i++){const x=-10+R()*(L.W+20),z=-8-R()*8,s=.45+R()*.62;rocks.push({x,y:gy(x,z)-.04,z,s,a:R()*6.3,k:.85+R()*.2});}
+  for(let i=0;i<(low?10:18);i++){const x=-10+R()*(L.W+20),z=-8-R()*8,s=.45+R()*.62;rocks.push({x,y:gy(x,z)-.04-s*.20,z,s,a:R()*6.3,k:.85+R()*.2});}
   /* 광석 수레: 들판 가까운 쪽에 듬성듬성, 바퀴가 땅에 닿아 있게 */
   [14,48,84,118,152,186].forEach(bx=>{const x=bx+(R()-.5)*6,z=-1.75-R()*.7,s=.92+R()*.22;const y=gy(x,z)-.02;carts.push({x,y,z,s,a:(R()-.5)*.22});glowB.push([x,y+.9*s,z,cLav]);});
   /* 나무 지지대: 광산 갱도 문처럼 들판 뒤쪽에 일정 간격으로 */
