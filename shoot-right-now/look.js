@@ -37,6 +37,10 @@
   };
   const OFF = /[?&]look=0/.test(location.search);
   let T = null, kind = null, mode = "city", id = 0, list = [], TX = {}, G = {}, MAT = {};
+  /* (v197) per-stage GPU pieces kept outside TX so the stage switch can let them go */
+  let SKY_MAT = null, ENV_RT = null, GMAP = null, LK_NOISE = null;
+  const MU = window.MGUniforms || null;            /* shared uniforms from post.js */
+  const KEEP_TX = { macro: 1, lkGrass: 1, lkRice: 1 }; /* fixed-size helpers reused by every stage */
 
   const LOOK = {
     /* the plain daylight of v193 (2-6 Cheorwon): a high warm sun, deep blue
@@ -173,42 +177,87 @@
   const lin = (h) => new T.Color(h).convertSRGBToLinear();
 
   /* ================= sky and ranges ================= */
-  function skyTex(L, az) {
-    const W = 2048, H = 512, w = 1024, h = 256, small = canvas(w, h), g = small.getContext("2d"), im = g.createImageData(w, h), d = im.data;
-    /* v 0..1 runs from the zenith to 10 degrees under the horizon */
-    const field = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) {                                       /* a flat layer of cloud seen from below, so it closes up towards the horizon */
-      const el = Math.max(1.5, 90 - y / (h - 1) * 100) * Math.PI / 180, q = Math.cos(el) / (Math.sin(el) + 0.10) * L.cloud;
-      for (let x = 0; x < w; x++) {
-        const a = x / w * 6.28319, u = Math.cos(a) * q + 60, v = Math.sin(a) * q * 1.25 + 60;
-        field[y * w + x] = 0.50 * noise(u, v) + 0.26 * noise(u * 2.1 + 9, v * 2.1) + 0.15 * noise(u * 4.7, v * 4.7 + 31) + 0.09 * noise(u * 10.3, v * 10.3);
-      }
-    }
-    for (let y = 0; y < h; y++) {
-      const el = 90 - y / (h - 1) * 100, k = Math.pow(clamp(1 - el / 62, 0, 1), 1.7), lowK = Math.pow(clamp(1 - el / 24, 0, 1), 2);
-      const band = step(4, 13, el) * (1 - 0.7 * step(40, 80, el));
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4; let da = Math.abs(x / w - az); da = Math.min(da, 1 - da) * 360;
-        const near = Math.exp(-(da * da) / 3400), sunE = Math.hypot(da, el - 16), halo = Math.exp(-sunE / 15);
-        const n = field[y * w + x], e = field[Math.min(h - 1, y + 3) * w + ((x + Math.round(clamp((az - x / w) * 40, -1, 1) * 5) + w) % w)];
-        const cov = step(1 - L.cover - 0.02, 1 - L.cover + 0.24, n) * band * L.thick, lit = clamp(0.5 + (n - e) * 5 + near * 0.34 - (n - 0.56) * 1.4, 0, 1);
-        for (let q = 0; q < 3; q++) {
-          let c = mix(L.top[q], L.mid[q], k); c = mix(c, L.low[q], lowK * 0.9); c = mix(c, L.glow[q], clamp(near * lowK * 0.62 + halo * 0.5, 0, 0.92));
-          c = mix(c, mix(L.cloudDark[q], L.cloudLit[q], lit), cov * (1 - lowK * 0.55)); d[i + q] = c;
-        }
-        d[i + 3] = 255;
-      }
-    }
-    g.putImageData(im, 0, 0);
-    const cv = canvas(W, H), o = cv.getContext("2d"); o.imageSmoothingEnabled = true; o.drawImage(small, 0, 0, W, H);
-    if (L.stars) { const R = rngOf(77); for (let i = 0; i < L.stars; i++) { const y = Math.pow(R(), 0.8) * H * 0.80, x = R() * W, a = 0.25 + R() * 0.75, r = R() < 0.07 ? 1.25 : 0.7, f = field[Math.min(h - 1, y >> 1) * w + Math.min(w - 1, x >> 1)]; if (f > 0.6) continue; const el = 90 - y / H * 100, sx = 1 / Math.max(0.3, Math.cos(el * Math.PI / 180)); o.fillStyle = "rgba(" + (R() < 0.3 ? "255,232,206," : "214,228,255,") + (a * step(6, 26, el)).toFixed(2) + ")"; o.beginPath(); o.ellipse(x, y, r * sx, r, 0, 0, 7); o.fill(); } }
-    const t = texOf(cv, true, T.RepeatWrapping, T.ClampToEdgeWrapping, 1); t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t;
+  /* (v197) the sky is an equation again, not a 2048×512 canvas: one 256² noise
+     sheet (0.26 MB, shared by every preset) feeds the cloud field, and the dome
+     shader paints the gradient, the clouds, the HDR sun disc and its soft
+     scattering straight from the LOOK palette. No per-preset sky texture. */
+  function noiseTex() {
+    if (LK_NOISE) return LK_NOISE;
+    const N = 256, d = new Uint8Array(N * N * 4);
+    for (let i = 0; i < 65536; i++) { const v = Math.round(HASH[i] * 255); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+    const t = new T.DataTexture(d, N, N, T.RGBAFormat);
+    t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = false; t.needsUpdate = true;
+    LK_NOISE = t; return t;
+  }
+  const skyCol = (c, a) => c.setRGB(a[0] / 255, a[1] / 255, a[2] / 255).convertSRGBToLinear();
+  const SKY_VS = "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}";
+  /* the dome: raw=true leaves it linear HDR without tone mapping for the PMREM
+     environment bake; the visible dome is graded like every other material. */
+  function skyMat(L, az, dark, raw) {
+    const U = {
+      tMgNoise: { value: noiseTex() },
+      uCloudLit: { value: skyCol(new T.Color(), L.cloudLit) }, uCloudDark: { value: skyCol(new T.Color(), L.cloudDark) },
+      uCover: { value: L.cover }, uCloud: { value: L.cloud }, uThick: { value: L.thick },
+      uStars: { value: L.stars || 0 }, uTime: { value: 0 }, uSkyAz: { value: az },
+      uDiscCol: { value: dark ? new T.Color(0.70, 0.78, 0.98) : (MU ? MU.uMgSkyGlow.value.clone() : new T.Color(1, 0.86, 0.62)) },
+      uDiscK: { value: dark ? 0.8 : 1.5 }
+    };
+    if (MU) { U.uMgSkyTop = MU.uMgSkyTop; U.uMgSkyMid = MU.uMgSkyMid; U.uMgSkyLow = MU.uMgSkyLow; U.uMgSkyGlow = MU.uMgSkyGlow; U.uMgSunDir = MU.uMgSunDir; U.uMgSkyK = MU.uMgSkyK; U.uGrSat = MU.uGrSat; U.uGrCon = MU.uGrCon; U.uGrTint = MU.uGrTint; }
+    const FS = [
+      "varying vec2 vUv;",
+      "uniform sampler2D tMgNoise;uniform vec3 uCloudLit,uCloudDark,uDiscCol;uniform float uCover,uCloud,uThick,uStars,uTime,uSkyAz,uDiscK;",
+      window.MGSKY_GLSL || "",
+      "float lkH(vec2 p){return texture2D(tMgNoise,(floor(p)+0.5)/256.0).r;}",
+      "float lkN(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.0-2.0*f);float a=lkH(i),b=lkH(i+vec2(1.0,0.0)),c=lkH(i+vec2(0.0,1.0)),d=lkH(i+vec2(1.0,1.0));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}",
+      "float lkCloud(float a,float el){float e=max(1.5,el)*0.0174533;float q=cos(e)/(sin(e)+0.10)*uCloud;vec2 c=vec2(cos(a)*q,sin(a)*q*1.25)+60.0+vec2(uTime*0.012,uTime*0.004);return 0.50*lkN(c)+0.26*lkN(vec2(c.x*2.1+9.0,c.y*2.1))+0.15*lkN(vec2(c.x*4.7,c.y*4.7+31.0))+0.09*lkN(c*10.3);}",
+      "void main(){",
+      "  float el=-10.0+vUv.y*100.0,phi=vUv.x*6.2831853;",
+      "  float ce=cos(el*0.0174533);vec3 dir=vec3(-cos(phi)*ce,sin(el*0.0174533),sin(phi)*ce);",
+      "  vec3 dN=normalize(vec3(dir.x,max(dir.y,0.001),dir.z));",
+      "  float lowK=pow(clamp(1.0-el/24.0,0.0,1.0),2.0);",
+      "  vec3 col=mgSkyBase(dN)+mgSkyScatter(dN);",
+      "  vec2 hd=normalize(dir.xz+vec2(1e-5)),hs=normalize(uMgSunDir.xz+vec2(1e-5));",
+      "  float azm=max(dot(hd,hs),0.0);float near=azm*azm;",
+      "  float band=smoothstep(4.0,13.0,el)*(1.0-0.7*smoothstep(40.0,80.0,el));",
+      "  float n=lkCloud(phi,el);",
+      "  float w=uSkyAz-vUv.x;w=w-floor(w+0.5);float sg=sign(w)*clamp(abs(w)*40.0,0.0,1.0);",
+      "  float e=lkCloud(phi+sg*0.03068,el-1.1719);",
+      "  float cov=smoothstep(1.0-uCover-0.02,1.0-uCover+0.24,n)*band*uThick;",
+      "  float lit=clamp(0.5+(n-e)*5.0+near*0.34-(n-0.56)*1.4,0.0,1.0);",
+      "  col=mix(col,mix(uCloudDark,uCloudLit,lit),cov*(1.0-lowK*0.55));",
+      "  if(uStars>0.0){vec2 g=vec2(atan(dir.z,-dir.x)*101.86,(90.0-el)*5.093);vec2 gi=floor(g),gf=g-gi;float h1=lkH(gi+13.0),h2=lkH(gi+47.0),h3=lkH(gi+91.0);float st=step(h1,uStars/220000.0)*smoothstep(0.30,0.0,length(gf-vec2(0.25+0.5*h2,0.25+0.5*h3)))*(0.35+0.65*h2);st*=step(6.0,el)*step(el,80.0)*(1.0-cov);col+=mix(vec3(1.0,0.86,0.72),vec3(0.80,0.88,1.0),step(0.65,h3))*st*1.6;}",
+      "  float sd=dot(dir,uMgSunDir);",
+      "  col+=uDiscCol*smoothstep(0.99962,0.99986,sd)*uDiscK*(1.0-cov*0.8);",
+      "  gl_FragColor=vec4(col,1.0);",
+      "  #include <tonemapping_fragment>",
+      "  #include <encodings_fragment>",
+      "}"
+    ].join("\n");
+    return new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: !raw, fog: false, toneMapped: !raw, uniforms: U, vertexShader: SKY_VS, fragmentShader: FS });
+  }
+  /* the environment map: the live dome itself is rendered once into PMREM at
+     stage load (linear HDR), so glass, wet asphalt and metal reflect this
+     stage's sky and sun — no more MOODS canvas with its block skyline. */
+  function bakeEnv(renderer, L, dark, az) {
+    if (!renderer || !T.PMREMGenerator) return null;
+    const tmp = new T.Scene();
+    tmp.background = new T.Color(dark ? 0x14161c : 0x3a3d42);
+    const em = skyMat(L, az, dark, true);
+    em.uniforms.uDiscK.value = dark ? 0.6 : 1.6;
+    const g = new T.SphereGeometry(10, 32, 20, 0, Math.PI * 2, 0, Math.PI * 100 / 180);
+    tmp.add(new T.Mesh(g, em));
+    const pm = new T.PMREMGenerator(renderer);
+    let rt = null;
+    try { rt = pm.fromScene(tmp, 0, 0.1, 100); } finally { try { pm.dispose(); } catch (e) {} try { g.dispose(); em.dispose(); } catch (e) {} }
+    return rt;
   }
   /* five ranges, each paler than the one in front of it, mist lying in every valley.
      A city looks out over them from inside its own blocks, where a dark ridge would
      stand up like a wall: there they take more of the air's colour (HZ). */
   function rangeTex(L, az, base, HZ) {
-    const W = 4096, H = 256, d = new Uint8Array(W * H * 4), n = L.ranges.length, tops = [], hzb = HZ || 0;
+    /* (v197) 4096×256 (5.6 MB) → 2048×128 (1.3 MB with mips); the noise below is
+       written in normalised heights so the ridges keep the same grain */
+    const W = 2048, H = 128, d = new Uint8Array(W * H * 4), n = L.ranges.length, tops = [], hzb = HZ || 0;
     const R = rngOf(31), dark = !!L.dark;
     L.ranges.forEach((r, k) => {
       const a = new Float32Array(W), P = r[2], o = 13 * k + 5;
@@ -228,10 +277,10 @@
         const up = H - 1 - y, i = (up * W + x) * 4; let k = -1;
         for (let q = n - 1; q >= 0; q--) if (up <= tops[q][x]) { k = q; break; }
         if (k < 0) { d[i] = fog[0]; d[i + 1] = fog[1]; d[i + 2] = fog[2]; d[i + 3] = 0; continue; }
-        const r = L.ranges[k], under = tops[k][x] - up, u = x / W, P = 90 + k * 60;
+        const r = L.ranges[k], under = tops[k][x] - up, u = x / W, P = 90 + k * 60, un = under / H;
         /* spurs running down from the crest, lit on the side of the sun */
-        const s1 = noise(u * P + under * 0.022, k * 9 + under * 0.012, P), s2 = noise((u + 2.2 / W) * P + under * 0.022, k * 9 + under * 0.012, P);
-        const lit = clamp((s1 - s2) * 16 * (clamp((x / W - az) * 24, -1, 1)), -1, 1), leaf = noise(u * 1500, up * 0.42 + k * 31, 1500) - 0.5;
+        const s1 = noise(u * P + un * 5.63, k * 9 + un * 3.07, P), s2 = noise((u + 2.2 / W) * P + un * 5.63, k * 9 + un * 3.07, P);
+        const lit = clamp((s1 - s2) * 16 * (clamp((x / W - az) * 24, -1, 1)), -1, 1), leaf = noise(u * 1500, (up / H) * 107.5 + k * 31, 1500) - 0.5;
         const sh = 1 + (dark ? 0.12 : 0.17) * lit * (0.5 + 0.18 * k) + leaf * (0.03 + 0.055 * k) + (s1 - 0.5) * 0.2;
         const mist = clamp(1 - up / (H * (0.30 - k * 0.022)), 0, 1), hz0 = clamp(r[4] + (1 - r[4]) * Math.pow(mist, 1.25) * 0.94 + clamp(under / (H * 0.42), 0, 1) * 0.16, 0, 1), hz = mix(hz0, Math.min(0.97, hz0 + 0.30), hzb);
         const edge = clamp(tops[k][x] - up + 0.6, 0, 1);
@@ -243,11 +292,11 @@
       }
     }
     if (dark) {                                                        /* the hill towns behind the bay, lit up for the night */
-      const add = (x, up, r, c, a) => { const X = Math.round(x), Y = Math.round(up); for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const q = Math.exp(-(xx * xx + yy * yy) / (r * r)) * a; if (q < 0.02) continue; const i = (clamp(Y + yy, 0, H - 1) * W + ((X + xx + W) % W)) * 4; for (let m = 0; m < 3; m++) d[i + m] = Math.min(255, d[i + m] + c[m] * q); } };
+      const add = (x, up, r, c, a) => { const X = Math.round(x), Y = Math.round(up); for (let yy = -2; yy <= 2; yy++) for (let xx = -2; xx <= 2; xx++) { const q = Math.exp(-(xx * xx + yy * yy) / (r * r)) * a; if (q < 0.02) continue; const i = (clamp(Y + yy, 0, H - 1) * W + ((X + xx + W) % W)) * 4; for (let m = 0; m < 3; m++) d[i + m] = Math.min(255, d[i + m] + c[m] * q); } };
       for (let i = 0; i < 5200; i++) {
         const x = R() * W, k = 1 + (R() * (n - 1) | 0), town = noise(x / W * 26, k * 7 + 3, 26); if (town < 0.52) continue;
-        const top = tops[k][x | 0], lo = k + 1 < n ? tops[k + 1][x | 0] : H * 0.17, up = lo + (top - lo) * Math.pow(R(), 1.7) * 0.72; if (up < H * 0.18 || up > top - 3) continue;
-        const c = R() < 0.72 ? [255, 190, 108] : R() < 0.6 ? [255, 232, 196] : [150, 196, 255]; add(x, up, 0.75 + R() * 0.55, c, (0.35 + R() * 0.6) * (0.55 + 0.15 * k)); if (R() < 0.08) add(x, up, 2.4, c, 0.3);
+        const top = tops[k][x | 0], lo = k + 1 < n ? tops[k + 1][x | 0] : H * 0.17, up = lo + (top - lo) * Math.pow(R(), 1.7) * 0.72; if (up < H * 0.18 || up > top - 1.5) continue;
+        const c = R() < 0.72 ? [255, 190, 108] : R() < 0.6 ? [255, 232, 196] : [150, 196, 255]; add(x, up, (0.75 + R() * 0.55) * 0.5, c, (0.35 + R() * 0.6) * (0.55 + 0.15 * k)); if (R() < 0.08) add(x, up, 1.2, c, 0.3);
       }
     }
     /* raw bytes, not a canvas: a canvas forgets the colour of a clear pixel and draws a dark line along the crest */
@@ -422,6 +471,8 @@
     const L = kind ? LOOK[kind] : null;
     window.__look = kind; window.__lookMode = mode;
     window.__lookCine = L ? (L.cine || 1) : 1;
+    /* ?look=0 and the range / sniper side stages keep the plain fog colour */
+    if (!kind && MU) { try { MU.uMgSkyK.value = 0; } catch (e) {} }
     return kind;
   }
   /* far.js: a tree at a world spot */
@@ -445,15 +496,38 @@
     set(LT.hemi, L.hemi); set(LT.amb, L.amb); set(LT.key, L.key); set(LT.rim, L.rim); set(LT.moon, L.moon);
     window.__mgSun = L.sun; o.ctx.renderer.toneMappingExposure = window.__baseExposure = L.exposure;
     if (window.MGPost) window.MGPost.setTone(L.tone);
-    /* fog and backdrop are mixed in after the colours are encoded, so they take the plain value */
-    scene.fog.color.setHex(L.fog); scene.fog.near = L.near; scene.fog.far = L.far; scene.background = new T.Color(L.fog);
+    /* fog and backdrop are mixed in after the colours are encoded, so they take the plain value.
+       (v197) far never reaches past the dome (280 m inside the 320 m camera far), so the
+       farthest air closes completely and the haze colour (the sky's own, post.js) meets the dome. */
+    scene.fog.color.setHex(L.fog); scene.fog.near = L.near; scene.fog.far = Math.min(L.far, 300); scene.background = new T.Color(L.fog);
 
     /* sky: u at which the sun (or the glow over the town) stands */
     const sx = dark ? 110 : L.sun[0], sz = dark ? 20 : L.sun[2], az = ((Math.atan2(sz, -sx) / 6.2832) + 1) % 1;
-    if (o.sky) {
-      o.sky.geometry.dispose(); o.sky.geometry = new T.SphereGeometry(320, 40, 14, 0, Math.PI * 2, 0, Math.PI * 100 / 180);
-      o.sky.material = new T.MeshBasicMaterial({ map: TX["sky" + kind] || (TX["sky" + kind] = skyTex(L, az)), side: T.BackSide, fog: false, depthWrite: false, toneMapped: false });
+    /* (v197) the dome and the directional fog share one palette and sun direction */
+    if (MU) {
+      try {
+        skyCol(MU.uMgSkyTop.value, L.top); skyCol(MU.uMgSkyMid.value, L.mid); skyCol(MU.uMgSkyLow.value, L.low); skyCol(MU.uMgSkyGlow.value, L.glow);
+        const sd = MU.uMgSunDir.value;
+        if (dark) { const e16 = 16 * Math.PI / 180, ph = az * Math.PI * 2; sd.set(-Math.cos(ph) * Math.cos(e16), Math.sin(e16), Math.sin(ph) * Math.cos(e16)); }
+        else sd.set(L.sun[0], L.sun[1], L.sun[2]).normalize();
+        MU.uMgSkyK.value = 1;
+      } catch (e) { window.__lookErr = String(e && e.stack || e); }
     }
+    if (o.sky) {
+      o.sky.geometry.dispose(); o.sky.geometry = new T.SphereGeometry(280, 48, 20, 0, Math.PI * 2, 0, Math.PI * 100 / 180);
+      if (SKY_MAT && SKY_MAT.dispose) { try { SKY_MAT.dispose(); } catch (e) {} }
+      const sm = skyMat(L, az, dark, false);
+      SKY_MAT = sm;
+      sm.uniforms.uTime.value = performance.now() * 0.001;
+      o.sky.material = sm;
+      o.sky.onBeforeRender = function () { sm.uniforms.uTime.value = performance.now() * 0.001; };
+    }
+    /* (v197) reflections and ambient bounce come from the live dome, baked once at load */
+    try {
+      if (ENV_RT) { try { ENV_RT.dispose(); } catch (e) {} ENV_RT = null; }
+      ENV_RT = bakeEnv(o.ctx && o.ctx.renderer, L, dark, az);
+      if (ENV_RT) { scene.environment = ENV_RT.texture; window.__mgEnv = ENV_RT.texture; window.__mgEnvMood = "look-" + kind; window.__mgEnvMs = 1; }
+    } catch (e) { window.__mgEnvErr = String(e && e.stack || e); }
     let band = null; S.traverse((q) => { if (q.userData.ridge && q.isMesh) band = q; });
     /* a city sits among its blocks: the ranges there are lower and half lost in
        the air, so they read as distance and not as a wall across the street */
@@ -511,6 +585,8 @@
       const F = window.MGFar && window.MGFar.LAND[id]; ((F && F.isle) || []).forEach((q) => { if (q[2]) for (let i = 0; i < 22; i++) seaL.push([q[0] - 19, q[1] - 50 + i * 4.7, 1.6 + (i * 7 % 5) * 0.5, i % 4 ? [255, 190, 110] : [170, 200, 255], 0.4 + (i * 3 % 5) * 0.09]); });
     }
     const map = groundMap(dark, boxes, list, lights, L, md);
+    if (GMAP && GMAP !== map) { try { GMAP.dispose(); } catch (e) {} }
+    GMAP = map;
 
     /* ---- ground ---- */
     const done = new Map(), bb = new T.Box3(); let grass = null, rice = null, seen = 0;
@@ -591,5 +667,21 @@
     window.__star = { kind: kind, mode: md, ms: Math.round(performance.now() - t0), trees: nT, grass: nG, ground: seen, boxes: boxes.length, lights: lights.length, glows: glows.length };
     return add;
   }
-  window.MGLook = { begin: begin, tree: tree, trees: trees, build: build, get on() { return !!kind; }, get kind() { return kind; }, get mode() { return mode; }, LOOK: LOOK, STAGES: STAGES };
+  /* (v197) stage switch: let go of the textures that only this stage's look used —
+     the range band, the ground picture, the baked environment, the sky material —
+     so a long session does not pile a few MB of VRAM onto every operation played.
+     The fixed-size helpers (macro noise, the two grass sheets, the 256² cloud noise)
+     stay and are reused. */
+  function disposeStage() {
+    try {
+      Object.keys(TX).forEach((k) => { if (KEEP_TX[k]) return; const t = TX[k]; try { if (t && t.dispose) t.dispose(); } catch (e) {} delete TX[k]; });
+      if (GMAP) { try { GMAP.dispose(); } catch (e) {} GMAP = null; }
+      if (ENV_RT) { try { ENV_RT.dispose(); } catch (e) {} ENV_RT = null; }
+      if (SKY_MAT) { try { SKY_MAT.dispose(); } catch (e) {} SKY_MAT = null; }
+      if (MU) MU.uMgSkyK.value = 0;
+      window.__mgEnv = null;
+      window.__lookDispose = (window.__lookDispose || 0) + 1;
+    } catch (e) { window.__lookDisposeErr = String(e && e.stack || e); }
+  }
+  window.MGLook = { begin: begin, tree: tree, trees: trees, build: build, disposeStage: disposeStage, get on() { return !!kind; }, get kind() { return kind; }, get mode() { return mode; }, LOOK: LOOK, STAGES: STAGES };
 })();

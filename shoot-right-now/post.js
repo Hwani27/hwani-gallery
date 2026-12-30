@@ -24,6 +24,95 @@
   const T = window.THREE;
   if (!T) return;
 
+  /* ===== (v197) shared stage uniforms: sky palette for the air =====
+     The sky dome (look.js) and the directional haze read the same palette and
+     sun direction. One uniform object per name is put into every ShaderLib
+     template and handed unchanged (not cloned) to the built-in materials, so a
+     stage's values reach every lit, basic, lambert, point and sprite material
+     without patching each one. */
+  const MU = window.MGUniforms = window.MGUniforms || {
+    uGrSat: { value: 0.94 }, uGrCon: { value: 1.11 }, uGrTint: { value: new T.Vector3(0.008, 0.014, -0.006) },
+    uMgSkyTop: { value: new T.Color(0.07, 0.16, 0.38) }, uMgSkyMid: { value: new T.Color(0.18, 0.34, 0.60) },
+    uMgSkyLow: { value: new T.Color(0.74, 0.82, 0.88) }, uMgSkyGlow: { value: new T.Color(1.0, 0.86, 0.62) },
+    uMgSunDir: { value: new T.Vector3(0.3, 0.35, 0.8).normalize() }, uMgSkyK: { value: 0 }
+  };
+  const SHARED_U = ["uGrSat", "uGrCon", "uGrTint", "uMgSkyTop", "uMgSkyMid", "uMgSkyLow", "uMgSkyGlow", "uMgSunDir", "uMgSkyK"];
+  /* The air's colour along a direction of view: the same formula the sky dome
+     paints — zenith→horizon gradient, the glow low on the sun's side and a soft
+     forward scatter (broad Rayleigh body + narrow Mie halo) around the sun.
+     Polynomial only (no pow / exp / acos): this chunk is compiled into every
+     fogged material, so it is kept cheap to compile as well as to run — the
+     dome (look.js) adds its clouds on top of the same functions. Linear HDR in. */
+  const MG_SKY_GLSL = [
+    "uniform vec3 uMgSkyTop;uniform vec3 uMgSkyMid;uniform vec3 uMgSkyLow;uniform vec3 uMgSkyGlow;uniform vec3 uMgSunDir;uniform float uMgSkyK;",
+    "vec3 mgSkyBase(vec3 d){",
+    "  float y=max(d.y,0.0);",
+    "  float k=1.0-smoothstep(0.0,0.88,y);",
+    "  float lk=1.0-smoothstep(0.0,0.40,y);",
+    "  float lowK=lk*lk;",
+    "  vec2 hd=normalize(d.xz+vec2(1e-5)),hs=normalize(uMgSunDir.xz+vec2(1e-5));",
+    "  float az=max(dot(hd,hs),0.0);float near=az*az;",
+    "  float mu=max(dot(d,uMgSunDir),0.0);float mu2=mu*mu,mu4=mu2*mu2,mu8=mu4*mu4,mu16=mu8*mu8;",
+    "  vec3 c=mix(uMgSkyMid,uMgSkyTop,k);",
+    "  c=mix(c,uMgSkyLow,lowK*0.9);",
+    "  c=mix(c,uMgSkyGlow,clamp(near*lowK*0.62+mu16*0.42,0.0,0.92));",
+    "  return c;",
+    "}",
+    "vec3 mgSkyScatter(vec3 d){",
+    "  float mu=max(dot(d,uMgSunDir),0.0);",
+    "  float mu2=mu*mu,mu4=mu2*mu2,mu6=mu4*mu2,mu8=mu4*mu4,mu16=mu8*mu8,mu32=mu16*mu16,mu40=mu32*mu8,mu64=mu32*mu32,mu128=mu64*mu64,mu256=mu128*mu128,mu300=mu256*mu32*mu8;",
+    "  float s=mu*0.03+mu6*0.06+mu40*0.18+mu300*0.60;",
+    "  return uMgSkyGlow*s*(1.0-0.72*clamp(d.y,0.0,1.0));",
+    "}"
+  ].join("\n");
+  window.MGSKY_GLSL = MG_SKY_GLSL;
+  try {
+    for (const k in T.ShaderLib) {
+      const u = T.ShaderLib[k] && T.ShaderLib[k].uniforms;
+      if (!u) continue;
+      for (let i = 0; i < SHARED_U.length; i++) { const n = SHARED_U[i]; if (!u[n]) u[n] = MU[n]; }
+    }
+    const clone0 = T.UniformsUtils && T.UniformsUtils.clone;
+    if (clone0 && !clone0.__mgShared) {
+      const cl = function (src) {
+        const dst = clone0.call(this, src);
+        if (src && dst) for (let i = 0; i < SHARED_U.length; i++) { const n = SHARED_U[i]; if (src[n] === MU[n]) dst[n] = MU[n]; }
+        return dst;
+      };
+      cl.__mgShared = 1;
+      T.UniformsUtils.clone = cl;
+    }
+    window.__mgSharedU = 1;
+  } catch (e) { window.__mgSharedErr = String(e); }
+  /* ===== (v197) film grade in the tone-mapping slot =====
+     three r128 leaves CustomToneMapping (5) empty for exactly this: the stage
+     grade (split toning, saturation, colour cast, film curve, contrast) now runs
+     inside every material's own tone map — mid and low share one grade, no extra
+     pass, no texture, no draw. Stage values come in through the shared uniforms
+     MU.uGrSat / uGrCon / uGrTint (setTone). */
+  try {
+    const C = T.ShaderChunk;
+    if (C.tonemapping_pars_fragment && C.tonemapping_pars_fragment.indexOf("uGrSat") < 0) {
+      const GRADE = [
+        "uniform float uGrSat;uniform float uGrCon;uniform vec3 uGrTint;",
+        "vec3 CustomToneMapping( vec3 color ) {",
+        "  color *= toneMappingExposure;",
+        "  float l = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );",
+        "  float hi = smoothstep( 0.05, 0.85, l );",
+        "  color *= mix( vec3( 0.90, 0.98, 1.12 ), vec3( 1.07, 1.0, 0.90 ), hi );",
+        "  color = mix( vec3( l ), color, uGrSat * 1.10 );",
+        "  color += uGrTint * ( 0.11 * ( 0.5 - l ) + 0.05 );",
+        "  color = max( color, 0.0 );",
+        "  color = ( color * ( 1.35 * color + 0.31 ) ) / ( color * ( 1.35 * color + 0.62 ) + 0.31 );",
+        "  color += ( uGrCon - 1.0 ) * ( color - 0.18 ) * smoothstep( 0.02, 0.18, color );",
+        "  return clamp( color, 0.0, 1.0 );",
+        "}"
+      ].join("\n");
+      C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", GRADE);
+    }
+    window.__gradeOn = C.tonemapping_pars_fragment.indexOf("uGrSat") >= 0;
+  } catch (e) { window.__gradeErr = String(e); window.__gradeOn = false; }
+
   const KEY = "mgGfx";
   const LEGACY_KEYS = ["srn_gfx"]; /* older builds / guides wrote this key */
   const PREFS = ["mid", "low"];
@@ -91,34 +180,43 @@
      shadows, restrained bloom and a slightly longer vignette. The stage
      still sets its own mood values through setTone(). */
   const TONE = { sat: 0.94, con: 1.11, tint: [0.008, 0.014, -0.006], bloom: 0.24, vig: 0.29, rays: 0.17 }; /* v105: restrained glow (was 0.6 / 0.55); v118 heavier grade */
-  /* (v107) the low preset draws straight to the screen without the grade pass,
-     so on the same lights it read a touch darker than mid (gallery
-     thumbnails taken at ?gfx=low looked dim). Lift the exposure for the
-     direct draw only — same ACES tone map, zero extra passes. */
-  const LOW_EXPOSURE = 1.05;
+  /* (v197) the low ×1.05 lift is gone: the film grade lives in the tone map,
+     so mid and low draw with the same colour and the same exposure. */
+  const LOW_EXPOSURE = 1;
   if (typeof window !== "undefined") window.__lowExposure = LOW_EXPOSURE;
   function setTone(o) {
     if (!o) return;
-    if (o.sat != null) TONE.sat = o.sat;
-    if (o.con != null) TONE.con = o.con;
-    if (o.tint) TONE.tint = o.tint.slice(0, 3);
+    if (o.sat != null) { TONE.sat = o.sat; MU.uGrSat.value = o.sat; }
+    if (o.con != null) { TONE.con = o.con; MU.uGrCon.value = o.con; }
+    if (o.tint) { TONE.tint = o.tint.slice(0, 3); MU.uGrTint.value.set(TONE.tint[0], TONE.tint[1], TONE.tint[2]); }
     if (o.bloom != null) TONE.bloom = o.bloom;
     if (o.vig != null) { TONE.vig = o.vig; FX.vig = o.vig; }
     if (o.rays != null) { TONE.rays = o.rays; FX.rays = o.rays; }
     window.__tone = { sat: TONE.sat, con: TONE.con, tint: TONE.tint.slice(), bloom: TONE.bloom, vig: TONE.vig, rays: TONE.rays };
   }
+  /* start the grade uniforms on the default tone above */
+  MU.uGrSat.value = TONE.sat; MU.uGrCon.value = TONE.con; MU.uGrTint.value.set(TONE.tint[0], TONE.tint[1], TONE.tint[2]);
 
   /* (v24) height fog: every material's fog thins with altitude, so streets
      sit in haze while towers and hills rise out of it */
   try {
     const C = T.ShaderChunk;
-    C.fog_pars_vertex = C.fog_pars_vertex.replace("varying float fogDepth;", "varying float fogDepth;varying float vFogY;");
+    C.fog_pars_vertex = C.fog_pars_vertex.replace("varying float fogDepth;", "varying float fogDepth;varying float vFogY;varying vec3 vFogW;");
     C.fog_vertex = C.fog_vertex.replace("fogDepth = - mvPosition.z;",
       "fogDepth = - mvPosition.z;\n" +
-      "#ifdef USE_INSTANCING\n vFogY = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).y;\n#else\n vFogY = (modelMatrix * vec4(transformed,1.0)).y;\n#endif\n");
-    C.fog_pars_fragment = C.fog_pars_fragment.replace("varying float fogDepth;", "varying float fogDepth;varying float vFogY;");
+      "#ifdef USE_INSTANCING\n vFogY = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).y; vFogW = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;\n#else\n vFogY = (modelMatrix * vec4(transformed,1.0)).y; vFogW = (modelMatrix * vec4(transformed,1.0)).xyz;\n#endif\n");
+    C.fog_pars_fragment = C.fog_pars_fragment.replace("varying float fogDepth;", "varying float fogDepth;varying float vFogY;varying vec3 vFogW;") + "\n" + MG_SKY_GLSL;
+    /* (v197) directional haze: the fog colour is the sky's own colour along the
+       line of sight (lkAir-style), tone-mapped and encoded like the dome, then
+       mixed after encoding exactly where the old flat fog was mixed. uMgSkyK=0
+       (title diorama, ?look=0, range / sniper) keeps the plain fogColor. */
     C.fog_fragment = C.fog_fragment.replace("gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );",
-      "fogFactor *= (1.0 - 0.62 * smoothstep(3.0, 55.0, vFogY)) * (1.0 + 0.16 * (1.0 - smoothstep(0.0, 6.0, vFogY)));fogFactor=min(fogFactor,1.0);\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );"); /* v90 height fog */
+      "fogFactor *= (1.0 - 0.62 * smoothstep(3.0, 55.0, vFogY)) * (1.0 + 0.16 * (1.0 - smoothstep(0.0, 6.0, vFogY)));fogFactor=min(fogFactor,1.0);\n" +
+      "\tvec3 mgFogC = fogColor;\n" +
+      "#if defined( TONE_MAPPING )\n" +
+      "\tif ( uMgSkyK > 0.5 ) { vec3 mgFd = normalize( vFogW - cameraPosition ); vec3 mgA = mgSkyBase( normalize( vec3( mgFd.x, max( mgFd.y, 0.02 ), mgFd.z ) ) ) + mgSkyScatter( mgFd ); mgFogC = linearToOutputTexel( vec4( toneMapping( mgA ), 1.0 ) ).rgb; }\n" +
+      "#endif\n" +
+      "\tgl_FragColor.rgb = mix( gl_FragColor.rgb, mgFogC, fogFactor );"); /* v90 height fog; v197 sky-coloured air */
   } catch (e) { window.__fogPatchErr = String(e); }
 
   /* (v179) surface grain that is one or two screen pixels wide cannot hold
@@ -168,7 +266,7 @@
          as when the scene draws straight to the canvas */
       if (T.sRGBEncoding) rtM.texture.encoding = T.sRGBEncoding;
       mMid = shader(
-        "uniform sampler2D tScene;uniform vec2 px;uniform float sat,con,vig,hurt,aspect;uniform vec3 tint;varying vec2 vUv;" +
+        "uniform sampler2D tScene;uniform vec2 px;uniform float vig,hurt,aspect;varying vec2 vUv;" +
         "float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}" +
         "void main(){vec2 ox=vec2(px.x,0.),oy=vec2(0.,px.y);" +
         "vec3 c0=texture2D(tScene,vUv).rgb,cN=texture2D(tScene,vUv+oy).rgb,cS=texture2D(tScene,vUv-oy).rgb,cE=texture2D(tScene,vUv+ox).rgb,cW=texture2D(tScene,vUv-ox).rgb;" +
@@ -178,18 +276,14 @@
         "float eK=smoothstep(.08,.28,eMax-eMin)*.45;vec3 avg=(cN+cS+cE+cW)*.25;vec3 c=mix(c0,avg,eK);" +
         /* clarity: a light unsharp so the flat pass stays crisp */
         "c+=(c0-avg)*(.16+.10*(1.-abs(l0-.5)*2.));" +
-        /* stage grade, same numbers the old high composite used */
-        "float l=lum(c);c=mix(vec3(l),c,sat);c=(c-.45)*con+.45;" +
-        "c=mix(c,smoothstep(0.,1.,c),clamp((con-1.)*1.1,0.,.18));" +
-        "c+=vec3(-.012,.002,.016)*(1.-l)*(1.-l)+vec3(.026,.013,-.021)*l*l+tint*(.11*(.5-l)+.05);" +
-        "c-=max(c-.88,0.)*.22;" +
-        /* vignette + hurt pulse */
+        /* (v197) the stage grade (sat / contrast / tint) moved into the materials' tone
+           map (CustomToneMapping, post.js top) so mid and low share it; only the
+           vignette, the hurt pulse and the dither stay on the screen */
         "vec2 d=(vUv-.5)*vec2(aspect,1.);float r=length(d)/length(vec2(aspect,1.)*.5);" +
         "c*=1.-(vig+hurt*.35)*smoothstep(.55-hurt*.2,1.05,r);c=mix(c,c*vec3(1.25,.7,.65),hurt*.35*smoothstep(.4,1.,r));" +
         "float dth=fract(dot(gl_FragCoord.xy,vec2(.7548776662,.5698402909)))-.5;c+=dth/255.;" +
         "gl_FragColor=vec4(clamp(c,0.,1.),1.);}",
-        { tScene: { value: null }, px: { value: new T.Vector2() }, sat: { value: 0.94 }, con: { value: 1.11 }, vig: { value: 0.29 },
-          hurt: { value: 0 }, aspect: { value: 1 }, tint: { value: new T.Vector3(0.008, 0.014, -0.006) } });
+        { tScene: { value: null }, px: { value: new T.Vector2() }, vig: { value: 0.29 }, hurt: { value: 0 }, aspect: { value: 1 } });
       if (!qCam) {
         qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         qScene = new T.Scene();
@@ -371,7 +465,14 @@
     let maxAniso = 4;
     try {
       if (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) {
-        maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+        /* (v197) respect the engine's device cap (phone 8×, desktop 16×; engine.js
+           exposes it as __gfxCaps) — this used to force 16× on phones too */
+        let cap = 16;
+        try {
+          const g = window.__gfxCaps;
+          cap = (g && g.aniso) || (((navigator.maxTouchPoints || 0) > 1 || (window.innerWidth || 9999) <= 900) ? 8 : 16);
+        } catch (e) {}
+        maxAniso = Math.min(cap, renderer.capabilities.getMaxAnisotropy());
       }
     } catch (e) {}
     try {
@@ -456,12 +557,9 @@
   function render(renderer, scene, camera) {
     polishScene(renderer, scene);
     if (level === "low") {
-      /* (v107) low-exposure lift (see LOW_EXPOSURE above) */
-      const ex = renderer.toneMappingExposure || 1;
-      renderer.toneMappingExposure = ex * LOW_EXPOSURE;
+      /* (v197) no exposure lift: the film grade in the tone map is the same for low */
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
-      renderer.toneMappingExposure = ex;
       return;
     }
     /* (v105) mid — the only post pass left (v122 removed the high chain):
@@ -480,9 +578,6 @@
       FX.hurt *= 0.9;
       mMid.uniforms.tScene.value = rtM.texture;
       mMid.uniforms.px.value.set(1 / rtM.width, 1 / rtM.height);
-      mMid.uniforms.sat.value = TONE.sat;
-      mMid.uniforms.con.value = TONE.con;
-      mMid.uniforms.tint.value.set(TONE.tint[0], TONE.tint[1], TONE.tint[2]);
       mMid.uniforms.vig.value = FX.vig != null ? FX.vig : TONE.vig;
       mMid.uniforms.hurt.value = Math.min(1, FX.hurt);
       mMid.uniforms.aspect.value = rtM.width / Math.max(1, rtM.height);

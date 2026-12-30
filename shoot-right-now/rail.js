@@ -14879,6 +14879,9 @@
     introT = 0;
     introLineI = 0;
     waves.forEach((w) => { w.staged = null; w.covers = null; });
+    /* (v197) let go of the look's stage-only GPU pieces (range band, ground picture,
+       baked environment, sky material) so they do not pile up across operations */
+    try { if (window.MGLook && window.MGLook.disposeStage) window.MGLook.disposeStage(); } catch (e) { window.__lookDisposeErr = String(e && e.stack || e); }
   }
 
   function showHud(on) {

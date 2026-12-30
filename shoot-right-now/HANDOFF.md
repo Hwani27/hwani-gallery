@@ -1,4 +1,20 @@
-# 지금 바로 쏴! — 공동작업 인수인계 (v196, 2026-12-30)
+# 지금 바로 쏴! — 공동작업 인수인계 (v197, 2026-12-30)
+
+## v197 변경 요약 (2026-12-30) — 그래픽 1차: 하늘 절차 셰이더·방향성 안개·환경맵 정합 + 필름 그레이드·텍스처 정리 (PR-A + PR-B)
+
+조사 보고서 `work/srn-graphics-upgrade-plan-2026-12-30/REPORT.md` TOP 1~4의 1차 구현(OPEN PR). 실시간 섀도맵·pixelRatio 하향·v122 high 체인·라이트/대형 텍스처 순증 없음.
+
+- **PR-A 하늘·안개·envMap 정합 (`look.js`, `post.js`)**
+  - `look.js`: 2048×512 8비트 캔버스 하늘(`skyTex`) 제거 → `ShaderMaterial` 하늘 돔(`skyMat`). `LOOK` 프리셋(top/mid/low/glow/cloudLit/cloudDark/cover/cloud/thick/stars)을 공용 유니폼으로 그대로 쓰고, 공용 256² 노이즈 `DataTexture` 1장(0.26 MB)으로 구름장을 읽는다. 해 방향 HDR 원판(uDiscK 1.5, 밤 0.8), 부드러운 전방 산란(`mgSkyScatter`, 넓은 Rayleigh 몸통+좁은 Mie 후광), 밤 별은 해시 그리드, 구름은 `uTime`으로 아주 천천히 흐른다. 돔은 `toneMapped:true`로 다른 재질과 같은 톤 맵·출력 인코딩을 쓴다. 돔 반경 320→280(카메라 far 320 안에 40 m 여유).
+  - `post.js`+`look.js`: `fog_pars_fragment`에 하늘 식 `mgSkyBase`(다항식만 — 모든 안개 재질에 컴파일되므로 pow/exp/acos 없음)을 넣어, 안개 색을 단색 `fogColor` 대신 **보는 방향의 하늘색**(`vFogW-cameraPosition`→sky, 톤맵·인코딩 후 합성)으로. `uMgSkyK=0`(타이틀 디오라마, `?look=0`, 사격장·저격)은 예전 단색 그대로. `scene.fog.far = min(L.far, 300)`(day/clear/spring/coast 380→300, alpine 460→300).
+  - `look.js build()`가 `PMREMGenerator.fromScene`으로 그 작전 하늘 돔을 로드 중 1회 렌더(linear HDR)해 `scene.environment`를 교체 — 옛 `MOODS` 캔버스 스카이라인 envMap 대신 작전 하늘·해와 맞는 반사·환경광. `window.__mgEnvMood = "look-<preset>"`. `rail.js` 코드 변경 없음.
+- **PR-B 필름 그레이드 + 텍스처/캐시 정리 (`post.js`, `engine.js`, `look.js`, `rail.js`)**
+  - `post.js`: `ShaderChunk.tonemapping_pars_fragment`의 빈 `CustomToneMapping`(=5) 자리에 스플릿 토닝(그늘 푸르게·밝은 곳 따뜻하게)+포화×1.10+필름 곡선 `x(1.35x+0.31)/(x(1.35x+0.62)+0.31)`(중간톤은 ACES와 거의 같은 밝기, 하이라이트만 필름처럼 말림)+부드러운 대비를 주입. 단계별 `LOOK.tone`(sat/con/tint)은 공용 유니폼 `window.MGUniforms.uGrSat/uGrCon/uGrTint`(`setTone`)로 전달. `engine.js`: `renderer.toneMapping = CustomToneMapping`(설치 실패 시 ACES 폴백). `mMid` 합성 패스의 단계 그레이드·하이라이트 컷 제거(FXAA-lite·선명도·비네트·피격 펄스·디더만), `low`의 ×1.05 노출 보정 제거 — mid/low 같은 톤맵·같은 그레이드(패스 0·텍스처 0·드로우 0).
+  - `engine.js` `window.__gfxCaps = { mobile, aniso: MOBILE ? 8 : 16 }` 노출, `post.js polishScene`이 16×로 덮어쓰지 않고 이 캡을 따른다(모바일 8×).
+  - `look.js`: `MGLook.disposeStage()` — 스테이지 전환 시 범위 밴드 텍스처(TX 중 macro/lkGrass/lkRice/노이즈 제외), 바닥 그림(GMAP), PMREM env, 하늘 재질을 dispose하고 `uMgSkyK=0`. `rail.js clearStage()`에서 호출. `rangeTex` 4096×256→2048×128(노이즈 좌표는 정규화해 결 유지).
+  - `index.html`·`en.html`·`ja.html` `?v=197`, `sw.js CACHE srn-v197`.
+- **검증**: `node --check` look/post/engine/rail 통과. 헤드리스 Chromium(SwiftShader, 1280×720, `?load=0&gfx=mid`) 대표 3작전 신규 세션 실측 — 1-5 clear(10): 드로우 381→381·삼각형 127,028→127,820·텍스처 166→167·프로그램 63→65·fog far 380→300, 1-3 dusk(8): 드로우 503·삼각형 125,356·텍스처 221·프로그램 73·fog far 300, 1-8 night(11): 드로우 477·삼각형 72,252·텍스처 226·프로그램 127·fog far 250. 세 작전 모두 `__frameErr`·`__lookErr`·`__postErr`·`__fogPatchErr`·`__grainErr`·`__mgEnvErr`·`__mgSharedErr`·`__lookDisposeErr`·`__gradeErr` 0, 페이지/콘솔 오류 0, `toneMapping=5`. 전/후 스크린샷 `work/srn-graphics-pr-ab-2026-12-30/shots/{before,after}/`.
+- **미검증(이번 PR에서 실기 확인 필요)**: 나머지 10개 프리셋(war·rain·morning·field·snow·alpine·spring·coast·gold·port)과 에필로그·기지 방어의 전/후 캡처(호스트 부하로 생략), `gfx=low`↔`mid` 색 일치 실측, 모바일 UA(390×844) 이방성 8× 확인, 23작전 연속 진입 시 `__srnMemLog` 텍스트/프로그램 증가 추이, `?look=0`·사격장·저격 회귀 캡처, iOS/Android GPU 실기 프레임(드로우 0 변화·하늘 화소 셰이더 비용).
 
 
 > 이 문서 하나로 다른 에이전트(Cursor · Claude Code · Codex 등)가 `main`에서 바로 이어받을 수 있게 쓴 문서다.
