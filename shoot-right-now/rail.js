@@ -67,7 +67,7 @@
   let vmKick = 0, vmKickSide = 0, vmKickN = 0; /* (119) viewmodel recoil spring: gun kicks back/down and rolls */
   let crossSpread = 0; /* (119) dynamic crosshair: blooms on every shot, closes when idle */
   let hurtVig = 0, hurtDirT = 0, hurtFlashN = 0; /* (119) red hurt vignette + directional arrow */
-  let killCamT = 0, killCamDur = 0.4, killCamN = 0, killCamKind = "", killCamK = 0; /* (119) 0.4 s last-enemy/boss slow-mo killcam */
+  let killCamT = 0, killCamDur = 0.4, killCamD = 0.4, killCamN = 0, killCamKind = "", killCamK = 0; /* (119) 0.4 s last-enemy/boss slow-mo killcam; killCamD = this kill's own length */
   let shells = [];
   /* (v123) 4단계 풀링 상태: 탄피·총구 연기·총알 자국 데칼·바닥 먼지 */
   let shellPool = [], shellN = 0;
@@ -452,14 +452,15 @@
   }
   /* (v119) 0.4 s last-enemy / boss killcam: real-time timer, slow motion and
      a small lens push, with letterbox bars and a short label */
-  function triggerKillCam(ctx, p) {
-    killCamT = killCamDur;
+  function triggerKillCam(ctx, p, dur, kk) {
+    killCamD = dur || killCamDur;
+    killCamT = killCamD;
     killCamN++;
     killCamKind = p && (p.role === "boss" || p.isBoss) ? "boss" : "last";
     killCamK = 0;
-    slowmo = Math.max(slowmo, killCamDur);
-    slowK = Math.min(slowK, 0.35);
-    window.__killCamLast = { kind: killCamKind, role: (p && p.role) || null, t: killCamDur, at: performance.now() };
+    slowmo = Math.max(slowmo, killCamD);
+    slowK = Math.min(slowK, kk || 0.35);
+    window.__killCamLast = { kind: killCamKind, role: (p && p.role) || null, t: killCamD, at: performance.now() };
     const el = killCamDom();
     const kc = el.querySelector(".kc");
     if (kc) kc.textContent = killCamKind === "boss" ? (KO ? "보스 격파" : "BOSS DOWN") : (KO ? "마지막 적" : "LAST TARGET");
@@ -4198,7 +4199,7 @@
       const d = document.createElement("div");
       d.className = "railYell";
       const ko = (document.documentElement.lang || "").startsWith("ko");
-      const L = ko ? ["으악!", "끄악!", "으아악~!", "크억!", "아이고!"] : ["ARGH!", "AAGH!", "UGH!", "NOOO!", "OOF!"];
+      const L = ko ? ["으악!", "끄악!", "으아악~!", "크억!", "으윽!"] : ["ARGH!", "AAGH!", "UGH!", "NOOO!", "OOF!"];
       d.textContent = L[(Math.random() * L.length) | 0] + " >_<";
       d.style.left = ((pj.x * 0.5 + 0.5) * innerWidth) + "px";
       d.style.top = ((-pj.y * 0.5 + 0.5) * innerHeight) + "px";
@@ -5853,7 +5854,7 @@
      air handlers and aerials. `side` names the face that meets the street. */
   const SIGN_LIST = [
     ["서울상회", "#f4f4ee", "#1d1d1d", "GENERAL STORE"],
-    ["김밥천국", "#f6e05e", "#231f20", "KIMBAP"],
+    ["김밥 분식", "#f6e05e", "#231f20", "KIMBAP"],
     ["24시 편의점", "#2a7f4f", "#ffffff", "24H MART"],
     ["치킨 · 호프", "#c8392f", "#ffe9b0", "CHICKEN"],
     ["부동산", "#1f4f8f", "#ffffff", "REALTY"],
@@ -9381,7 +9382,7 @@
       members: [
         { role: "weak", lat: -2.55, dep: 5.6, cover: "door" },
         { role: "weak", lat: 2.55, dep: 8.2, cover: "door" },
-        { role: "throw", lat: -0.6, dep: 11.0, cover: "crates" },
+        { role: "throw", lat: 1.9, dep: 11.0, cover: "crates" },
         { role: "tough", lat: 2.5, dep: 13.0, cover: "door" },
         { role: "weak", lat: -2.4, dep: 9.4, elev: 3.05, cover: "rail" },
         { role: "hostage", lat: 1.4, dep: 15.0 }
@@ -9404,10 +9405,13 @@
       id: 4, name: "gate", hold: [YARD_MID, 45.5], yaw: 0, look: [YARD_MID, 3.6, 55.5], time: 30,
       picks: [[-4.2, 5.4, "supply"], [4.4, 5.8, "life"]],
       members: [
-        { role: "tough", lat: -7.4, dep: 4.6, cover: "barrier" },
-        { role: "throw", lat: -3.0, dep: 6.6, cover: "crate" },
-        { role: "weak", lat: 2.6, dep: 4.4, cover: "sandbag" },
-        { role: "tough", lat: 7.0, dep: 6.4, cover: "barrier" }
+        /* (v197) the two front barriers stood 0.93 m apart on the x=-39 rail line
+           through the gate: they now sit further out (dep raises the clamp) so the
+           opening between them is >= 1.7 m */
+        { role: "tough", lat: -9.0, dep: 6.3, cover: "barrier" },
+        { role: "throw", lat: -4.4, dep: 6.6, cover: "crate" },
+        { role: "weak", lat: 4.4, dep: 5.8, cover: "sandbag" },
+        { role: "tough", lat: 9.0, dep: 6.4, cover: "barrier" }
       ]
     },
     {
@@ -9463,7 +9467,7 @@
       picks: [[-5.0, 7.2, "ammo"], [5.2, 8.0, "supply"]],
       members: [
         { role: "weak", lat: -7.2, dep: 10.6, cover: "crate" }, { role: "weak", lat: -2.4, dep: 12.4, cover: "sandbag" }, { role: "weak", lat: 2.6, dep: 10.4, cover: "crate" },
-        { role: "tough", lat: 6.8, dep: 12.0, cover: "barrier" }, { role: "weak", lat: 0.4, dep: 13.6, cover: "crate", run: { from: [-3.0, 26.2], dur: 4.0, delay: 2.4 } }, { role: "hostage", lat: 4.8, dep: 15.4 }
+        { role: "tough", lat: 6.8, dep: 12.0, cover: "barrier" }, { role: "weak", lat: -2.8, dep: 13.6, cover: "crate", run: { from: [-3.0, 26.2], dur: 4.0, delay: 2.4 } }, { role: "hostage", lat: 4.8, dep: 15.4 }
       ] },
     { id: 15, name: "junction", hold: [-4.8, 23.0], yaw: 0, look: [-0.5, 1.6, 34.0], time: 26,
       radio: "숭례문 대로로 오토바이가 달아난다! 놓치지 마라!", radioEn: "Bikes running up Sungnyemun Boulevard! Don't lose them!",
@@ -9477,7 +9481,7 @@
       radio: "골목 안에 아이들이 숨어 있다. 쏘기 전에 꼭 확인해라!", radioEn: "There are children hiding in the alley. Look before you shoot!",
       picks: [[-2.1, 5.6, "ammo"], [2.1, 6.4, "life"]],
       members: [
-        { role: "weak", lat: -2.55, dep: 6.4, cover: "door" }, { role: "weak", lat: 2.55, dep: 9.0, cover: "door" }, { role: "tough", lat: -0.6, dep: 11.4, cover: "crates" },
+        { role: "weak", lat: -2.55, dep: 6.4, cover: "door" }, { role: "weak", lat: 2.55, dep: 9.0, cover: "door" }, { role: "tough", lat: 1.7, dep: 11.4, cover: "crates" },
         { role: "sniper", lat: -2.4, dep: 9.4, elev: 3.05, cover: "rail" }, { role: "hostage", lat: 1.4, dep: 14.6 }
       ] },
     { id: 3, name: "yard", hold: [-38.4, 31.2], yaw: 0, look: [-39, 1.5, 41.5], time: 28,
@@ -9570,7 +9574,7 @@
     },
     {
       id: 3, tag: "jsa1", zone: "JSA", hold: [-15, 39], yaw: -0.32, look: [-18, 1.9, 55], time: 28,
-      radio: "판문점 광장 진입! 적 헬기와 공수부대가 상공에 포착됐다! 위쪽 경계!", radioEn: "Entering Panmunjeom Plaza! Enemy chopper and paratroopers spotted above — watch the sky!",
+      radio: "판문점 광장 진입! 적 헬기와 공수부대가 상공에 포착됐다! 상공 경계!", radioEn: "Entering Panmunjeom Plaza! Enemy chopper and paratroopers spotted above — watch the sky!",
       picks: [[-3.0, 5.6, "shotgun"], [3.2, 6.4, "ammo"]],
       members: [
         { role: "weak", lat: -4.6, dep: 7.2, elev: 1.05, cover: "truckbed" },
@@ -10042,7 +10046,7 @@
     10: {
       id: 10, refugees: true, music: "heritage", label: "STAGE 1-5", clock: 380, path: cityPath(), boss: cityBoss(),
       waves: genWaves(1010, ["DAEREUNGWON", "CHEOMSEONG", "BULGUKSA"], [
-        "천년 고도 경주! 문화재를 지키며 적을 막아라!", "적 오토바이가 돌담길로!", "적 헬기 출현! 석탑 뒤로 엄폐!",
+        "천년고도 경주! 문화재를 지키며 적을 막아라!", "적 오토바이가 돌담길로!", "적 헬기 출현! 석탑 뒤로 엄폐!",
         "관광객 대피 중, 오사 주의!", "적 증원, 첨성대 방향!", "적 헬기 재접근!", "적 공수 강하! 탑 앞 광장을 지켜라!"], [
         "Gyeongju, the thousand-year capital! Hold the line and protect the heritage sites!", "Enemy bikes on the stone-wall road!", "Enemy chopper! Take cover behind the stone pagoda!",
         "Tourists evacuating — check your fire!", "Enemy reinforcements, toward Cheomseongdae!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold the plaza before the pagoda!"], { bikes: true, hostage: true }),
@@ -10056,7 +10060,7 @@
         landmarks: [["tumuli", [[-40, -30, 14], [-52, 6, 18], [44, -10, 16], [56, 30, 20], [-46, 44, 12]]], ["lanterns", -58, 50, 12], ["pagoda", 4, 88, 1.8, 5], ["observatory", 26, 74, 1.2], ["pavilion", -28, 78, 14, 7, {}], ["pagoda", -40, 130, 1.2, 3], ["pavilion", 20, 140, 18, 8, { wall: 2 }]]
       },
       introDur: 4.2, introCam: [[7, 14, -84, 0, 10, 20], [0.0, 1.68, -62, 0, 1.55, -48]],
-      introLines: [{ t: 0.4, text: "동부 전선, 적이 경주까지 다가왔다.", textEn: "On the eastern front, the enemy has reached Gyeongju." }, { t: 2.2, text: "천년 고도의 석탑과 대릉원을 지켜내라!", textEn: "Defend the stone pagodas and Daereungwon of the thousand-year capital!" }],
+      introLines: [{ t: 0.4, text: "동부 전선, 적이 경주까지 다가왔다.", textEn: "On the eastern front, the enemy has reached Gyeongju." }, { t: 2.2, text: "천년고도의 석탑과 대릉원을 지켜내라!", textEn: "Defend the stone pagodas and Daereungwon of the thousand-year capital!" }],
       bossRadio: "적 드론 지휘관! 드론 편대를 먼저 떨어뜨려라, 편대가 전멸하면 조종관이 드러난다!", bossRadioEn: "Enemy drone operator! Take down the drone squadron first — when it's wiped out, the operator is exposed!"
     },
     11: {
@@ -10121,7 +10125,7 @@
         landmarks: [["furnace", -27, 6, 1.15], ["containers", [[-30, -46, 3], [-34, -26, 2], [30, -34, 3], [34, 8, 2], [-30, 34, 2]]], ["cranes", [[60, 40, 0.3], [78, 70, 0.3], [96, 100, 0.3]]], ["ship", 110, 90, 0.4, 52, 0.9], ["fire", -18, 0.4, -58, 1.4], ["fire", 16, 0.4, -50, 1.2], ["waterTower", 12, 62, 13]]
       },
       introDur: 4.4, introCam: [[22, 16, -84, 0, 8, 24], [0.0, 1.68, -56, 0, 1.55, -42]],
-      introLines: [{ t: 0.4, text: "밤의 울산 제철소. 적의 중공업 거점을 확보하라.", textEn: "The Ulsan steelworks at night. Seize the enemy's heavy-industry stronghold." }, { t: 2.2, text: "용광로 불빛이 보인다. 정문부터 밀어라!", textEn: "The blast furnaces are in sight. Push in through the main gate!" }],
+      introLines: [{ t: 0.4, text: "밤의 울산 제철소. 적이 장악한 제철소를 탈환하라.", textEn: "The Ulsan steelworks at night. Take back the steelworks the enemy holds." }, { t: 2.2, text: "용광로 불빛이 보인다. 정문부터 밀어라!", textEn: "The blast furnaces are in sight. Push in through the main gate!" }],
       bossRadio: "조선소 야드에 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main battle tank in the shipyard! Aim for the intake and throw grenades!"
     },
     /* ---- CHAPTER 2: 반격 — Incheon, then Seoul again ---- */
@@ -10185,7 +10189,7 @@
       path: cityPath([[0, -236], [1, -224], [2, -210], [1.5, -196], [0, -182], [-1.5, -168], [-2, -154], [-1, -140], [0, -126], [1, -112], [0.5, -98], [0, -86], [0, -76], [0, -68]]),
       boss: cityBoss(), chase: "boat",
       waves: genWaves(1414, ["NORTH BANK", "YONGSAN", "SEOUL STN"], [
-        "도하 성공! 북단 호안 교두보를 확보하라!", "강변북로에 적 오토바이!", "적 헬기 출현! 고가 아래로 엄폐!",
+        "도하 성공! 북단 호안 교두보를 확보하라!", "강변북로에 적 오토바이!", "적 헬기 출현! 고가도로 아래로 엄폐!",
         "피난민 대피 중, 오사 주의!", "적 증원, 용산 방면!", "적 헬기 재접근!", "적 공수 강하! 서울역 앞을 지켜라!"], [
         "River crossing done! Secure the north-bank bridgehead!", "Enemy bikes on Gangbyeonbuk-ro!", "Enemy chopper! Take cover under the overpass!",
         "Refugees evacuating — check your fire!", "Enemy reinforcements, toward Yongsan!", "Enemy chopper coming back!", "Enemy paratroopers dropping! Hold Seoul Station!"], { bikes: true, hostage: true }),
@@ -10219,7 +10223,7 @@
         seed: 13, mood: "day", industrial: true, approach: true, tints: [0xf2f2ee, 0xe6eaee, 0xdadfe4],
         sign: [12.4, -44, "개성공업지구", "KAESONG INDUSTRIAL", -Math.PI / 2, "#2a6ab8"],
         cars: [["truck", -7.8, -20, 0.1], ["truck", 7.8, 10, Math.PI - 0.05]],
-        banners: [[-12.2, -8, "남북 경제협력", "#2a6ab8", 9], [12.2, 28, "개성공단", "#3a8a4a"]],
+        banners: [[-12.2, -8, "남북 경제협력", "#2a6ab8", 9], [12.2, 28, "개성공업지구", "#3a8a4a"]],
         hills: [[0, 200, 240, 60, 34], [-110, 150, 90, 60, 24]],
         landmarks: [["kaesongGate", -58], ["guardTower", 13.5, -64, Math.PI], ["guardTower", -24, 20, Math.PI / 2], ["guardTower", 26, 46, -Math.PI / 2], ["kaesongHQ", 0, 92], ["waterTower", -12, 62, 13]]
       },
@@ -10311,7 +10315,7 @@
        the Yalu & Paektu chase (now 3-9). The bridge reuses the hanBridge arch (Han model). */
     23: {
       id: 23, music: "pyongyang", label: "STAGE 3-8", clock: 420,
-      path: cityPath([[0, -236], [1, -222], [2, -208], [1.5, -194], [0, -180], [-1.5, -166], [-1, -150], [0, -136], [0.5, -120], [0, -100], [0, -84], [0, -72]]),
+      path: cityPath(),
       boss: cityBoss(),
       waves: genWaves(2323, ["YALU BANK", "RIVERSIDE", "BORDER BRIDGE"], [
         "강변 제방 확보! 콘크리트 뒤에 엄폐하라!", "강변 도로에 적 오토바이!", "적 헬기 출현! 철교 아래로 엄폐!",
@@ -10327,7 +10331,7 @@
         hills: [[60, 200, 200, 60, 30], [-230, 240, 180, 70, 26]],
         landmarks: [["truss", 56, 46, 0x4a5258], ["gate", 0, -30, 0, "국경 검문소", "BORDER POST", 0x8a2a2a], ["taper", -160, 260, 150], ["fire", -12.6, 8.2, -128, 1.0], ["fire", -18, 0.4, -58, 1.4], ["fire", 16, 0.4, -50, 1.2]]
       },
-      introDur: 5.0, introCam: [[-26, 16, -96, 0, 4, -40], [0, 1.68, -56, 0, 1.55, -42]],
+      introDur: 4.4, introCam: [[-7, 14, -84, 0, 10, 20], [0.0, 1.68, -62, 0, 1.55, -48]],
       introLines: [{ t: 0.4, text: "신의주. 압록강 철교 앞이다. 다리를 넘으면 백두산이 가깝다.", textEn: "Sinuiju. Before the Yalu rail bridge — cross it and Paektu is near." }, { t: 2.4, text: "강변 시가지를 뚫고 철교 끝까지 진격하라!", textEn: "Fight through the riverside town to the far end of the bridge!" }],
       bossRadio: "철교 아래 적 주력 전차! 흡기구를 노리고 수류탄을 던져라!", bossRadioEn: "Enemy main battle tank under the rail bridge! Aim for the intake and throw grenades!"
     },
@@ -10354,8 +10358,8 @@
       introDur: 4.4,
       introCam: [[9.0, 11.5, -26.0, 0, 7.0, 40.0], [0, 1.68, -10.0, 0, 1.55, 3.5]],
       introLines: [
-        { t: 0.4, text: "다시 봄. 서울, 숭례문 가는 길.", textEn: "Spring again. Seoul, the road to Sungnyemun." },
-        { t: 2.2, text: "항복을 모르는 잔당이 벚꽃길에 숨었다. 마지막이다, 조심해서 가자.", textEn: "Holdouts who never heard of the surrender are hiding under the blossoms. One last time. Careful." }
+        { t: 0.4, text: "다시, 봄. 서울, 숭례문 가는 길.", textEn: "Spring again. Seoul, the road to Sungnyemun." },
+        { t: 2.2, text: "항복을 듣지 못한 잔당이 벚꽃길에 숨었다. 마지막이다, 조심해서 가자.", textEn: "Holdouts who never heard of the surrender are hiding under the blossoms. One last time. Careful." }
       ],
       bossRadio: "광장에 저격수 한 명! 저 사람이 마지막이다. 붉은 조준선을 조심해라!", bossRadioEn: "One sniper on the plaza! He is the last of them. Watch for the red laser!"
     },
@@ -10432,11 +10436,10 @@
        watchtowers reuse the wall gunner slots). Id 22 sits after 2-5 and before 3-1. */
     22: {
       id: 22, refugees: true, music: "seoul", label: "STAGE 2-6", clock: 420,
-      /* (fix) 2-6 is the plain, so it plays the whole way across it: the rail
-         starts out on the farm road at the south end of the paddies and runs
-         north to the party hall, instead of being cut off 6 m before the
-         first zone and dropped into a city street that was never there. */
-      path: cityPath([[0, -232], [0.6, -220], [1, -206], [0.4, -192], [-0.4, -178], [0, -164], [0.6, -150], [0, -136], [0, -118], [0, -100], [0, -84], [0, -76]]),
+      /* (v197) the approach road is cut: the rail starts on the avenue at z=-62
+         as every other city stage does, so the first zone is 12 m / 1.6 s away
+         instead of 182 m (8.8 s) of empty run across the paddy road. */
+      path: cityPath(),
       boss: cityBoss(),
       walls: [
         { z: -196, msg: "감시초소 위에 적! 철책 너머를 노려라!", men: [[-19.3, -200, 12.0, 1], [19.3, -194, 5.45]] },
@@ -10457,11 +10460,9 @@
         hills: [[-150, 280, 210, 70, 44], [150, 280, 210, 70, 38]],
         landmarks: [["ruinHall", -26, 76, Math.PI, 34], ["guardTower", -24, -34, Math.PI / 2], ["guardTower", 24, 12, -Math.PI / 2], ["hedgehogs", [[-6, 4], [6, 6], [-7, 34], [7, 36], [-6, -20], [6, -18]]], ["fire", -17, 0.4, 26, 1.2], ["fire", 16, 0.4, 46, 1.1]]
       },
-      /* (fix) the opening shot used to sit 20 m up over the rooftops of a city
-         block at (-30, -96) and dive through it onto the road. Now it hangs
-         low over the farm road at the south end of the plain, the paddies on
-         both sides, and settles onto the rail at eye height. */
-      introDur: 4.6, introCam: [[0, 11.5, -268, 0, 2.4, -212], [0, 1.68, -232, 0, 1.55, -208]],
+      /* (v197) the fly-in now settles onto the avenue at z=-62, matching the
+         rail start: low over the farm road, paddies on both sides. */
+      introDur: 4.2, introCam: [[0, 11.5, -92, 0, 4.0, -40], [0, 1.68, -62, 0, 1.55, -48]],
       introLines: [{ t: 0.4, text: "철원 평야. 넓게 열린 논과 철책, 그리고 감시초소.", textEn: "The Cheorwon plains. Wide-open paddies, wire, and watch posts." }, { t: 2.4, text: "초소의 시야를 피해 철책선을 따라 북으로 간다!", textEn: "Stay out of the posts' sight and follow the wire line north!" }],
       bossRadio: "노동당사 앞에 적 지휘관! 경호원부터 쓰러뜨려라!", bossRadioEn: "Enemy commander before the Workers' Party HQ! Take down the guards first!"
     },
@@ -10497,8 +10498,9 @@
     /* (v70) no walking in to the fight: the late stages start 6 m short of
        their first zone instead of up the approach road, and their zones sit
        14 m apart, so a corner leads straight into the next cover and squad.
-       (fix) 22 (Cheorwon) and 23 (Sinuiju) keep their approach: the plain and
-       the riverside road are the stage, not a walk-in to a city block. */
+       (v197) 22 (Cheorwon) and 23 (Sinuiju) also start on the city avenue at
+       z=-62 now (cityPath()): their old approach roads were 182~186 m of
+       empty running before the first zone. */
     [17, 18, 19, 20, 21].forEach((id) => {
       const st = STAGES[id];
       if (!st) return;
@@ -12560,7 +12562,8 @@
       for (let k = 0; k < STEER_K; k++) {
         if (isHold && k !== mid) continue;
         const o = Math.abs(k - mid) * STEER_D * 2;
-        const here = (free[i * STEER_K + k] || isHold ? 0 : 400) + o * 0.35;
+        /* (v197) a blocked cell is taken only when there is no clear way through at all */
+        const here = (free[i * STEER_K + k] || isHold ? 0 : 1e6) + o * 0.35;
         let best = INF, arg = -1;
         for (let dk = -1; dk <= 1; dk++) {
           const pk = k + dk;
@@ -12596,7 +12599,34 @@
       }
       prof[i] = a / w;
     }
+    /* (v197) the smoothing can pull the line into a cover prop the raw plan
+       stepped around: check every smoothed sample against the blockers and,
+       where it now touches one, blend it back toward the raw offset */
+    {
+      const clearAt = (qx, qz) => {
+        for (let b = 0; b < railBlockers.length; b++) {
+          const B = railBlockers[b];
+          if (!(qx > B.minX - STEER_R && qx < B.maxX + STEER_R && qz > B.minZ - STEER_R && qz < B.maxZ + STEER_R)) continue;
+          if (blockHit(B, qx, qz)) return false;
+        }
+        return true;
+      };
+      const at = (i, o) => { const u = i / N, p = curve.getPointAt(u), t = curve.getTangentAt(u), tl = Math.hypot(t.x, t.z) || 1; return [p.x + (t.z / tl) * o, p.z - (t.x / tl) * o]; };
+      let fixed = 0;
+      for (let i = 0; i <= N; i++) {
+        if (holdI.has(i)) continue;
+        let q = at(i, prof[i]);
+        if (clearAt(q[0], q[1])) continue;
+        for (const tt of [0.75, 0.5, 0.25, 0]) {
+          const o2 = prof[i] * tt + raw[i] * (1 - tt); q = at(i, o2);
+          if (clearAt(q[0], q[1]) || tt === 0) { prof[i] = o2; break; }
+        }
+        fixed++;
+      }
+      window.__steerProfFix = fixed;
+    }
     steerProf = { N: N, prof: prof };
+    window.__steerProf = { N: N, prof: Array.from(prof), fixed: window.__steerProfFix || 0 };
     window.__steerFree = () => { const rows = []; for (let i = 0; i <= N; i++) { let r = ""; for (let kk = 0; kk < STEER_K; kk++) r += free[i * STEER_K + kk] ? "." : "#"; const pt = curve.getPointAt(i / N); rows.push(i + " " + pt.x.toFixed(1) + "," + pt.z.toFixed(1) + " " + r + " " + raw[i].toFixed(1) + (holdI.has(i) ? " H" : "")); } return rows.join("\n"); };
     window.__steerPlan = { N: N, blocked: blocked, max: Math.max.apply(null, Array.from(prof).map(Math.abs)) };
   }
@@ -15897,6 +15927,52 @@
     if (FX_KIT) FX_KIT.visible = false;
     return true;
   }
+  /* (v197) the story archive's acted replay: MGStoryPlay sets window.__replay and loads
+     the mission's own street, and the cutscene plays there with the archive card. The
+     bubble player stays as the fallback (and for the chapter endings without a scene). */
+  function replayStory(ctx) {
+    const rp = window.__replay; window.__replay = null;
+    if (!rp) return false;
+    const S = window.MGStory, ko = (document.documentElement.lang || "").startsWith("ko");
+    const back = () => { try { if (window.MG && window.MG.toTitle) window.MG.toTitle(); } catch (e) { window.__replayErr = String(e); } };
+    const ep = S && S.eps && S.eps[stageId];
+    const lab = (window.MGProfile && window.MGProfile.stageLab && window.MGProfile.stageLab(stageId)) || "";
+    STORY.skipRadio = true;
+    const fallback = () => {
+      try {
+        if (rp.kind === "open" && ep) { storyOpen(ep, { top: ep.ep === 24 ? "EPILOGUE" : "EPISODE " + ep.ep + (lab ? " · STAGE " + lab : ""), title: ko ? ep.ko : ep.en, sub: ko ? ep.when : ep.whenEn, tag: "EP." + ep.ep + " " + (ko ? ep.ko : ep.en) }, "", back); return true; }
+        if (rp.kind === "end") { const q = endingQueue(stageId).filter((it) => it[2] === "end"); if (q.length) { storyOpen(q[0][0], q[0][1], "end", back); return true; } }
+        if (rp.kind === "chap") { const c = S.chapters && S.chapters[rp.id]; if (c) { const q = endingQueue(c.after).filter((it) => it[2] !== "end"); if (q.length) { storyOpen(q[0][0], q[0][1], q[0][2], back); return true; } } }
+      } catch (e) { window.__replayErr = String(e && e.stack || e); }
+      back(); return false;
+    };
+    try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
+    try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
+    try {
+      if (rp.kind === "open" && ep) {
+        if (!(CINE.shots && CINE.stage === stageId && CINE.kind === "opening")) { if (!cineBuild(ctx, "opening")) return fallback(); }
+        const card = { top: STAGE.epi ? "EPILOGUE" : "EPISODE " + ep.ep + " · " + (STAGE.label || ""), title: ko ? ep.ko : ep.en, sub: ko ? ep.when : ep.whenEn, tag: "EP." + ep.ep + " " + (ko ? ep.ko : ep.en) };
+        if (cineOpen(card, back)) { window.__replayOn = { kind: "open", id: stageId, cine: 1 }; return true; }
+      } else if (rp.kind === "end") {
+        if (cineBuild(ctx, "ending")) {
+          if (pistol) pistol.visible = false;
+          const card = endingCardFor(stageId);
+          if (card && cineOpen(card, back)) { window.__replayOn = { kind: "end", id: stageId, cine: 1 }; return true; }
+          cineStop();
+        }
+      } else if (rp.kind === "chap" && rp.id === 3 && S.chapters && S.chapters[3]) {
+        const c = S.chapters[3];
+        if (cineBuild(ctx, "final")) {
+          if (pistol) pistol.visible = false;
+          const card = endingCardFor("final");
+          const ccard = { top: ko ? "최종 엔딩" : "THE FINAL ENDING", title: ko ? c.title : c.titleEn, sub: ko ? "지금 바로 쏴! · 대단원" : "SHOOT RIGHT NOW! · THE END", tag: ko ? c.ko : c.en };
+          if (card && cineOpen(card, () => { storyOpen(c, ccard, "final", back, true); })) { window.__replayOn = { kind: "chap", id: 3, cine: 1 }; return true; }
+          cineStop();
+        }
+      }
+    } catch (e) { window.__replayErr = String(e && e.stack || e); try { cineStop(); } catch (e2) {} }
+    return fallback();
+  }
   /* (v151) the stage is on screen from here: clock, HUD, story and music */
   function go(ctx, quiet) {
     loadHold = false;
@@ -15913,6 +15989,7 @@
     } catch (e) {}
     ensureHud(0);
     drawHud();
+    if (window.__replay) { try { replayStory(ctx); } catch (err) { window.__replayErr = String(err && err.stack || err); } return true; }
     if (!quiet) { try { storyStart(false); } catch (err) { window.__storyErr = String(err && err.stack || err); } }
     try { window.GunSFX && window.GunSFX.song && window.GunSFX.song(STAGE.music || "seoul"); } catch (e) {}
     try { window.GunSFX && window.GunSFX.bgm(true, false); } catch (e) {}
@@ -18273,7 +18350,7 @@
   const SURV_UPG = [
     { id: "rapid", ic: "⚡", max: 6, ko: "연사력·재장전 +15%", en: "FIRE & RELOAD +15%", d: "사격 간격과 재장전이 15% 짧아진다", dEn: "15% shorter shot cycle and reload" },
     { id: "power", ic: "🎯", max: 6, ko: "관통·피해 증가", en: "POWER & PENETRATION", d: "몸통 피해 +1 · 보스·장갑 +0.5", dEn: "+1 body damage · +0.5 vs armor" },
-    { id: "wall", ic: "🧱", max: 6, ko: "방어벽 보강", en: "WALL REINFORCED", d: "방어벽 최대치 +20 · 지금 20 수리", dEn: "Wall max +20 · 20 repaired now" },
+    { id: "wall", ic: "🧱", max: 6, ko: "방어벽 보강", en: "WALL REINFORCED", d: "방어벽 최대치 +20 · 즉시 20 수리", dEn: "Wall max +20 · 20 repaired now" },
     { id: "ammo", ic: "📦", max: 6, ko: "탄약·수류탄", en: "AMMO & GRENADES", d: "탄창 +6 · 수류탄 +1", dEn: "Clip +6 · grenade +1" },
     { id: "tac", ic: "🛰", max: 4, ko: "전술 지원 단축", en: "FASTER SUPPORT", d: "포탑·포격 쿨타임 −25%", dEn: "Turret & strike cooldown −25%" },
     { id: "blast", ic: "💣", max: 4, ko: "폭발 위력", en: "BLAST POWER", d: "수류탄·포격 반경 +20%", dEn: "Grenade & strike radius +20%" }
@@ -20008,7 +20085,7 @@
     if (STAGE.chase === "train") radio(KO ? "흥남역 도착! 하차, 역 광장을 확보하라!" : "Heungnam Station! Dismount and secure the station plaza!", 3200);
     else if (STAGE.raft) radio(KO ? "도하 성공! 호안 계단으로 올라가 교두보를 확보하라!" : "Crossing done! Climb the revetment stairs and secure the bridgehead!", 3200);
     else if (STAGE.chase === "para") landingFx(ctx);
-    else if (STAGE.chase === "heli") radio(KO ? "착륙! 전원 하기, 개성공단 정문을 확보하라!" : "Landed! Everyone out — secure the Kaesong Complex main gate!", 3200);
+    else if (STAGE.chase === "heli") radio(KO ? "착륙! 전원 하기, 개성공업지구 정문을 확보하라!" : "Landed! Everyone out — secure the Kaesong Complex main gate!", 3200);
     else if (STAGE.walls) radio(KO ? "장안문 돌파! 하차, 행궁 방면으로 진격하라!" : "Through Janganmun! Dismount and advance toward Haenggung!", 3200);
     else if (wasBoat) radio(KO ? "램프 개방! 상륙, 상륙! 해안 교두보를 확보하라!" : "Ramp down! Land, land! Secure the beachhead!", 3200);
     else radio(down >= 6 ? "추격대 전멸! 하차, 서해갑문 둑길을 확보하라!" : "하차! 서해갑문 둑길로 진입한다!", 3000);
@@ -20177,7 +20254,7 @@
     const box = document.createElement("div");
     box.id = "railCont";
     box.innerHTML = '<div class="cc"><p class="k">' + (ko ? "작전 불능" : "MAN DOWN") + '</p><h2>CONTINUE?</h2><div class="num">10</div>' +
-      '<p class="d">' + (ko ? "이어하면 점수는 그대로, 3번째 별은 놓칩니다" : "Score is kept, the third star is lost") + (continues ? " · " + (ko ? "이어하기 " : "continues ") + continues : "") + "</p>" +
+      '<p class="d">' + (ko ? "이어하기를 쓰면 점수는 그대로, 3번째 별은 놓칩니다" : "Score is kept, the third star is lost") + (continues ? " · " + (ko ? "이어하기 " : "continues ") + continues : "") + "</p>" +
       '<div class="btns"><button class="primary" data-act="cont" type="button">▶ ' + (ko ? "이어하기" : "CONTINUE") + '</button><button data-act="quit" type="button">' + (ko ? "포기" : "GIVE UP") + "</button></div>" +
       /* (v51) one rewarded revive per stage, offered right where the mission
          stops: full health and a fresh clip instead of arcade credit */
@@ -20533,7 +20610,7 @@
       const ko = (document.documentElement.lang || "").startsWith("ko");
       fl.innerHTML = '<div class="cc"><h2>' + (ko ? "작전 성공" : "MISSION CLEAR") + "</h2></div>";
       document.body.appendChild(fl);
-      setTimeout(() => { fl.remove(); playEndings(stageId, () => { finishing = false; finishNow = true; finish(ctx, true); }, ctx); }, 1500);
+      setTimeout(() => { fl.remove(); playEndings(stageId, () => { finishing = false; finishNow = true; finish(ctx, true); }, ctx); }, 900);
       return;
     }
     if (finishing) return;
@@ -20579,7 +20656,7 @@
     const ORD = [6, 7, 8, 9, 10, 21, 17, 11, 12, 14, 1, 18, 16, 22, 2, 3, 13, 20, 4, 15, 19, 23, 5];
     const NM = { 1: ["서울 수복", "RETAKE SEOUL"], 2: ["DMZ·판문점", "DMZ & PANMUNJOM"], 3: ["평화의 집", "PEACE HOUSE"], 4: ["평양 진입", "INTO PYONGYANG"], 5: ["압록강·백두산", "YALU & PAEKTU"],
       6: ["서울 함락", "FALL OF SEOUL"], 7: ["대전", "DAEJEON"], 8: ["대구", "DAEGU"], 9: ["광주", "GWANGJU"], 10: ["경주", "GYEONGJU"], 11: ["부산", "BUSAN"], 12: ["인천 상륙작전", "INCHEON LANDING"],
-      13: ["개성공단", "KAESONG"], 14: ["한강 도하", "HAN RIVER CROSSING"], 15: ["흥남", "HEUNGNAM"], 16: ["수원 화성", "SUWON HWASEONG"], 17: ["울산·포항", "ULSAN & POHANG"], 24: ["에필로그 · 다시, 봄", "EPILOGUE · SPRING"], 19: ["원산", "WONSAN"], 18: ["의정부·동두천", "UIJEONGBU & DONGDUCHEON"], 20: ["남포 서해갑문", "NAMPO SEA LOCK"], 21: ["강릉", "GANGNEUNG"], 22: ["철원 평야", "CHEORWON PLAIN"], 23: ["신의주", "SINUIJU"] };
+      13: ["개성공업지구", "KAESONG"], 14: ["한강 도하", "HAN RIVER CROSSING"], 15: ["흥남", "HEUNGNAM"], 16: ["수원 화성", "SUWON HWASEONG"], 17: ["울산·포항", "ULSAN & POHANG"], 24: ["에필로그 · 다시, 봄", "EPILOGUE · SPRING"], 19: ["원산", "WONSAN"], 18: ["의정부·동두천", "UIJEONGBU & DONGDUCHEON"], 20: ["남포 서해갑문", "NAMPO SEA LOCK"], 21: ["강릉", "GANGNEUNG"], 22: ["철원 평야", "CHEORWON PLAIN"], 23: ["신의주", "SINUIJU"] };
     const oi = ORD.indexOf(stageId);
     const nId = oi >= 0 && oi < ORD.length - 1 ? ORD[oi + 1] : stageId === 5 ? 24 : 0;
     const nx = cleared && nId && !BOSSRUN ? [nId, (nId === 24 ? "🌸 " : "다음 작전 · ") + NM[nId][0], (nId === 24 ? "🌸 " : "NEXT · ") + NM[nId][1]] : null;
@@ -20598,7 +20675,7 @@
     const svHead = ko ? "기지 방어 종료" : "BASE DEFENSE OVER";
     const head = SURV ? svHead : cleared
       ? ({ 24: ko ? "모두 집으로" : "EVERYONE HOME", 6: ko ? "철수 성공 · 시민 대피 완료" : "WITHDRAWAL COMPLETE", 7: ko ? "지연전 성공 · 대전" : "DAEJEON HELD", 8: ko ? "방어 성공 · 대구" : "DAEGU HELD", 9: ko ? "방어 성공 · 광주" : "GWANGJU HELD",
-          10: ko ? "방어 성공 · 경주" : "GYEONGJU HELD", 17: ko ? "제철소 확보 · 울산·포항" : "ULSAN & POHANG SECURED", 19: ko ? "해변 확보 · 원산" : "WONSAN SECURED", 18: ko ? "산악 도로 확보 · 의정부" : "THE MOUNTAIN ROAD HELD", 20: ko ? "서해갑문 확보 · 남포" : "NAMPO LOCK HELD", 21: ko ? "해안 확보 · 강릉" : "GANGNEUNG SECURED", 22: ko ? "평야 확보 · 철원" : "CHEORWON PLAIN SECURED", 23: ko ? "국경 확보 · 신의주" : "SINUIJU SECURED", 11: ko ? "최후 방어선 사수 · 부산" : "THE PERIMETER HOLDS", 12: ko ? "상륙 성공 · 인천 탈환" : "INCHEON RETAKEN", 13: ko ? "개성공단 탈환 · 관리위원회 확보" : "KAESONG RETAKEN", 14: ko ? "한강 도하 성공 · 용산 진입" : "THE HAN IS CROSSED", 15: ko ? "흥남 확보 · 부두 장악" : "HEUNGNAM SECURED", 16: ko ? "수원 화성 탈환 · 남북 연결" : "HWASEONG RETAKEN · LINK-UP" }[stageId]) || (stageId === 2 ? (ko ? "작전 성공 · JSA 확보" : "MISSION CLEAR · JSA SECURED") : stageId === 3 ? (ko ? "작전 성공 · 판문각 확보" : "MISSION CLEAR · PANMUNGAK SECURED") : stageId === 4 ? (ko ? "작전 성공 · 평양 광장 확보" : "MISSION CLEAR · SQUARE SECURED") : stageId === 5 ? (ko ? "최종 작전 성공 · 총사령관 제압" : "FINAL MISSION · LEADER DOWN")  : (ko ? "서울 수복 · 숭례문 탈환" : "SEOUL RETAKEN"))
+          10: ko ? "방어 성공 · 경주" : "GYEONGJU HELD", 17: ko ? "제철소 확보 · 울산·포항" : "ULSAN & POHANG SECURED", 19: ko ? "해변 확보 · 원산" : "WONSAN SECURED", 18: ko ? "산악 도로 확보 · 의정부" : "THE MOUNTAIN ROAD HELD", 20: ko ? "서해갑문 확보 · 남포" : "NAMPO LOCK HELD", 21: ko ? "해안 확보 · 강릉" : "GANGNEUNG SECURED", 22: ko ? "평야 확보 · 철원" : "CHEORWON PLAIN SECURED", 23: ko ? "국경 확보 · 신의주" : "SINUIJU SECURED", 11: ko ? "최후 방어선 사수 · 부산" : "THE PERIMETER HOLDS", 12: ko ? "상륙 성공 · 인천 탈환" : "INCHEON RETAKEN", 13: ko ? "개성공업지구 탈환 · 관리위원회 확보" : "KAESONG RETAKEN", 14: ko ? "한강 도하 성공 · 용산 진입" : "THE HAN IS CROSSED", 15: ko ? "흥남 확보 · 부두 장악" : "HEUNGNAM SECURED", 16: ko ? "수원 화성 탈환 · 남북 연결" : "HWASEONG RETAKEN · LINK-UP" }[stageId]) || (stageId === 2 ? (ko ? "작전 성공 · JSA 확보" : "MISSION CLEAR · JSA SECURED") : stageId === 3 ? (ko ? "작전 성공 · 판문각 확보" : "MISSION CLEAR · PANMUNGAK SECURED") : stageId === 4 ? (ko ? "작전 성공 · 평양 광장 확보" : "MISSION CLEAR · SQUARE SECURED") : stageId === 5 ? (ko ? "최종 작전 성공 · 총사령관 제압" : "FINAL MISSION · LEADER DOWN")  : (ko ? "서울 수복 · 숭례문 탈환" : "SEOUL RETAKEN"))
       : (ko ? "작전 실패" : "MISSION FAILED");
     /* (v126) 작전 실패 때 '다음엔 이렇게' 한 줄: 명중률·엄폐 사용을 보고 가장 도움 될 요령을 골라요 */
     let failTip = "";
@@ -20670,7 +20747,7 @@
       box.innerHTML = "<div class=card><h2>" + head + "</h2>" +
         "<div class=svWave>WAVE " + survWave + "<small>" + (ko ? "최고 기록 WAVE " : "BEST WAVE ") + ((rec && rec.bestWave) || survWave) + "</small></div>" +
         "<div class=svWall>" + (ko ? "방어벽" : "WALL") + "<i><b style=\"width:" + Math.round((wl / Math.max(1, survWallMax)) * 100) + "%\"></b></i>" + wl + "/" + survWallMax + "</div>" +
-        "<p class=meta>" + (ko ? "기지 방어 작전" : "BASE DEFENSE") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") + (survUpN ? " · UPG " + survUpN : "") + "</p>" +
+        "<p class=meta>" + (ko ? "기지 방어 작전" : "BASE DEFENSE") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · " + (ko ? "이어하기 " : "CONTINUE ") + continues : "") + (survUpN ? " · UPG " + survUpN : "") + "</p>" +
         "<div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
         "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "처치" : "KILLS") + "</span><b>" + (MS.kills || 0) +
         "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + civHtml + rankHtml +
@@ -20678,7 +20755,7 @@
         "</button><button data-act=title>" + (ko ? "타이틀" : "TITLE") + "</button></div>" + svAdHint +
         "<div class=\"btns share\"><button data-act=share>" + SHARE_ICO + (ko ? "자랑하기" : "SHARE") + "</button><button data-act=save>" + SAVE_ICO + (ko ? "이미지 저장" : "SAVE IMAGE") + "</button><button data-act=photo>📷 " + (ko ? "포토 모드" : "PHOTO") + "</button></div></div>";
     } else box.innerHTML = "<div class=card><h2>" + head +
-      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : EPI ? "<p class=rkNext>🌸 " + (ko ? "에필로그 · 보상과 기록은 없어요" : "EPILOGUE · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · CONTINUE " + continues : "") +
+      "</h2>" + (rec && rec.rank ? "<div class=\"rkMiss " + rec.rank + "\"><b>" + rec.rank + "</b> " + (ko ? "랭크" : "RANK") + "</div>" : "") + (rec && rec.rankNext ? "<p class=rkNext>" + rec.rankNext + "</p>" : "") + (BOSSRUN ? "<p class=rkNext>" + (ko ? "보스 재도전 · 쓰러뜨리는 데 " : "BOSS REMATCH · down in ") + Math.floor(bossRunMs / 60) + ":" + String(Math.floor(bossRunMs % 60)).padStart(2, "0") + (ko ? " · 보상과 기록은 없어요" : " · no rewards or records") + "</p>" : EPI ? "<p class=rkNext>🌸 " + (ko ? "에필로그 · 보상과 기록은 없어요" : "EPILOGUE · no rewards or records") + "</p>" : "<div class=stars aria-label=\"" + nStars + "/3\">" + starSpans(nStars) + "</div>") + sg + (CHX ? "<p class=chm>🎯 " + (ko ? "오늘의 작전 · " : "TODAY'S OP · ") + CHX.ic + " " + CHX.name + "</p>" : "") + "<p class=meta>" + (STAGE.label || "1-1") + (dName ? " · " + dName : "") + (practice ? " · " + (ko ? "연습" : "PRACTICE") : "") + (continues ? " · " + (ko ? "이어하기 " : "CONTINUE ") + continues : "") +
       "</p><div class=grid><p><span>" + (ko ? "점수" : "SCORE") + "</span><b>" + score.toLocaleString() +
       "</b></p><p><span>" + (ko ? "명중률" : "ACCURACY") + "</span><b>" + Math.round(acc * 100) + "%</b></p><p><span>" + (ko ? "보급" : "SUPPLY") + "</span><b>" + got + "/" + tot +
       "</b></p><p><span>" + (ko ? "파괴" : "DESTROYED") + "</span><b>" + brokenN + "</b></p><p><span>COMBO</span><b>" + bestCombo + "</b></p></div>" + taHtml + civHtml + failTip + hgHtml + rankHtml +
@@ -23643,7 +23720,7 @@
       p.body.scale.y = sy;
       p.body.position.y = Math.sin(p.breath) * 0.008 * ex;
       p.body.position.z = -st * 0.12;
-      p.body.rotation.z = (p.knock || 0) * 0.9 + stS * st * 0.20 + Math.sin(p.bob * 0.63) * 0.022 * ex;
+      p.body.rotation.z = Math.max(-0.09, Math.min(0.09, (p.knock || 0) * 0.4)) + stS * st * 0.20 + Math.sin(p.bob * 0.63) * 0.022 * ex;
       p.body.rotation.x = (1 - ex) * 0.14 + 0.05 * ex - st * 0.42;
     }
 
@@ -24818,7 +24895,7 @@
     /* (v119) killcam timer runs on real time; __killCamHold freezes it for a still */
     if (killCamT > 0) {
       if (!window.__killCamHold) killCamT = Math.max(0, killCamT - dtReal);
-      const kp = Math.max(0, Math.min(1, 1 - killCamT / killCamDur));
+      const kp = Math.max(0, Math.min(1, 1 - killCamT / killCamD));
       killCamK = Math.min(1, kp / 0.2) * Math.min(1, (1 - kp) / 0.3);
       if (killCamT <= 0) { killCamK = 0; document.body.classList.remove("railKillcamOn"); window.__killCamOn = false; }
     } else killCamK = 0;
@@ -25680,7 +25757,9 @@
   function cineReady(kind) {
     const sc = window.MGCine && window.MGCine[stageId];
     if (!(sc && KCH.ready && !BOSSRUN && !SIDE && !SURV && !practice && !window.__noStory && !window.__noCine)) return false;
-    return kind === "ending" ? !!(sc.ending && sc.ending.build) : !!sc.build;
+    if (kind === "ending") return !!(sc.ending && sc.ending.build);
+    if (kind === "final") return !!(sc.final && sc.final.build);
+    return !!sc.build;
   }
   function cineMan(C, who, x, z, yaw, opt) {
     const op = opt || {};
@@ -25815,17 +25894,17 @@
      and textures are ready with the street's. kind: "opening" (default) | "ending" */
   function cineBuild(ctx, kind) {
     const T0 = performance.now(); cineStrike();
-    const end = kind === "ending";
-    if (!cineReady(kind)) return false;
-    CINE.set = new T.Group(); CINE.set.name = "cine"; CINE.men = []; CINE.ctx = ctx; CINE.stage = stageId; CINE.shots = null; CINE.kind = end ? "ending" : "opening"; ctx.scene.add(CINE.set);
+    const kk = kind === "ending" || kind === "final" ? kind : "opening";
+    if (!cineReady(kk)) return false;
+    CINE.set = new T.Group(); CINE.set.name = "cine"; CINE.men = []; CINE.ctx = ctx; CINE.stage = stageId; CINE.shots = null; CINE.kind = kk; ctx.scene.add(CINE.set);
     try {
       const C = cineKit(ctx), was = CINE.set.add; CINE.big = [];
       CINE.set.add = function (o) { if (o.isGroup && !(o.userData && o.userData.kenney)) CINE.big.push(o); return was.apply(this, arguments); };
       const keep = [breakables.length, wallList.length, lampPools.length];
       const sc = window.MGCine[stageId];
-      CINE.shots = end ? sc.ending.build(C) : sc.build(C);
+      CINE.shots = kk === "ending" ? sc.ending.build(C) : kk === "final" ? sc.final.build(C) : sc.build(C);
       delete CINE.set.add;
-      { const l = ((end ? window.MGCine.endingMoods : window.MGCine.moods) || {})[stageId] || []; let n = 0; CINE.shots.forEach((sh) => (sh.say || []).forEach((q) => { q.md = l[n++] || ""; })); }
+      { const l = ((kk === "ending" ? window.MGCine.endingMoods : kk === "final" ? window.MGCine.finalMoods : window.MGCine.moods) || {})[stageId] || []; let n = 0; CINE.shots.forEach((sh) => (sh.say || []).forEach((q) => { q.md = l[n++] || ""; })); }
       window.__cineMs = Math.round(performance.now() - T0);
       CINE.big = CINE.big.filter((g) => g.userData && (g.userData.gear || g.userData.jet || g.userData.actor));
       breakables.length = keep[0]; wallList.length = keep[1]; lampPools.length = keep[2];   /* the props are scenery: nothing of theirs stays in the fight */
@@ -25841,7 +25920,7 @@
     if (!CINE.shots || CINE.stage !== stageId || !CINE.shots.length) return false;
     const ko = isKO(), el = document.createElement("div");
     if (STORY.el) { try { STORY.el.remove(); } catch (e) {} }
-    el.id = "mgStory"; el.className = "k-cine" + (CINE.kind === "ending" ? " k-end" : "");
+    el.id = "mgStory"; el.className = "k-cine" + (CINE.kind === "ending" || CINE.kind === "final" ? " k-end" : "");
     el.innerHTML = '<div class="sFade"></div><div class="sBar t"></div><div class="sBar b"></div><div class="sCard"><p>' + card.top + "</p><h2>" + card.title + "</h2><small>" + (card.sub || "") + '</small></div><div class="sSub"><b></b><span></span></div><button class="sSkip" type="button">' + (ko ? "건너뛰기 ▸▸" : "SKIP ▸▸") + "</button>";
     document.body.appendChild(el); document.body.classList.add("mgStoryOn");
     STORY.el = el; STORY.on = true; STORY.onDone = onDone || null; STORY.cls = "cine"; STORY.ko = ko; STORY.typing = 0; STORY.cardT = 0;
@@ -25927,6 +26006,7 @@
     try { const M = MOOD[ln.md] || MOOD.n, a = storyArt(c, ln.who, M[0]), b = storyArt(c, ln.who, M[1][M[1][0] === M[0] ? 1 : 0]); return a && b ? [a, b] : a ? [a] : null; } catch (e) { return null; }
   }
   function storyStart(force) {
+    if (window.__replay) return false;
     const S = window.MGStory, ep = S && S.eps && S.eps[stageId];
     STORY.skipRadio = false;
     if (!ep || practice) return false;
@@ -25949,7 +26029,7 @@
      the finale. card: {top, title, sub, tag}; cls: "" | "end" | "chap" |
      "final"; onDone runs when it closes (none = an opening: the mission's
      intro clock picks up again) */
-  function storyOpen(ep, card, cls, onDone) {
+  function storyOpen(ep, card, cls, onDone, rollNow) {
     const S = window.MGStory;
     const ko = (document.documentElement.lang || "").startsWith("ko");
     if (STORY.el) { try { STORY.el.remove(); } catch (e) {} STORY.el = null; }
@@ -25972,8 +26052,12 @@
     document.body.appendChild(el);
     document.body.classList.add("mgStoryOn");
     STORY.el = el;
-    requestAnimationFrame(() => { el.classList.add("in"); el.querySelector(".sCard").classList.add("show"); });
-    STORY.cardT = setTimeout(() => storyNext(), cls === "chap" || cls === "final" ? 3400 : 2600);
+    requestAnimationFrame(() => { el.classList.add("in"); if (!rollNow) el.querySelector(".sCard").classList.add("show"); });
+    if (rollNow) {
+      /* (v197) the acted finale just told the story: straight to THE END roll */
+      STORY.i = ep.lines.length; STORY.credits = true; STORY.rollT = performance.now(); STORY.cardT = 0;
+      requestAnimationFrame(() => el.classList.add("roll"));
+    } else STORY.cardT = setTimeout(() => storyNext(), cls === "chap" || cls === "final" ? 3400 : 2600);
     const tap = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (e.target && e.target.closest && e.target.closest(".sSkip")) { storyEnd(); return; }
@@ -26068,8 +26152,24 @@
     });
     return q;
   }
-  function playQueue(q, done) {
-    const next = () => { const it = q.shift(); if (!it) { if (done) done(); return; } storyOpen(it[0], it[1], it[2], next); };
+  function playQueue(q, done, ctx) {
+    const next = () => {
+      const it = q.shift(); if (!it) { if (done) done(); return; }
+      /* (v197) the finale is acted too: S[5].final plays in the crater, then the credits roll */
+      if (it[2] === "final" && ctx && !window.__noStory && !window.__noCine && window.MGCine && window.MGCine[stageId] && window.MGCine[stageId].final) {
+        let ok = false;
+        try {
+          if (cineBuild(ctx, "final")) {
+            if (pistol) pistol.visible = false;
+            const card = endingCardFor("final");
+            ok = !!card && cineOpen(card, () => { storyOpen(it[0], it[1], "final", next, true); });
+            if (!ok) cineStop(); else window.__endingStage = "final";
+          }
+        } catch (e) { window.__cineErr = String(e && e.stack || e); try { cineStop(); } catch (e2) {} ok = false; }
+        if (ok) return;
+      }
+      storyOpen(it[0], it[1], it[2], next);
+    };
     next();
   }
   /* (v190) the acted ending's title card: top line is shared, title and place
@@ -26091,13 +26191,15 @@
     22: { top: "EPILOGUE · STAGE 2-6", ko: ["철원 평야 · 철책 뒤의 들", "철원 · 평야 끝"], en: ["CHEORWON PLAIN · THE PLAIN BEHIND THE WIRE", "CHEORWON · THE EDGE OF THE PLAIN"] },
     2: { top: "EPILOGUE · STAGE 3-1", ko: ["DMZ · 철책 너머", "판문점 · JSA"], en: ["DMZ & PANMUNJOM · PAST THE WIRE", "PANMUNJOM · JSA"] },
     3: { top: "EPILOGUE · STAGE 3-2", ko: ["평화의 집 · 이름값", "판문점 · 도보다리"], en: ["PEACE HOUSE · LIVING UP TO THE NAME", "PANMUNJOM · THE FOOTBRIDGE"] },
-    13: { top: "EPILOGUE · STAGE 3-3", ko: ["개성공단 · 정문", "개성공업지구"], en: ["KAESONG · THE MAIN GATE", "KAESONG INDUSTRIAL ZONE"] },
+    13: { top: "EPILOGUE · STAGE 3-3", ko: ["개성공업지구 탈환", "개성공업지구 · 정문"], en: ["KAESONG · THE MAIN GATE", "KAESONG INDUSTRIAL ZONE"] },
     20: { top: "EPILOGUE · STAGE 3-4", ko: ["남포 서해갑문 · 갑문 개방", "남포 · 서해갑문"], en: ["NAMPO SEA LOCK · THE LOCK OPENS", "NAMPO · THE SEA LOCK"] },
     4: { top: "EPILOGUE · STAGE 3-5", ko: ["평양 진입 · 눈 내린 광장", "평양 · 광장"], en: ["INTO PYONGYANG · THE SQUARE IN THE SNOW", "PYONGYANG · THE SQUARE"] },
     15: { top: "EPILOGUE · STAGE 3-6", ko: ["흥남 · 흥남 부두", "흥남항"], en: ["HEUNGNAM · THE HEUNGNAM DOCKS", "HEUNGNAM PORT"] },
     19: { top: "EPILOGUE · STAGE 3-7", ko: ["원산 · 해송 숲", "원산 · 명사십리"], en: ["WONSAN · THE PINE WOOD", "WONSAN · MYEONGSA-SIM"] },
     23: { top: "EPILOGUE · STAGE 3-8", ko: ["신의주 · 국경의 아침", "신의주 · 철교 남단"], en: ["SINUIJU · MORNING AT THE BORDER", "SINUIJU · THE SOUTH END OF THE BRIDGE"] },
-    5: { top: "FINAL EPILOGUE · STAGE 3-9", ko: ["백두산 · 끝났다", "백두산 · 천지"], en: ["PAEKTU · IT'S OVER", "PAEKTU · THE CRATER LAKE"] }
+    5: { top: "FINAL EPILOGUE · STAGE 3-9", ko: ["백두산 · 끝났다", "백두산 · 천지"], en: ["PAEKTU · IT'S OVER", "PAEKTU · THE CRATER LAKE"] },
+    24: { top: "EPILOGUE · EP.24", ko: ["다시, 봄 · 다녀왔습니다", "서울역 · 벚꽃길"], en: ["SPRING, AGAIN · WE'RE HOME", "SEOUL STATION · UNDER THE BLOSSOMS"] },
+    final: { top: "FINAL · 북진", ko: ["다시, 봄", "그해 봄, 서울"], en: ["SPRING, AGAIN", "THAT SPRING · SEOUL"] }
   };
   function endingCardFor(id) {
     const C = ENDING_CARDS[id]; if (!C) return null;
@@ -26117,7 +26219,7 @@
         if (cineBuild(ctx, "ending")) {
           if (pistol) pistol.visible = false;
           const rest = q.filter((it) => it[2] !== "end"), card = endingCardFor(id);
-          opened = !!card && cineOpen(card, () => { playQueue(rest, done); });
+          opened = !!card && cineOpen(card, () => { playQueue(rest, done, ctx); });
           if (!opened) cineStop(); else window.__endingStage = id;
         }
       } catch (e) { window.__cineErr = String(e && e.stack || e); try { cineStop(); } catch (e2) {} opened = false; }
@@ -26126,13 +26228,23 @@
     }
     if (!q.length) { done(); return; }
     if (pistol) pistol.visible = false;
-    playQueue(q, done);
+    playQueue(q, done, ctx);
   }
   /* replay from the menu's story archive: kind "open" | "end" | "chap" */
   window.MGStoryPlay = function (kind, id) {
     const S = window.MGStory; if (!S || STORY.on) return false;
     try { css(); } catch (e) {}
     const ko = (document.documentElement.lang || "").startsWith("ko");
+    /* (v197) acted scenes replay in the mission's own street (3D cutscene), not as the
+       old bubble slides: load the stage and let go() play the scene (replayStory) */
+    {
+      const act = window.MGCine, sid = kind === "chap" ? ((S.chapters && S.chapters[id] && S.chapters[id].after) || 0) : +id;
+      const has = !!(window.MG && window.MG.playStage && act && sid && act[sid] && (kind === "open" ? act[sid].build : kind === "end" ? (act[sid].ending && act[sid].ending.build) : (kind === "chap" && id === 3 ? (act[sid].final && act[sid].final.build) : false)));
+      if (has && !window.__noCine && !window.__noStory) {
+        window.__replay = { kind: kind, id: +id };
+        try { window.MG.playStage(sid); return true; } catch (e) { window.__replay = null; window.__replayErr = String(e && e.stack || e); }
+      }
+    }
     if (kind === "open") {
       const ep = S.eps && S.eps[id]; if (!ep) return false;
       const lab = (window.MGProfile && window.MGProfile.stageLab && window.MGProfile.stageLab(id)) || "";
@@ -26212,14 +26324,14 @@
     "적 전차!": "Enemy tank!",
     "추격대 전멸! 하차, 서해갑문 둑길을 확보하라!": "Pursuers down! Dismount and secure the sea-lock causeway!",
     "하차! 서해갑문 둑길로 진입한다!": "Dismount! We're going in along the sea-lock causeway!",
-    "총사령관이 친위대를 부른다! 낙하병부터 정리하라!": "The commander is calling in his guard! Clear the paratroopers first!",
+    "총사령관이 친위대를 부른다! 공수부대부터 정리하라!": "The commander is calling in his guard! Clear the airborne troops first!",
     "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!": "The commander is cornered! His last guards are dropping in!",
-    "헬기가 공수부대를 떨군다! 낙하병 주의!": "The chopper is dropping airborne troops! Watch the chutes!",
-    "공격헬기가 발악한다! 증원 병력 다수 강하!": "The gunship is desperate! Heavy reinforcements dropping in!",
-    "포진지가 지원 부대를 부른다! 낙하병부터 정리하라!": "The battery is calling for support! Clear the paratroopers first!",
-    "포진지가 발악한다! 증원 병력 다수 강하!": "The battery is desperate! Heavy reinforcements dropping in!",
+    "헬기가 공수부대를 떨군다! 낙하 지점 주의!": "The chopper is dropping airborne troops! Watch where they land!",
+    "공격헬기가 최후의 저항을 한다! 증원 병력 다수 강하!": "The gunship is making its last stand! Heavy reinforcements dropping in!",
+    "포진지가 지원 부대를 부른다! 공수부대부터 정리하라!": "The battery is calling for support! Clear the airborne troops first!",
+    "포진지가 무리수를 둔다! 증원 병력 다수 강하!": "The battery is taking a gamble! Heavy reinforcements dropping in!",
     "적 증원 낙하! 호위병부터 정리하라!": "Enemy reinforcements dropping! Clear the escorts first!",
-    "적 전차가 발악한다! 증원 병력 다수 강하!": "The tank is desperate! Heavy reinforcements dropping in!",
+    "적 전차가 궁지에 몰렸다! 증원 병력 다수 강하!": "The tank is cornered! Heavy reinforcements dropping in!",
     "적 전차 주포 조준! 포구를 쏴서 막아라!": "Tank gun taking aim! Shoot the muzzle to stop it!",
     "적 장갑차 기관포 조준! 포구를 쏴서 막아라!": "APC autocannon taking aim! Shoot the muzzle to stop it!",
     "성벽 위에 적! 여장 뒤를 노려라!": "Enemies on the wall! Aim behind the battlements!",
@@ -31348,7 +31460,7 @@
     const u = p.mesh.userData;
     if (p.e.alive === false) {
       /* shot down: the tail comes round, smoke pours, then it hits the dirt */
-      p.fallV -= (p.crashMonu ? 9.2 : 19) * dt; /* (v53) quicker fall: the wave waits on the wreck */
+      p.fallV -= (p.crashMonu ? 9.2 : 30) * dt; /* (v197) quicker fall: the wave waits on the wreck */
       p.y += p.fallV * dt;
       if (MONU && !MONU.broken && p.crashMonu === undefined) {
         p.crashMonu = Math.hypot(p.x - MONU.x, p.z - MONU.z) < 48 && STAGE.dress === "pyongyang";
@@ -32492,10 +32604,10 @@
         blastShake(ctx, p.x || p.mesh.position.x, 1.4, p.z || p.mesh.position.z, 1.1, 0.26);
         burst(ctx.scene, p.x || p.mesh.position.x, 1.4, p.z || p.mesh.position.z, true);
       } catch (e) { window.__phaseFxErr = String(e && e.stack || e); }
-      const lines = p.commander ? ["총사령관이 친위대를 부른다! 낙하병부터 정리하라!", "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!"]
-        : p.air === "heli" ? ["헬기가 공수부대를 떨군다! 낙하병 주의!", "공격헬기가 발악한다! 증원 병력 다수 강하!"]
-        : p.air === "art" ? ["포진지가 지원 부대를 부른다! 낙하병부터 정리하라!", "포진지가 발악한다! 증원 병력 다수 강하!"]
-        : ["적 증원 낙하! 호위병부터 정리하라!", "적 전차가 발악한다! 증원 병력 다수 강하!"];
+      const lines = p.commander ? ["총사령관이 친위대를 부른다! 공수부대부터 정리하라!", "총사령관이 궁지에 몰렸다! 마지막 친위대 강하!"]
+        : p.air === "heli" ? ["헬기가 공수부대를 떨군다! 낙하 지점 주의!", "공격헬기가 최후의 저항을 한다! 증원 병력 다수 강하!"]
+        : p.air === "art" ? ["포진지가 지원 부대를 부른다! 공수부대부터 정리하라!", "포진지가 무리수를 둔다! 증원 병력 다수 강하!"]
+        : ["적 증원 낙하! 호위병부터 정리하라!", "적 전차가 궁지에 몰렸다! 증원 병력 다수 강하!"];
       radio(lines[p.phaseN === 1 ? 0 : 1], 3600);
       try { gun("bossAlarm"); } catch (e) {}
       phaseBanner("WARNING", p.phaseN === 1 ? (isKO() ? "2단계 · 적 증원 강하" : "PHASE 2 · REINFORCEMENTS") : (isKO() ? "최종 단계 · 전력 강하" : "FINAL PHASE · ALL IN"));
@@ -32702,7 +32814,7 @@
           hitMark("block", sp.x, sp.y, false, "JAM " + p.jam + "/4");
           if (p.jam >= 4) {
             p.charge = 0; p.jam = 0; p.stun = 2.2; p.cannonT = 8 + Math.random() * 2;
-            radio(KO ? "주포 저지! 지금이다, 엔진 배기구를 노려라!" : "Main gun stopped! Now — aim for the engine exhaust!", 3200);
+            radio(KO ? "주포 저지! 지금이다, 앞쪽 흡기구를 노려라!" : "Main gun stopped! Now — aim for the front intake!", 3200);
             addPts(ctx, 300);
             burst(ctx.scene, _mz.x, _mz.y, _mz.z, true);
             if (p.glow) p.glow.visible = false;
@@ -32803,15 +32915,17 @@
     {
       let lastHostile = false;
       try { lastHostile = phase !== "result" && livingHostiles().filter((q) => q !== p).length === 0; } catch (e) {}
-      if (p.isBoss || lastHostile) { try { triggerKillCam(ctx, p); } catch (e) { window.__killCamErr = String(e && e.stack || e); } }
+      if (p.isBoss || lastHostile) { try { triggerKillCam(ctx, p, p.air === "heli" ? 0.15 : 0, p.air === "heli" ? 0.5 : 0); } catch (e) { window.__killCamErr = String(e && e.stack || e); } }
     }
     if (p.air === "heli") {
       p.e.alive = false;
-      p.fallV = -2.6;
+      p.fallV = -6.5;
       p.smokeT = 0;
       hitStop = Math.max(hitStop, 0.12);
       flashScreen(0.5);
       blastShake(ctx, p.x, (p.y || 1) + 1, p.z, 1.4, 0.26);
+      /* (v197) the airframe goes up on the spot: the hit itself is the blast the player asked for */
+      try { boomAt(ctx, p.x, (p.y || 1) + 0.6, p.z); } catch (e) { window.__heliBoomErr = String(e && e.stack || e); }
       gun("boom");
       addPts(ctx, p.isBoss ? 3000 : 600);
       try { const spk = screenOf(new T.Vector3(p.x, (p.y || 0.3) + 2.2, p.z), ctx.camera); floatTxt(spk.x, spk.y - 30, "+" + (p.isBoss ? 3000 : 600), "kill score"); } catch (e) {}

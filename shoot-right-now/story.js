@@ -43,11 +43,11 @@
       L("me", "고가도로 쪽은 제가 맡겠습니다.", "I'll take the flyover.")
     ] },
     9: { ep: 4, ko: "광주", en: "GWANGJU", when: "적의 우회 · 광주 금남로", whenEn: "THE FLANKING MOVE · GEUMNAM-RO", lines: [
-      L("hq", "적 1개 대대가 호남으로 우회했다. 광주 시내 진입 중!", "An enemy battalion swung west around the line. It's entering Gwangju!"),
+      L("hq", "적 한 개 대대가 호남으로 우회했다. 광주 시내 진입 중!", "An enemy battalion swung west around the line. It's entering Gwangju!"),
       L("kang", "방어선을 옆으로 돌아왔다… 머리 쓰는 놈이 있군.", "They went around us… someone over there can think."),
       L("cha", "남쪽 군대는 정면만 보더군. 등 뒤가 텅 비었어.", "The southern army only ever looks ahead. Its back was wide open."),
       L("civ2", "광장 쪽에 아직 사람들이 남아 있어요!", "There are still people down by the square!"),
-      L("kang", "금남로를 따라 밀고 들어간다. 시민 오사 절대 금지다.", "We push up Geumnam-ro. Not one civilian gets hit. Not one."),
+      L("kang", "금남로를 따라 밀고 들어간다. 시민 오사는 절대 금지다.", "We push up Geumnam-ro. Not one civilian gets hit. Not one."),
       L("kim", "…이번엔 제가 앞장서겠습니다.", "…I'll take point this time."),
       L("park", "허, 우리 막내 많이 컸네.", "Well. Look who grew up.")
     ] },
@@ -84,7 +84,7 @@
       L("kim", "우욱… 병장님, 배멀미가…", "Urgh… Sergeant, I'm going to be sick…"),
       L("park", "참아라. 해안에 내리면 멀미할 틈도 없다.", "Hold it in. Once we hit the beach you won't have time to be sick."),
       L("kang", "석 달을 밀렸다. 이제 우리가 밀고 올라간다.", "Three months of being pushed back. Now we push."),
-      L("cha", "인천에 상륙이라고? …누가 그런 미친 짓을!", "A landing at Incheon? …Who would be mad enough!"),
+      L("cha", "인천에 상륙이라고? …누가 그런 미친 짓을 한단 말인가!", "A landing at Incheon? …Who would be mad enough!"),
       L("kang", "램프 내린다! 전원 돌격!", "Ramp going down! Everyone, go!")
     ] },
     14: { ep: 10, ko: "한강 도하", en: "CROSSING THE HAN", when: "상륙 일주일 뒤 · 한강 남단", whenEn: "A WEEK AFTER THE LANDING · SOUTH BANK OF THE HAN", lines: [
@@ -132,17 +132,17 @@
       L("park", "GOP 근무할 때 저 철책을 매일 봤지. 넘어갈 날이 올 줄은 몰랐다.", "I stared at that fence every day on guard duty. Never thought I'd cross it."),
       L("kim", "지뢰 지대는… 괜찮은 겁니까?", "The minefields… are we okay?"),
       L("kang", "공병이 길을 냈다. 길 밖으로 한 발짝도 벗어나지 마.", "The engineers cleared a lane. Don't step one foot outside it."),
-      L("cha", "여기서부턴 우리 땅이다. 한 걸음마다 피를 흘리게 될 거다.", "From here on it's our ground. Every step will cost you."),
+      L("cha", "여기서부턴 우리 땅이다. 한 걸음 내디딜 때마다 대가를 치르게 될 거다.", "From here on it's our ground. Every step will cost you."),
       L("park", "말은 끝까지 많네.", "Still talking, that one.")
     ] },
     3: { ep: 16, ko: "평화의 집", en: "PEACE HOUSE", when: "판문점 · 군사분계선", whenEn: "PANMUNJOM · THE LINE", lines: [
       L("hq", "평화의 집 일대에 적 특수부대가 침투했다.", "Enemy special forces have moved into the Peace House grounds."),
       L("kim", "이름이 평화의 집인데… 여기서 싸워야 합니다.", "It's called the Peace House… and we have to fight in it."),
-      L("kang", "그러니 빨리 끝내자. 이름값 하게 돌려놓자고.", "Then let's be quick about it, and give it back its name."),
+      L("kang", "그러니 빨리 끝내자. 이름값을 하게 돌려놓자고.", "Then let's be quick about it, and give it back its name."),
       L("park", "도보다리 건너면 판문각이다. 엄폐 잘 해.", "Across the footbridge is Panmungak. Stay in cover."),
       L("me", "선두는 제가 서겠습니다.", "I'll lead.")
     ] },
-    13: { ep: 17, ko: "개성공단", en: "KAESONG", when: "북진 · 개성공업지구 상공", whenEn: "THE ADVANCE · OVER KAESONG", lines: [
+    13: { ep: 17, ko: "개성공업지구", en: "KAESONG", when: "북진 · 개성공업지구 상공", whenEn: "THE ADVANCE · OVER KAESONG", lines: [
       L("hq", "개성공업지구를 탈환한다. 정문 앞까지 헬기로 강습 진입하라.", "We retake the Kaesong complex. Air assault to the main gate."),
       L("kim", "여기… 남북이 같이 일하던 곳입니까? 뉴스에서 봤습니다.", "This is… where North and South used to work together, right? I saw it on the news."),
       L("park", "그래. 공장은 멀쩡하다더라. 사람만 바뀌었지.", "That's the one. They say the factories are fine. Only the people changed."),
@@ -327,7 +327,7 @@
       L("civ", "막내야! 여기야, 여기!", "Over here! My boy, over here!"),
       L("kim", "엄마! …병장님, 주먹밥 진짜 열 개입니다!", "Mum! …Sergeant, it really is ten rice balls!"),
       L("park", "…하나만 먹지. 나머지는 네 거다.", "…I'll have one. The rest are yours."),
-      L("narr", "벚꽃잎이 철모 위에 내려앉았다. 아무도 털어 내지 않았다.", "Petals settled on their helmets. Nobody brushed them off."),
+      L("narr", "벚꽃잎이 철모 위에 내려앉았다. 아무도 털어내지 않았다.", "Petals settled on their helmets. Nobody brushed them off."),
       L("me", "다녀왔습니다.", "We're home.")
     ] }
   };

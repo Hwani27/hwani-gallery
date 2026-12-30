@@ -49,7 +49,7 @@
     { id: 22, lab: "2-6", ch: 2, ko: "철원 평야", en: "CHEORWON PLAIN", sub: "논 · 철책 · 감시초소", subEn: "PADDIES · WIRE · WATCHTOWERS", boss: "야전 지휘관", bossEn: "FIELD CMDR", c: "#4a6a3a" },
     { id: 2, lab: "3-1", ch: 3, ko: "DMZ · 판문점", en: "DMZ & PANMUNJOM", sub: "GOP · JSA", subEn: "GOP · JSA", boss: "장갑차", bossEn: "APC", c: "#2f4a56" },
     { id: 3, lab: "3-2", ch: 3, ko: "평화의 집", en: "PEACE HOUSE", sub: "PANMUNJOM · MDL", subEn: "PANMUNJOM · MDL", boss: "공격헬기", bossEn: "GUNSHIP", c: "#3d4f6a" },
-    { id: 13, lab: "3-3", ch: 3, ko: "개성공단", en: "KAESONG", sub: "헬기 강습 · 공업지구", subEn: "AIR ASSAULT · INDUSTRIAL ZONE", boss: "드론 조종관", bossEn: "DRONE OPERATOR", c: "#3a5a7a" },
+    { id: 13, lab: "3-3", ch: 3, ko: "개성공업지구", en: "KAESONG", sub: "헬기 강습 · 공업지구", subEn: "AIR ASSAULT · INDUSTRIAL ZONE", boss: "드론 조종관", bossEn: "DRONE OPERATOR", c: "#3a5a7a" },
     { id: 20, lab: "3-4", ch: 3, ko: "남포 서해갑문", en: "NAMPO SEA LOCK", sub: "갑문 둑길 · 서해", subEn: "LOCK DIKE · WEST SEA", boss: "자주포 진지", bossEn: "ARTILLERY", c: "#2a5a7a" },
     { id: 4, lab: "3-5", ch: 3, ko: "평양 진입", en: "INTO PYONGYANG", sub: "PYONGYANG · SQUARE", subEn: "PYONGYANG · SQUARE", boss: "주력 전차", bossEn: "MAIN TANK", c: "#5a3a34" },
     { id: 15, lab: "3-6", ch: 3, ko: "흥남", en: "HEUNGNAM", sub: "열차 추격 · 비료공장 · 부두", subEn: "TRAIN CHASE · PLANT · PORT", boss: "공격헬기", bossEn: "GUNSHIP", c: "#5a3a3a" },
@@ -125,7 +125,7 @@
   const SHOP = [
     { id: "nades", ko: "수류탄 꾸러미", en: "Grenade pack", d: "다음 작전 수류탄 +2", dEn: "+2 grenades next mission", p: 60, ic: "💣" },
     { id: "mag", ko: "확장 탄창", en: "Extended mag", d: "권총 장탄 20 → 28발", dEn: "Pistol clip 20 → 28", p: 90, ic: "📦" },
-    { id: "vest", ko: "방탄조끼", en: "Body armor", d: "받는 피해 70%를 60까지 흡수", dEn: "Soaks 70% of damage, 60 pts", p: 120, ic: "🦺" },
+    { id: "vest", ko: "방탄조끼", en: "Body armor", d: "받는 피해의 70%를 최대 60까지 흡수", dEn: "Soaks 70% of damage, 60 pts", p: 120, ic: "🦺" },
     { id: "life", ko: "구급 상자", en: "Medkit", d: "다음 작전 목숨 +1", dEn: "+1 life next mission", p: 150, ic: "🩹" },
     { id: "smg", ko: "기관단총 출격", en: "Start with SMG", d: "기관단총 90발로 시작", dEn: "Start with a 90-round SMG", p: 160, ic: "🔫" },
     { id: "shotgun", ko: "산탄총 출격", en: "Start with shotgun", d: "산탄총 16발로 시작", dEn: "Start with a 16-shell shotgun", p: 180, ic: "💥" },
@@ -168,7 +168,7 @@
     { id: "cooling", ic: "❄", ko: "냉각 총열", en: "Cooling barrel", p: 300, rk: 1,
       d: "재장전 22% 빠르게 · 반동 30% 감소", dEn: "22% faster reload · 30% less recoil" },
     { id: "incendiary", ic: "🔥", ko: "소이탄", en: "Incendiary", p: 360, rk: 3,
-      d: "맞힌 적이 1.8초 더 타 들어간다", dEn: "A hit keeps the man burning for 1.8 s" },
+      d: "맞힌 적이 1.8초 동안 더 불탄다", dEn: "A hit keeps the man burning for 1.8 s" },
     { id: "fuse", ic: "💥", ko: "확산 신관", en: "Wide fuse", p: 420, rk: 5,
       d: "수류탄 폭발 반경 +40%", dEn: "Grenade blast radius +40%" },
     { id: "ap", ic: "🔩", ko: "철갑 탄심", en: "AP core", p: 500, rk: 7,
@@ -600,14 +600,14 @@
       { id: "tag1", ic: "🏷", got: tagPairs() >= 1, ko: "집으로 보낸 이름", en: "One name home", d: "한 병사의 군번줄 두 장 찾기", dEn: "Find both tags of one soldier" },
       { id: "tagAll", ic: "🕊", got: tagPairs() >= STAGES.length, p: [tagCount(), STAGES.length * 2], ko: "한 명도 빠짐없이", en: "Every last one", d: "모든 작전의 군번줄 찾기", dEn: "Find every dog tag" },
       { id: "clear1", ic: "🎖", got: cl >= 1, ko: "첫 작전", en: "First blood", d: "작전 1개 클리어", dEn: "Clear 1 mission" },
-      { id: "ch1", ic: "🌆", got: chAll(1), ko: "1장 남침 완주", en: "Chapter 1 done", d: "1장 작전 전부 클리어", dEn: "Clear all of Ch.1" },
-      { id: "ch2", ic: "🚢", got: chAll(2), ko: "2장 반격 완주", en: "Chapter 2 done", d: "2장 작전 전부 클리어", dEn: "Clear all of Ch.2" },
-      { id: "ch3", ic: "🏔", got: chAll(3), ko: "3장 북진 완주", en: "Chapter 3 done", d: "3장 작전 전부 클리어", dEn: "Clear all of Ch.3" },
+      { id: "ch1", ic: "🌆", got: chAll(1), ko: "제1장 남침 완주", en: "Chapter 1 done", d: "제1장 작전 전부 클리어", dEn: "Clear all of Ch.1" },
+      { id: "ch2", ic: "🚢", got: chAll(2), ko: "제2장 반격 완주", en: "Chapter 2 done", d: "제2장 작전 전부 클리어", dEn: "Clear all of Ch.2" },
+      { id: "ch3", ic: "🏔", got: chAll(3), ko: "제3장 북진 완주", en: "Chapter 3 done", d: "제3장 작전 전부 클리어", dEn: "Clear all of Ch.3" },
       { id: "end", ic: "👑", got: !!D.end, ko: "엔딩 · 압록강", en: "Ending", d: "최종 작전 3-9 클리어", dEn: "Clear the finale 3-9" },
       { id: "allclear", ic: "🏅", got: cl >= rows.length, ko: "전 작전 클리어", en: "All missions", d: "23개 작전 모두 클리어", dEn: "Clear all 23 missions" },
-      { id: "s5", ic: "⭐", got: sN >= 5, ko: "S랭크 5개", en: "5 S ranks", d: "S랭크 5개 달성", dEn: "Earn 5 S ranks" },
-      { id: "alls", ic: "🥇", got: sN >= rows.length, ko: "올 S랭크", en: "All S ranks", d: "23개 모두 S랭크", dEn: "S rank on all 23" },
-      { id: "flaw", ic: "🛡", got: !!D.flaw, ko: "노피격 클리어", en: "Untouched", d: "한 대도 맞지 않고 클리어", dEn: "Clear without taking a hit" },
+      { id: "s5", ic: "⭐", got: sN >= 5, ko: "S 랭크 5개", en: "5 S ranks", d: "S 랭크 5개 달성", dEn: "Earn 5 S ranks" },
+      { id: "alls", ic: "🥇", got: sN >= rows.length, ko: "올 S 랭크", en: "All S ranks", d: "23개 모두 S 랭크", dEn: "S rank on all 23" },
+      { id: "flaw", ic: "🛡", got: !!D.flaw, ko: "무피격 클리어", en: "Untouched", d: "한 대도 맞지 않고 클리어", dEn: "Clear without taking a hit" },
       { id: "combo25", ic: "🔥", got: (D.maxCombo || 0) >= 25, ko: "콤보 마스터", en: "Combo master", d: "콤보 25 달성", dEn: "Reach a 25 combo" },
       { id: "head30", ic: "🎯", got: (D.maxHeads || 0) >= 30, ko: "헤드샷 헌터", en: "Headhunter", d: "한 작전에서 헤드샷 30", dEn: "30 headshots in one mission" },
       { id: "acc70", ic: "📐", got: (D.maxAcc || 0) >= 70, ko: "명사수", en: "Marksman", d: "명중률 70%로 클리어", dEn: "Clear at 70% accuracy" },
@@ -615,7 +615,7 @@
       { id: "gold", ic: "🔫", got: !!D.end, ko: "황금 총기", en: "Golden gun", d: "엔딩 특전 해금", dEn: "Ending perk unlocked" },
       /* (v85) the base defence's two medals */
       { id: "svIron", ic: "🛡", got: !!D.svIron, ko: "철통 방어", en: "Iron wall", d: "방어벽 피해 없이 기지 방어 WAVE 10", dEn: "Reach wave 10 with the wall untouched" },
-      { id: "svLast", ic: "🏰", got: !!D.svLast, ko: "마지막 보루", en: "Last stand", d: "방어벽이 거의 무너진 체로 WAVE 5 사수", dEn: "Hold to wave 5 with the wall nearly gone" },
+      { id: "svLast", ic: "🏰", got: !!D.svLast, ko: "마지막 보루", en: "Last stand", d: "방어벽이 거의 무너진 채로 WAVE 5 사수", dEn: "Hold to wave 5 with the wall nearly gone" },
       /* (v129) fourteen more, most of them lifetime totals, to 30 */
       { id: "k500", ic: "⚔", got: T("kills") >= 500, ko: "전투원", en: "Fighter", d: "누적 처치 500", dEn: "500 enemies in total", p: [T("kills"), 500] },
       { id: "k2000", ic: "🎗", got: T("kills") >= 2000, ko: "백전노장", en: "Veteran", d: "누적 처치 2000", dEn: "2000 enemies in total", p: [T("kills"), 2000] },
@@ -626,7 +626,7 @@
       { id: "plays50", ic: "🗓", got: (D.plays || 0) >= 50, ko: "단골 출격", en: "Regular", d: "작전 50회 출격", dEn: "Deploy 50 times", p: [D.plays || 0, 50] },
       { id: "st30", ic: "✨", got: starsTotal() >= 30, ko: "별 수집가", en: "Star collector", d: "별 30개", dEn: "Collect 30 stars", p: [starsTotal(), 30] },
       { id: "stAll", ic: "🌟", got: starsTotal() >= rows.length * 3, ko: "모든 별", en: "Every star", d: "별 " + rows.length * 3 + "개 전부", dEn: "All " + rows.length * 3 + " stars", p: [starsTotal(), rows.length * 3] },
-      { id: "s15", ic: "🏆", got: sN >= 15, ko: "S랭크 15개", en: "15 S ranks", d: "S랭크 15개 달성", dEn: "Earn 15 S ranks", p: [sN, 15] },
+      { id: "s15", ic: "🏆", got: sN >= 15, ko: "S 랭크 15개", en: "15 S ranks", d: "S 랭크 15개 달성", dEn: "Earn 15 S ranks", p: [sN, 15] },
       { id: "combo50", ic: "☄", got: (D.maxCombo || 0) >= 50, ko: "콤보 전설", en: "Combo legend", d: "콤보 50 달성", dEn: "Reach a 50 combo" },
       { id: "acc85", ic: "🏹", got: (D.maxAcc || 0) >= 85, ko: "신궁", en: "Deadeye", d: "명중률 85%로 클리어", dEn: "Clear at 85% accuracy" },
       { id: "wave20", ic: "🧱", got: ((D.bestSurvival && D.bestSurvival.wave) || 0) >= 20, ko: "난공불락", en: "Impregnable", d: "기지 방어 WAVE 20", dEn: "Reach wave 20 in base defense" },
@@ -645,14 +645,14 @@
     let html = '<h3>🎖 ' + (ko ? "훈장실 · 전적" : "Medals & records") + '</h3>' +
       '<div class="hSum">' +
       '<p>' + (ko ? "클리어" : "CLEARED") + '<b>' + cl + '/' + rows.length + '</b></p>' +
-      '<p>' + (ko ? "S랭크" : "S RANKS") + '<b>' + sN + '/' + rows.length + '</b></p>' +
+      '<p>' + (ko ? "S 랭크" : "S RANKS") + '<b>' + sN + '/' + rows.length + '</b></p>' +
       '<p>' + (ko ? "별" : "STARS") + '<b>★' + st + '/' + rows.length * 3 + '</b></p>' +
       '<p>' + (ko ? "훈장" : "MEDALS") + '<b>' + got + '/' + mds.length + '</b></p>' +
       '<p>' + (ko ? "최고 콤보" : "BEST COMBO") + '<b>' + (D.maxCombo || 0) + '</b></p>' +
       '<p>' + (ko ? "최고 명중률" : "BEST ACC") + '<b>' + (D.maxAcc || 0) + '%</b></p></div>' +
       '<p class="mSelNote">🛡 ' + (ko ? "기지 방어 최고 WAVE " : "BASE DEFENSE BEST WAVE ") + ((D.bestSurvival && D.bestSurvival.wave) || 0) + '</p>' +
-      '<p class="mSelNote">' + (ko ? "랭크: 클리어 + 별 3개 + 명중률 40%(또는 노피격)면 S · 별 3개면 A · CONTINUE를 쓰면 A까지"
-        : "Rank: clear + 3 stars + 40% accuracy (or untouched) = S · 3 stars = A · a CONTINUE caps at A") + '</p>';
+      '<p class="mSelNote">' + (ko ? "랭크: 별 3개 + 명중률 40%(또는 무피격)면 S · 별 3개 또는 별 2개 + 명중률 35%면 A · 별 2개 또는 콤보 8이면 B · 그 외 C · 이어하기를 쓰면 A까지"
+        : "Rank: 3 stars + 40% accuracy (or untouched) = S · 3 stars, or 2 stars + 35% accuracy = A · 2 stars or an 8 combo = B · otherwise C · a continue caps at A") + '</p>';
     [1, 2, 3].forEach((c) => {
       html += '<div class="hCh">' + (CHAPTERS[c] ? (ko ? CHAPTERS[c][0] : CHAPTERS[c][1]) : "") + '</div>' + rows.filter((r) => r.ch === c).map(row).join("");
     });
@@ -1295,7 +1295,7 @@
           '<button type="button" data-sk="chap" data-sid="' + c + '"' + (ok ? "" : " disabled") + ">" + (ok ? (ko ? "보기" : "Watch") : "🔒") + "</button></div>";
       }
     });
-    if (eps[24] && epiOpen()) html += '<div class="stRow big"><span class="n">🌸 ' + (ko ? "에필로그 · " + eps[24].ko : "Epilogue · " + eps[24].en) + '</span><button type="button" data-sk="open" data-sid="24">' + (ko ? "오프닝" : "Opening") + "</button></div>";
+    if (eps[24] && epiOpen()) html += '<div class="stRow big"><span class="n">🌸 ' + (ko ? "에필로그 · " + eps[24].ko : "Epilogue · " + eps[24].en) + '</span><button type="button" data-sk="open" data-sid="24">' + (ko ? "오프닝" : "Opening") + '</button><button type="button" data-sk="end" data-sid="24"' + (ends[24] ? "" : " disabled") + ">" + (ko ? "엔딩" : "Ending") + "</button></div>";
     html += '<div class="foot"><button type="button" data-x>' + (ko ? "닫기" : "Close") + "</button></div>";
     modal(html, (m, close) => {
       m.querySelector("[data-x]").addEventListener("click", close);
@@ -1523,7 +1523,7 @@
     modal('<h3>' + (ko ? "🎁 행운 상자" : "🎁 Lucky box") + '</h3><button class="box" type="button">🎁</button><p style="text-align:center;color:#c8c8b8;font-size:13px">' +
       (ko ? "상자를 눌러서 열어 보세요 · 남은 상자 " : "Tap to open · boxes left ") + (D.chest.pending || 0) + '</p><div class="foot"><button data-a="rates" type="button">' + (ko ? "확률 보기" : "Odds") + '</button><button data-a="close" type="button">' + (ko ? "닫기" : "Close") + "</button></div>", (m, close) => {
       const go = () => {
-        if ((D.chest.pending || 0) <= 0) { toast(ko ? "열 상자가 없어요" : "No boxes left"); return; }
+        if ((D.chest.pending || 0) <= 0) { toast(ko ? "열 수 있는 상자가 없어요" : "No boxes left"); return; }
         D.chest.pending--;
         let x = Math.random(), tier = BOX[0];
         for (const b of BOX) { if (x < b.r) { tier = b; break; } x -= b.r; }
@@ -1693,7 +1693,7 @@
        with every mission at a thumb's reach, and the detailed cards below */
     const clearedN = STAGES.filter((s) => D.best[s.id] && D.best[s.id].stars > 0).length;
     const starN = starsTotal();
-    const chapNames = ko ? ["전체", "1장 남침", "2장 반격", "3장 북진"] : ["ALL", "CH.1", "CH.2", "CH.3"];
+    const chapNames = ko ? ["전체", "제1장 남침", "제2장 반격", "제3장 북진"] : ["ALL", "CH.1", "CH.2", "CH.3"];
     const selHead = '<div class="mSelHead"><b>' + L.ops + '</b><span class="mStarN">★ ' + starN + "/" + STAGES.length * 3 + " · " + (ko ? "클리어 " : "CLEAR ") + clearedN + "/" + STAGES.length + '</span></div>' +
       '<p class="mSelNote">' + (ko ? "작전을 클리어하면 다음 작전이 열립니다 · 스테이지마다 하늘과 거리가 다릅니다" : "Clear a mission to open the next · each one has its own sky and street") + "</p>" +
       '<p class="mSelNote mStarRule">' + (ko ? "★ 조건: 작전 성공 · 보급품 60% 이상 획득 · 목숨 잃지 않기" : "★ goals: clear · grab 60%+ of supplies · lose no life") + (() => { const nx = STAR_RW.find((m) => starN < m[0]); return nx ? (ko ? " · 다음 별 보상 ★" + nx[0] + " (+" + nx[1] + "P 🎁)" : " · next star reward ★" + nx[0] + " (+" + nx[1] + "P 🎁)") : ""; })() + "</p>";
@@ -1763,13 +1763,13 @@
       (() => {
         const rr = stageRecords(), clN = rr.filter((r) => r.stars > 0).length, sNN = rr.filter((r) => r.rank === "S").length;
         let h = '<div class="mHallRow"><button class="mStoryBtn mHallBtn" id="mgHall" type="button"><span>🎖</span><span><b>' +
-          (ko ? "훈장실 · 전적" : "Medals & records") + "</b><small>" + (ko ? "S랭크 " + sNN + "/" + rr.length + " · 클리어 " + clN + "/" + rr.length : "S ranks " + sNN + "/" + rr.length + " · cleared " + clN + "/" + rr.length) + "</small></span></button>";
+          (ko ? "훈장실 · 전적" : "Medals & records") + "</b><small>" + (ko ? "S 랭크 " + sNN + "/" + rr.length + " · 클리어 " + clN + "/" + rr.length : "S ranks " + sNN + "/" + rr.length + " · cleared " + clN + "/" + rr.length) + "</small></span></button>";
         if (D.end) h += '<button class="mStoryBtn mGoldBtn' + (D.goldOn ? " on" : "") + '" id="mgGold" type="button"><span>🔫</span><span><b>' + (ko ? "황금 총기" : "Golden gun") + "</b><small>" +
           (D.goldOn ? (ko ? "켜짐 · 재장전 −28%" : "ON · reload −28%") : (ko ? "꺼짐 · 눌러서 켜기" : "OFF · tap to enable")) + "</small></span></button>";
         return h + '</div><div class="mTri mSide">' +
           '<button id="mgRange" type="button"><span>🎯</span>' + (ko ? "사격장" : "Firing range") + "<small>" + (ko ? "60초 표적 사격" : "60 seconds of targets") + "</small></button>" +
           '<button id="mgSnipe" type="button"><span>🔭</span>' + (ko ? "저격 작전" : "Sniper mission") + "<small>" + (ko ? "언덕 위의 한 발" : "One rifle, one hill") + "</small></button>" +
-          '<button id="mgEpi" type="button"' + (epiOpen() ? "" : ' style="opacity:.62"') + "><span>" + (epiOpen() ? "🌸" : "🔒") + "</span>" + (ko ? "에필로그" : "Epilogue") + "<small>" + (epiOpen() ? (ko ? "다시 찾은 봄, 서울" : "Seoul, spring again") : (ko ? "백두산을 끝내면 열려요" : "Opens after Paektu")) + "</small></button>" +
+          '<button id="mgEpi" type="button"' + (epiOpen() ? "" : ' style="opacity:.62"') + "><span>" + (epiOpen() ? "🌸" : "🔒") + "</span>" + (ko ? "에필로그" : "Epilogue") + "<small>" + (epiOpen() ? (ko ? "다시, 봄 · 서울" : "Spring again · Seoul") : (ko ? "백두산을 끝내면 열려요" : "Opens after Paektu")) + "</small></button>" +
           '</div><div class="mTri">' +
           '<button id="mgBoss" type="button"><span>⚔</span>' + (ko ? "보스 재도전" : "Boss rematch") + "</button>" +
           '<button id="mgTimes" type="button"><span>⏱</span>' + (ko ? "타임어택" : "Time attack") + "</button>" +
