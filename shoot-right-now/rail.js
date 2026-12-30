@@ -706,7 +706,17 @@
       #mgStory .sSub.on{opacity:1}#mgStory .sSub b{display:block;margin-bottom:5px;font-size:14px;font-weight:900;color:var(--c,#c9b871)}
       #mgStory .sSub span{display:inline-block;max-width:680px;font-size:20px;font-weight:700;line-height:1.45;word-break:keep-all;text-wrap:balance}#mgStory .sSub.radio span{font-size:19px;color:#e6f6e6}
       html.srn-bigsub #mgStory .sSub span{font-size:25px}html.srn-bigsub #mgStory .sSub b{font-size:17px}
-      #mgStory.k-cine .sCard h2{font-size:52px;letter-spacing:.02em}
+      #mgStory.k-cine .sCard h2{font-size:52px;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.88),0 0 36px rgba(0,0,0,.6)}
+      /* (v196) 타이틀 보조 문구·자막이 밝은 건물·하늘·녹색 장갑 위에서 묻히던 것: 어두운 그라데이션 판 + 칩 */
+      #mgStory.k-cine .sCard::before{content:"";position:absolute;left:50%;top:50%;width:min(600px,110%);height:260px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(4,8,6,.62) 0%,rgba(4,8,6,.46) 52%,rgba(4,8,6,0) 100%);z-index:-1;pointer-events:none}
+      #mgStory.k-cine .sCard p{display:inline-block;padding:5px 15px 4px;border-radius:999px;background:rgba(6,10,8,.66);border:1px solid rgba(226,206,140,.5);color:#f4e7b8;text-shadow:0 1px 2px #000;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+      #mgStory.k-cine .sCard small{display:inline-block;margin-top:2px;padding:4px 14px 3px;border-radius:999px;background:rgba(6,10,8,.6);color:#f3efe4;text-shadow:0 1px 2px #000;letter-spacing:.06em}
+      #mgStory.k-cine .sSub{left:0;right:0;bottom:calc(9vh + var(--sab));padding:40px max(18px,calc(var(--sar) + 14px)) 14px max(18px,calc(var(--sal) + 14px))}
+      #mgStory.k-cine .sSub::before{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(180deg,rgba(3,7,5,0) 0%,rgba(3,7,5,.52) 32%,rgba(3,7,5,.8) 70%,rgba(3,7,5,.9) 100%);z-index:-1;pointer-events:none}
+      #mgStory.k-cine .sSub b{display:inline-block;margin-bottom:8px;padding:4px 14px 3px;border-radius:999px;background:rgba(6,10,8,.76);border:1px solid rgba(255,255,255,.3);color:var(--c,#c9b871);color:color-mix(in srgb,var(--c,#c9b871) 78%,#fff);text-shadow:0 1px 2px #000;letter-spacing:.02em}
+      #mgStory.k-cine .sSub span{display:block;margin:0 auto;width:100%;max-width:680px;text-shadow:0 0 3px #000,0 1px 2px #000,0 2px 8px rgba(0,0,0,.95),0 0 22px rgba(0,0,0,.8)}
+      #mgStory.k-cine .sSub.radio span{font-size:19px}
+      html.srn-bigsub #mgStory.k-cine .sSub span{font-size:25px}html.srn-bigsub #mgStory.k-cine .sSub b{font-size:17px}
       #mgStory .sEp{position:absolute;top:calc(9vh + 18px + var(--sat));left:calc(var(--sal) + 16px);font:800 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#c9b871;text-shadow:0 1px 6px #000}
       body.mgStoryOn #railHud,body.mgStoryOn #railX,body.mgStoryOn #railPause,body.mgStoryOn #railNade,body.mgStoryOn #railReload,body.mgStoryOn #railSwap,body.mgStoryOn #railRadio,body.mgStoryOn .railThreat,body.mgStoryOn .railCivTag,body.mgStoryOn #railCivRemind,body.mgStoryOn .railEdge,body.mgStoryOn #railCover,body.mgStoryOn #railCoverVig,body.mgStoryOn .railCov,body.mgStoryOn .railHold{visibility:hidden!important}
       #railPauseMenu .tip{margin:4px 0 0;font:700 12px/1 ui-monospace,monospace;color:#9aa58a}
@@ -4503,16 +4513,43 @@
      keeps working. Until the rig has loaded (or with ?oldchars) the old
      block soldier is built instead. */
   const KCH = { ready: false, src: null, tex: {}, mat: {}, dead: {}, kit: {} };
+  /* (v196) A skin picture that failed to arrive once used to stay an empty texture for the
+     whole session, and its owner was drawn as a flat brown block (Col. Cha's face was gone
+     in the 1-1 opening). Now a failed skin is fetched again, and if every try fails the
+     texture borrows the image of another skin painted on the same atlas, so the face never
+     goes blank. ?v=196 also steps past any bad copy the browser or service worker stored. */
+  const SKIN_TRIES = 4;
   const kTex = (k) => {
     if (KCH.tex[k]) return KCH.tex[k];
     /* (v180) 1024 px and drawn smooth. A phone short of memory gets it at half size. */
-    const t = new T.TextureLoader().load("models/characters/skins/" + k + ".webp?v=183", (q) => {
-      if (!(navigator.deviceMemory && navigator.deviceMemory <= 2) || !q.image || q.image.width <= 512) return;
-      try { const cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(q.image, 0, 0, 512, 512); q.image = cv; q.needsUpdate = true; } catch (e) {}
-    });
+    const t = new T.Texture();
     t.flipY = false; t.encoding = T.sRGBEncoding;
     t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
-    return (KCH.tex[k] = t);
+    KCH.tex[k] = t;
+    const put = (img) => {
+      if (!img || !img.width) return false;
+      if (navigator.deviceMemory && navigator.deviceMemory <= 2 && img.width > 512) {
+        try { const cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(img, 0, 0, 512, 512); img = cv; } catch (e) {}
+      }
+      t.image = img; t.needsUpdate = true;
+      return true;
+    };
+    let tries = 0;
+    const load = () => {
+      const url = "models/characters/skins/" + k + ".webp?v=196" + (tries ? "&r=" + tries : "");
+      try {
+        const ld = new T.ImageLoader(); ld.setCrossOrigin("anonymous");
+        ld.load(url, (img) => { put(img); }, undefined, () => {
+          if (++tries <= SKIN_TRIES) { setTimeout(load, 400 * tries); return; }
+          /* 같은 판(아틀라스)에 그린 다른 스킨 그림으로 대신한다 — 얼굴이 사라지는 것보다 낫다 */
+          const fb = ["nko", "nk", "rok"].map((n) => KCH.tex[n]).find((tx) => tx && tx.image);
+          if (fb && fb !== t) { t.image = fb.image; t.needsUpdate = true; }
+          window.__skinFail = (window.__skinFail || []).concat([k]);
+        });
+      } catch (e) { window.__skinFail = (window.__skinFail || []).concat([k]); }
+    };
+    load();
+    return t;
   };
   const kMat = (k) => KCH.mat[k] || (KCH.mat[k] = new T.MeshStandardMaterial({ map: kTex(k), roughness: 0.98, metalness: 0.0, envMapIntensity: 0.0 }));
   /* (v32) the rig's own animations, sampled by hand: each clip's rotation
@@ -25688,7 +25725,11 @@
     if (u.kN) {
       const N = u.kN, k = a.ph / 6.2832, run = sp > 3;
       kApply(u, "idle", now * 0.32 + a.x * 0.37, K_BODY, 1);
-      if (sp > 0) kApply(u, run ? "sprint" : "walk", k, K_BODY, 1);
+      /* (v196) the clips swing the legs 90° (sprint) / 60° (walk) around the hip while the
+         clip's own root hop is dropped, so at half stride a runner's feet were ~0.6 m off
+         the road and the crowd looked like it was hovering (1-1 opening, shot 2). Blending
+         the clip down keeps the stride but leaves the lowest foot at most ~0.1 m up. */
+      if (sp > 0) kApply(u, run ? "sprint" : "walk", k, K_BODY, run ? 0.5 : 0.7);
       if (a.p === "sit" || a.p === "drive" || a.p === "die") kApply(u, a.p, a.p === "die" ? 0.999 : 0, K_BODY, 1);
       if (a.p === "carry") { N["arm-left"].quaternion.setFromEuler(_ce.set(-1.35, 0, 0.12)); N["arm-right"].quaternion.setFromEuler(_ce.set(-1.35, 0, -0.12)); }
       if (a.p === "salute") { N["arm-right"].quaternion.setFromEuler(_ce.set(-2.15, -0.5, -0.75)); }
