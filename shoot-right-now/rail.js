@@ -14204,22 +14204,26 @@
     makeNamsan(S, 10, 150);
 
     /* ================= LANDMARKS ================= */
-    /* the big flag on the west block, hung 6.5 m up and facing the road */
-    const bigFlag = makeFlagPlane(S, "kr", 11.9, 6.0, 23.4, 4.6, 3.05, -2.55);
+    /* (v199) the big flag hangs flat on the south face of the corner block across the
+       junction, on a rod and two stand-off arms. It used to stand diagonally at the
+       east block's north-west corner (11.9, 6.0, 23.4, rotY -2.55), where the building
+       corner and its window ledges buried the right part of the cloth. */
+    const bigFlag = makeFlagPlane(S, "kr", 10.5, 6.0, 26.55, 4.6, 3.05, Math.PI);
     bigFlag.name = "bigFlag";
-    const fpole = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 4.4, 6), SOL.poleGray);
-    fpole.position.set(11.9, 7.7, 23.4);
-    fpole.rotation.z = Math.PI / 2;
-    S.add(fpole);
-    const fbase = new T.Mesh(new T.BoxGeometry(0.3, 0.9, 0.3), SOL.metalDark);
-    fbase.position.set(13.0, 7.9, 23.4);
-    S.add(fbase);
-    /* a second, smaller one on the far block, across the junction */
-    makeFlagPlane(S, "kr", -12.9, 7.6, 14.0, 4.2, 2.8, Math.PI / 2).name = "towerFlag";
+    /* the rod along the top edge, the two stand-off arms and their wall plates */
+    bx(S, 4.9, 0.12, 0.12, 10.5, 7.62, 26.55, SOL.poleGray, { noCast: 1 });
+    [8.6, 12.4].forEach((ax) => {
+      bx(S, 0.12, 0.12, 1.35, ax, 7.62, 27.12, SOL.poleGray, { noCast: 1 });
+      bx(S, 0.36, 0.5, 0.12, ax, 7.62, 27.52, SOL.metalDark, { noCast: 1 });
+    });
+    /* a second, smaller one on the far block, across the junction. (v199) it hangs
+       0.7 m clear of the facade on its bracket: at 0.1 m the swaying cloth cut into
+       the wall, and the window sills and floor ledges cut across the cloth. */
+    makeFlagPlane(S, "kr", -12.3, 7.6, 14.0, 4.2, 2.8, Math.PI / 2).name = "towerFlag";
     /* (v117) bracket arm from the block face: the flag used to hang 1.1 m in
        front of the wall with nothing holding it */
-    bx(S, 2.6, 0.12, 0.12, -13.5, 9.08, 14.0, SOL.poleGray, { noCast: 1 });
-    bx(S, 0.3, 0.6, 0.3, -14.0, 8.85, 14.0, SOL.metalDark, { noCast: 1 });
+    bx(S, 1.5, 0.12, 0.12, -12.85, 9.08, 14.0, SOL.poleGray, { noCast: 1 });
+    bx(S, 0.3, 0.6, 0.3, -12.86, 9.08, 14.0, SOL.metalDark, { noCast: 1 });
 
     makeRoadSign(S, 4.6, 20.4, Math.PI).name = "roadSign";
     makeBillboard(S, -9.4, 7.3, 27.45, 7.0, 3.5, Math.PI).name = "billboard";
