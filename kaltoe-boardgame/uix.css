@@ -42,3 +42,119 @@ canvas.cast-view,canvas.cast-still{border-radius:14px;box-shadow:inset 0 0 0 1px
 /* 한국어가 아닌 화면: '칼퇴!' 번역이 길어져(定時ダッシュ! · Clock out!) 동그란 버튼 안에서 두 줄로 작게 */
 html:not([lang=ko]) #unoCallBtn{font-size:11px!important;line-height:1.08;text-align:center;word-break:keep-all;overflow-wrap:anywhere;padding:0 7px!important}
  .uix-res-tip{margin:-4px 0 12px;padding:10px 12px;border-radius:14px;background:rgba(160,175,210,.1);border:1px solid rgba(160,175,210,.22);font-size:13px;line-height:1.45;color:#e6e9f2;text-align:left} .uix-res-tip b{color:#ffe39a;font-weight:900;margin-right:4px}
+
+/* ================= 플레이 화면 하단 적응형 광고 배너 (AdMob · 2026-12-29) =================
+   구글플레이(안드로이드 웹뷰) AdMob 래퍼에서만 html.has-play-banner 가 붙는다(monetize.js).
+   맨 아래 50px 배너 자리(--pb-h) + 툴바와의 안전 여백 16px(--pb-gap) 만큼 하단 툴바·판·하단 UI 를 올린다.
+   네이티브 배너가 웹뷰를 덮으면(overlay) 페이지가 50px 자리를 비우고, 웹뷰를 줄이면(pb-inset) 줄어든 웹뷰
+   아래에 배너가 따로 있으므로 16px 여백만 둔다. 토스(.ait)·일반 웹에서는 클래스가 붙지 않아 기존과 똑같다. */
+html.has-play-banner{--pb-h:50px;--pb-gap:16px;--pb-lift:calc(var(--pb-h) + var(--pb-gap));--pb-reserve:calc(var(--pb-lift) + var(--sab))}
+html.has-play-banner.pb-inset{--pb-h:0px}
+#playBanner{display:none}
+html.has-play-banner #playBanner{display:block;position:fixed;left:0;right:0;bottom:0;z-index:24;height:calc(var(--pb-h) + var(--sab));padding-bottom:var(--sab);box-sizing:border-box;background:#100d09;border-top:1px solid rgba(255,226,170,.14);box-shadow:0 -6px 18px rgba(0,0,0,.35)}
+html.has-play-banner.pb-inset #playBanner{display:none}
+#playBanner .pb-ad{height:var(--pb-h);display:none;align-items:center;justify-content:center;gap:8px;padding:0 12px;box-sizing:border-box;font-family:var(--ux-font);color:#e9dcc0;background:linear-gradient(180deg,#241c13,#17120c);overflow:hidden}
+html.pb-sim #playBanner .pb-ad{display:flex}
+#playBanner .pb-tag{flex:0 0 auto;font-size:10px;font-weight:800;line-height:1;padding:3px 5px;border-radius:4px;background:rgba(240,207,122,.16);color:var(--ux-gold);border:1px solid rgba(240,207,122,.4)}
+#playBanner .pb-t{flex:0 1 auto;min-width:0;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#playBanner .pb-go{flex:0 0 auto;font-size:11px;font-weight:900;color:#2a1d08;background:linear-gradient(180deg,#ffe39a,#d6a440);border-radius:99px;padding:5px 10px}
+/* 판(3D 캔버스)은 배너+여백만큼 아래를 비워 그 위 공간에 자연스럽게 다시 맞춘다 (resize 를 다시 쏴 카메라 보정) */
+html.has-play-banner #chessMount{bottom:var(--pb-reserve)}
+@media (orientation:portrait),(min-height:501px){
+  html.has-play-banner .uix-dock{bottom:calc(var(--pb-lift) + var(--ux-sb))}
+  html.has-play-banner #coachTut{bottom:calc(86px + var(--pb-lift) + var(--ux-sb,var(--sab,env(safe-area-inset-bottom,0px))))}
+  html.has-play-banner #coachHint{bottom:calc(92px + var(--pb-lift) + var(--ux-sb,var(--sab,env(safe-area-inset-bottom,0px))))}
+  html.has-play-banner body:has(#uno.active) #coachTut{bottom:calc(176px + var(--pb-lift) + var(--ux-sb,var(--sab,env(safe-area-inset-bottom,0px))))}
+  html.has-play-banner #uixReopen{bottom:calc(86px + var(--pb-lift) + var(--ux-sb))}
+  html.has-play-banner #omok .zoom3d,html.has-play-banner #othello .zoom3d,html.has-play-banner #janggi .zoom3d,html.has-play-banner #baduk .zoom3d,html.has-play-banner #uno .zoom3d,html.has-play-banner #chessMount .zoom{bottom:calc(14px + var(--pb-lift) + var(--ux-sb))!important}
+  html.has-play-banner #chessMount .hint{bottom:calc(16px + var(--pb-lift) + var(--ux-sb,var(--sab)))} 
+  html.has-play-banner #uno #unoHand{bottom:calc(var(--ux-dock-h) + 20px + var(--pb-lift) + var(--ux-sb))!important}
+  html.has-play-banner .uix-unoact{bottom:calc(var(--ux-dock-h) + 140px + var(--pb-lift) + var(--ux-sb))}
+}
+@media (min-width:721px) and (min-height:501px){
+  html.has-play-banner #uno #unoHand{bottom:calc(var(--ux-dock-h) + 36px + var(--pb-lift) + var(--ux-sb))!important}
+  html.has-play-banner .uix-unoact{bottom:calc(var(--ux-dock-h) + 22px + var(--pb-lift) + var(--ux-sb))}
+}
+@media (max-width:899px),(max-height:599px){
+  html.has-play-banner #chessMount .panel{bottom:calc(var(--ux-dock-h) + 22px + var(--pb-lift) + var(--ux-sb))!important}
+}
+@media (min-width:900px) and (min-height:600px){
+  html.has-play-banner #chessMount .panel{bottom:calc(14px + var(--pb-lift) + var(--ux-sb))}
+}
+@media (max-width:720px){
+  html.has-play-banner #chessMount .sidepanel{bottom:calc(var(--ux-dock-h) + 22px + var(--pb-lift) + var(--ux-sb))!important}
+}
+@media (max-height:500px) and (orientation:landscape){
+  html.has-play-banner #uno #unoHand{bottom:calc(16px + var(--pb-lift) + var(--ux-sb))!important}
+  html.has-play-banner .uix-unoact{bottom:calc(10px + var(--pb-lift) + var(--ux-sb))}
+  html.has-play-banner .uix-status{bottom:calc(10px + var(--pb-lift) + var(--ux-sb))}
+}
+
+/* ================= 하단 배너 위로: 바텀 시트 · 메뉴 · 모달 · 결과 (2026-12-30) =================
+   PR #855 의 플레이 화면 하단 배너(html.has-play-banner, --pb-lift = 50px 자리 + 16px 여백)가
+   게임 메뉴 시트의 '닫기' 버튼처럼 바닥에 붙는 UI 를 덮던 문제(리버시 실기기 제보)를 같은 유형 전체에 적용.
+   - 바텀 시트: 시트 상자/레이어를 --pb-lift 만큼 올리고 높이 상한도 그만큼 줄여 화면 위로 넘치지 않게.
+   - 가운데 모달·결과: 아래 패딩에 --pb-lift 를 더해 카드를 올리고, 길면 카드 안에서 스크롤.
+   - 배너가 없는 웹/토스/광고 제거 환경에는 html.has-play-banner 가 없어 var(--pb-lift,0px)=0 → 기존과 똑같다.
+   meta.css 의 html.has-adb 규칙(--adb 56px, 옛 배너)보다 우선하도록 body 를 끼워 특이도를 올린다. */
+
+/* 1) 게임 메뉴 / 더보기 / 설정 시트 (uix.js #uixSheet) — 실기기 제보 건 */
+@media (max-width:699.98px){
+  html.has-play-banner .uix-sheet-box{margin-bottom:calc(10px + var(--ux-sb) + var(--pb-lift,0px));max-height:min(86vh,calc(100vh - 10px - var(--ux-sb) - var(--pb-lift,0px)))}
+}
+@media (min-width:700px){
+  html.has-play-banner .uix-sheet{padding-bottom:var(--pb-lift,0px)}
+  html.has-play-banner .uix-sheet-box{max-height:min(86vh,calc(100vh - 16px - var(--pb-lift,0px)))}
+}
+/* 시트를 닫은 뒤에도 110% 만 내려가면 올려 둔 높이(--pb-lift)만큼 손잡이 머리가 배너 위로 보인다 — --pb-lift 만큼 더 내린다 */
+html.has-play-banner .uix-sheet:not(.show) .uix-sheet-box{transform:translateY(calc(110% + var(--pb-lift,0px)))}
+
+/* 2) 설정 · 안내 시트와 확인 모달 (settings-ui.js .su-layer) */
+html.has-play-banner body .su-layer:not(.mid){padding-bottom:var(--pb-lift,0px)}
+html.has-play-banner body .su-layer:not(.mid) .su-box{max-height:min(86vh,calc(100vh - var(--pb-lift,0px)))}
+html.has-play-banner body .su-layer.mid{padding-bottom:calc(20px + var(--pb-lift,0px))}
+html.has-play-banner body .su-layer.mid .su-box{max-height:min(86vh,calc(100vh - 40px - var(--pb-lift,0px)))}
+
+/* 3) 공용 바텀 시트 · 모달 (meta.js Meta.sheet / Meta.modal) */
+html.has-play-banner body .tg-sheet-box{margin-bottom:calc(8px + var(--sab) + var(--pb-lift,0px));max-height:min(84vh,calc(100vh - 8px - var(--sab) - var(--pb-lift,0px)))}
+html.has-play-banner body .tg-sheet:not(.show) .tg-sheet-box{transform:translateY(calc(110% + var(--pb-lift,0px)))}
+html.has-play-banner body .tg-modal{padding-bottom:calc(20px + var(--pb-lift,0px))}
+html.has-play-banner body .tg-card{max-height:calc(100vh - 40px - var(--pb-lift,0px));overflow-y:auto}
+
+/* 4) 규칙 시트 (rules.js .rule-card) */
+html.has-play-banner body .rule-card{padding-bottom:var(--pb-lift,0px)}
+html.has-play-banner body .rule-box{max-height:min(78vh,calc(100vh - 8px - var(--pb-lift,0px)))}
+
+/* 5) 결과 · 게임 종료 팝업 (uix.js #uixResult) */
+html.has-play-banner #uixResult{padding-bottom:calc(20px + var(--pb-lift,0px))}
+html.has-play-banner #uixResult .uix-res-card{max-height:calc(100vh - 40px - var(--pb-lift,0px));overflow-y:auto}
+
+/* 6) 원카드 튜토리얼 · 휴대폰 넘기기 (main.css .unotut / onecard.css .uno-handoff) */
+html.has-play-banner body .unotut{padding-bottom:calc(20px + var(--pb-lift,0px))}
+html.has-play-banner body .unotut-box{max-height:min(88vh,calc(100vh - 40px - var(--pb-lift,0px)))}
+html.has-play-banner body .uno-handoff{padding-bottom:calc(24px + var(--pb-lift,0px))}
+
+/* 7) 휴게실 빠른 한판 시트 · 팝업 · 결과 (quick.js) */
+html.has-play-banner body .qk-sheet{padding-bottom:var(--pb-lift,0px)}
+html.has-play-banner body .qk-box{max-height:min(88vh,calc(100vh - var(--pb-lift,0px)))}
+html.has-play-banner body .qk-sheet:not(.show) .qk-box{transform:translateY(calc(110% + var(--pb-lift,0px)))}
+html.has-play-banner body .qk-pop{padding-bottom:calc(22px + var(--pb-lift,0px))}
+html.has-play-banner body .qk-res{padding-bottom:calc(18px + var(--pb-lift,0px))}
+html.has-play-banner body .qk-rescard{max-height:min(92vh,calc(100vh - 36px - var(--pb-lift,0px)))}
+
+/* 8) 그 밖의 가운데 모달 (순위표 · 사원증 · 도감 · 공지) */
+html.has-play-banner body .lbmodal{padding-bottom:calc(16px + var(--pb-lift,0px))}
+html.has-play-banner body .kc-ov{padding-bottom:calc(14px + var(--pb-lift,0px))}
+html.has-play-banner body .kc-box{max-height:calc(100vh - 28px - var(--pb-lift,0px))}
+html.has-play-banner body .col-ov{padding-bottom:calc(12px + var(--pb-lift,0px))}
+html.has-play-banner body .col-box{max-height:min(90vh,calc(100vh - 24px - var(--pb-lift,0px)))}
+html.has-play-banner #tgNotice{padding-bottom:calc(18px + var(--pb-lift,0px))}
+
+/* 9) 바닥에 붙는 바 · 토스트 (AI 복기 하단 바 · 설정 토스트) */
+html.has-play-banner body .tg-rbar{bottom:calc(12px + var(--sab) + var(--pb-lift,0px))}
+html.has-play-banner body .su-toast{bottom:calc(26px + var(--sab,env(safe-area-inset-bottom,0px)) + var(--pb-lift,0px))}
+
+/* 10) 가로 폰: 도크가 오른쪽 가운데 세로 기둥이라 아래 끝이 배너에 3px 걸린다 — 배너 절반만큼 위로 */
+@media (max-height:500px) and (orientation:landscape){
+  html.has-play-banner .uix-dock{top:calc(50% - var(--pb-lift,0px) / 2)}
+}
