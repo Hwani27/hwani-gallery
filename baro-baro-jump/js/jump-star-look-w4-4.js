@@ -227,9 +227,10 @@ gl_FragColor=vec4(col,1.0);
    const gm=new T.Mesh(merge(g),glowM);gm.name="ufolook";gm.frustumCulled=false;gm.position.set(W/2,0,-2.45);W3.group.add(gm);
   }
 
-  /* 3b) 창 기둥(멀리언): 7칸마다 서서 창을 나눈다. 밑동은 사일 뒤에 묻혀 바닥에 단단히 선다 */
-  {const H=9.6,list=[],gl=[];
-   for(let x=2;x<W+8;x+=7){list.push({x,y:2.36,z:-4.3,s:1,k:1,h:.97+R()*.06});gl.push({x,y:2.36,z:-4.3,s:1,k:1,h:.97+R()*.06})}
+  /* 3b) 창 기둥(멀리언): 7칸마다 서서 창을 나눈다. 밑동은 사일 뒤에 묻혀 바닥에 단단히 선다.
+        기둥 높이를 조금 늘려(h 0.97~1.03) 둥근 꼭대기가 천장 빔(아래 12.31) 안으로 확실히 파고들게 해, 기둥 윗끝이 빔에 살짝 못 닿는 틈이 없게 한다 */
+  {const H=9.95,list=[],gl=[];
+   for(let x=2;x<W+8;x+=7){const hh=.97+R()*.06;list.push({x,y:2.36,z:-4.3,s:1,k:1,h:hh});gl.push({x,y:2.36,z:-4.3,s:1,k:1,h:hh})}
    field(mullionGeo(H),bodyM,list,{W:48});
    field(mullionGlowGeo(H),glowM,gl,{W:48,recv:false});
   }

@@ -212,20 +212,38 @@ if(an.y>0.62){/* 윗면: 밝은 판석 + 앞자락 밝은 테 + 이음매 */
   cc*=0.94+0.12*lh(floor(vec2(vLw.x*15.0,vLw.z*11.0))+3.3);
   float mo=smoothstep(0.82,0.99,lh(vec2(floor(vLw.x),9.0)))*smoothstep(0.5,0.44,vLw.z)*smoothstep(0.42,0.5,ex);
   cc=mix(cc,uMoss,mo*0.4);
-}else{/* 옆면: 두 켜 석재 블록 */
+}else{/* 옆면: 두 켜 석재 블록 — 안쪽 면·빛/그늘 베벨·반점·균열로 벽돌 요철을 살린다 */
   vec2 q=an.x>an.z?vec2(vLw.z+31.0,vLw.y):vec2(vLw.x,vLw.y);
   float row=floor(q.y/0.5);
   float sx=q.x/0.5+lh(vec2(row,7.7))*0.5;
   vec2 id=vec2(floor(sx),row);
   vec2 lp=vec2((fract(sx)-0.5)*0.5,(fract(q.y/0.5+0.001)-0.5)*0.5);
-  vec2 hs=vec2(0.25-0.03,0.25-0.028);
-  float d=lbox(lp,hs,0.04);
-  float ins=1.0-smoothstep(-0.022,0.022,d);
+  vec2 hs=vec2(0.25-0.026,0.25-0.026);
+  float aa=max(0.011,length(fwidth(q))*0.8);
+  float d=lbox(lp,hs,0.042);
+  float ins=1.0-smoothstep(-aa,aa,d);
   float rv=lh(id+1.7);
-  vec3 st=mix(uA,uB,rv);st=mix(st,uC,step(0.80,lh(id+4.9))*0.8);st=mix(st,uV,step(0.93,lh(id+8.1))*0.7);
-  float bevel=smoothstep(-0.75,0.85,-lp.x/hs.x*0.5+lp.y/hs.y*0.62);
-  st*=0.80+0.34*bevel;
-  st*=0.92+0.16*lh(floor(lp*vec2(15.0,13.0))+id*2.1);
+  /* 돌마다 짙고 옅음·보랏빛 돌 섞기 (단색 판 느낌 없애기) */
+  vec3 st=mix(uA,uB,rv);st=mix(st,uC,step(0.68,lh(id+4.9))*0.85);st=mix(st,uV,step(0.90,lh(id+8.1))*0.85);
+  st*=0.84+0.34*lh(id+2.3);
+  /* 베벨: 안쪽 면은 고르게, 가장자리 챔퍼는 위·왼쪽 밝고 아래·오른쪽 어두운 면 명암 */
+  float faceT=lp.y/hs.y,faceS=-lp.x/hs.x;
+  float dir=faceT*0.66+faceS*0.52;
+  float cham=smoothstep(-0.095,0.0,d);
+  st*=1.05+0.52*cham*clamp(dir,-1.0,1.0)-0.34*cham*clamp(-dir,0.0,1.0);
+  /* 안쪽 면 가장자리 어두운 홈 선 + 위·왼쪽 림 하이라이트 */
+  float line=1.0-smoothstep(0.0,0.026,abs(d+0.072));
+  st*=1.0-0.30*line;
+  st+=mix(uC,uTopHi,0.30)*line*smoothstep(0.15,0.85,dir)*0.42;
+  /* 안쪽 돌결: 가로 결 + 미세 반점 */
+  float gr=sin(lp.y*62.0+id.x*1.9+lh(id+3.0)*6.0)*0.5+0.5;st*=0.93+0.12*gr;
+  float pt=lh(floor(lp*vec2(27.0,27.0))+id*3.7);st*=1.0+0.15*(step(0.84,pt)-0.40);
+  /* 드문 돌의 이가 간 균열 */
+  float cr=step(0.80,lh(id+21.0))*smoothstep(-0.015,-0.06,d);
+  float cxv=abs(fract(lp.x*3.4+lp.y*2.5+lh(id+5.0)*3.0)-0.5);
+  st=mix(st,st*0.50,smoothstep(0.475,0.5,cxv)*cr);
+  /* 이끼 얼룩 (드물게) */
+  st=mix(st,uMoss,step(0.90,lh(id+33.0))*smoothstep(-0.02,0.03,d)*0.32);
   cc=mix(uGap,st,ins);
 }
 /* 횃불 빛웅덩이(1D 풀 텍스처): 바닥 쪽에 따뜻하게 번짐 — 추가 조명 0 */
@@ -298,7 +316,7 @@ function after(def){
   const W3=A.W3,L=A.L,M=A.M;
   const V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
   /* 바닥·고체 블록: 꿈빛 남보라 석재 */
-  const floorM=stoneBlockMat({a:V("#141b3e"),b:V("#1a224a"),c:V("#222b5c"),v:V("#231e54"),gap:V("#030414"),topA:V("#2b366c"),topB:V("#242f5e"),topHi:V("#6e82da"),moss:V("#2f6f8a"),warm:V("#e6913e")},"floor");
+  const floorM=stoneBlockMat({a:V("#1b2550"),b:V("#232d5e"),c:V("#2d3a70"),v:V("#2e2766"),gap:V("#030414"),topA:V("#2b366c"),topB:V("#242f5e"),topHi:V("#6e82da"),moss:V("#2f6f8a"),warm:V("#e6913e")},"floor");
   /* 깨지는 벽돌: 보랏빛 꿈돌 */
   const brickM=stoneBlockMat({a:V("#332c74"),b:V("#3e358a"),c:V("#4f45a2"),v:V("#5f3f96"),gap:V("#0c0822"),topA:V("#5549ac"),topB:V("#463c98"),topHi:V("#9a8fe8"),moss:V("#4a80b8"),warm:V("#ffa050")},"brick");
   S.mats=[floorM,brickM];

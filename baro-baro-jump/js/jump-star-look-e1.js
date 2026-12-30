@@ -418,8 +418,8 @@ function buildWorldScenery(def){
     const wl=Math.cos(yaw)*w*s;shadows.push({x,y:1.357,z:z+.6,s:1,w:wl*1.55,h:(d+2.4)*s*.95,k:1});
     S.pool.push([x,1.35+wl*.22,1.0,1]);
   }
-  /* 마을 안팎의 기운 탑들 */
-  const towerXs=[16,42,68,96,124,150,177];
+  /* 마을 안팎의 기운 탑들 (원작처럼 24칸 간격, 체크포인트 x94.5 앞 탑은 그 왼쪽 x87 자리에) */
+  const towerXs=[15,39,63,87,111,135,159,183];
   towerXs.forEach((tx,i)=>{
     const tw=1.7+R()*.4,th=4.4+R()*1.5,rh=.9+R()*.45;
     const gb=towerLocal(R,tw,th,rh);
@@ -433,8 +433,8 @@ function buildWorldScenery(def){
   if(stat.parts.length){const vm=new T.Mesh(merge(stat.parts,ZK),houseM);vm.name="e1look";vm.castShadow=false;vm.receiveShadow=false;vm.frustumCulled=false;W3.group.add(vm);S.villageM=vm}
   if(stat.glows.length){const gm=new T.Mesh(merge(stat.glows,["position","normal","color"]),glowM);gm.name="e1look";gm.frustumCulled=false;W3.group.add(gm);S.villageGlow=gm}
 
-  /* 거꾸로 떠다니는 집들 (원작의 상징) + 보랏빛 빛망울 */
-  const fxs=[15.5,49,83,117,151,182.5];
+  /* 거꾸로 떠다니는 집들 (원작의 상징) + 보랏빛 빛망울 — 원작처럼 24~32칸 간격이라 체크포인트(94.5) 으로도 한 채(98)가 걸린다 */
+  const fxs=[15.5,46,74,98,126,152,181];
   const gt=glowTex();
   fxs.forEach((fx,i)=>{
     const w=2.55+R()*.4,h=1.65+R()*.3,d=2.0;

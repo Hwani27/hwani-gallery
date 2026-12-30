@@ -621,6 +621,14 @@ function after(def){
   (L.movers||[]).forEach(m=>{const mesh=m.mesh;if(!mesh)return;try{mesh.geometry=A.bevelBox(m.w,.36,1.1,.07)}catch(e){}mesh.material=movM;mesh.children.forEach(c=>{if(c.isMesh)c.material=silverM})});
   /* 벽 등불 실광원·촛대 실광원 */
   W3.lightSpots.forEach(s=>{if(s.col===16751168||s.col===16748608)s.i*=.55});
+  /* 중앙 아치(보스 무대) 앞에 남아 떠 보이던 원작 벽 램프(기본 횃불)·쇠 걸쇠·그 실광원을 가린다 */
+  if(L.arena){const a0=L.arena.x0-2,a1=L.arena.x1+2;
+    W3.group.children.forEach(o=>{
+      if(o.isGroup&&o.children&&o.children.length===4&&Math.abs(o.position.z+1.3)<.05&&Math.abs(o.position.y-6.3)<.8&&o.position.x>a0&&o.position.x<a1)o.visible=false;
+      else if(o.isMesh&&o.geometry&&o.geometry.parameters&&Math.abs((o.geometry.parameters.width||0)-.1)<.01&&Math.abs((o.geometry.parameters.height||0)-.36)<.01&&Math.abs(o.position.z+1.45)<.05&&o.position.x>a0&&o.position.x<a1)o.visible=false;
+    });
+    W3.lightSpots.forEach(s=>{if(s.col===16748608&&Math.abs(s.z+.4)<.05&&s.x>a0&&s.x<a1)s.i=0});
+  }
   if(S.spots&&S.spots.length)W3.lightSpots=W3.lightSpots.concat(S.spots);
   if(A.sky)A.sky.visible=false;const X=A.SKY1512;if(X&&X.veil)X.veil.visible=false;
   A.scene.background=lin(PAL.skyMid);A.scene.fog.color.copy(HZC);light();

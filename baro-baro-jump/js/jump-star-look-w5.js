@@ -18,6 +18,12 @@ const lin=h=>new T.Color(h).convertSRGBToLinear();
 const PAL={skyTop:"#56ade8",skyMid:"#93d1f4",skyLow:"#ffc69e",skyHor:"#ffe4c8",wash:"#fff0d8",peach:"#ffb083",haze:"#ffdcb8",hazeWarm:"#f3c9a2",lit:"#fff6e4",shade:"#d8b394",sunA:"#fff4c8",sunB:"#ffd68a"};
 const HZC=lin(PAL.haze);
 let S=null;
+let bannerCssEl=null;
+/* 이 무대(5-1 종이 꽃 초원)에서만: 크림빛 안개·하늘 위 흰 배너 글자(#baMsg)에 진한 갈색 테를 둘러 또렷하게 읽히게 (다른 무대 영향 없음) */
+function setBannerCss(v){try{
+  if(v&&!bannerCssEl){bannerCssEl=document.createElement("style");bannerCssEl.id="w5BannerContrast";bannerCssEl.textContent="body.w5bcc #blockaction #baMsg{color:#fffdf2;text-shadow:-2px -2px 0 rgba(86,48,20,.96),2px -2px 0 rgba(86,48,20,.96),-2px 2px 0 rgba(86,48,20,.96),2px 2px 0 rgba(86,48,20,.96),0 0 16px rgba(70,36,12,.72),0 4px 14px rgba(40,20,6,.55);}body.w5bcc #blockaction #baMsg span{opacity:1;text-shadow:0 1px 0 rgba(86,48,20,.95),0 0 8px rgba(70,36,12,.7),0 2px 8px rgba(40,20,6,.6);}";(document.head||document.documentElement).appendChild(bannerCssEl)}
+  document.body.classList.toggle("w5bcc",!!v);
+}catch(e){}}
 const rand=seed=>{let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 
@@ -164,18 +170,18 @@ function tuftGeo(){const parts=[],R=rand(311);
   for(let k=0;k<4;k++){const g=new T.ConeGeometry(.032,.24+R()*.09,3);g.rotateZ((k-1.5)*.26);g.translate((k-1.5)*.07,.11,0);parts.push(paint(g,"#7ec984","#b9e8a2",0,.34))}
   return merge(parts)}
 function windmillBodyGeo(roofA,roofB){const parts=[];
-  parts.push(paint(new T.CylinderGeometry(.5,.78,2.8,8).translate(0,1.4,0),"#c08b5c","#ecc995",0,2.8));
-  parts.push(paint(new T.CylinderGeometry(.9,.98,.26,8).translate(0,.13,0),"#b9885c","#e2bf94",0,.26));
+  parts.push(paint(new T.CylinderGeometry(.5,.78,2.8,8).translate(0,1.4,0),"#8a5632","#c9976a",0,2.8));
+  parts.push(paint(new T.CylinderGeometry(.9,.98,.26,8).translate(0,.13,0),"#7e4c2a","#b98a5e",0,.26));
   parts.push(paint(new T.ConeGeometry(1.0,1.15,8).translate(0,3.37,0),roofB,roofA,2.8,3.95));
-  parts.push(paint(new T.BoxGeometry(.36,.6,.12).translate(0,.5,.70),"#7e5238","#a87450",.2,.8));
+  parts.push(paint(new T.BoxGeometry(.36,.6,.12).translate(0,.5,.70),"#6a3f28","#9a6640",.2,.8));
   parts.push(paint(new T.CircleGeometry(.15,10).translate(0,1.86,.61),"#ffe9a8","#ffd070",1.8,2.0));
   parts.push(paint(new T.IcosahedronGeometry(.09,0).scale(1.2,1.0,.8).translate(0,3.98,0),"#ffd45e","#ffab30",3.9,4.05));
   return merge(parts)}
-function windmillBladeGeo(){const parts=[paint(new T.IcosahedronGeometry(.17,1),"#ffd45e","#ffb93e",-.2,.2)];
+function windmillBladeGeo(){const parts=[paint(new T.IcosahedronGeometry(.17,1),"#f2b23a","#ffd45e",-.2,.2)];
   for(let k=0;k<4;k++){const a=k*Math.PI/2;
-    let g=new T.BoxGeometry(.09,2.15,.05).translate(0,1.25,0);g.rotateZ(a);parts.push(paint(g,"#d9b486","#f0d6b0",-.2,2.3));
-    g=new T.BoxGeometry(.46,1.05,.04).translate(.27,1.62,.02);g.rotateZ(a);parts.push(paint(g,"#f8e4c0","#e8c79c",-.2,2.3));
-    g=new T.BoxGeometry(.46,.26,.045).translate(.27,1.02,.02);g.rotateZ(a);parts.push(paint(g,"#f27e6e","#ffb7a4",-.2,2.3))}
+    let g=new T.BoxGeometry(.09,2.15,.05).translate(0,1.25,0);g.rotateZ(a);parts.push(paint(g,"#a87848","#d2a874",-.2,2.3));
+    g=new T.BoxGeometry(.46,1.05,.04).translate(.27,1.62,.02);g.rotateZ(a);parts.push(paint(g,"#fff6e2","#ecc58c",-.2,2.3));
+    g=new T.BoxGeometry(.46,.26,.045).translate(.27,1.02,.02);g.rotateZ(a);parts.push(paint(g,"#d94f3f","#f5866f",-.2,2.3))}
   return merge(parts)}
 function fenceGeo(){const parts=[];
   [-1.02,1.02].forEach(x=>parts.push(paint(new T.BoxGeometry(.14,1.08,.16).translate(x,.54,0),"#ecd0ad","#fff2dc",0,1.1)));
@@ -187,9 +193,9 @@ function fenceGeo(){const parts=[];
 function signGeo(){const parts=[];
   parts.push(paint(new T.BoxGeometry(.1,1.28,.1).translate(0,.64,0),"#b9895e","#dcb388",0,1.28));
   parts.push(paint(new T.IcosahedronGeometry(.075,0).translate(0,1.32,0),"#ffd45e","#ffb93e",1.25,1.4));
-  parts.push(paint(new T.BoxGeometry(.86,.32,.05).translate(0,1.0,.08),"#ff9b8e","#ffc4b2",.84,1.16));
-  [1,-1].forEach(s=>{const g=new T.BoxGeometry(.24,.3,.045);g.rotateZ(s*.52);g.translate(s*.52,.995,.08);parts.push(paint(g,"#ff8b80","#ffb4a4",.84,1.16))});
-  parts.push(paint(new T.BoxGeometry(.62,.07,.06).translate(0,1.0,.086),"#fff6e2","#ffe9cc",.95,1.05));
+  parts.push(paint(new T.BoxGeometry(.86,.32,.05).translate(0,1.0,.08),"#e04a3c","#ff8676",.84,1.16));
+  [1,-1].forEach(s=>{const g=new T.BoxGeometry(.24,.3,.045);g.rotateZ(s*.52);g.translate(s*.52,.995,.08);parts.push(paint(g,"#d8443a","#f47262",.84,1.16))});
+  parts.push(paint(new T.BoxGeometry(.62,.07,.06).translate(0,1.0,.086),"#ffffff","#fff7e6",.95,1.05));
   return merge(parts)}
 function cloudGeo(seed){const R=rand(seed),circles=[];let x=0;const n=4+Math.floor(R()*2);
   for(let i=0;i<n;i++){const r=.5+R()*.55;circles.push([x+r*.42, r*.52+(R()*.16), r]);x+=r*.72}
@@ -211,6 +217,7 @@ function world(def){
   const W3=A.W3,L=A.L,R=rand(5201),low=A.GQ&&A.GQ.level==="low";
   S={group:W3.group,layers:[],clouds:[],windmills:[],t:0};
   W3.far.visible=false;
+  setBannerCss(true);
   const addLayer=(m,f,baseY,fy)=>{m.name="paperlook";m.frustumCulled=false;m.castShadow=m.receiveShadow=false;W3.group.add(m);S.layers.push({m,f,x:m.position.x,y:baseY===undefined?m.position.y:baseY,fy:fy||0});return m};
 
   /* 하늘: 크림 → 파스텔 피치 → 하늘빛 종이질감 + 수채화 번짐 */
@@ -306,9 +313,9 @@ gl_FragColor=vec4(k,1.0);
     field(sg0,sm0,list,{r:1.6,W:60})}
 
   /* 종이 풍차: 크림 기둥 + 파스텔 지붕 + 도는 네 날개 */
-  {const roofSets=[["#e8605a","#ff9f8a"],["#5f95d0","#a9cdf0"],["#e8a844","#ffd48a"]],bodyG=roofSets.map(q=>windmillBodyGeo(q[0],q[1])),bladeG=windmillBladeGeo();
+  {const roofSets=[["#ec7a68","#a8342c"],["#6fa6e2","#2f5c94"],["#f2b654","#9e6218"]],bodyG=roofSets.map(q=>windmillBodyGeo(q[0],q[1])),bladeG=windmillBladeGeo();
     const bodyMs=roofSets.map(()=>new T.MeshLambertMaterial({vertexColors:true})),bladeM=new T.MeshLambertMaterial({vertexColors:true});
-    [[18,-13.5,.82,0],[46,-16,.9,1],[76,-12.5,.76,2],[114,-15,.86,0],[150,-13.5,.8,1],[186,-14.5,.88,2]].forEach((q,i)=>{const x=q[0],z=q[1],s=q[2],k=q[3];const y=gy(x,z);
+    [[18,-11.6,.95,0],[46,-12.4,1.02,1],[76,-10.8,.9,2],[114,-12.2,.98,0],[150,-11.4,.94,1],[186,-12.0,1.0,2]].forEach((q,i)=>{const x=q[0],z=q[1],s=q[2],k=q[3];const y=gy(x,z);
       const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(s);g.name="paperlook";S.group.add(g);
       const bm=new T.Mesh(bodyG[k],bodyMs[k]);bm.frustumCulled=false;g.add(bm);
       const bl=new T.Mesh(bladeG,bladeM);bl.position.set(0,2.55,.95);bl.frustumCulled=false;g.add(bl);
@@ -335,8 +342,9 @@ gl_FragColor=vec4(k,1.0);
 
 /* ---------- 발판·빛: 월드가 다 지어진 뒤 ---------- */
 function after(def){
-  if(!on(def)){if(S){S=null;try{A.renderer.toneMappingExposure=1.15}catch(e){}}return}
+  if(!on(def)){setBannerCss(false);if(S){S=null;try{A.renderer.toneMappingExposure=1.15}catch(e){}}return}
   if(!S)return;
+  setBannerCss(true);
   const W3=A.W3,L=A.L,M=A.M,R=rand(77);
   const V=h=>{const c=lin(h);return new T.Vector3(c.r,c.g,c.b)};
   const groundM=paperMat({a:V("#dcb180"),b:V("#cf9f6e"),c:V("#efd2a6"),gap:V("#8c5d3d"),w:.5,h:.5},"ground");

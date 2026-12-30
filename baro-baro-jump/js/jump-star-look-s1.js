@@ -149,7 +149,8 @@ function vaultRow(R,x0,x1,z,o){
   const boxAt=(x,y0,w,h,d,lo,hi)=>{const g=new T.BoxGeometry(w,h,d||1.2);g.translate(x,y0+h/2,z);g.computeVertexNormals();put(g,lo,hi,y0+h)};
   const cylAt=(x,y0,r,h,lo,hi,seg)=>{const g=new T.CylinderGeometry(r,r,h,seg||8,1,false);g.translate(x,y0+h/2,z);g.computeVertexNormals();put(g,lo,hi,y0+h)};
   const domeAt=(x,y0,r,hm)=>{const g=new T.SphereGeometry(r,12,5,0,6.2832,0,1.571);g.scale(1,hm,0.7);g.translate(x,y0,z);g.computeVertexNormals();put(g,o.lo,o.hi,y0+r*hm)};
-  const octa=(x,y0,r,sy,lo,hi)=>{const g=new T.OctahedronGeometry(r,0);g.scale(1,sy,1);g.translate(x,y0+r*sy,z);put(g,lo,hi,y0+r*sy*2)};
+  /* 금빛 마름모 꼭지: 밑동을 받침 보·돔 속으로 30% 파묻어 꼭짓점만 닿는 뜬 틈 없이 단단히 설치 */
+  const octa=(x,y0,r,sy,lo,hi)=>{const g=new T.OctahedronGeometry(r,0);g.scale(1,sy,1);const snk=r*sy*.30;g.translate(x,y0+r*sy-snk,z);put(g,lo,hi,y0+r*sy*2-snk)};
   const door=(x,cy,r)=>{
     const ro=new T.CylinderGeometry(r*1.16,r*1.16,.5,16,1,false);ro.rotateX(Math.PI/2);ro.translate(x,cy,z+.85);ro.computeVertexNormals();put(ro,goldLo,goldHi,cy+r*1.16);
     const di=new T.CylinderGeometry(r,r,.45,16,1,false);di.rotateX(Math.PI/2);di.translate(x,cy,z+1.0);di.computeVertexNormals();put(di,o.lo,o.hi,cy+r);
