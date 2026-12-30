@@ -253,6 +253,8 @@
     box.appendChild(segRow('🎵', '배경음악', '대국 중 은은한 음악', bgmLvGet, bgmLvSet));
     box.appendChild(switchRow('📳', '진동', vibSupported() ? '두거나 이길 때 짧게 떨려요' : '이 기기는 진동을 지원하지 않아요', vibOn, setVib, !vibSupported()));
     if (window.Haptics && Haptics.setSoft && vibSupported()) box.appendChild(switchRow('🪶', '진동 약하게', '진동을 짧고 가볍게', function () { return Haptics.isSoft(); }, function (v) { Haptics.setSoft(v); }, !vibOn()));
+    box.appendChild(el('div', 'su-sec', '화면'));
+    box.appendChild(switchRow('🔋', '배터리 절약 (30fps)', '기본은 초당 30장이에요. 끄면 초당 60장으로 더 부드럽게 그려요', function () { return window.FPS30 ? FPS30.on() : true; }, function (v) { if (window.FPS30) FPS30.set(v); }));
     box.appendChild(el('div', 'su-sec', '접근성'));
     box.appendChild(fsRow());
     box.appendChild(switchRow('🎨', '색약 친화 마커', '힌트·마지막 수·장기 말을 색과 모양으로 함께 표시', function () { return a11yGet('cb'); }, function (v) { a11ySet('cb', v); }));

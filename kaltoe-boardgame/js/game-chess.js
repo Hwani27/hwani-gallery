@@ -1810,6 +1810,8 @@ function animate(){
   _chRaf=requestAnimationFrame(animate);
   const S=(window.BOARD_GFX_STATS=window.BOARD_GFX_STATS||{ticks:0,renders:0,rests:0});S.ticks++;
   const now=performance.now();
+  // 배터리 절약(기본 30fps): 마지막으로 그린 뒤 1/30초가 지나기 전에는 건너뛰어요. animate._last 는 그대로 두어 dt 가 누적돼요.
+  if(window.FPS30&&FPS30.skip(now,animate._last||now))return;
   const dt=Math.min(0.05,(now-(animate._last||now))/1000);animate._last=now;
   updateEffects(dt);
   updateCam();

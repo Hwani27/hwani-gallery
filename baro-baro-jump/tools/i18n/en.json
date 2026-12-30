@@ -511,7 +511,7 @@
   "\"💬 대사 글자: \"": "\"💬 Dialogue text: \"",
   "\"🦘 점프 여유: \"": "\"🦘 Jump Assist: \"",
   "\"⏱ 기록 타이머: \"": "\"⏱ Speedrun timer: \"",
-  "\"🔋 절전 30fps: \"": "\"🔋 Battery saver 30fps: \"",
+  "\"🔋 배터리 절약 30fps(기본 · 끄면 60fps): \"": "\"🔋 Battery saver 30fps (default · off = 60fps): \"",
   "\"⌨️ 대시 키: \"": "\"⌨️ Dash key: \"",
   "\"🎧 배경 음악 듣기\"": "\"🎧 Soundtrack\"",
   "🗺 월드맵 · ": "🗺 World Map · ",

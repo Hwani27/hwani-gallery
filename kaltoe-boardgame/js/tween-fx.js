@@ -48,8 +48,12 @@
     }
     c.globalAlpha = 1;
   }
+  var fpsLast = 0;
   function step(now) {
     raf = 0; if (!ctx || !cv) return;
+    // 배터리 절약(기본 30fps): 마지막으로 그린 뒤 1/30초가 지나기 전에는 건너뛰어요(입자 시계는 실제 시각 기준이라 속도는 그대로).
+    if (window.FPS30 && FPS30.skip(now, fpsLast)) { raf = requestAnimationFrame(step); return; }
+    fpsLast = now;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     var alive = [];
     for (var i = 0; i < parts.length; i++) {

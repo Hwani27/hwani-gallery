@@ -442,7 +442,7 @@
   "\"💬 대사 글자: \"": "\"💬 Texto de diálogos: \"",
   "\"🦘 점프 여유: \"": "\"🦘 Margen de salto: \"",
   "\"⏱ 기록 타이머: \"": "\"⏱ Cronómetro de tiempo: \"",
-  "\"🔋 절전 30fps: \"": "\"🔋 Ahorro 30fps: \"",
+  "\"🔋 배터리 절약 30fps(기본 · 끄면 60fps): \"": "\"🔋 Ahorro de batería 30fps (predeterminado · desactivado = 60fps): \"",
   "\"⌨️ 대시 키: \"": "\"⌨️ Tecla de dash: \"",
   "\"🎧 배경 음악 듣기\"": "\"🎧 Escuchar la música\"",
   "🗺 월드맵 · ": "🗺 Mapa del mundo · ",

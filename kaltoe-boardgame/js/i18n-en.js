@@ -1449,6 +1449,10 @@ dict: {
 "고대비 보드": "High-contrast board",
 "판과 돌의 명암 대비를 높여요": "Raises the contrast of the board and stones",
 "모션 줄이기": "Reduce motion",
+
+"화면": "Display",
+"배터리 절약 (30fps)": "Battery saver (30fps)",
+"기본은 초당 30장이에요. 끄면 초당 60장으로 더 부드럽게 그려요": "30 fps by default. Turn it off to draw at 60 fps for smoother motion",
 "화면 흔들림·전환 애니메이션을 줄여요": "Reduces screen shake and transition animations",
 "배경음악": "Background music",
 "대국 중 은은한 음악": "Soft music during a game",
