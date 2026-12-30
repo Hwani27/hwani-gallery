@@ -1,0 +1,23 @@
+Grab3D — Double-Decker Bus (CC0 1.0)
+====================================
+
+Source : https://grab3d.com/models/vehicles/double-decker-bus/
+File   : https://grab3d.com/dl/double-decker-bus/double-decker-bus.glb  (1,332,600 B · 2026-09-26 · 28,405 tris)
+Author : Grab3D (https://grab3d.com · Made in Germany)
+License: CC0 1.0 Universal (Public Domain Dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
+         No attribution required; personal, educational and commercial use allowed.
+         (원문 라이선스 파일: https://grab3d.com/dl/double-decker-bus/LICENSE.txt — "CC0 1.0 Universal (CC0 1.0)
+          Public Domain Dedication · To the extent possible under law, Grab3D has waived all copyright and related
+          or neighboring rights to the 3D models, textures and images in this package. This work is published from: Germany.")
+Pack   : grab3d "Cozy Boats & Aircraft Kit" · 원본 manifest.json(같이 받음) — "CC0-1.0", origin: procedural
+         (Blender 스크립트로 지음 · AI-assisted code, no generative AI model produced geometry or textures).
+Model  : 영국식 2층 버스(8.92 m × 3.08 m × 4.35 m · 바퀴 지름 1.0 m · 4 바퀴 별도 노드). 몸통·창문·행선 표시·
+         전조등·미등·바퀴 10개 노드, PBR 텍스처 3장(baseColor 2K JPEG · normal 2K · metallicRoughness 2K).
+
+File here: double-decker-bus.glb  (1,582,372 B · 28,405 triangles · 텍스처 내장 JPEG 3장)
+  별자국 「별빛시티 순환버스」 초록 리버리로 **baseColor 텍스처만** 다시 칠했습니다(형상·UV·normal·metallicRoughness 그대로).
+    - 받은 원본 baseColor(코랄 레드 몸통 #e87d6e 계열) 가운데 빨간 계열 픽셀만 색상(hue)을 별자국 초록(#2aa48c 계열 · hue 168°)
+      으로 바꾸고 밝기 0.66배 · 채도 0.82배로 맞췄어요. 크림 띠 · 창문 · 목재 계단 · 크롬은 그대로예요.
+    - 원본 파일은 바이트 한 개도 바꾸지 않고 이 폴더 밖(`downloads/byeoljaguk-starlight-transit/bus-cc0-src/`)에 보관했어요.
+  쓰는 곳: scene/surfaceStarlightTransit.ts — 차체 폭 2.6 m 에 맞춰(scale 0.8442) 길이 7.53 m · 높이 3.67 m.
