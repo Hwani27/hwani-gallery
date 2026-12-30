@@ -605,6 +605,9 @@
     view.addEventListener('webglcontextlost', onLost, false);
     function frame() {
       if (!alive || jobs.get(canvas) !== token) return;
+      // 배터리 절약(기본 30fps): 마지막으로 그린 뒤 1/30초가 지나기 전에는 건너뛰어요(시계는 Date.now() 기준이라 속도는 그대로).
+      if (window.FPS30 && FPS30.skip(Date.now(), frame._t || 0)) { if (loop) raf = requestAnimationFrame(frame); return; }
+      frame._t = Date.now();
       var clock = (Date.now() - t0) / 1000;
       var walk = opts.walk ? Math.min(1, clock / 1.5) : 1;
       rig.root.position.z = opts.walk ? 1.6 * (1 - walk) : opts.front ? -0.34 : 0;
@@ -1514,6 +1517,9 @@
 
     function frame() {
       if (!alive || jobs.get(canvas) !== token) return;
+      // 배터리 절약(기본 30fps): 마지막으로 그린 뒤 1/30초가 지나기 전에는 건너뛰어요(시계는 Date.now() 기준이라 속도는 그대로).
+      if (window.FPS30 && FPS30.skip(Date.now(), frame._t || 0)) { if (loop) raf = requestAnimationFrame(frame); return; }
+      frame._t = Date.now();
       var clock = (Date.now() - t0) / 1000;
       var hasActive = opts.active === 'l' || opts.active === 'r';
       var kz = loop ? 0.16 : 1, kd = loop ? 0.18 : 1;

@@ -154,7 +154,7 @@ function _sharedRenderer(){
   // The loop itself stays light: it updates the active instance, asks it whether anything is still
   // moving, and skips renderer.render() while the board is at rest. A visible change the instance
   // did not predict shows up in its state signature and still gets one frame.
-  let _rafOn=false,_rafId=0,_lastSig=-1,_idleTick=0,_gqVer=-1;
+  let _rafOn=false,_rafId=0,_lastSig=-1,_idleTick=0,_gqVer=-1,_fpsLast=0;
   function _wake(){if(_rafOn)return;_rafOn=true;_lastSig=-1;_rafId=requestAnimationFrame(loop);}
   _R.__wake=_wake;
   function loop(){
@@ -162,6 +162,10 @@ function _sharedRenderer(){
     const inst=_activeInst;
     if(!inst){_rafOn=false;return;}                       // 화면을 떠나면 rAF도 쉰다 (activate가 깨운다)
     _rafOn=true;_rafId=requestAnimationFrame(loop);
+    // 배터리 절약(기본 30fps): 마지막으로 그린 뒤 1/30초가 지나기 전에는 건너뛰어요. 애니메이션은 실제 시각 기준이라 속도는 그대로예요.
+    const _nowMs=performance.now();
+    if(window.FPS30&&FPS30.skip(_nowMs,_fpsLast))return;
+    _fpsLast=_nowMs;
     const S=(window.BOARD_GFX_STATS=window.BOARD_GFX_STATS||{ticks:0,renders:0,rests:0});S.ticks++;
     inst._tick();
     const pbr=!!inst._pbr;
