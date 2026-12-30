@@ -105,6 +105,9 @@
     } catch (e) { return false; }
   })();
   const PR_CAP = MOBILE ? 1.4 : 1.75;
+  /* (v197) one place that says what this device may spend on textures: post.js
+     polishScene reads the anisotropy cap from here instead of forcing 16× on phones */
+  window.__gfxCaps = { mobile: MOBILE, aniso: MOBILE ? 8 : 16 };
   let prScale = 1;
   function pixelRatio() {
     const base = Math.min(window.devicePixelRatio || 1, PR_CAP);
@@ -129,10 +132,12 @@
   if (renderer.debug && !/[?&]shaderlog=1/.test(location.search)) renderer.debug.checkShaderErrors = false;
   renderer.setPixelRatio(pixelRatio());
   if (T.sRGBEncoding) renderer.outputEncoding = T.sRGBEncoding;
-  /* filmic tone mapping: the sky keeps its colour instead of clipping to white
-     and the shadows under the barriers, cars and men go deep without the
-     asphalt turning to soup */
-  if (T.ACESFilmicToneMapping !== undefined) renderer.toneMapping = T.ACESFilmicToneMapping;
+  /* (v197) filmic grade in the CustomToneMapping slot (post.js replaces the
+     chunk's CustomToneMapping with split toning + film curve, driven by the
+     stage's tone uniforms) — the same on mid and low. Falls back to ACES if the
+     slot could not be installed. */
+  if (T.CustomToneMapping !== undefined && window.__gradeOn) renderer.toneMapping = T.CustomToneMapping;
+  else if (T.ACESFilmicToneMapping !== undefined) renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08; /* v90 1.15; v118 heavier military grade */
   /* (v117) the owner asked to take the moving rectangular shadow box out:
      "저 이상한 그림자 효과는 그냥 빼". Real-time shadow maps are off; the
