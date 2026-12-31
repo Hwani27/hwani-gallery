@@ -1,1 +1,0 @@
-import{l as e}from"./chunk-OSMAARKC.js";import{y as r}from"./chunk-BEVRVATL.js";import{c as t}from"./chunk-OVH7SH3I.js";t();var i=!1;function u(){if(!i&&!(r().visits.length<2)){i=!0;try{if(typeof e.isSupported=="function"&&!e.isSupported())return;e()?.catch(()=>{})}catch{}}}export{u as a};
