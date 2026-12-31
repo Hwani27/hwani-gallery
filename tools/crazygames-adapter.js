@@ -188,6 +188,7 @@
     var m = !!Portal.muted;
     window.__cgMuteAudio = m;          // 게임 공통 전역 플래그 (게임별 1줄 패치가 이걸 봄)
     window.__cgMute = m;               // 쏴(engine.js SFX.isOn) 별칭
+    try { if (typeof Portal._applyAudioGate === "function") Portal._applyAudioGate(m); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent("cg-mute-change", { detail: m })); } catch (e) {}
     Portal._muteListeners.forEach(function (fn) { try { fn(m); } catch (e) {} });
     if (!silent) log("muteAudio =", m);
@@ -597,10 +598,76 @@
     });
   }
 
+  /* ---- 《별자국》 (StarTread) ----
+   *  · 게임에 광고 버튼이 있을 때: 패키저가 빌드의 광고 모듈(chunk-65PWUV2I)을 Basic(ads=off)용으로 바꿔 두어
+   *      보상형/전면/배너가 모두 no-op 이고 광고 자리(버튼·배너)가 뜨지 않는다. 이 어댑터는 SDK 이벤트·음소거·저장만 맡는다.
+   *  · 상태: 게임이 앱 상태 API를 노출하지 않아 DOM 으로 판단한다.
+   *      #boot 있음 = 로딩 · html[data-screen="home"](별빛마을 3D) 또는 .arcade-play/.minirace/.story-scene = 플레이 · 그 밖 = 메뉴
+   *  · 음소거: 게임 설정(soundOn)과 별개로 CrazyGames settings.muteAudio 를 지키도록 Web Audio 컨텍스트를 추적해 suspend,
+   *      HTMLMediaElement.play() 를 막는다(어댑터가 게임 스크립트보다 먼저 실행되므로 AudioContext 를 감쌀 수 있다).
+   *  · 저장: localStorage 의 byeoljaguk.* · lumen.cg.* 키를 SDK data(클라우드 저장)로 미러링한다. */
+  function installAudioGate() {
+    if (window.__cgAudioGate) return;
+    window.__cgAudioGate = true;
+    var ctxs = [];
+    Portal._audioCtxs = ctxs;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      var WrappedCtx = function () {
+        var c = new (Function.prototype.bind.apply(Ctx, [null].concat([].slice.call(arguments))))();
+        ctxs.push(c);
+        try {
+          var origResume = c.resume.bind(c);
+          c.resume = function () { if (Portal.muted) return Promise.resolve(); return origResume(); };
+        } catch (e) {}
+        if (Portal.muted) { try { c.suspend(); } catch (e) {} }
+        return c;
+      };
+      WrappedCtx.prototype = Ctx.prototype;
+      try { Object.setPrototypeOf(WrappedCtx, Ctx); } catch (e) {}
+      window.AudioContext = WrappedCtx;
+      if (window.webkitAudioContext) window.webkitAudioContext = WrappedCtx;
+    }
+    try {
+      var origPlay = HTMLMediaElement.prototype.play;
+      if (!HTMLMediaElement.prototype.__cgPlayWrapped) {
+        HTMLMediaElement.prototype.play = function () {
+          if (Portal.muted) return Promise.resolve();
+          return origPlay.apply(this, arguments);
+        };
+        HTMLMediaElement.prototype.__cgPlayWrapped = true;
+      }
+    } catch (e) {}
+    Portal._applyAudioGate = function (m) {
+      for (var i = 0; i < ctxs.length; i++) {
+        try { if (m) ctxs[i].suspend(); else ctxs[i].resume(); } catch (e) {}
+      }
+      if (m) {
+        try { document.querySelectorAll("audio,video").forEach(function (el) { try { el.pause(); } catch (e) {} }); } catch (e) {}
+      }
+    };
+  }
+
+  function installStarDriver() {
+    installAudioGate();
+    function stateOf() {
+      try {
+        if (document.getElementById("boot")) return "boot";
+        var de = document.documentElement;
+        var scr = de && de.dataset ? de.dataset.screen : "";
+        if (scr === "home") return "play";
+        if (document.querySelector(".arcade-play, .minirace, .story-scene")) return "play";
+        return "menu";
+      } catch (e) { return "boot"; }
+    }
+    Portal.watchState(stateOf, { playing: ["play"], loading: ["boot"], menu: ["menu"] });
+  }
+
   window.CGPortal = Portal;
   try {
     if (CFG.game === "jump") installJumpDriver();
     else if (CFG.game === "shoot") installShootDriver();
+    else if (CFG.game === "star") installStarDriver();
   } catch (e) { log("driver install err", e); }
   if (active) Portal.init();
 })();

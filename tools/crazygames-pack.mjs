@@ -1,15 +1,18 @@
 #!/usr/bin/env node
-/* CrazyGames Basic Launch 패키저 — 《지금 바로 점프!》 · 《지금 바로 쏴!》
+/* CrazyGames Basic Launch 패키저 — 《지금 바로 점프!》 · 《지금 바로 쏴!》 · 《별자국》
  * =============================================================================
- *   node tools/crazygames-pack.mjs [--game all|jump|shoot] [--out dist-crazygames]
+ *   node tools/crazygames-pack.mjs [--game all|jump|shoot|star] [--out dist-crazygames]
  *
- * 원본 폴더(baro-baro-jump/ · shoot-right-now/)는 그대로 두고, 웹 갤러리 동작은 100% 보존한다.
+ * 원본 폴더(baro-baro-jump/ · shoot-right-now/ · byeoljaguk/)는 그대로 두고, 웹 갤러리 동작은 100% 보존한다.
+ * 별자국(star)은 2단계: 용량(50 MiB 이하)·상표권(실브랜드 모델 제외+CC0 교체)·도박성 에셋 제외·
+ * 외부 링크/광고(ads=off) 분기를 이 패키저의 CG 빌드에만 적용한다.
  * CG 전용 변형은 dist-crazygames/<game>/ 사본에만 적용하고, 같은 내용을 dist-crazygames/<game>.zip
  * (루트에 index.html)으로 묶는다. zip 쓰기는 Node 내장 zlib 만 쓴다(외부 패키지 없음).
  *
  * 산출물 (기본 out=dist-crazygames):
  *   dist-crazygames/baro-baro-jump/   · dist-crazygames/baro-baro-jump.zip
  *   dist-crazygames/shoot-right-now/  · dist-crazygames/shoot-right-now.zip
+ *   dist-crazygames/byeoljaguk/       · dist-crazygames/byeoljaguk.zip
  *
  * 변환 요약 (자세한 근거: downloads/crazygames-3games-20261230/{README,checklist,sdk-integration-plan}.md)
  * [공통]
@@ -34,6 +37,19 @@
  *   · platform.js: isToss() → false, PRIVACY → ./privacy.html, 라이선스 URL 은 링크 대신 텍스트,
  *     언어 전환 ko.html ↔ index.html 만
  *   · engine.js SFX.isOn 에 && !window.__cgMute, profile.js 의 !window.Toss 제거
+ * [별자국(star)]
+ *   · 제외: *.md(CREDITS.md 등) · sw.js · thumb.png · apple-touch-icon.png · icon-256.png · 원본 privacy.html(CG용으로 교체)
+ *   · 용량: audio/party-1~4.mp3 (4.7 MiB, 파티 음악 — 게임은 fetch 실패 시 무음 시계 모드로 폴백하도록 원래 구현됨)
+ *           비영어 로케일 8종(ja·es·fr·de·it·nl·pt·zh-TW, 6.3 MiB) 제외 + 로케일 로더를 en 폴백으로 패치 (ko 기본 문자열은 인라인 유지)
+ *   · 상표권: models/tesla-roadster.glb · models/car/roadster.glb(테슬라 로드스터 파생) · models/truck/cybertruck.glb ·
+ *           models/bike/vespa.glb(+LICENSE-vespa-cc0.txt) 제외. 탈것은 자사 CC0 모델(Kenney truck-flat / race-future /
+ *           redbike)로 교체하고 라벨·설명·크레딧 문구도 일반명으로 바꿈. 달/우주 이스터에그 로드스터는 로더를 reject 로 바꿔 숨김.
+ *   · 도박성: models/arcade/gambling-machine.glb 제외, 오락실 배치는 arcade-machine 으로 교체.
+ *   · 외부 링크·광고(ads=off): intoss:// · play.google.com · intent:// · hwani27.github.io · AndroidAds · admob 제거,
+ *           로컬스토리지 키 접두사 lumen.apps-in-toss → lumen.cg, 토스 SDK 문구의 apps-in-toss/Admob 정리,
+ *           광고 모듈(chunk-65PWUV2I)의 보상형/전면/배너·테스트 보상을 전부 no-op(항상 false)로 고정,
+ *           저장 코드 QR 의 '토스로 열기'·'구글 플레이 앱에서 불러오기' 버튼 제거, 공유 카드 문구 CrazyGames 로 변경,
+ *           서비스워커 등록 함수 Z() 제거, 개인정보 창 iframe → 로컬 ./privacy.html
  *
  * 실패 시: 기대한 원문 스니펫이 없으면(=게임 소스가 바뀐 것) 조용히 넘기지 않고 예외로 멈춘다.
  */
@@ -285,6 +301,37 @@ const GAMES = {
     )),
     postHtml(html, lang) { return transformShootHtml(html, lang); },
     postCopy(distDir) { patchShootJs(distDir); }
+  },
+  star: {
+    id: "star",
+    outName: "byeoljaguk",
+    srcDir: "byeoljaguk",
+    htmlEn: "index.html",
+    htmlKo: null,               // 한국어 기본 문자열이 index.html 안에 있고, 로케일은 동적 청크로 붙는다
+    htmlJobs: [["default", "index.html", "index.html"]],
+    isExcluded(rel) {
+      if (rel.endsWith(".md")) return true;
+      if (rel === "thumb.png" || rel === "sw.js" || rel === "apple-touch-icon.png" || rel === "icon-256.png") return true;
+      if (rel === "privacy.html") return true;                       // CG용 짧은 privacy.html 로 교체
+      if (rel === "index.html") return true;                         // 변환 단계에서 새로 쓴다
+      if (/^audio\/party-[1-4]\.mp3$/.test(rel)) return true;        // 4.7 MiB 파티 음악 4곡 — 게임은 fetch 실패 시 무음 시계 모드로 폴백
+      if (/^assets\/(ja|es|fr|de|it|nl|pt|zh-TW)-[A-Z0-9]+\.js$/.test(rel)) return true;  // 비영어 로케일 8종 (6.3 MiB) → 영어 폴백
+      if (rel === "models/tesla-roadster.glb") return true;          // 상표: 테슬라 로드스터
+      if (rel === "models/car/roadster.glb") return true;            // 상표: 테슬라 로드스터에서 파생한 모델
+      if (rel === "models/truck/cybertruck.glb") return true;       // 상표: 사이버트럭
+      if (rel === "models/bike/vespa.glb" || rel === "models/bike/LICENSE-vespa-cc0.txt") return true;  // 상표: 베스파
+      if (rel === "models/arcade/gambling-machine.glb") return true; // 도박성: 슬롯 오락기
+      return false;
+    },
+    configJs: `window.CG_PORTAL_CONFIG={game:"star",ads:false,dataPrefixes:["byeoljaguk.","lumen.cg"]};`,
+    privacyTitle: "StarTread",
+    privacy: () => privacyHtml("StarTread", privacyBodyEnKo(
+      "StarTread", "별자국",
+      "Your game progress and settings (village buildings and decorations, stars and stardust, vehicles, pets, outfits, controls, sound and display options)",
+      "게임 진행 상황과 설정(마을 건물·꾸미기, 별·별가루, 탈것, 반려동물, 옷, 조작·소리·화면 설정)"
+    )),
+    postHtml(html) { return transformStarHtml(html); },
+    postCopy(distDir) { patchStarJs(distDir); }
   }
 };
 
@@ -553,6 +600,205 @@ function patchShootJs(distDir) {
   }
 }
 
+/* ─────────────────────────── 별자국 변환 ─────────────────────────── */
+function transformStarHtml(src) {
+  let html = src;
+  mustFind(html, "<head>", "star <head>");
+  html = html.replace("<head>", "<head><script>" + GAMES.star.configJs + '</script><script src="./crazygames-adapter.js"></script>');
+  // 부팅 오류 감시가 "/assets/" 절대경로를 봤다 → 상대경로 "assets/" 로 (CG 배포 경로·preflight 절대경로 0건)
+  html = replaceMust(html, 'src.indexOf("/assets/") !== -1', 'src.indexOf("assets/") !== -1', "star boot /assets/ 검사", 1);
+  return html;
+}
+
+function starPatch(distDir, rel, edits) {
+  const p = path.join(distDir, rel);
+  let s = fs.readFileSync(p, "utf8");
+  for (const e of edits) {
+    const n = s.split(e.from).length - 1;
+    if (n === 0) throw new Error(`[crazygames-pack] star: 원문 스니펫 없음 — ${rel} :: ${e.label}`);
+    if (e.count !== undefined && n !== e.count) throw new Error(`[crazygames-pack] star: '${e.label}' 횟수 ${n} (기대 ${e.count}) — ${rel}`);
+    s = s.split(e.from).join(e.to);
+  }
+  fs.writeFileSync(p, s);
+}
+
+function starReplaceAllText(distDir, from, to, label) {
+  let hits = 0;
+  for (const { rel, full } of walk(distDir)) {
+    if (!TEXT_EXT.has(path.extname(rel).toLowerCase())) continue;
+    const s = fs.readFileSync(full, "utf8");
+    const n = s.split(from).length - 1;
+    if (!n) continue;
+    hits += n;
+    fs.writeFileSync(full, s.split(from).join(to));
+  }
+  if (hits === 0) throw new Error(`[crazygames-pack] star: 전역 치환 대상 없음 — ${label}`);
+  return hits;
+}
+
+function patchStarJs(distDir) {
+  /* 1) 서비스워커 등록 함수 Z() 통째로 제거 (index 엔트리) */
+  {
+    const rel = "assets/index-3TQC2R6G.js";
+    let s = fs.readFileSync(path.join(distDir, rel), "utf8");
+    const a = s.indexOf('function Z(){if(typeof navigator>"u"');
+    if (a < 0) throw new Error("[crazygames-pack] star: 서비스워커 함수 Z 시작 없음");
+    const endMark = "window.setTimeout(i,6e3)}";
+    const b = s.indexOf(endMark, a);
+    if (b < 0) throw new Error("[crazygames-pack] star: 서비스워커 함수 Z 끝 없음");
+    s = s.slice(0, a) + "function Z(){}" + s.slice(b + endMark.length);
+    fs.writeFileSync(path.join(distDir, rel), s);
+  }
+
+  /* 2) 로케일: 비영어 8종 제외 → 모두 영어 청크로, 지원 밖 언어는 en 으로 고정 */
+  starPatch(distDir, "assets/chunk-NT7LV27T.js", [
+    {
+      label: "locale dynamic import map → en fallback",
+      count: 1,
+      from: 'ja:()=>import("./ja-7LZ2MTNQ.js"),es:()=>import("./es-ZHB2JBF5.js"),fr:()=>import("./fr-KWGTIKZ4.js"),de:()=>import("./de-HK7FYCVZ.js"),it:()=>import("./it-FAC4HVY4.js"),nl:()=>import("./nl-2RBFSXOD.js"),pt:()=>import("./pt-HKGYDUUU.js"),"zh-TW":()=>import("./zh-TW-QZICP2VX.js")',
+      to: 'ja:()=>import("./en-DMXHFMHM.js"),es:()=>import("./en-DMXHFMHM.js"),fr:()=>import("./en-DMXHFMHM.js"),de:()=>import("./en-DMXHFMHM.js"),it:()=>import("./en-DMXHFMHM.js"),nl:()=>import("./en-DMXHFMHM.js"),pt:()=>import("./en-DMXHFMHM.js"),"zh-TW":()=>import("./en-DMXHFMHM.js")',
+    },
+    {
+      label: "locale 강제 en 폴백",
+      count: 1,
+      from: 'var O=y()??"auto",r=y()??z(),d=r==="ko";',
+      to: 'var O=y()??"auto",r=y()??z(),d=r==="ko";if(r!=="ko"&&r!=="en")r="en";',
+    },
+  ]);
+
+  /* 3) 광고 모듈 — Basic Launch(ads=off): 보상형·전면·배너·사전로드를 전부 no-op */
+  starPatch(distDir, "assets/chunk-65PWUV2I.js", [
+    { label: "AndroidAds 브리지 제거", count: 1, from: "window.AndroidAds", to: "window.__cgNativeAds" },
+    { label: "__admobResult 제거", count: 1, from: "window.__admobResult", to: "window.__cgAdResult" },
+    { label: "L() 배너 사용 불가", count: 1, from: "function L(){return l?!0:g(v)&&m(y.attachBanner)}", to: "function L(){return!1}" },
+    { label: "V() 보상형 사용 불가", count: 1, from: "function V(){return l?!0:g(A)&&m(p)&&m(P)}", to: "function V(){return!1}" },
+    { label: "z() 전면 no-op", count: 1, from: 'async function z(e){if(!B())return a("interstitial_skipped",e),!1;', to: 'async function z(e){return!1;if(!B())return a("interstitial_skipped",e),!1;' },
+    { label: "W() 전면 사전로드 no-op", count: 1, from: 'function W(){if(!B())return Promise.resolve(!1);', to: 'function W(){return Promise.resolve(!1);if(!B())return Promise.resolve(!1);' },
+    { label: "I() 보상형 사전로드 no-op", count: 1, from: 'function I(){if(l)return Promise.resolve(!0);', to: 'function I(){return Promise.resolve(!1);if(l)return Promise.resolve(!0);' },
+  ]);
+
+  /* 4) 광고 보상 테스트(무음 시뮬레이션) 차단 — CG 에서는 어떤 보상형 경로도 열리지 않는다 */
+  starPatch(distDir, "assets/chunk-ALFBIKHX.js", [
+    {
+      label: "simulate 보상 차단",
+      count: 1,
+      from: 'else{if(!t.simulate)return{ok:!1,why:"unsupported"};await new Promise(R=>window.setTimeout(R,650))}',
+      to: 'else{return{ok:!1,why:"unsupported"}}',
+    },
+  ]);
+
+  /* 5) 토스 딥링크·공유 링크 빌더 */
+  starPatch(distDir, "assets/chunk-XKACUIS7.js", [
+    { label: "intoss:// 링크 상수", count: 1, from: 'var p="intoss://byeoljaguk";', to: 'var p="byeoljaguk";' },
+    { label: "m() 공유 링크 기준 URL", count: 1, from: 'return n?`${g}?${n}`:g}', to: 'return n?`${location.origin+location.pathname}?${n}`:location.origin+location.pathname}' },
+    { label: "U() 공유 링크 기준(플레이 스토어 → 현재 주소)", count: 1, from: "else i=S;", to: "else i=location.origin+location.pathname;" },
+  ]);
+  starPatch(distDir, "assets/chunk-CSTKNWC5.js", [
+    { label: "PE 자사 URL", count: 1, from: 'var PE="https://hwani27.github.io/hwani-gallery/byeoljaguk/";', to: 'var PE="";' },
+    { label: "UF() intoss 링크", count: 1, from: 'if(t==="toss")return`intoss://byeoljaguk?save=${e}`;', to: 'if(t==="toss")return`?save=${e}`;' },
+    { label: "Tk·DE 플레이 스토어 URL", count: 1, from: 'var Tk="com.hwani27.byeoljaguk",DE=`https://play.google.com/store/apps/details?id=${Tk}`;', to: 'var Tk="byeoljaguk",DE="";' },
+    { label: "FF() intent 링크", count: 1, from: 'function FF(e){return`intent://open?save=${e}#Intent;scheme=byeoljaguk;package=${Tk};S.browser_fallback_url=${encodeURIComponent(DE)};end`}', to: 'function FF(e){return`?save=${e}`}' },
+    { label: "채팅 금지어 목록의 intoss://", count: 1, from: '"www.","intoss://",', to: '"www.",' },
+  ]);
+
+  /* 6) 개인정보 창 · 저장 코드 QR · 공유 카드 */
+  starPatch(distDir, "assets/chunk-PGZGIRDR.js", [
+    { label: "개인정보 URL → 로컬", count: 1, from: 'J="https://hwani27.github.io/hwani-gallery/byeoljaguk-privacy/"', to: 'J="./privacy.html"' },
+    { label: "pt() AndroidAds 브리지 제거", count: 1, from: 'function pt(a){let o=window.AndroidAds;if(o&&typeof o.openUrl=="function")try{o.openUrl(a);return}catch{}window.open(a,"_blank","noopener")}', to: 'function pt(a){window.open(a,"_blank","noopener")}' },
+    { label: "QR '토스로 열기' 버튼 제거", count: 1, from: '[["toss",e("토스로 열기")],["web",e("웹으로 열기")]]', to: '[["web",e("웹으로 열기")]]' },
+  ]);
+  starPatch(distDir, "assets/WalkRoomPanel-SOCHXUBQ.js", [
+    { label: "같이 걷기 QR '토스로 열기' 버튼 제거", count: 1, from: '[["toss",e("토스로 열기")],["web",e("웹으로 열기")]]', to: '[["web",e("웹으로 열기")]]' },
+  ]);
+  starPatch(distDir, "assets/App-ZPAGS5L5.js", [
+    { label: "'구글 플레이 앱에서 불러오기' 숨김", count: 1, from: '!!1&&!_i()&&/Android/i.test(navigator.userAgent)?', to: '!1&&/Android/i.test(navigator.userAgent)?' },
+  ]);
+  starPatch(distDir, "assets/chunk-GZQVFDN7.js", [
+    {
+      label: "공유 카드 문구 CrazyGames",
+      count: 1,
+      from: "$()?h(\"토스에서 '별자국'을 검색해 보세요\"):h(\"Google Play에서 '별자국'을 검색해 보세요\")",
+      to: "h(\"CrazyGames에서 '별자국'을 검색해 보세요\")",
+    },
+  ]);
+  starPatch(distDir, "assets/ChroniclePanel-6WBAFMTX.js", [
+    {
+      label: "연대기 공유 카드 문구 CrazyGames",
+      count: 1,
+      from: "j()?a(\"토스에서 '별자국'을 검색해 보세요\"):a(\"Google Play에서 '별자국'을 검색해 보세요\")",
+      to: "a(\"CrazyGames에서 '별자국'을 검색해 보세요\")",
+    },
+  ]);
+
+  /* 7) 문자열 표(한국어 인라인 키 + 영어 값) — 스토어/토스 유도 문구·교체 차량 이름·크레딧 */
+  starPatch(distDir, "assets/chunk-42YX6IN2.js", [
+    { label: "ko Google Play 검색 문구", count: 1, from: "\"Google Play에서 '별자국'을 검색해 보세요\"", to: "\"CrazyGames에서 '별자국'을 검색해 보세요\"" },
+    { label: "ko 토스 검색 문구", count: 1, from: "\"토스에서 '별자국'을 검색해 보세요\"", to: "\"CrazyGames에서 '별자국'을 검색해 보세요\"" },
+    { label: "ko 베스파 이름", count: 1, from: '"베스파"', to: '"스카이 바이크"' },
+    { label: "ko 베스파 설명", count: 1, from: '"하늘색 레트로 스쿠터. 앞바퀴가 핸들을 따라 꺾이고, 별빛마을 길을 나긋나긋 달려요."', to: '"별빛마을 길을 나긋나긋 달리는 빨간 미니 바이크. 앞바퀴가 핸들을 따라 꺾여요."' },
+    { label: "ko CT 설명", count: 1, from: '"각진 강철 몸체의 전기 픽업트럭. 조용하게 쭉 나가요."', to: '"네모진 전기 픽업트럭. 조용하게 쭉 나가요."' },
+    { label: "ko 저장 QR 캡션", count: 1, from: '"다른 휴대폰이나 PC 카메라로 찍으면 웹(깃허브) 별자국이 열리며 기록을 불러와요. 안드로이드에서는 그 화면에서 구글 플레이 앱으로도 옮길 수 있어요."', to: '"다른 휴대폰이나 PC 카메라로 찍으면 이 게임 주소로 별자국이 열리며 기록을 불러와요."' },
+    { label: "ko 크레딧(실브랜드 모델 문구 제거)", count: 2, from: "CT Mobolaji(CC BY 4.0, poly.pizza) · SUV·우주선 Grab3D(CC0). 우주를 나는 TR: Michael(CC BY 4.0) · ", to: "SUV·우주선 Grab3D(CC0) · " },
+  ]);
+  starPatch(distDir, "assets/en-DMXHFMHM.js", [
+    { label: "en Google Play 검색 문구", count: 1, from: ' on Google Play"', to: ' on CrazyGames"' },
+    { label: "en 토스 검색 문구", count: 1, from: ' on Toss"', to: ' on CrazyGames"' },
+    { label: "en Vespa 이름", count: 1, from: '"Vespa"', to: '"Sky Bike"' },
+    { label: "en Vespa 설명", count: 1, from: '"A sky-blue retro scooter. The front wheel turns with the handlebars as it glides down the Starlight Village roads."', to: '"A red mini bike that glides along the Starlight Village roads. The front wheel turns with the handlebars."' },
+    { label: "en CT 설명", count: 1, from: '"An electric pickup with an angular steel body. It glides along quietly."', to: '"A boxy electric pickup. It glides along quietly."' },
+    { label: "en 저장 QR 캡션", count: 1, from: '"Scan with another phone or PC camera to open StarTread on the web (GitHub) and load your records. On Android you can also send them to the Google Play app from there."', to: '"Scan with another phone or PC camera to open StarTread at this address and load your records."' },
+    { label: "en 크레딧(실브랜드 모델 문구 제거)", count: 2, from: "CT by Mobolaji (CC BY 4.0, poly.pizza) · SUV & spaceship by Grab3D (CC0). TR in space: Michael (CC BY 4.0) · ", to: "SUV & spaceship by Grab3D (CC0) · " },
+  ]);
+
+  /* 8) 탈것 — 실브랜드 모델을 자사 CC0 모델로 교체 */
+  starPatch(distDir, "assets/chunk-5X2TAWQN.js", [
+    { label: "상점 베스파 이름", count: 1, from: 'name:()=>i("베스파")', to: 'name:()=>i("스카이 바이크")' },
+    { label: "상점 베스파 설명", count: 1, from: 'note:()=>i("하늘색 레트로 스쿠터. 앞바퀴가 핸들을 따라 꺾이고, 별빛마을 길을 나긋나긋 달려요.")', to: 'note:()=>i("별빛마을 길을 나긋나긋 달리는 빨간 미니 바이크. 앞바퀴가 핸들을 따라 꺾여요.")' },
+    { label: "상점 CT 설명", count: 1, from: 'note:()=>i("각진 강철 몸체의 전기 픽업트럭. 조용하게 쭉 나가요.")', to: 'note:()=>i("네모진 전기 픽업트럭. 조용하게 쭉 나가요.")' },
+  ]);
+  starPatch(distDir, "assets/chunk-62DYFPBS.js", [
+    {
+      label: "cybertruck → Kenney truck-flat",
+      count: 1,
+      from: '{id:"cybertruck",label:l("CT"),url:"models/truck/cybertruck.glb",length:5.6,yaw:-Math.PI/2,triangles:19268,sound:"ev",exhaustY:.62,exhaustZ:.55,restyle:"steel",drive:e.cybertruck}',
+      to: '{id:"cybertruck",label:l("CT"),url:"models/kenney/truck-flat.glb",length:5.2,yaw:Math.PI/2,triangles:2488,sound:"ev",exhaustY:.45,exhaustZ:.6,restyle:"keep",noPaint:!0,drive:e.cybertruck}',
+    },
+    {
+      label: "roadster → Kenney race-future",
+      count: 1,
+      from: '{id:"roadster",label:l("TR"),url:"models/car/roadster.glb",length:4.4,yaw:Math.PI/2,triangles:44999,mergeParts:!0,sound:"ev",exhaustY:.5,exhaustZ:.5,restyle:"keep",flying:!0,opaqueFix:!0,drive:e.roadster}',
+      to: '{id:"roadster",label:l("TR"),url:"models/kenney/race-future.glb",length:4.2,yaw:Math.PI/2,triangles:2068,sound:"ev",exhaustY:.3,exhaustZ:.45,restyle:"keep",noPaint:!0,flying:!0,drive:e.roadster}',
+    },
+    {
+      label: "vespa → redbike(CC0)",
+      count: 1,
+      from: '{id:"vespa",label:l("베스파"),url:"models/bike/vespa.glb",length:1.85,yaw:Math.PI/2,triangles:2883,sound:"ice",exhaustY:.24,exhaustZ:.1,restyle:"keep",noPaint:!0,bike:{steerNode:/^SteeringWheel$/i,seat:{x:-.26,y:.76,z:0},lean:.4},drive:e.vespa}',
+      to: '{id:"vespa",label:l("스카이 바이크"),url:"models/bike/redbike.glb",length:1.89,yaw:Math.PI/2,triangles:1428,sound:"ice",exhaustY:.26,exhaustZ:.1,restyle:"keep",noPaint:!0,bike:{steerNode:/^SteerFront$/i,seat:{x:-.34,y:.86,z:0},lean:.44},drive:e.vespa}',
+    },
+  ]);
+  starPatch(distDir, "assets/chunk-JP42NBLN.js", [
+    { label: "사운드 프로필 라벨 Cybertruck", count: 1, from: 'label:"Cybertruck tri-motor EV"', to: 'label:"EV pickup — tri-motor"' },
+    { label: "사운드 프로필 라벨 Roadster", count: 1, from: 'label:"Roadster electric supercar"', to: 'label:"Sky Roadster electric"' },
+    { label: "기본 차종 cybertruck → suv", count: 1, from: 'function sh(e,t,n="cybertruck",o={})', to: 'function sh(e,t,n="suv",o={})' },
+  ]);
+  starPatch(distDir, "assets/space-VVDFVXRO.js", [
+    { label: "테슬라 로드스터 로더 제거(reject)", count: 1, from: 'function sle(){return hOe??=SOe().loadAsync(`${zOe}tesla-roadster.glb`).then(e=>(xct(e.scene),e.scene)),hOe}', to: 'function sle(){return Promise.reject(new Error("roadster removed"))}' },
+    { label: "오락실 gambling-machine → arcade-machine", count: 4, from: "gambling-machine", to: "arcade-machine" },
+    { label: "테슬라 텍스처 예외 제거", count: 1, from: '||e.includes("tesla-roadster")', to: "" },
+  ]);
+
+  /* 9) 임베드 미니게임 slacking-off — 자사 URL 제거 */
+  starPatch(distDir, "slacking-off/js/viral.js", [
+    { label: "viral BASE", count: 1, from: "var BASE = 'https://hwani27.github.io/hwani-gallery/slacking-off/';", to: "var BASE = (function(){try{return location.origin + location.pathname.replace(/[^/]*$/, '')}catch(e){return ''}})();" },
+    { label: "viral 푸터 1", count: 1, from: "ctx.fillText('hwani27.github.io/hwani-gallery/slacking-off/', W / 2, 1222);", to: "ctx.fillText(String(BASE).replace(/^https?:\\/\\//, ''), W / 2, 1222);" },
+    { label: "viral 푸터 2", count: 1, from: "ctx.fillText('선생님 몰래 딴짓하기 · hwani27.github.io/hwani-gallery/slacking-off/', W / 2, 1252);", to: "ctx.fillText('선생님 몰래 딴짓하기 · ' + String(BASE).replace(/^https?:\\/\\//, ''), W / 2, 1252);" },
+  ]);
+
+  /* 10) 전역 정리: 토스 SDK 저장 키 접두사·문구(admob 포함) */
+  starReplaceAllText(distDir, "apps-in-toss", "cg", "apps-in-toss → cg");
+  starReplaceAllText(distDir, "Admob", "Promo", "Admob → Promo");
+}
+
 /* ─────────────────────────── 빌드 ─────────────────────────── */
 function rmrf(p) { fs.rmSync(p, { recursive: true, force: true }); }
 
@@ -578,8 +824,9 @@ function buildGame(id, outRoot) {
     copied++;
   }
 
-  // 2) html: 영어판 → index.html, 한국어판 → ko.html (변환 후 기록)
-  for (const [lang, srcName, dstName] of [["en", G.htmlEn, "index.html"], ["ko", G.htmlKo, "ko.html"]]) {
+  // 2) html: 영어판 → index.html, 한국어판 → ko.html (변환 후 기록) — star 는 단일 index.html
+  const jobs = G.htmlJobs || [["en", G.htmlEn, "index.html"], ["ko", G.htmlKo, "ko.html"]];
+  for (const [lang, srcName, dstName] of jobs) {
     const src = fs.readFileSync(path.join(srcDir, srcName), "utf8");
     const out = G.postHtml(src, lang);
     fs.writeFileSync(path.join(outDir, dstName), out);
@@ -616,10 +863,10 @@ function main() {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--game") game = args[++i];
     else if (args[i] === "--out") out = args[++i];
-    else if (args[i] === "-h" || args[i] === "--help") { console.log("usage: node tools/crazygames-pack.mjs [--game all|jump|shoot] [--out dist-crazygames]"); return; }
+    else if (args[i] === "-h" || args[i] === "--help") { console.log("usage: node tools/crazygames-pack.mjs [--game all|jump|shoot|star] [--out dist-crazygames]"); return; }
     else throw new Error("unknown arg: " + args[i]);
   }
-  const ids = game === "all" ? ["jump", "shoot"] : [game];
+  const ids = game === "all" ? ["jump", "shoot", "star"] : [game];
   for (const id of ids) { if (!GAMES[id]) throw new Error("unknown game: " + id); }
   const outRoot = path.resolve(ROOT, out);
   fs.mkdirSync(outRoot, { recursive: true });
