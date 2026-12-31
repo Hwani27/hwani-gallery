@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* CrazyGames Basic Launch 자동 점검 — dist-crazygames/<game>/ + <game>.zip
  * =============================================================================
- *   node tools/cg-preflight.mjs [--dir dist-crazygames] [--game all|jump|shoot]
+ *   node tools/cg-preflight.mjs [--dir dist-crazygames] [--game all|jump|shoot|star]
  *
  * dist-crazygames/ 를 직접 읽어 아래를 검사한다. 하나라도 실패면 exit 1.
  *   1. 구조      루트 index.html · zip 존재 · zip == dist (파일 수·CRC 무결성) · 파일 ≤ 1,500
@@ -18,6 +18,8 @@
  *   8. 게임별      점프: window.CGToss 셰임 · gc7/딥링크 제거 · jump-legal.js→./privacy.html · privacy.html
  *                쏴:   window.MGAds(available/show/showInterstitial/syncBanner/mode) · ads.js 없음 ·
  *                      platform.js isToss false + ./privacy.html · rail.js CDN 플래그 false 고정 · privacy.html
+ *                별자국(star): 로케일 = 영어만 동봉·나머지 en 폴백 · 파티 mp3 4곡 제외 · 실브랜드/도박성 모델·문자열 0 ·
+ *                      B안 구역 표기(코리아타운/재팬타운/픽셀마을) · 광고 모듈 Basic(ads=off) no-op · 어댑터 star 드라이버
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -34,7 +36,7 @@ const FORBIDDEN = ["intoss://", "play.google.com", "AndroidAds", "playAdmobAds",
 const TEXT_EXT = new Set([".html", ".js", ".mjs", ".css", ".json", ".txt", ".svg", ".webmanifest", ".xml"]);
 const BINARY_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".glb", ".gltf", ".woff2", ".woff", ".ttf", ".mp3", ".ogg", ".wav", ".zip"]);
 
-const GAME_DIRS = { jump: "baro-baro-jump", shoot: "shoot-right-now" };
+const GAME_DIRS = { jump: "baro-baro-jump", shoot: "shoot-right-now", star: "byeoljaguk" };
 
 /* ── 유틸 ── */
 function walk(dir, base = dir, out = []) {
@@ -245,10 +247,14 @@ function preflight(gameId, outRoot) {
       P("점프: ads=off 광고 버튼 CSS 숨김(.lb7-ad, [data-jb=\"2x\"])", /\.lb7-ad/.test(ad) && /data-jb=/.test(ad), "");
       P("점프: watchState(window.__baApp.state) — play/dying/cut/talk/intro/clear", /window\.__baApp && typeof window\.__baApp\.state === "function"/.test(ad) && /"play", "dying", "cut", "talk", "intro", "clear"/.test(ad), "");
       P("점프: dataPrefixes ba_/gq_mode", /dataPrefixes:\["ba_","gq_mode"\]/.test(indexHtml), "");
-    } else {
+    } else if (gameId === "shoot") {
       P("쏴: window.MGAds 구현 (available·show·showInterstitial·syncBanner·mode)", /window\.MGAds\s*=\s*\{/.test(ad) && /available: function/.test(ad) && /showInterstitial: function/.test(ad) && /syncBanner: function/.test(ad) && /get mode\(\)/.test(ad), "");
       P("쏴: available() = adEnabled && !adBusy → ads=off 면 false", /available: function \(\) \{ return !!\(Portal\.adEnabled && !Portal\.adBusy\); \}/.test(ad), "");
       P("쏴: watchState(MG.state + 일시정지/결과/스토리/광고)", /railPauseMenu/.test(ad) && /railResult/.test(ad) && /mgStoryOn/.test(ad), "");
+    }
+    if (gameId === "star") {
+      P("별자국: 어댑터 star 드라이버 (DOM 상태 watchState · AudioContext/HTMLMediaElement 음소거 게이트)", ad.includes("function installStarDriver") && ad.includes('scr === "home"') && ad.includes("HTMLMediaElement.prototype.play") && ad.includes("_applyAudioGate"), "");
+      P("별자국: dataPrefixes byeoljaguk./lumen.cg", /dataPrefixes:\["byeoljaguk\.","lumen\.cg"\]/.test(indexHtml), "");
     }
   }
   {
@@ -260,14 +266,53 @@ function preflight(gameId, outRoot) {
     P("index.html: config → adapter → 게임 스크립트 순서", iCfg >= 0 && iAd > iCfg && iGame > iAd, `cfg@${iCfg} adapter@${iAd} game@${iGame} (${mFirstGame ? mFirstGame[1] : "?"})`);
     const cfgName = `game:"${gameId}"`;
     P(`index.html: CG_PORTAL_CONFIG ${cfgName}, ads:false`, html.includes(cfgName) && /ads:false/.test(html.slice(iCfg, iCfg + 220)), (html.match(/CG_PORTAL_CONFIG=\{[^}]*\}/) || [""])[0]);
-    P('index.html: <html lang="en"> (영어 기본)', /<html lang="en">/.test(html), "");
-    P("index.html: GC7/gc7-js 블록 없음", !/gc7-js/.test(html), "");
-    P("ko.html 존재 (한국어 보조)", byRel.has("ko.html"), "");
+    if (gameId !== "star") {
+      P('index.html: <html lang="en"> (영어 기본)', /<html lang="en">/.test(html), "");
+      P("index.html: GC7/gc7-js 블록 없음", !/gc7-js/.test(html), "");
+      P("ko.html 존재 (한국어 보조)", byRel.has("ko.html"), "");
+    } else {
+      P('index.html: <html lang="ko"> (한국어 기본 + 기기 언어 부팅 스크립트)', /<html lang="ko">/.test(html) && html.includes("__bootText"), "");
+      P("index.html: GC7/gc7-js 블록 없음", !/gc7-js/.test(html), "");
+    }
     P("privacy.html 동봉", byRel.has("privacy.html"), byRel.has("privacy.html") ? `${fs.statSync(path.join(distDir, "privacy.html")).size.toLocaleString("en-US")} B` : "없음");
   }
 
   /* 8. 게임별 추가 확인 */
-  if (gameId === "jump") {
+  if (gameId === "star") {
+    /* 8-star. 별자국(CrazyGames 2단계) */
+    const adMod = byRel.has("assets/chunk-65PWUV2I.js") ? read("assets/chunk-65PWUV2I.js") : "";
+    P("별자국: 광고 모듈 Basic(ads=off) — L()·V() 거짓 · 전면/보상형/사전로드 no-op", adMod.includes("function L(){return!1}") && adMod.includes("function V(){return!1}") && adMod.includes("async function z(e){return!1;") && adMod.includes("function W(){return Promise.resolve(!1);") && adMod.includes("function I(){return Promise.resolve(!1);"), "");
+    P("별자국: 광고 테스트(simulate) 보상 차단", byRel.has("assets/chunk-ALFBIKHX.js") && read("assets/chunk-ALFBIKHX.js").includes('else{return{ok:!1,why:"unsupported"}}'), "");
+    P("별자국: AndroidAds/__admobResult 브리지 제거", adMod.includes("window.__cgNativeAds") && !/AndroidAds|__admobResult/.test(adMod), "");
+    const core = byRel.has("assets/chunk-CSTKNWC5.js") ? read("assets/chunk-CSTKNWC5.js") : "";
+    P("별자국: intoss/플레이스토어/intent 링크 빌더 무력화", core.includes('var PE="";') && core.includes('var Tk="byeoljaguk",DE="";') && core.includes('function FF(e){return`?save=${e}`}') && core.includes('if(t==="toss")return`?save=${e}`;'), "");
+    const share = byRel.has("assets/chunk-XKACUIS7.js") ? read("assets/chunk-XKACUIS7.js") : "";
+    P("별자국: 공유 링크가 현재 주소 기준", share.includes('var p="byeoljaguk";') && share.includes("location.origin+location.pathname"), "");
+    const legal = byRel.has("assets/chunk-PGZGIRDR.js") ? read("assets/chunk-PGZGIRDR.js") : "";
+    P("별자국: 개인정보 창 → 로컬 ./privacy.html", legal.includes('J="./privacy.html"') && !/AndroidAds/.test(legal), "");
+    P("별자국: QR '토스로 열기'·'구글 플레이 앱에서 불러오기' 버튼 제거", legal.includes('[["web",e("웹으로 열기")]]') && byRel.has("assets/WalkRoomPanel-SOCHXUBQ.js") && read("assets/WalkRoomPanel-SOCHXUBQ.js").includes('[["web",e("웹으로 열기")]]') && read("assets/App-ZPAGS5L5.js").includes("!1&&/Android/i.test(navigator.userAgent)?"), "");
+    P("별자국: 공유 카드 문구 CrazyGames", ["assets/chunk-GZQVFDN7.js", "assets/ChroniclePanel-6WBAFMTX.js"].every((f) => byRel.has(f) && read(f).includes("CrazyGames에서")), "");
+    P("별자국: 서비스워커 등록 함수 Z() 비움", byRel.has("assets/index-3TQC2R6G.js") && read("assets/index-3TQC2R6G.js").includes("function Z(){}"), "");
+    const loc = byRel.has("assets/chunk-NT7LV27T.js") ? read("assets/chunk-NT7LV27T.js") : "";
+    const localeFiles = files.filter((f) => /^assets\/(en|ja|es|fr|de|it|nl|pt|zh-TW)-[A-Z0-9]+\.js$/.test(f.rel)).map((f) => f.rel);
+    P("별자국: 로케일 청크는 영어만 동봉(비영어 8종 제외)", localeFiles.length === 1 && localeFiles[0].startsWith("assets/en-") && loc.includes('ja:()=>import("./en-DMXHFMHM.js")') && loc.includes('"zh-TW":()=>import("./en-DMXHFMHM.js")'), localeFiles.join(", ") || "none");
+    P("별자국: 비영어 기기는 en 으로 고정", loc.includes('if(r!=="ko"&&r!=="en")r="en";'), "");
+    const partyLeft = files.filter((f) => /^audio\/party-/.test(f.rel)).map((f) => f.rel);
+    P("별자국: party-1~4.mp3 제외 · count-*.mp3 유지", partyLeft.length === 0 && ["audio/count-one.mp3", "audio/count-two.mp3", "audio/count-three.mp3", "audio/count-liftoff.mp3"].every((r) => byRel.has(r)), "");
+    const brandFiles = ["models/tesla-roadster.glb", "models/car/roadster.glb", "models/truck/cybertruck.glb", "models/bike/vespa.glb", "models/bike/LICENSE-vespa-cc0.txt", "models/arcade/gambling-machine.glb"];
+    P("별자국: 실브랜드 모델·도박성 모델 파일 0", brandFiles.every((r) => !byRel.has(r)), brandFiles.filter((r) => byRel.has(r)).join(", ") || "none");
+    const allText = textFiles.map((f) => fs.readFileSync(f.full, "utf8")).join("\n");
+    const brandHits = ["tesla-roadster", "cybertruck.glb", "car/roadster.glb", "bike/vespa.glb", "gambling-machine", "gambling", "intent://"].filter((p) => allText.includes(p));
+    P("별자국: 실브랜드/도박성 모델 참조·intent:// 문자열 0", brandHits.length === 0, brandHits.join(", ") || "0 hits");
+    const veh = byRel.has("assets/chunk-62DYFPBS.js") ? read("assets/chunk-62DYFPBS.js") : "";
+    P("별자국: 탈것 교체 — CT→Kenney truck-flat · TR→Kenney race-future · 스카이 바이크→redbike", veh.includes('url:"models/kenney/truck-flat.glb",length:5.2') && veh.includes('id:"roadster",label:l("TR"),url:"models/kenney/race-future.glb"') && veh.includes('label:l("스카이 바이크"),url:"models/bike/redbike.glb"'), "");
+    const space = byRel.has("assets/space-VVDFVXRO.js") ? read("assets/space-VVDFVXRO.js") : "";
+    P("별자국: 로드스터 이스터에그 로더 제거 · 오락실 배치는 arcade-machine", space.includes('function sle(){return Promise.reject(new Error("roadster removed"))}') && !space.includes("gambling-machine"), "");
+    const zone = { "코리아타운": 0, "재팬타운": 0, "픽셀마을": 0, "Korea Town": 0, "Japan Town": 0, "Pixel Village": 0 };
+    for (const k of Object.keys(zone)) { let n = 0; let i = 0; while ((i = allText.indexOf(k, i)) >= 0) { n++; i += k.length; } zone[k] = n; }
+    P("별자국: 구역 표기 B안 (코리아타운/재팬타운/픽셀마을 + 영문), 다른 옛 표기 없음", Object.values(zone).every((n) => n > 0) && !/(차이나타운|일본마을|중국마을|한국마을|Chinatown|China Town)/.test(allText), Object.entries(zone).map(([k, v]) => `${k}×${v}`).join(" "));
+    P("별자국: privacy.html = CrazyGames SDK 포함 짧은 방침", byRel.has("privacy.html") && read("privacy.html").includes("CrazyGames SDK") && read("privacy.html").includes("StarTread"), "");
+  } else if (gameId === "jump") {
     for (const f of ["js/jump-game.en.js", "js/jump-game.ko.js"]) {
       const ok = byRel.has(f) && /window\.CGToss/.test(read(f)) && !/window\.Toss/.test(read(f));
       P(`${f}: window.CGToss 참조 · window.Toss 없음`, ok, byRel.has(f) ? "" : "missing");
@@ -281,7 +326,7 @@ function preflight(gameId, outRoot) {
     P("index.html: SFX.isOn 음소거 패치", indexHtml.includes("isOn(){return on&&!window.__cgMuteAudio}"), "");
     P("jump-game: BGM.isOn 음소거 패치", read("js/jump-game.en.js").includes("isOn:()=>musicOn&&!window.__cgMuteAudio"), "");
     P("저장 코드 앱 식별자 jump-right-now · LIVE 자사 URL 제거", indexHtml.includes('LIVE=""') && !indexHtml.includes("hwani27"), "");
-  } else {
+  } else if (gameId === "shoot") {
     const plat = byRel.has("platform.js") ? read("platform.js") : "";
     P("platform.js: isToss() → false", plat.includes("function isToss() { return false; }"), "");
     P("platform.js: PRIVACY = ./privacy.html", plat.includes('var PRIVACY = "./privacy.html";'), "");
@@ -303,10 +348,10 @@ function main() {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--dir") dir = args[++i];
     else if (args[i] === "--game") game = args[++i];
-    else if (args[i] === "-h" || args[i] === "--help") { console.log("usage: node tools/cg-preflight.mjs [--dir dist-crazygames] [--game all|jump|shoot]"); return; }
+    else if (args[i] === "-h" || args[i] === "--help") { console.log("usage: node tools/cg-preflight.mjs [--dir dist-crazygames] [--game all|jump|shoot|star]"); return; }
     else throw new Error("unknown arg: " + args[i]);
   }
-  const ids = game === "all" ? ["jump", "shoot"] : [game];
+  const ids = game === "all" ? ["jump", "shoot", "star"] : [game];
   const outRoot = path.resolve(ROOT, dir);
   let failTotal = 0;
   for (const id of ids) {
