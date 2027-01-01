@@ -1,0 +1,1 @@
+import{h as e,i as o}from"./chunk-F4Y36ZKA.js";import{i as t}from"./chunk-UMUF5QQU.js";function n(r){try{return!!r.isSupported?.()}catch{return!1}}function a(){return!1}function f(r){if(t()&&a())try{o({score:String(r)})?.catch(()=>{})}catch{}}function m(){if(a())try{e()?.catch(()=>{})}catch{}}export{a,f as b,m as c};
