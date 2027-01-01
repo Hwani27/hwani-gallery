@@ -1,1 +1,0 @@
-var i=1/0;function m(t){i=Math.min(i,t)}function u(){return i}function x(t=2,n=3e6,e=window.innerWidth,o=window.innerHeight){let r=window.devicePixelRatio||1,a=Math.sqrt(n/Math.max(1,e*o));return Math.max(.5,Math.min(t,r,a,i))}export{m as a,u as b,x as c};
