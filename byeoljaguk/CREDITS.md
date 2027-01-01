@@ -40,6 +40,17 @@
 - **별빛 동물원 큐브 동물 10종**: **Kenney Cube Pets 3.0** — **CC0 1.0 Public Domain** (https://creativecommons.org/publicdomain/zero/1.0/, 2026-12-21 빌드). 출처: https://kenney.nl/assets/cube-pets. 상업 이용 무료·출처 표기 의무 없음(앱 출처 칸에 함께 적어 둡니다).
   - 파일: `public/models/zoo/{dog,cat,panda,penguin,fox,lion,tiger,giraffe,unicorn,dragon}.glb` — 원본 45종 가운데 10종을 골라 공용 `Textures/colormap.png`(10.6KB)를 각 GLB 안에 넣고, 쓰지 않는 동작 클립을 덜어내고, 형상을 `KHR_draco_mesh_compression`(gltf-transform 4.5.1 draco)으로 압축했습니다(원본 2.4MB → 합계 1.01MB, 10종 모두 키 약 0.95~2.45m 로 맞춰 지면 y=0 에 붙임). 원본 모델의 정면이 +z 라 게임에서는 `rotation.y` 로 진행 방향을 맞춥니다.
   - 남긴 동작 11개: `static` · `idle` · `walk` · `run` · `eat` · `jump` · `spin` · `dance` · `wave` · `sniff` · `look-around` (원본 23개 중). 앱 안에서는 별빛 마을 옆 **별빛 동물원**의 우리 8칸에서 `AnimationMixer` 로 재생합니다.
+- **🦓 사파리파크 · 경마장 동물 8종 (정통 비율 · CC0 1.0)** — 별빛 동물원의 큐브 동물과 다른 세트입니다. 모두 **CC0 1.0 Public Domain** (https://creativecommons.org/publicdomain/zero/1.0/, 상업 이용 무료·출처 표기 의무 없음). 2026-12-25 빌드, 사용자 에셋 승인 후 반영. **2026-12-26**: GLB 안에 애니메이션 클립이 0개이던 정적 모델 4종(코끼리·기린·사자·코뿔소 — Mint.gg·Grab3D)과 그걸 흉내 내던 정점 셰이더 절차 보행을 빼고, 그날 같은 팩(Quaternius Ultimate Animated Animal Pack)에서 리깅+클립 5종(숫사슴·사슴·알파카·여우·늑대)을 추려 빈 우리 두 곳(사슴·알파카 초원 · 늑대·여우 바위산)에 들였습니다.
+  - `public/models/safari/horse.glb` — **Horse** · Quaternius *Ultimate Animated Animal Pack* (https://quaternius.com/packs/ultimateanimatedanimals.html, CC0 1.0). 2,182 삼각형 · 내장 애니 11종 중 Idle·Walk·Gallop 사용 · 원본 682,356B → Draco 347,096B.
+  - `public/models/safari/horse-white.glb` — **Horse White** · 같은 Quaternius 팩 (CC0 1.0). 2,182 삼각형 · 11종 중 같은 동작 · 원본 682,260B → Draco 346,400B.
+  - `public/models/safari/zebra.glb` — **Zebra** · Quaternius *Farm Animal Pack* (https://quaternius.com/packs/farmanimal.html, CC0 1.0). 1,354 삼각형 · 내장 애니 5종(Idle·Walk·Run·Jump·WalkSlow) 중 Idle·Walk·Run 사용 · 원본 401,328B → Draco 198,712B.
+  - `public/models/safari/stag.glb` — **Stag**(숫사슴) · 같은 Quaternius *Ultimate Animated Animal Pack* (CC0 1.0, GLB `asset.copyright` = `"Stag" by Quaternius, CC0 1.0`; 3D Valley 미러 https://static.3dvalley.com/qt/ultimateanimatedanimals.Stag/Stag.glb 경유). 3,670 삼각형 · 38뼈 스킨 · 내장 애니 13종 중 Idle·Walk·Gallop 3종만 남김 · 원본 1,993,932B → Draco 336,988B.
+  - `public/models/safari/deer.glb` — **Deer**(사슴) · 같은 Quaternius 팩 (CC0 1.0). 2,098 삼각형 · 46뼈 스킨 · Idle·Walk·Gallop 3종 · 원본 1,952,076B → Draco 370,428B.
+  - `public/models/safari/alpaca.glb` — **Alpaca**(알파카) · 같은 Quaternius 팩 (CC0 1.0). 2,056 삼각형 · 46뼈 스킨 · Idle·Walk·Gallop 3종 · 원본 745,168B → Draco 331,340B.
+  - `public/models/safari/fox.glb` — **Fox**(여우) · 같은 Quaternius 팩 (CC0 1.0). 1,848 삼각형 · 51뼈 스킨 · Idle·Walk·Gallop 3종 · 원본 1,846,928B → Draco 396,576B.
+  - `public/models/safari/wolf.glb` — **Wolf**(늑대) · 같은 Quaternius 팩 (CC0 1.0). 1,962 삼각형 · 51뼈 스킨 · Idle·Walk·Gallop 3종 · 원본 1,857,336B → Draco 395,872B.
+  - 합계 8종 2,723,412B(약 2.72MB). 화면에는 **사파리파크**(사바나 초원 얼룩말 5마리 · 사슴·알파카 초원 숫사슴 2·사슴 3·알파카 3 · 늑대·여우 바위산 늑대 2·여우 2 · 말 타기 — 탈것은 말 2필)와 **경마장**(말 2종 4필 — 나와 친구 셋은 말을 타고 경주, `scene/safariRace.ts`·`scene/surfaceSafari.ts`). 아카시아 나무·바위·울타리·트랙·관람석은 절차 메시(추가 에셋 0B).
+  - **애니메이션(2026-12-25/26 GLB 실측)**: 8종 모두 GLB 내장 클립을 `AnimationMixer`로 재생합니다 — `horse`·`horse-white` 11종(`AnimalArmature|Idle` · `Walk` · `Gallop` 등) · `zebra` 5종(`Idle` · `Walk` · `Run` · `Jump` · `WalkSlow`) · Quaternius UAA 5종 3종(`Idle` · `Walk` · `Gallop` — 서성임 속도가 1.8 m/s 를 넘으면 Gallop). 절차 보행(정점 셰이더)으로 움직이는 모델은 없습니다. 8종 모두 `scene/safariAnimalToon.ts` 의 토온(셀) 셰이더 + 별빛 팔레트 + 얼굴 데칼을 입습니다.
 
 ## 숫자와 별
 
@@ -164,7 +175,33 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   - 바퀴: 노드 이름이 `wheel-front-left` 같은 4개로 분리돼 있어 기존 바퀴 찾기(`surfaceTruck.ts` 의 `findWheels`)가 그대로 잡고 제자리에서 굴러가게 묶습니다.
   - 도색: 부품 전체가 `colormap` 재질 한 장을 같이 써서 차체만 따로 칠할 수 없어 `noPaint: true` 로 도색 공방 목록에서 뺐습니다.
 - 주행 개성·소리: `src/data/vehicles.ts` 의 `VEHICLE_DRIVES` 에 7종을 더했고, 주행음은 새 소리를 만들지 않고 기존 프로파일을 나눠 씁니다(경찰차·택시·구급차 `suv` / 트럭 3종 `carrier` / 경주차 `race` — `src/lib/surfaceDriveSound.ts` 의 `DRIVE_ALIASES`·`DRIVE_SPECS`).
-- 경광등·광원 효과: 경찰차·소방차·구급차는 지붕 위 경광등을 0.32초 간격으로 번갈아 켜요(경찰차·구급차 빨강↔파랑, 소방차 빨강↔흰색). 글로우 스프라이트 2개 + 작은 발광 바 2개 + 차당 `PointLight` 1개만 쓰고, 샘플 7종은 가벼운 헤드라이트·테일라이트 글로우를 낮에도 은은하게 띄워요(밤에는 기존 빔과 함께 밝아집니다). 소리 나는 사이렌은 넣지 않았어요.
+- 경광등·광원 효과: 경찰차·소방차·구급차는 사이렌을 켜면 지붕 위 경광등이 0.32초 간격으로 번갈아 켜져요(경찰차·구급차 빨강↔파랑, 소방차 빨강↔흰색). 글로우 스프라이트 2개 + 작은 발광 바 2개 + 차당 `PointLight` 1개만 쓰고, 샘플 7종은 가벼운 헤드라이트·테일라이트 글로우를 낮에도 은은하게 띄워요(밤에는 기존 빔과 함께 밝아집니다). 사이렌 소리는 파일 없이 웹 오디오로 합성해요(`src/lib/sirenSound.ts` — 경찰차 삐용삐용·구급차 삐뽀·소방차 웨에엥).
+
+## Kenney 차량 도심·주행용 10종 추가 (2026-12-30)
+
+별자국 표면 차량 목록과 별가루 상점 '탈것'에 **Kenney Car Kit 3.1** (CC0 1.0 Public Domain)의 도심·주행용 차량 10종을 더했습니다(2026-12-30 `https://kenney.nl/assets/car-kit` 배포본 3.1 · 2026-04-02 빌드에서 받음 · 기존 7종과 같은 저장소 `public/models/kenney/`).
+새 10종은 모두 별가루 상점 '탈것'에서 팔고(기존 차종과 같은 가격 계단 · 구간 목록은 `src/lib/stardust.ts` 의 `ride-sedan`…`ride-racefuture`), 도색 공방 대상은 아니에요(`noPaint`: colormap 재질 한 장을 나눠 씀).
+
+| vehicle id | 차종 | Kenney 원본 | 용량(원본 → 내장·Draco) | 삼각형 | raw 크기(가로×높이×길이) | 하나 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sedan` | 세단 | `sedan.glb` | 172,216 → 36,856B | 2,032 | 1.5 × 1.45 × 2.55 | 34 |
+| `sedansports` | 스포츠 세단 | `sedan-sports.glb` | 177,676 → 38,028B | 2,088 | 1.3 × 1.25 × 2.55 | 70 |
+| `hatchback` | 스포츠 해치백 | `hatchback-sports.glb` | 197,804 → 37,360B | 2,088 | 1.3 × 1.25 × 2.85 | 48 |
+| `citysuv` | 도심 SUV | `suv.glb` | 207,572 → 42,108B | 2,474 | 1.5 × 1.4 × 2.55 | 40 |
+| `suvluxury` | 럭셔리 SUV | `suv-luxury.glb` | 175,908 → 37,192B | 2,086 | 1.5 × 1.475 × 2.85 | 88 |
+| `van` | 밴 | `van.glb` | 175,664 → 37,296B | 2,082 | 1.5 × 1.45 × 2.75 | 48 |
+| `garbagetruck` | 청소차 | `garbage-truck.glb` | 268,224 → 43,400B | 3,124 | 1.6 × 1.775 × 3.45 | 70 |
+| `truckflat` | 평판 트럭 | `truck-flat.glb` | 207,424 → 37,644B | 2,488 | 1.5 × 1.45 × 2.745 | 58 |
+| `deliveryflat` | 평판 배달차 | `delivery-flat.glb` | 214,456 → 38,576B | 2,574 | 1.5 × 1.5 × 3.25 | 58 |
+| `racefuture` | 미래형 경주차 | `race-future.glb` | 173,164 → 37,548B | 2,068 | 1.2 × 0.933 × 2.66 | 140 |
+
+  - 합계: 원본 1,970,108B → 내장·Draco **386,008B(약 0.39MB)**. 바꾼 방법은 기존 7종과 같아요: `Textures/colormap.png`(12,371B · 512×512 · 16열×4행 팔레트 · 기존 7종과 같은 그림)를 GLB 안에 내장하고 `KHR_draco_mesh_compression` 으로 형상만 압축(`scripts/polish-models/kenney-car-kit.mjs` · gltf-transform 4.5.1). 노드 이름(`wheel-front-left` 등) · 방향(+z 앞) · 크기는 원본 그대로예요(모델 앞이 +z 라 `yaw = Math.PI / 2`).
+  - 리버리(`scene/kenneyVehicleLivery.ts`)는 기존 7종 전용 그대로 두고, 새 10종은 Kenney colormap 그림 그대로에 공용 광택 지도(`scene/vehicleGloss.ts` — 차량 17종이 128×128 DataTexture 1장을 나눠 씀)와 공용 HDR 하늘 반사(`scene/vehicleSkyEnv.ts`)만 입혀요.
+  - `citysuv`(Kenney `suv.glb`)는 기존 Grab3D SUV(`suv` id)와 다른 차라 id 를 `citysuv` 로 붙였어요(파일 이름은 원본 그대로 `suv.glb`).
+
+## 자체 제작 차량 절차 텍스처 (2026-12-28)
+
+갤러리에서 직접 만든 차량 3종(공룡차 `models/dino-trailer.gltf` · 캐리어 `models/carrier-truck.gltf` · 리무진 `models/limo-suv.gltf`)은 UV·그림 없이 재질마다 단색 PBR 색만 갖고 있었어요. 모델 파일은 한 바이트도 바꾸지 않고, 앱에서 차를 실을 때 절차 `CanvasTexture`(≤512px · `src/scene/customVehicleTexture.ts` · 외부 이미지 0B)로 공룡 피부(매끈한 세이지·올리브 높이 그라데이션 + 큼직한 소프트 얼룩)·다이아몬드 플레이트·타이어 트레드·합금 허브·램프 렌즈·패널 시트를 입히고, 창작 브랜드 데칼(DINO HAUL · STAR CARRIER · STAR LIMO — 모두 별자국 자체 제작, 상표·외부 IP 없음)을 차체 옆면에 붙입니다. 배달 트럭(Kenney Car Kit 3.1 · CC0)의 리버리(`src/scene/kenneyVehicleLivery.ts`)에는 골판 골·리벳·반사 안전 스트라이프·셔터 골·번호판·흙먼지 디테일을 더했습니다.
 
 ## Kenney Racing Kit 서킷 소품 (2026-12-23)
 
@@ -261,12 +298,31 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 - 제작 방식: Blender 절차적 스크립트로 만든 모델입니다. 생성형 AI가 만든 메시·텍스처가 아니고, 스크립트를 쓸 때 AI 코딩 보조를 썼다고 제작자가 밝혔습니다(배포본 `LICENSE.txt` 의 "Origin / AI disclosure"). 그래서 아래 "AI로 만든 에셋 고지" 목록에는 넣지 않습니다.
 - CC0이라 출처 표기 의무는 없지만, 앱 정보 시트에는 "SUV·우주선 Grab3D(CC0)" 로 적습니다.
 
+## 군용 탈것 — 탱크·유틸리티 헬기 (2026-12-25)
+
+별빛 수비대 기지 둘레 도로 바깥(탱크)과 별빛 비행장 계류장 서쪽 끝(헬기)의 전시장에 세워 두는 별가루 탈것(탱크 120 · 유틸리티 헬기 180)이에요.
+개발자의 다른 게임 《지금 바로 쏴!》(`hwani-gallery/shoot-right-now`)이 쓰던 **CC0 1.0 모델 2종을 파일 그대로(바이트 동일)** 가져왔어요.
+
+- `public/models/military/tank_quaternius_cc0.glb` (912,836B · 7,222 삼각형 · 스킨(SkinnedMesh) 3개 · 애니메이션 4클립 `TankArmature|Tank_Forward` · `Tank_Backwards` · `Tank_TurningLeft` · `Tank_TurningRight` · 포탑 `Tank_Turret`·포신 `Tank_Gun` 별도 노드)
+  - 출처: **Quaternius** "Tank" — https://quaternius.com · **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/) · 《지금 바로 쏴!》 `shoot-right-now/models/tank_quaternius_cc0.glb` 그대로
+  - 바꾼 점: 파일은 그대로예요. 게임에서 차체 너비 3.84m 로 맞춰 줄이고, 차체·궤도 재질은 《지금 바로 쏴!》의 군용 올리브 배색대로 다시 입혔어요. 스킨 복제는 three.js 예제 `SkeletonUtils.clone` 으로 클론 자신의 뼈를 다시 묶습니다(투명 현상 방지).
+  - 앱 안: 표면 탈 것 '탱크'. 주행(전진·후진·좌회전·우회전·정지)에 맞춰 궤도 클립이 이어지고, 포탑은 ◀ 포탑 / 포탑 ▶ 버튼으로 차체와 따로 돌아가요. 소리(`src/lib/militarySound.ts`): 디젤 엔진 럼블·궤도 덜커덕·포탑 서보·해치(Web Audio 합성, 파일 없음).
+- `public/models/military/heli_3dassets_28246.glb` (459,164B · 25,792 삼각형 · 애니메이션 3클립 `open` · `close` · `rotor-spin` · 확장 `KHR_materials_transmission` · `KHR_mesh_quantization`)
+  - 원본: **3DAssets.dev** "#28246 Utility Helicopter" — https://3dassets.dev · **CC0 1.0** · 《지금 바로 쏴!》 `shoot-right-now/models/ext/heli_3dassets_28246.glb` 그대로 · **AI 보조 제작 표기**(3DAssets.dev 배포본)
+  - 바꾼 점: 파일은 그대로예요. 길이 8.6m 로 맞춰 줄이고, 재질은 《지금 바로 쏴!》의 군용 올리브 배색대로 다시 입혔어요(투과 유리 재질은 불투명 유리로 바꿔 투과 패스를 없앰). 양옆 문 `cabin-l`·`cabin-r` 과 메인·테일 로터 `rotor-main`·`rotor-tail` 노드를 그대로 써요.
+  - 앱 안: 표면 탈 것 '유틸리티 헬기'. 탑승·하차 때 `open` → 타기/내리기 → `close` 문 클립이 실제로 재생되고, `rotor-spin` 은 로터 회전값에 따라 timeScale 이 바뀌어요(지상 대기 느리게 → 이륙·비행 빠르게). 소리: 로터 찹-찹-찹 리듬·터빈 와인·문 슬라이드(Web Audio 합성).
+- 합계 추가 용량 1,372,000B(약 1.31MiB). **게임 화면에는 AI 표기를 보이지 않고**, 이 CREDITS 문서에만 적습니다.
+
 ## AI로 만든 에셋 고지
 
 아래 3D 모델은 제작자가 AI로 만들었다고 밝힌 에셋이에요(모두 CC0 1.0). 스토어나 심사에서 AI 사용 고지를 요구하면 이 목록을 그대로 쓰면 돼요.
 
 - 털매머드·털코뿔소(빙하기): Fantasy Creatures 팩, 제작자가 AI로 만든 에셋이라고 밝힘.
 - 거인(??? 시대): Grab3D "Bridge Troll", Meshy(AI)로 만든 뒤 사람이 다듬음.
+- 스타디움·스포츠 파크(v4 ③, 2026-12-25): 3DAssets.dev 축구·야구·농구 팩 18종 — 사이트 매니페스트에 `aiGenerated`(AI 생성)로 표기되어 있고, 사이트 전체가 CC0 1.0 이에요. 아래 "별자국 스타디움·스포츠 파크 (v4 ③)" 절 참고.
+- 대농장·목장 마을 (v4 ⑥, 2026-12-25): 3DAssets.dev **Cozy Farm and Homestead**(13종 — 박공 헛간·농가 베란다·사일로·우물 지붕·온실·닭장·밀 유묘·성숙 밀·옥수수·호박·건초·난간 울타리·농장 문), **Harvest Hearth**(4종 — 먹이 찾는 암탉·열린 헛간·목조 사일로·누더기 허수아비), **Arable Fields and Farm Machinery**(7종 — 밭 타일 5단계·골판지 사일로·사각 베일 더미). 3DAssets.dev 가 제작자 표기에 `AI-generated`(`aiGenerated`)로 밝힌 에셋입니다(모두 CC0 1.0).
+- 군용 탈것 — 유틸리티 헬기 (2026-12-25): 3DAssets.dev "#28246 Utility Helicopter"(CC0 1.0, `public/models/military/heli_3dassets_28246.glb`) — 3DAssets.dev 배포본이라 AI 보조 제작 표기 대상으로 적어 둡니다. 탱크(`tank_quaternius_cc0.glb`, Quaternius, CC0 1.0)는 AI 생성 표기가 없는 모델이에요. 앱 화면에는 표기하지 않고 이 문서에만 남깁니다.
+- 벚꽃·한옥/일본 마을(2026-12-25): 3DAssets.dev "Feudal Japan Castle Town"(28개)·"Korean Hanok Village and Street"(13개) — 제작자가 AI 생성(`aiGenerated`)이라고 밝힘. 모두 CC0 1.0. 아래 "벚꽃·한옥/일본 마을 — v4 ⑤ `hanok`" 절 참고.
 
 ## 열차·자연 샘플 (2026-12-23)
 
@@ -594,6 +650,164 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 - **코드**: `src/scene/guardBaseShootProps.ts` 가 `shoot-right-now/rail.js` 의 `squadPerson`·`kAcc`·`kenneyPerson`(아군 분기)·`makeSandbags`·`makeBarricade`·`makeJersey`·`makeArmyTruck`·`makeCone`·`makeCrate`·`makeRifle`·`glbSwap`(v87 `glbGet`/`glbMake`/`glbPaint`/`glbSwap`)와 절차 텍스처(`ctex`·`bumpTex`·`burlapTex`·`weaveTex`·`woodTex`·`metalTex`·`polymerTex`·`treadTex`·`paintTex`, `makeSol` 부분)를 옮겼습니다. 그림은 전부 CanvasTexture(추가 파일 0B)입니다.
 - **바꾼 점**: three r170 에 맞춰 `texture.encoding` → `colorSpace = SRGBColorSpace`, `Color.convertSRGBToLinear()` 제거(색 관리가 대신함). 좁은 옆 통로(2.5m)에 맞춰 군용 트럭 길이만 `len 5.7` → `4.6` 으로 맞췄고, 지면 높이는 기지 로컬 0(원문 0.3)입니다. PointLight 0개(발광은 MeshBasicMaterial 뿐).
 
+## v4 ⑥ 대농장·목장 마을 — `public/models/v4-farm/` 77종 (CC0 1.0 · 2026-12-25)
+
+별자국 v4 월드 마스터플랜(PR #558)의 ⑥ 대농장·목장 마을(`src/world/v4FarmZone.ts` · `src/scene/surfaceV4Farm.ts`)에 쓰는 3D 모델 77종(750,576 B · 0.716 MiB · Draco `KHR_draco_mesh_compression` · 34,776 삼각형)입니다. 모두 CC0 1.0이라 출처 표기 의무는 없고, 앱 출처 칸에 함께 적어 둡니다. glTF Transform 4.5.1 로 다시 구워 Draco 로 압축했어요(원본 3,387,260 B → 750,576 B, −77.8%). 해제기는 기존 `public/draco/` 를 그대로 씁니다(추가 0 B).
+
+- **Meadow Farm 3D** — **SproutG** (https://sproutg.itch.io/meadow-farm-3d), CC0 1.0. **48종** — 건물 8(헛간·농가·사일로·풍차·닭장·장터 노점·공구 창고·우물) · 작물 8종×3단계 24(밀·옥수수·호박·당근·토마토·양배추·해바라기·딸기) · 소품 16(건초 더미·건초 롤·상자·술통·여물통·손수레·벌통·허수아비·울타리·울타리 문·우체통·가로등·수레·이정표·바구니·우유통). 텍스처는 128px 팔레트 PNG 1장(613 B) 내장. **이 팩의 네모난 동물(소·돼지·양·닭·병아리)은 쓰지 않았습니다.**
+- **Cozy Farm and Homestead** — **3DAssets.dev** (https://3dassets.dev), CC0 1.0 · **AI 생성 표기(`aiGenerated`)**. **13종** — 박공 헛간 · 농가 베란다 · 사일로 · 우물 지붕 · 온실 · 닭장 · 밀 유묘 · 성숙 밀 · 옥수수 · 호박 · 건초 · 난간 울타리 · 농장 문.
+- **Harvest Hearth** — **3DAssets.dev** (https://3dassets.dev), CC0 1.0 · **AI 생성 표기(`aiGenerated`)**. **4종** — 먹이 찾는 암탉 · 열린 헛간 · 목조 사일로 · 누더기 허수아비.
+- **Arable Fields and Farm Machinery** — **3DAssets.dev** (https://3dassets.dev), CC0 1.0 · **AI 생성 표기(`aiGenerated`)**. **7종** — 밭 타일 5단계(갈이·파종 홈·어린 작물·서 있는 밀·수확 그루터기) · 골판지 사일로 · 사각 베일 더미.
+- **Kenney Car Kit 3.1** — Created/distributed by **Kenney** (https://kenney.nl/assets/car-kit), CC0 1.0. `tractor-kenney.glb` 1종(2,044 삼각형 · colormap 512×512 내장 12,371 B · 바퀴 4개 `wheel-front-right/left`·`wheel-back-right/left` 분리).
+- **Quaternius Farm Animal Pack** — **Quaternius** (https://quaternius.com · https://poly.pizza/bundle/Farm-Animal-Pack-1kUvRTPLzT), CC0 1.0. 소·말·양·돼지 4종(리깅·애니메이션 6/6/2/2클립 유지 · `resample(1e-4)` 후 Draco · 155,096 / 137,952 / 43,672 / 46,412 B).
+
+3DAssets.dev 24종 원본 목록(제목 · 원본 URL):
+
+| 파일 | 최종 B | 삼각형 | 원본 |
+|---|---:|---:|---|
+| `field-ploughed.glb` | 7,900 | 664 | [Field tile, ploughed](https://3dassets.dev/assets/arable-fields-and-farm-machinery-field-tile-ploughed-20bd5f25) |
+| `field-drilled-seedbed.glb` | 6,888 | 636 | [Field tile, drilled seedbed](https://3dassets.dev/assets/arable-fields-and-farm-machinery-field-tile-drilled-7081fcb8) |
+| `field-young-crop.glb` | 13,928 | 2,024 | [Field tile, young crop](https://3dassets.dev/assets/arable-fields-and-farm-machinery-field-tile-young-crop-95efc11d) |
+| `field-standing-wheat.glb` | 12,216 | 1,772 | [Field tile, standing wheat](https://3dassets.dev/assets/arable-fields-and-farm-machinery-field-tile-standing-w-20bc4943) |
+| `field-cereal-stubble.glb` | 16,332 | 2,232 | [Field tile, cereal stubble](https://3dassets.dev/assets/arable-fields-and-farm-machinery-field-tile-stubble-3c79e702) |
+| `corrugated-grain-silo.glb` | 13,732 | 2,056 | [Corrugated grain silo](https://3dassets.dev/assets/arable-fields-and-farm-machinery-grain-silo-ce77eed4) |
+| `square-bale-stack.glb` | 9,820 | 1,360 | [Square bale stack](https://3dassets.dev/assets/arable-fields-and-farm-machinery-square-bale-stack-ea51bd62) |
+| `cozy-gable-barn.glb` | 3,400 | 172 | [Gable Barn](https://3dassets.dev/assets/cozy-farm-and-homestead-gable-barn-8ae6a2dd) |
+| `cozy-farmhouse-porch.glb` | 4,824 | 136 | [Farmhouse Porch](https://3dassets.dev/assets/cozy-farm-and-homestead-farmhouse-porch-6956906a) |
+| `cozy-grain-silo.glb` | 5,216 | 360 | [Grain Silo](https://3dassets.dev/assets/cozy-farm-and-homestead-grain-silo-f1ab413d) |
+| `cozy-well-canopy.glb` | 5,664 | 152 | [Well Canopy](https://3dassets.dev/assets/cozy-farm-and-homestead-well-canopy-1565e518) |
+| `cozy-potting-greenhouse.glb` | 3,420 | 168 | [Potting Greenhouse](https://3dassets.dev/assets/cozy-farm-and-homestead-potting-greenhouse-a45523ee) |
+| `cozy-henhouse.glb` | 4,364 | 184 | [Henhouse](https://3dassets.dev/assets/cozy-farm-and-homestead-henhouse-10c84eda) |
+| `cozy-wheat-seedling.glb` | 2,948 | 96 | [Wheat Seedling](https://3dassets.dev/assets/cozy-farm-and-homestead-wheat-seedling-8458f7ae) |
+| `cozy-wheat-mature.glb` | 10,628 | 2,220 | [Wheat Mature](https://3dassets.dev/assets/cozy-farm-and-homestead-wheat-mature-bc511f66) |
+| `cozy-maize-mature.glb` | 7,460 | 576 | [Maize Mature](https://3dassets.dev/assets/cozy-farm-and-homestead-maize-mature-549be6a1) |
+| `cozy-pumpkin-mature.glb` | 9,724 | 836 | [Pumpkin Mature](https://3dassets.dev/assets/cozy-farm-and-homestead-pumpkin-mature-983e0908) |
+| `cozy-hay-bale.glb` | 2,336 | 36 | [Hay Bale](https://3dassets.dev/assets/cozy-farm-and-homestead-hay-bale-342cbe74) |
+| `cozy-split-rail-fence.glb` | 1,640 | 48 | [Split Rail Fence](https://3dassets.dev/assets/cozy-farm-and-homestead-split-rail-fence-08048406) |
+| `cozy-farm-gate.glb` | 1,816 | 72 | [Farm Gate](https://3dassets.dev/assets/cozy-farm-and-homestead-farm-gate-3e3d5141) |
+| `harvest-foraging-hen.glb` | 11,868 | 1,220 | [Harvest Hearth Foraging Hen](https://3dassets.dev/assets/harvest-hearth-foraging-hen) |
+| `harvest-open-barn.glb` | 4,740 | 308 | [Harvest Hearth Open Harvest Barn](https://3dassets.dev/assets/harvest-hearth-open-harvest-barn) |
+| `harvest-timber-grain-silo.glb` | 8,356 | 1,032 | [Harvest Hearth Timber Grain Silo](https://3dassets.dev/assets/harvest-hearth-timber-grain-silo) |
+| `harvest-patchwork-scarecrow.glb` | 7,984 | 516 | [Harvest Hearth Patchwork Scarecrow](https://3dassets.dev/assets/harvest-hearth-patchwork-scarecrow) |
+
+## 별자국 스타디움·스포츠 파크 (v4 ③, 2026-12-25)
+
+별빛 마을에서 1,448m 반경 월드 안 서남쪽(도면 uv −910~−550 × −380~−40)에 새로 지은 스포츠 파크의 3D 모델이에요. 모두 **3DAssets.dev**(https://3dassets.dev/license) **CC0 1.0 Universal** 이라 출처 표기 의무는 없어요. 사이트가 모델마다 `aiGenerated`(AI 생성) 표기를 하므로 위 "AI로 만든 에셋 고지" 목록에도 함께 적었습니다.
+
+- **파일**: `public/models/v4-stadium/` 18종 (Draco 압축본, 합계 181.5KB = 0.177MiB · 45,448 삼각형 · 텍스처 0장(단색 재질) · `KHR_draco_mesh_compression` 18/18)
+  - 축구(Football / Soccer Club Grounds 팩): `soccer__105-by-68-m-marked-soccer-pitch.glb`(잔디판 76×112m, 105×68m 라인 포함) · `soccer__full-size-open-net-soccer-goal.glb`(골대 7.56×2.56m) · `soccer__faceted-panel-soccer-ball.glb`(공 0.22m) · `soccer__four-lamp-floodlight-mast.glb`(조명탑 12.35m) · `soccer__three-row-seated-stand-bay.glb`(관중석 베이 4×2.03m) · `soccer__three-place-team-bench.glb`(팀 벤치)
+  - 야구(Baseball Park and Batting Cages 팩): `baseball__home-plate-and-batters-boxes.glb` · `baseball__infield-dirt-tile.glb`(6×6m 흙 타일) · `baseball__outfield-wall-panel.glb`(4×2.56m 펜스) · `baseball__outfield-wall-corner.glb` · `baseball__foul-pole.glb`(9.24m) · `baseball__scoreboard-on-a-frame.glb`(5.81×6.41m) · `baseball__bleacher-stand.glb`(6.2×3.25m) · `baseball__dugout-unit.glb`(4×2.46m) · `baseball__baseball.glb`
+  - 농구(Basketball Club and Street Courts 팩): `basketball__marked-outdoor-basketball-court.glb`(32×20m) · `basketball__anchored-hoop-with-net.glb`(3.95m) · `basketball__basketball.glb`
+- **바꾼 점**: 원본 글TF(3DAssets.dev 배포본, `KHR_mesh_quantization` 사용)를 glTF Transform 으로 **Draco 압축만** 했어요 — 모델·실제 크기(m)·단색 재질·삼각형 수는 원본 그대로입니다. 배치할 때 실물 크기에 맞춰 배율을 맞췄어요(조명탑 ×1.45, 스코어보드 ×2.2 등 — `src/world/stadium.ts` `STADIUM_PLACEMENTS`).
+- **앱 안**: 별자국 스타디움·스포츠 파크(축구 스타디움 · 야구장 · 농구 코트)에 세워요(`src/scene/surfaceStadium.ts`). 같은 모델이 여러 번 나오는 곳(관중석 21 · 외야 펜스 28 · 내야 흙 49 …)은 InstancedMesh 로 묶습니다. ⚽ 승부차기 · ⚾ 홈런 더비 미니게임(`src/scene/stadiumGames.ts`)도 같은 폴더의 골대·공·페널·스코어보드 등을 다시 써요.
+- 모음의 다른 3DAssets.dev 모델(로켓·총기 등)과 같은 라이선스·같은 출처예요.
+
+## v4 ⑦ 별빛 픽셀마을 — `public/models/v4-hanamori/` 44종 (CC0 1.0 · 2026-12-25)
+
+별자국 v4 월드 마스터플랜(PR #558)의 ⑦ 별빛 픽셀마을(영문 표기 `Starlight Pixel Village` · `src/world/v4HanamoriZone.ts` · `src/scene/surfaceV4Hanamori.ts`)에 쓰는 픽셀 3D 모델 44종(1,094,292 B · 1.044 MiB · gzip 0.783 MiB · Draco `KHR_draco_mesh_compression`)입니다. 모두 CC0 1.0 Universal(Public Domain)이라 출처 표기 의무는 없고, 앱 출처 칸에 함께 적어 둡니다.
+
+- **Hanamori Village Kit (Free starter, Kit 1 v1.0.0)** — **BennyTheHeal** (https://elliottfhotmailfr.itch.io/hanamori-village-kit), **CC0 1.0 Universal (Public Domain Dedication)**. 상업 이용·수정·재배포 자유. 4m 격자 모듈러 구조재 13 · 건물 6 · 정원/마을 소품 25 · HiDPI 64×64 픽셀 텍스처 25종.
+  - **AI Assisted 고지**: 제작자 페이지 원문 "Made by Benny, with AI tools (the Blender scripts were written with AI)." · itch.io AI Disclosure: **AI Assisted, Code, Text**. 메시·텍스처 자체는 생성형 AI 산출물이 아니고(Blender 스크립트 코딩 보조) — 기존 Grab3D 선례처럼 스토어 "AI로 만든 에셋" 목록에는 넣지 않고 제작 방식으로만 적습니다. 이 고지는 `CREDITS.md` 에만 두고 플레이 화면·말풍선에는 띄우지 않아요.
+  - 파일: `public/models/v4-hanamori/hana_*.glb` — 44종, 원본 2,484,780 B → **1,094,292 B (1.044 MiB)** · gzip 820,501 B (0.783 MiB), 삼각형 21,920 그대로(기하 단순화 0), gltf-validator 오류 0 · 경고 0.
+  - 바꾼 점: 기하를 Draco(`KHR_draco_mesh_compression`, edgebreaker, 기존 `public/draco` 디코더 재사용)로 압축하고, 텍스처 25종 중 20종을 RGB 픽셀 완전 동일한 무손실 인덱스 팔레트 PNG로 재포장했습니다. 샘플러는 원본의 `NEAREST`(9728/9984) 유지, 런타임에서도 모든 텍스처에 `THREE.NearestFilter`(mag/min) + `generateMipmaps = false` 를 강제합니다. 등롱 3종의 `KHR_materials_emissive_strength`(2.2) 값은 원본 그대로입니다.
+  - 앱 안: 별빛 마을 서쪽 uv (-1300~-1120) × (-300~-120) 의 180×180m 독립 구역 **⑦ 별빛 픽셀마을**(기단 5.50m · `V4_HANAMORI_ORIGIN_UV = [-1210, -210]`). 배치 633개를 재질별로 합쳐 28드로우콜, `PointLight` 0(등롱 발광 `KHR_materials_emissive_strength` 2.2 + 가산 글로우 `Points` + 바닥 빛 웅덩이 데칼), 64×64 프로시저럴 픽셀 바닥 6종(풀·이끼·돌길·자갈·흙·물, 0 B), 떨어지는 벚꽃잎·밤 반딧불 `Points`(0 B).
+
+## 벚꽃·한옥/일본 마을 — v4 ⑤ `hanok` (2026-12-25)
+
+별빛 마을 바깥 ⑤ 구역(u −1060~−700 · v 200~520, 360×320m)에 세우는 동양 마을이에요. 3D 모델 43개는 모두 **CC0 1.0**(https://creativecommons.org/publicdomain/zero/1.0/)이고 `public/models/v4-hanok/`에 Draco 압축 GLB(합계 754,916 B · 0.720 MiB · 원본 삼각형 117,338개)로 들어 있어요. 원본 GLB를 지오메트리·재질·이름 그대로 두고 Draco 압축만 했으며, 텍스처가 있는 모델은 작은 팔레트 한 장뿐이에요.
+
+- **3DAssets.dev "Feudal Japan Castle Town"** — CC0 1.0 · 팩 https://3dassets.dev/packs/feudal-japan-castle-town · 28개(425,040 B · 74,732 삼각형). 제작자가 **AI 생성(`aiGenerated`)** 이라고 밝힌 에셋이에요: 천수각 3단(Keep Stone Base · Keep Tier 1 · Keep Top Tier) · 성문(Gate House) · 망루 2종(Corner Turret · Single-Storey Turret) · 성벽 4m 모듈 3종(Stone Base Straight · Wall Walk Straight · Wall Walk Corner) · 마을 문(Town Gate Arch) · 도리이(Torii Gate) · 신사 본전·사무소(Shrine Hall · Shrine Office) · 코마이누 한 쌍(Komainu Guardian Pair) · 석등(Stone Lantern) · 가로등 기둥(Street Lantern Post) · 정화수(Purification Basin) · 삼층탑 3단(Pagoda Base · Middle · Top Tier) · 아치다리(Arched Garden Bridge) · 연못 테두리 2종(Koi Pond Straight Edge · Corner Edge) · 대나무 물꼬(Bamboo Water Spout) · 목욕탕(Bath House) · 마치야(Townhouse Middle) · 찻집(Tea House) · 방앗간(Village Mill).
+- **3DAssets.dev "Korean Hanok Village and Street"** — CC0 1.0 · 팩 https://3dassets.dev/packs/korean-hanok-village-and-street · 13개(266,700 B · 40,716 삼각형). **AI 생성(`aiGenerated`)**: 연못 물 모듈(Pond Water Module) · 연꽃 연못 테두리(Lotus Pond Edge Straight) · 한옥 본채(Hanok Main House) · 측채(Hanok Side Wing) · 대문간(Village Gate House) · 팔작지붕(Hanok Hipped Tile Roof) · 맞배지붕(Hanok Gabled Tile Roof) · 초가 별채(Hanok Thatched Outbuilding) · 장독대(Hanok Jangdokdae Terrace) · 옹기 항아리(Hanok Onggi Jar Large) · 한옥 담장(Hanok Village Wall Straight) · 감나무(Hanok Persimmon Tree) · (대문간·본채·측채·옹기는 `open`/`close` 문 여닫기 클립 2개 포함).
+- **kernelCAD Nature "Cherry blossom tree (default preset)"** — CC0 1.0 · https://kernelcad.com/catalog/nature/cherry-blossom-tree/ · 1개(`cherry-blossom-tree-kernelcad.glb`, 11,888 B · 396 삼각형). 꽃잎 깔개(petal-carpet)가 함께 들어 있어요. AI 생성 고지 없음.
+- **Quaternius "Animated Cute Fish Pack" — Koi** — CC0 1.0 (Public Domain) · https://poly.pizza/m/qyGtRmhgzl · 1개(`koi-quaternius.glb`, 51,288 B · 1,494 삼각형 · 6클립 Swimming_Normal · Swimming_Fast · Swimming_Impulse · Out_Of_Water · Attack · Death). 비단잉어 연못에 6마리를 복제해 **물속 수영 3클립(Swimming_Normal · Swimming_Fast · Swimming_Impulse)** 만 차례로 돌려요 — Out_Of_Water 는 뼈대 번역(아마튜어 +Z)이 수면 위 ~1m, Attack · Death 는 물 밖 연출이라 뺐어요.
+- 앱 안: `src/world/v4HanokZone.ts`(배치·충돌·보행 윗면 표) · `src/scene/surfaceV4Hanok.ts`(마을 조성 모듈) · `src/scene/space.ts`(오픈월드 연결). Draco 디코더는 `public/draco` 기존 것을 재사용해요(추가 0 B).
+
+## 🎿 별빛 테마파크 v4 ④ (워터파크 · 스키장 · 눈썰매 · 눈사람 마을 · 얼음 스케이트장) — CC0 1.0 에셋 41종 (2026-12-25)
+
+《별자국》 v4 월드 풀필 ④ **별빛 테마파크**(도면 uv u −800~−340 · v −870~−510 · 460×360 m · 기단 5.56 m)가 쓰는 모델 41종(`public/models/v4-themepark/`, Draco 압축 **399,224 B · 42,224 tris**)은 모두 **CC0 1.0 Public Domain** (https://creativecommons.org/publicdomain/zero/1.0/, 상업 이용 무료·출처 표기 의무 없음). 2026-12-25 정환9669 님 승인 완료 팩 그대로(풀 퀄리티 Draco).
+
+- **3DAssets.dev Waterpark and Pool Operations** (CC0 1.0, https://3dassets.dev) — 16종: `slide-tower` · `slide-column` · `flume-straight` · `flume-quarter` · `flume-entry` · `flume-runout` · `pool-rect` · `pool-splash` · `pool-ladder` · `lifeguard-chair` · `parasol` · `lounger` · `pool-table` · `tube` · `changing-cabin` · `turnstile`
+- **3DAssets.dev Ski Resort and Snow Park** (CC0 1.0, https://3dassets.dev) — 11종: `chairlift-tower` · `gondola` · `cable-span` · `pass-gate` · `race-gate` · `piste-tile` · `boundary-rope` · `snow-gun` · `lodge-hall` · `warming-hut` · `corduroy-tile`
+- **Kenney Holiday Kit** (CC0 1.0, https://kenney.nl) — 12종: `snowman` · `sled` · `sled-long` · `tree-snow` · `cabin-corner-logs` · `cabin-wall` · `cabin-wall-roof` · `cabin-roof-snow` · `cabin-doorway` · `cabin-window` · `floor-wood-snow` · `cabin-fence`
+- **Quaternius Ultimate Nature Pack** (CC0 1.0, https://quaternius.com) — 2종: `pine-snow-1` · `pine-snow-2`
+- **코드**: `src/world/v4ThemeparkZone.ts`(좌표·배치·트랙·충돌 숫자표) · `src/scene/surfaceV4Themepark.ts`(절차 눈밭·데크·광장·인공 슬로프·피스테 띠·4레인 U자 플룸·수면·아이스 링크·간판·가로등) · `src/scene/waterSlideRace.ts` · `src/scene/sledRace.ts` · `src/lib/waterSlideRace.ts` · `src/lib/sledRace.ts` · `src/lib/waterSlideSound.ts` · `src/lib/sledSound.ts` · `src/ui/WaterSlideRaceHud.tsx` · `src/ui/SledRaceHud.tsx`.
+- **절차 텍스처(추가 파일 0 B)**: 눈밭·물파크 데크·광장·눈길·피스테(코듀로이)·물결(플룸·풀)·아이스 링크(링크 선·스케이트 자국)·가로등 글로우·간판 글자판·출발/결승 배너 = 전부 CanvasTexture. **PointLight 0개**(가로등은 발광 전구 + 가산 글로우 스프라이트 + 바닥 빛 웅덩이).
+- **바꾼 점**: 슬로프는 지형 정점 간격(~28 m)이 커서 terrain 을 고르지 않고, 자체 격자 언덕 메시(`v4ThemeHillH` 높이 함수 · 정상 32.4 m = 절대 37.96 m ≤ 40.5 m)를 얹었습니다. 드래그 스트립·해수면·기존 구역·`safariPark.ts` · `golemZone.ts` 는 건드리지 않았습니다.
+
+## 🛵 CC0 바이크 2종 — 베스파 · 레드 바이크 (2026-12-28)
+
+별가루 상점 '탈것'에 들어온 두 바퀴 탈것 2종(`ride-vespa` 40 별가루 · `ride-redbike` 58 별가루)이에요.
+두 모델 모두 **CC0 1.0 Public Domain** (https://creativecommons.org/publicdomain/zero/1.0/, 상업 이용 무료·출처 표기 의무 없음)이며
+2026-12-28 사용자가 후보 카드에서 ①·③을 골라 승인했어요. 원본 vs 경량화 사본의 수치와 출처는 모델 폴더의
+`public/models/bike/LICENSE-vespa-cc0.txt` · `LICENSE-redbike-cc0.txt`에도 그대로 적어 두었어요.
+
+- `public/models/bike/vespa.glb` — **Poki3D "Low Poly Vespa"** (https://poki3d.itch.io/low-poly-vespa, CC0 1.0). 하늘색 레트로 스쿠터.
+  - 원본 `LowPolyVespaByPoki3D.zip`(4.1MB) 안의 `LowPolyVespaByPoki3D.glb`: **563,492B · 8,711 삼각형(파일) / 11,255 렌더 삼각형 · 텍스처 0장 · 단색 재질 11종**.
+  - 경량화 사본: **33,956B(Draco) · 2,367 삼각형(파일) / 2,883 렌더 삼각형 · 텍스처 0장 · Draco `KHR_draco_mesh_compression`** — 위치 용접 + meshoptimizer 단순화 + 각도(0.9rad) 노멀 재계산 + UV 제거.
+  - 노드 이름 보존: `SteeringWheel`(핸들·앞바퀴 `FrontWheel`·전조등·사이드미러·앞 방향지시등이 한 덩어리) · `RareWheel`(뒷바퀴) — 핸들을 꺾으면 앞바퀴가 같이 돌고 두 바퀴가 굴러가요.
+  - 앱 안: 표면 탈 것 '베스파'(길이 1.85m · 별가루 40). 앞바퀴 조향 · 코너 안쪽 기울기(banking) · 3인칭 라이더 탑승 자세.
+- `public/models/bike/redbike.glb` — **Mint "Low Poly Motorcycle"** (https://mint.gg/free-3d-models/low-poly-motorcycle, CC0 1.0). 동글동글한 빨간 네이키드 바이크.
+  - 원본 `low-poly-motorcycle.glb`(계정 없이 다운로드): **1,337,784B · 18,778 삼각형 · 텍스처 3장(디퓨즈·ORM·노멀, 각 2048×2048) · 단일 메시**.
+  - 경량화 사본: **13,416B(Draco) · 1,428 삼각형 · 텍스처 0장 · Draco** — 위치 용접 + meshoptimizer 단순화(차체 1,074 · 앞바퀴·포크 354).
+    원본 디퓨즈 텍스처는 세 가지 단색(빨강 `#e83634` · 검정 `#222629` · 회색 `#a0a5ad`)뿐이라, 삼각형마다 원본 UV를 샘플링해 같은 색의 단색 재질 3종(`RedPaint`·`TireBlack`·`EngineGray`)으로 나눴어요(텍스처·ORM·노멀 맵 제거 → GPU·CPU 메모리 0).
+    앞바퀴·포크 연결 요소는 `SteerFront` 노드(피벗 0, 0, 0.62m)로 분리해 핸들 조향에 반응해요.
+  - 앱 안: 표면 탈 것 '레드 바이크'(길이 1.89m · 별가루 58). 앞바퀴 조향 · 코너 안쪽 기울기 · 3인칭 라이더 탑승 자세.
+- 합계 추가 용량 **47,372B(약 46KB)** · 렌더 삼각형 4,311개 · 텍스처 0장.
+- 코드: `src/data/vehicles.ts`(`bike` 설정 · `VEHICLE_DRIVES`) · `src/scene/surfaceTruck.ts`(바퀴 2개 굴림 · 조향 노드 · banking · `riderSeat`) · `src/scene/surfaceCharacter.ts`(`AvatarMotion.bike` 앉는 자세) · `src/scene/space.ts`(3인칭 라이더를 안장에 앉힘) · `src/lib/stardust.ts`(상점 품목) · `src/ui/ShopIcon.tsx`(아이콘).
+
+## 🎈 별빛 열기구 — Grab3D Hot Air Balloon (CC0 1.0 · 2026-12-28)
+
+별자국 외곽 해안 들판 승강장(도면 uv 147, −394 · 3환 교외 순환도로 서쪽 30m)에 들어온 **「별빛 열기구」** 탑승장 · 상공 유람 비행이에요.
+모델 원본은 **CC0 1.0 Public Domain** (https://creativecommons.org/publicdomain/zero/1.0/, 상업 이용 무료·출처 표기 의무 없음)이며
+2026-12-28 사용자가 후보 카드에서 ④ 파스텔 Grab3D를 골라 승인했어요. 원본 vs 경량화 실측 수치와 출처는
+`public/models/balloon/LICENSE-balloon-cc0.txt`에도 그대로 적어 두었어요.
+
+- `public/models/balloon/starlight-balloon.glb` — **Grab3D "Hot Air Balloon"** (https://grab3d.com/models/vehicles/hot-air-balloon/, CC0 1.0 · Cozy Vehicles Kit · 2026-09-26). 파스텔 코랄·버터·민트·스카이·라벤더 고어 + 크림 왕관·치마, 위커 바구니.
+  - 원본 `hot-air-balloon-light.glb`: **980,472B · 14,203 삼각형 · 재질 8종 · 텍스처 2장(1024×1024 베이스컬러 + 메탈-러프니스) · 15.54×20.80×15.54m**.
+  - 경량화 사본: **38,372B(Draco) · 3,358 삼각형 · 텍스처 0장 · 단색 재질 12종 · Draco `KHR_draco_mesh_compression`**.
+    - 엔벨로프 7장(고어별 단색 재질 유지): 위치 용접 → meshoptimizer 단순화(`LockBorder` — 고어 이음 정점 고정으로 틈 0) → 각도(1.15rad) 노멀. 코랄·버터·민트·스카이·라벤더 926~928 → 270 · 크림 643 → 189 · 속 480 → 120 (5,759 → 1,659 삼각형).
+    - 바구니·버너·밧줄(body, PBR 1장 · 8,444 삼각형): 통째로 위치 용접 → 단순화(1,699 삼각형) → 줄어든 삼각형마다 원본 베이스컬러를 샘플링해 5색 단색 팔레트(위커 탠 `#d2985e` · 앰버 `#be8752` · 브라운 `#85563a` · 크림 밧줄 `#f0e9e4` · 차콜 메탈 `#3b3c48`)로 분류 → 색별 프리미티브 · UV·텍스처 제거.
+    - 원본 대비 용량 3.9% · 삼각형 23.6% · 텍스처 2 → 0 · 치수 그대로.
+  - 앱 안: 바구니가 아담해(원본 1.48×1.44×1.10m) 전체를 **1.35배** 키워(바구니 2.00×1.95×1.49m) 1.755m 캐릭터가 바구니 안에 서요. 「열기구 타기」 → 이륙 → 고도 40~75m 순항(반지름 55m 궤도 · 130초 한 바퀴) → 「열기구에서 내리기」 → 승강장 착륙.
+- 절차 메시·발광(추가 파일 0B): 돌 테두리·나무 데크·착륙 표시 고리·계류 기둥(볼라드) 4개·등불·계류 밧줄 4가닥·버너 불꽃(가산 글로우) — 전부 `MeshStandardMaterial`/`MeshBasicMaterial`. **PointLight 0개**. 간판 「별빛 열기구」는 `safeSign` + `bannerTexture`.
+- 코드: `src/world/starlightBalloon.ts`(자리·비행 숫자표) · `src/scene/surfaceBalloon.ts`(승강장·열기구·비행) · `src/scene/space.ts`(탑승·하차·카메라·미니맵·내비) · `src/ui/SurfaceOverlay.tsx`(타기/내리기 버튼) · `src/ui/SurfaceMinimap.tsx`(지도 아이콘).
+
+## 🌅 하늘 돔 대기 산란 수식 — @takram/three-atmosphere (Three Geospatial, MIT · 2026-12-29)
+
+- **@takram/three-atmosphere** — **Three Geospatial** (https://github.com/takram-design-engineering/three-geospatial), **MIT License**, Copyright (c) 2024 Shota Matsuda.
+- 원본은 Bruneton의 Precomputed Atmospheric Scattering(LUT 텍스처) 구현이지만, 별자국에는 **패키지·LUT 텍스처를 넣지 않고** 같은 단일 산란(Rayleigh·Mie) 수식을 `src/scene/surface3d.ts` 의 `SKY_FRAGMENT` 안에 해석적 공기질량 근사(간략화한 Kasten–Young)로 다시 썼어요(라이선스 고지 포함).
+- 바꾼 점: Rayleigh(1/λ⁴) · Mie(Henyey–Greenstein g=0.76) 위상 함수, 해 길 소광(노을의 붉은 햇빛), 보는 길 산란 누적, 지평선 노을 띠·태양 할로를 기존 하늘 돔 셰이더에 더했고, 산란 색은 천체·시간대 팔레트(uTop·uBottom·uHazeColor·uSun)를 따라가요. **추가 텍스처 0 · 추가 버퍼 0 · 추가 드로우콜 0.**
+- 코드: `src/scene/surface3d.ts`(`uSkyAir`·`uDusk`·`uNight`, `SKY_FRAGMENT`) · `tools/sky-atmosphere-check.ts`
+
+## 🐶 코코 — 사용자 승인 3D 모델 v2.1 (2026-12-30)
+
+- `public/models/coco/coco.glb` — **484,272 B · 11,072 삼각형 · 재질 4종(CocoCream · CocoGrey · CocoEye · CocoNose) · 텍스처 2장(512×512 JPEG — `coco_fur_detail` 베이스컬러 · `coco_fur_normal` 노멀) · 노드 12개 · 애니메이션 0개**.
+  - 사용자가 직접 의뢰해 만든 오리지널 절차 모델("CocoBuilder v2", `work/coco-dog/build_coco.py`)이며 다른 서비스·게임 에셋을 쓰지 않았습니다. 2026-12-30 v2.1(엎드린 눕기 기본 포즈 + `extras.standing` 서기 포즈)을 최종 승인받아 그대로 넣었어요.
+  - `extras.standing`: 피벗 이동·회전만으로 눕기(rest) → 서기(산책) 자세를 오가는 값(three.js 오일러 XYZ) — `src/scene/cocoRig.ts` 가 이 값을 읽어 리그(`PetRig`)로 감쌉니다.
+- 앱 안: 펫 센터 '산책 친구'의 **코코**(별가루 140 — 기존 산책 강아지 3종과 같은 가격 칸)로 입양해 목줄을 매고 산책해요(서서 총총 걷다가, 멈추면 엎드려 쉬기). 그리고 별빛마을 **공아지네 집 앞마당**에 엎드려 사는 NPC 코코(다가가면 꼬리를 흔들고 말을 걸 수 있어요 · 공아지 대사에도 코코 언급).
+- 코드: `src/scene/cocoRig.ts`(GLB 리그 어댑터) · `src/scene/cocoNpc.ts`(공아지네 집 앞 NPC) · `src/data/cocoLines.ts` · `src/data/pets.ts`(PetKind `coco`) · `src/scene/petRigs.ts` · `src/data/houseTalks.ts`(코코 대화·공아지 주제) · `src/data/mobLines.ts`·`src/data/folkLines.ts`(공아지 코코 언급) · `src/scene/surfaceJumpMobs.ts` · `src/scene/space.ts` · `src/ui/PetThumb.tsx`.
+
+## 별빛시티 순환버스 — Grab3D "Double-Decker Bus" (CC0 1.0 · 2026-12-30)
+
+도심 「별빛시티」를 도는 초록 순환버스(`src/scene/surfaceStarlightTransit.ts` · S2)를 기존 절차 상자에서 **Grab3D 의 2층 버스 "Double-Decker Bus"** 로 바꿨습니다. 같은 버스는 도시행 시내버스가 아니라 별빛시티 근교를 돌아다니는 1대 전용 모델이에요.
+
+- 출처: **Grab3D — Double-Decker Bus** (https://grab3d.com/models/vehicles/double-decker-bus/) · 파일 https://grab3d.com/dl/double-decker-bus/double-decker-bus.glb (1,332,600 B · 2026-09-26 · 28,405 삼각형 · "Cozy Boats & Aircraft Kit"). 제작·배포 **Grab3D** (https://grab3d.com · Made in Germany).
+- 라이선스: **CC0 1.0 Universal (Public Domain Dedication)** (https://creativecommons.org/publicdomain/zero/1.0/). 배포본의 `LICENSE.txt` 원문: "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication · To the extent possible under law, Grab3D has waived all copyright and related or neighboring rights to the 3D models, textures and images in this package. This work is published from: Germany." 출처 표기 의무 없음(앱 출처 칸에는 함께 적어 둡니다). 원본 manifest 의 제작 표기: procedural (Blender 스크립트 · AI-assisted code, 생성형 AI 모델이 형상·그림을 만든 것은 아님).
+- 파일: `public/models/starlight-bus/double-decker-bus.glb` (1,582,372 B · 28,405 삼각형 · 텍스처 내장 JPEG 3장: baseColor·normal·metallicRoughness 2K) — 출처·라이선스는 같은 폴더 `LICENSE.txt` 에도 적었습니다.
+  - 바꾼 점: **baseColor 텍스처만** 별자국 초록(#2aa48c 계열)으로 다시 칠했습니다 — 받은 원본의 코랄 레드 몸통 픽셀(빨간 계열 색상)만 hue 168° · 밝기 0.66배 · 채도 0.82배. 크림 띠 · 창문 · 목재 계단 · 크롬은 그대로. 형상·UV·normal·metallicRoughness·노드 구성은 원본 그대로(28,405 삼각형 · 길이 8.92m · 폭 3.08m · 높이 4.35m · 바퀴 4개 분리 노드).
+  - 앱 안: `surfaceStarlightTransit.ts` 가 차폭 2.6m 에 맞춰(scale 0.8442 → 길이 7.53m · 높이 3.67m) 바퀴 바닥을 지면에 붙여 놓고, 1,190m 순환 고리 위를 달려요. 로딩 전·실패 때만 절차 상자(초록) 폴백.
+
+## 차량 1인칭 실내 2종 — Grab3D "Modern Car Interior" · "Sports Car Cockpit" (CC0 1.0 · 2026-12-31)
+
+차종별 1인칭 운전석(`src/scene/carInteriorCc0.ts` · `space.ts`)에 **Grab3D 의 경량(Light) 차 실내 GLB 2종**을 들였습니다. 사용자가 승인한 **CC0 1.0 Public Domain** 에셋이고, 원본(4K · 5.5MB)이 아니라 **Light(1K · 1.1MB)** 만 받아 그대로 넣었습니다(압축·수정 없음).
+
+- 출처 ①: **Grab3D — Modern Car Interior** (https://grab3d.com/models/vehicles/modern-car-interior/) · 파일 https://grab3d.com/dl/modern-car-interior/modern-car-interior-light.glb (**1,198,488 B** · 2026-10-19 · **20,470 삼각형**(원본 38,096) · 1K 텍스처 4장(원본 4K) · 1.80 × 3.16 × 1.39 m · "Cozy Car Interior Kit"). 왼운전 드라이버(앞 = +z · 운전자 = +x), 코냑 가죽 시트 · 터치스크린 · 디지털 계기 · 민트 앰비언트, 핸들이 분리 노드.
+- 출처 ②: **Grab3D — Sports Car Cockpit** (https://grab3d.com/models/vehicles/sports-car-cockpit/) · 파일 https://grab3d.com/dl/sports-car-cockpit/sports-car-cockpit-light.glb (**1,172,240 B** · 2026-10-19 · **19,277 삼각형**(원본 36,170) · 1K 텍스처 4장(원본 4K) · 1.76 × 2.22 × 1.25 m · "Cozy Car Interior Kit"). 코랄 버킷 시트 · 4점 하네스 · 롤바 · 플랫 바텀 핸들 · 기어 스틱.
+- 라이선스: **CC0 1.0 Universal (Public Domain Dedication)** (https://creativecommons.org/publicdomain/zero/1.0/). 배포본의 `LICENSE.txt` 원문: "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication · To the extent possible under law, Grab3D has waived all copyright and related or neighboring rights to the 3D models, textures and images in this package. This work is published from: Germany." 출처 표기 의무 없음(앱 출처 칸에는 함께 적어 둡니다). 원본 안내의 제작 표기: procedural(Blender 스크립트 · AI-assisted code, 생성형 AI 모델이 형상·그림을 만든 것은 아님). 제작·배포 **Grab3D** (https://grab3d.com · Made in Germany).
+- 파일: `public/models/car-interior/modern-car-interior-light.glb` · `public/models/car-interior/sports-car-cockpit-light.glb` — 합 **2,370,728 B (2.26 MiB)**, 같은 폴더 `LICENSE.txt` 에 원문을 적었습니다. `public/` 전체는 약 41.2 MB 로 CrazyGames 50 MiB 한도 안입니다.
+  - GLB 구성: 본체(`*_body`, PBR baseColor·metallicRoughness 1K JPEG), 발광 대시·화면·앰비언트 노드, **`*_steering_wheel`**(허브가 노드 원점 — 조향에 따라 회전), **`*_windshield_glass`**(반투명 앞유리, alpha 0.25).
+  - 앱 안: `carInteriorCc0.ts` 가 눈 자리(앞 = -z)에 맞춰 GLB 를 180° 돌려 앉히고(왼운전), 핸들 노드를 조향각(steer ±1 → ±2.0 rad)만큼 핸들 림 법선축으로 돌립니다. 일반·패밀리 차량(`sedan` · `truck_suv` → Modern Car Interior)과 스포츠·로드스터(`sports` → Sports Car Cockpit)에 적용하고, 버스 · 탱크 · 바이크는 기존 절차 운전석(`vehicleCockpit.ts`)을 그대로 써요. 1인칭으로 처음 탈 때 **한 번만** 불러 캐시하고, 받지 못하면 절차 운전석으로 돌아가요. 새 PointLight 는 없습니다.
+
 ## 🧱 Kenney Blocky Characters 2.0 — 교통 보행자 스킨 11종 (CC0 1.0 · 2027-01-01)
 
 별빛마을 1환 · 마을 외곽 2환 · 별빛시티 광장을 걷는 **교통 보행자 18명**(`src/scene/surfaceTraffic.ts`)의 외형·의상 팔레트를 넓히려고, 별빛 수비대 기지가 이미 쓰는 **Kenney Blocky Characters 2.0**(CC0 1.0 Public Domain)의 스킨 그림을 들였습니다. **새 GLB 는 0B** — 수비대 리그 `public/models/guard-shoot/character.glb`(113,016B · 72삼각형 · 노드 6조각 `leg-left`·`leg-right`·`torso`·`arm-left`·`arm-right`·`head`) 1개를 그대로 나눠 쓰고, 새로 더한 것은 스킨 그림 11장(합계 **53,496 B** · 52.2KB)과 라이선스 원문 706B 뿐입니다.
@@ -601,6 +815,11 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 - 출처: **Kenney — Blocky Characters 2.0** (https://kenney.nl/assets/blocky-characters · 제작·배포 Kenney, www.kenney.nl · 2025-06-10 빌드 · 2027-01-01 받음 · OpenGameArt 미러 `kenney_blocky-characters_2.0.zip` 2,148,510B). 라이선스는 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): 개인·교육·상업 용도 무료, 출처 표기는 의무가 아니지만 여기에 적습니다. 배포본 `License.txt` 요지: "Blocky Characters (2.0) / Created/distributed by Kenney (www.kenney.nl) / Creation date: 10-06-2025 / License: (Creative Commons Zero, CC0)". 전문은 `public/models/blocky-characters/LICENSE.txt` 에 그대로 두었습니다.
 - 파일(`public/models/blocky-characters/skins/`): Kenney 배포본 `Models/GLB format/Textures/texture-<글자>.png`(1024×1024 팔레트 PNG 18장) 가운데 **사람 11종**만 골라 512×512 로 반씩 줄여 **무손실 WebP**(RGB · 원본과 픽셀 같음)로 담았습니다 — 수비대 `skins/u-army.webp`·`rok.webp` 와 같은 512 · NearestFilter · flipY=false 규칙이에요. 원본 18종 가운데 로봇(g·h) · 좀비(l) · 오크(o) · 닌자(r) · 분장(n) · 노란 인형(d) 7종은 길거리 보행자로 어색해서 넣지 않았습니다.
 - 코드: `src/scene/blockyNpcSkins.ts`(공용 `./gltf` GLTFLoader + `createLoadQueue()` 로 수비대 Blocky 리그 1벌만 불러 `Object3D.clone(true)` 로 18명을 복제 · 스킨 재질 11개를 나눠 씀 · 마지막 사용자가 사라질 때만 지오메트리·재질·그림 반납 · 걷기 ±60°·idle ±15°/±5° 는 GLB 안 Kenney `walk`·`idle` 클립의 실제 회전값을 노드 회전으로 재현 · AnimationMixer 0개). `surfaceTraffic.ts` 가 GLB 도착 전·실패 시 복셀 보행자를 그대로 두고, 도착하면 `rig.root`(토네이도·LOD 가 잡는 루트 그대로) 안에 Blocky 리그를 붙입니다. 점검 `tools/blocky-npc-skins-check.ts`.
+
+- **일반 NPC 확장(2027-01-01 · 추가 에셋 0B)**: 같은 수비대 GLB(`character.glb`)와 스킨 11종을 그대로 다시 써서 **대중교통 일반 시민**도 Blocky 스킨으로 통일했습니다 — 새 GLB 0개 · 새 그림 0장(추가 용량 **0B**).
+  - 승강장 친구(`src/scene/transitFriends.ts`): 트램 5명(순환선 3 · 기차 전시장선 셔틀 2) + 항구 기차 3명 — 옷차림 8벌(`FRIEND_LOOKS` 0~7)을 스킨 `k · p · c · m · e · a · f · i` 로, 키는 원래 복셀 키 1.17m 그대로. 창문에 내민 얼굴(`buildWindowPeeker`)은 같은 스킨의 Blocky 머리(`buildBlockyHead` · 한 변 0.30m)로 바뀝니다. `surfaceTram.ts` · `surfaceOcean.ts` 가 원본을 1번씩 요청하고 dispose 에서 release 해요.
+  - 노선 버스 사람 친구(`src/scene/busPassengers.ts` · `dressBusFriendBlocky`): 2환 셔틀(사람 6) · 3환 광역 3000(사람 10) — `buildRig` `i % 8` 0~5 를 스킨 `m · b · i · c · f · e` 로(소 6 · 강아지 7 은 그대로 복셀). 키·머리높이(`headY`)·걷기(`animate`)를 그 사람 키에 맞춰요. `surfaceShuttle.ts` · `expressBus3000.ts` 의 dispose 가 `disposeBlocky()` 를 부릅니다.
+  - **보존(비접촉)**: 한복·유카타·농부·기수 타운 주민 23명(`livingTownResidents.ts`) · 이름 있는 마을 친구 · 행성 친구 · 출동 임무·택시 역할 사람(`missionPeople.ts` `buildHuman`) · 오픈 인테리어 직원 · 하늘 심부름의 복셀 친구(`skyErrandFx.ts` — `weldStatic` 으로 합쳐 씀).
 
 | 글자 | 파일 | 바이트 | 모습 | 맡은 보행자 |
 |---|---|---:|---|---|
@@ -615,3 +834,10 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 | m | `m.webp` | 5,884 | 초록 셔츠에 크로스백 | ped-outer-a · ped-city-f |
 | p | `p.webp` | 5,286 | 파란 재킷에 흰 셔츠 · 수염 | ped-outer-b |
 | q | `q.webp` | 4,580 | 검정 정장에 빨간 넥타이 | ped-commuter · ped-outer-f |
+
+## 🚂 기차 기관실 1인칭 운전실 — Carve 「Morrowline Subway Train Cab」 (2027-01-01 · CC0 1.0)
+
+- **Morrowline Subway Train Cab** — **Carve** (https://www.getcarve.app/assets/morrowline-subway-train-cab), **CC0 1.0 Public Domain** (https://creativecommons.org/publicdomain/zero/1.0/, 상업 이용 무료·출처 표기 의무 없음).
+  - `public/models/train-cab/train-cab.glb` — **866,788B**(846.5 KiB) · SHA-256 `f14e90146cc8a818b759977cd63cc8e1285bc75424e28efac45f3ddfd0311ff0` · 원본 바이트 그대로(가공 0).
+  - 2.88 × 3.423 × 12.75m(앞 = +X) · 32노드 · 14,296 삼각형 · 텍스처 0장(색은 전부 정점 색 `COLOR_0`) · 내장 애니 2클립(문 여닫이 — 쓰지 않아요).
+  - 쓰는 곳: `src/scene/trainCabCockpit.ts` — 기차 1인칭 기관실(운전석·앞유리·대시보드 틀 · 눈 자리 로컬 (4.98, 2.42, 0) · 배율 0.9). 1인칭 기관실에 들어갈 때만 지연 로드하고, 뒤쪽 문 12짝(유리 포함 24메시)과 대차(Bogies)는 숨겨 그리기 25→7로 줄여요. 그 위에 절차 메시와 CanvasTexture 2장(속도계 256² · 모니터 320×160)으로 만든 계기판(아날로그 속도계 바늘 · 상태 모니터 · 마스콘 T자 레버 · 표시등 3개 · 앞유리 와이퍼 2개)을 얹습니다.
