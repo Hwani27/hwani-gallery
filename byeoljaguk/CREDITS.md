@@ -593,3 +593,25 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   - `CREDITS-original-models.md` 4,124B — 원본 `models/CREDITS.md` 그대로
 - **코드**: `src/scene/guardBaseShootProps.ts` 가 `shoot-right-now/rail.js` 의 `squadPerson`·`kAcc`·`kenneyPerson`(아군 분기)·`makeSandbags`·`makeBarricade`·`makeJersey`·`makeArmyTruck`·`makeCone`·`makeCrate`·`makeRifle`·`glbSwap`(v87 `glbGet`/`glbMake`/`glbPaint`/`glbSwap`)와 절차 텍스처(`ctex`·`bumpTex`·`burlapTex`·`weaveTex`·`woodTex`·`metalTex`·`polymerTex`·`treadTex`·`paintTex`, `makeSol` 부분)를 옮겼습니다. 그림은 전부 CanvasTexture(추가 파일 0B)입니다.
 - **바꾼 점**: three r170 에 맞춰 `texture.encoding` → `colorSpace = SRGBColorSpace`, `Color.convertSRGBToLinear()` 제거(색 관리가 대신함). 좁은 옆 통로(2.5m)에 맞춰 군용 트럭 길이만 `len 5.7` → `4.6` 으로 맞췄고, 지면 높이는 기지 로컬 0(원문 0.3)입니다. PointLight 0개(발광은 MeshBasicMaterial 뿐).
+
+## 🧱 Kenney Blocky Characters 2.0 — 교통 보행자 스킨 11종 (CC0 1.0 · 2027-01-01)
+
+별빛마을 1환 · 마을 외곽 2환 · 별빛시티 광장을 걷는 **교통 보행자 18명**(`src/scene/surfaceTraffic.ts`)의 외형·의상 팔레트를 넓히려고, 별빛 수비대 기지가 이미 쓰는 **Kenney Blocky Characters 2.0**(CC0 1.0 Public Domain)의 스킨 그림을 들였습니다. **새 GLB 는 0B** — 수비대 리그 `public/models/guard-shoot/character.glb`(113,016B · 72삼각형 · 노드 6조각 `leg-left`·`leg-right`·`torso`·`arm-left`·`arm-right`·`head`) 1개를 그대로 나눠 쓰고, 새로 더한 것은 스킨 그림 11장(합계 **53,496 B** · 52.2KB)과 라이선스 원문 706B 뿐입니다.
+
+- 출처: **Kenney — Blocky Characters 2.0** (https://kenney.nl/assets/blocky-characters · 제작·배포 Kenney, www.kenney.nl · 2025-06-10 빌드 · 2027-01-01 받음 · OpenGameArt 미러 `kenney_blocky-characters_2.0.zip` 2,148,510B). 라이선스는 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): 개인·교육·상업 용도 무료, 출처 표기는 의무가 아니지만 여기에 적습니다. 배포본 `License.txt` 요지: "Blocky Characters (2.0) / Created/distributed by Kenney (www.kenney.nl) / Creation date: 10-06-2025 / License: (Creative Commons Zero, CC0)". 전문은 `public/models/blocky-characters/LICENSE.txt` 에 그대로 두었습니다.
+- 파일(`public/models/blocky-characters/skins/`): Kenney 배포본 `Models/GLB format/Textures/texture-<글자>.png`(1024×1024 팔레트 PNG 18장) 가운데 **사람 11종**만 골라 512×512 로 반씩 줄여 **무손실 WebP**(RGB · 원본과 픽셀 같음)로 담았습니다 — 수비대 `skins/u-army.webp`·`rok.webp` 와 같은 512 · NearestFilter · flipY=false 규칙이에요. 원본 18종 가운데 로봇(g·h) · 좀비(l) · 오크(o) · 닌자(r) · 분장(n) · 노란 인형(d) 7종은 길거리 보행자로 어색해서 넣지 않았습니다.
+- 코드: `src/scene/blockyNpcSkins.ts`(공용 `./gltf` GLTFLoader + `createLoadQueue()` 로 수비대 Blocky 리그 1벌만 불러 `Object3D.clone(true)` 로 18명을 복제 · 스킨 재질 11개를 나눠 씀 · 마지막 사용자가 사라질 때만 지오메트리·재질·그림 반납 · 걷기 ±60°·idle ±15°/±5° 는 GLB 안 Kenney `walk`·`idle` 클립의 실제 회전값을 노드 회전으로 재현 · AnimationMixer 0개). `surfaceTraffic.ts` 가 GLB 도착 전·실패 시 복셀 보행자를 그대로 두고, 도착하면 `rig.root`(토네이도·LOD 가 잡는 루트 그대로) 안에 Blocky 리그를 붙입니다. 점검 `tools/blocky-npc-skins-check.ts`.
+
+| 글자 | 파일 | 바이트 | 모습 | 맡은 보행자 |
+|---|---|---:|---|---|
+| a | `a.webp` | 6,196 | 앞치마 두른 노장(작업복) | ped-outer-d |
+| b | `b.webp` | 4,542 | 빨간 셔츠에 청바지 | ped-outer-c · ped-city-c |
+| c | `c.webp` | 3,650 | 게임패드 무늬 초록 티셔츠 젊은이 | ped-runner · ped-outer-e |
+| e | `e.webp` | 4,110 | 보라 상의 갈색머리 여성 | ped-shopper · ped-city-b |
+| f | `f.webp` | 4,758 | 청록 상의 흰 소매 여성 | ped-student |
+| i | `i.webp` | 4,176 | 흰머리 · 안경 · 하늘색 셔츠 노인 | ped-elder · ped-city-e |
+| j | `j.webp` | 5,130 | 남색 제복에 배지 · 콧수염 | ped-city-a |
+| k | `k.webp` | 5,184 | 빨간 재킷에 수염 | ped-tourist · ped-city-d |
+| m | `m.webp` | 5,884 | 초록 셔츠에 크로스백 | ped-outer-a · ped-city-f |
+| p | `p.webp` | 5,286 | 파란 재킷에 흰 셔츠 · 수염 | ped-outer-b |
+| q | `q.webp` | 4,580 | 검정 정장에 빨간 넥타이 | ped-commuter · ped-outer-f |
