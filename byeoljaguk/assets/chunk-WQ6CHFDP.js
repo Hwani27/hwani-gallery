@@ -1,1 +1,0 @@
-import{c as n}from"./chunk-CSGLV32U.js";n();var i=1/0;function x(t){i=Math.min(i,t)}function d(){return i}function h(t=2,e=3e6,o=window.innerWidth,r=window.innerHeight){let a=window.devicePixelRatio||1,m=Math.sqrt(e/Math.max(1,o*r));return Math.max(.5,Math.min(t,a,m,i))}export{x as a,d as b,h as c};
