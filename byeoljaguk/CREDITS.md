@@ -813,7 +813,7 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
 별빛마을 1환 · 마을 외곽 2환 · 별빛시티 광장을 걷는 **교통 보행자 18명**(`src/scene/surfaceTraffic.ts`)의 외형·의상 팔레트를 넓히려고, 별빛 수비대 기지가 이미 쓰는 **Kenney Blocky Characters 2.0**(CC0 1.0 Public Domain)의 스킨 그림을 들였습니다. **새 GLB 는 0B** — 수비대 리그 `public/models/guard-shoot/character.glb`(113,016B · 72삼각형 · 노드 6조각 `leg-left`·`leg-right`·`torso`·`arm-left`·`arm-right`·`head`) 1개를 그대로 나눠 쓰고, 새로 더한 것은 스킨 그림 11장(합계 **53,496 B** · 52.2KB)과 라이선스 원문 706B 뿐입니다.
 
 - 출처: **Kenney — Blocky Characters 2.0** (https://kenney.nl/assets/blocky-characters · 제작·배포 Kenney, www.kenney.nl · 2025-06-10 빌드 · 2027-01-01 받음 · OpenGameArt 미러 `kenney_blocky-characters_2.0.zip` 2,148,510B). 라이선스는 **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): 개인·교육·상업 용도 무료, 출처 표기는 의무가 아니지만 여기에 적습니다. 배포본 `License.txt` 요지: "Blocky Characters (2.0) / Created/distributed by Kenney (www.kenney.nl) / Creation date: 10-06-2025 / License: (Creative Commons Zero, CC0)". 전문은 `public/models/blocky-characters/LICENSE.txt` 에 그대로 두었습니다.
-- 파일(`public/models/blocky-characters/skins/`): Kenney 배포본 `Models/GLB format/Textures/texture-<글자>.png`(1024×1024 팔레트 PNG 18장) 가운데 **사람 11종**만 골라 512×512 로 반씩 줄여 **무손실 WebP**(RGB · 원본과 픽셀 같음)로 담았습니다 — 수비대 `skins/u-army.webp`·`rok.webp` 와 같은 512 · NearestFilter · flipY=false 규칙이에요. 원본 18종 가운데 로봇(g·h) · 좀비(l) · 오크(o) · 닌자(r) · 분장(n) · 노란 인형(d) 7종은 길거리 보행자로 어색해서 넣지 않았습니다.
+- 파일(`public/models/blocky-characters/skins/`): Kenney 배포본 `Models/GLB format/Textures/texture-<글자>.png`(1024×1024 팔레트 PNG 18장) 가운데 **사람 11종**만 골라 512×512 로 반씩 줄여 **무손실 WebP**(RGB · 원본과 픽셀 같음)로 담았습니다 — 수비대 `skins/u-army.webp`·`rok.webp` 와 같은 512 · NearestFilter · flipY=false 규칙이에요. 나머지 7종(로봇 g·h · 좀비 l · 광대 n · 오크 o · 닌자 r · 노란 작업복 d)은 1차 땐 길거리 보행자로 어색해서 뺐고, **2차 확장(2027-01-01)** 에서 팔레트에 등록했습니다(아래).
 - 코드: `src/scene/blockyNpcSkins.ts`(공용 `./gltf` GLTFLoader + `createLoadQueue()` 로 수비대 Blocky 리그 1벌만 불러 `Object3D.clone(true)` 로 18명을 복제 · 스킨 재질 11개를 나눠 씀 · 마지막 사용자가 사라질 때만 지오메트리·재질·그림 반납 · 걷기 ±60°·idle ±15°/±5° 는 GLB 안 Kenney `walk`·`idle` 클립의 실제 회전값을 노드 회전으로 재현 · AnimationMixer 0개). `surfaceTraffic.ts` 가 GLB 도착 전·실패 시 복셀 보행자를 그대로 두고, 도착하면 `rig.root`(토네이도·LOD 가 잡는 루트 그대로) 안에 Blocky 리그를 붙입니다. 점검 `tools/blocky-npc-skins-check.ts`.
 
 - **일반 NPC 확장(2027-01-01 · 추가 에셋 0B)**: 같은 수비대 GLB(`character.glb`)와 스킨 11종을 그대로 다시 써서 **대중교통 일반 시민**도 Blocky 스킨으로 통일했습니다 — 새 GLB 0개 · 새 그림 0장(추가 용량 **0B**).
@@ -841,3 +841,19 @@ OFL 의 예약 글꼴 이름(Plex)을 지키려고, 줄인 글꼴의 내부 이�
   - `public/models/train-cab/train-cab.glb` — **866,788B**(846.5 KiB) · SHA-256 `f14e90146cc8a818b759977cd63cc8e1285bc75424e28efac45f3ddfd0311ff0` · 원본 바이트 그대로(가공 0).
   - 2.88 × 3.423 × 12.75m(앞 = +X) · 32노드 · 14,296 삼각형 · 텍스처 0장(색은 전부 정점 색 `COLOR_0`) · 내장 애니 2클립(문 여닫이 — 쓰지 않아요).
   - 쓰는 곳: `src/scene/trainCabCockpit.ts` — 기차 1인칭 기관실(운전석·앞유리·대시보드 틀 · 눈 자리 로컬 (4.98, 2.42, 0) · 배율 0.9). 1인칭 기관실에 들어갈 때만 지연 로드하고, 뒤쪽 문 12짝(유리 포함 24메시)과 대차(Bogies)는 숨겨 그리기 25→7로 줄여요. 그 위에 절차 메시와 CanvasTexture 2장(속도계 256² · 모니터 320×160)으로 만든 계기판(아날로그 속도계 바늘 · 상태 모니터 · 마스콘 T자 레버 · 표시등 3개 · 앞유리 와이퍼 2개)을 얹습니다.
+
+- **미사용 7종 추가 + 행성 NPC 광택 + 좀비(2027-01-01 · 2차)**: 나머지 7장을 같은 Kenney 배포본(CC0 1.0)에서 같은 규칙(512×512 NEAREST 무손실 WebP)으로 더해 스킨 팔레트를 **18종**으로 채웠습니다 — 7장 합계 **34,092 B**(33.3KB), 18장 전체 **87,588 B**(85.5KB · 0.3MB 예산의 28.5%). 새 GLB 0B.
+  - **별빛마을 좀비 몹**(`src/scene/surfaceJumpMobs.ts` `dressZombieBlocky`): 테마가 맞는 **좀비 스킨 `l`**(`l.webp` 6,842B)만 실제로 입혔습니다 — 복셀 좀비(1.86m)로 먼저 서고 스킨 원본이 도착하면 같은 `rig.root` 안의 몸만 `blocky-ped:l` 로 바꿔요. 팔을 앞으로 뻗은 좀비 걸음·몸 흔들림은 `buildBlockyPed` 걷기 위에 매 프레임 덧입힙니다(키·반지름·그림자·말풍선 그대로).
+  - 나머지 6종(로봇 g·h · 광대 n · 오크 o · 닌자 r · 노란 작업복 d)은 팔레트 등록만 했습니다 — 별자국에 남은 비보존 일반 NPC 중 이 옷차림에 맞는 사람형 NPC 가 없고(행성 NPC·폴크·마을 친구는 전부 고유 오리지널 캐릭터), 고유 캐릭터를 갈아입히면 테마가 깨져요. 로봇·이벤트 NPC용으로 남겨 둡니다.
+  - **행성 NPC 피규어 광택 누락 수정(0B)**: `surfacePlanetNpcs.ts`(`buildPlanetNpcs`) · `surfaceLandPals.ts`(`buildLandPals`) · `planetSettlersScene.ts`(행성 NPC 정착민) · `spawnRigs.ts`(행성 친구 소환수)이 평문 `createVoxelKit()` 을 쓰고 있어 주인공·주민과 달리 캐릭터 피규어 광택(`characterVoxelKit`)이 빠져 있던 것을 바로잡았습니다. 새 텍스처·조명 0.
+  - **보존(비접촉)**: 한복·유카타·농부·기수 타운 주민 23명 · 우주복 입은 우주 기지 사람 대원 6명(온실 대원·정비사·얼음 바다 대원·호수 연구원·연구원·정찰대원) · 이름 있는 마을 친구 7명 · 폴크 9종 · 행성 NPC 9종 · 땅 친구 2종 · 출동 임무·택시 역할 사람 · 오픈 인테리어 직원 · 하늘 심부름 헬기 친구 · 소·강아지 버스 친구.
+
+| 글자 | 파일 | 바이트 | 모습 | 맡은 NPC |
+|---|---|---:|---|---|
+| d | `d.webp` | 3,434 | 노란 작업복 | 팔레트 등록만 |
+| g | `g.webp` | 4,746 | 은회색 로봇(빨간 바이저) | 팔레트 등록만 |
+| h | `h.webp` | 4,716 | 은회색 로봇(보라 바이저) | 팔레트 등록만 |
+| l | `l.webp` | 6,842 | 초록 얼굴 좀비 · 젖긴 짙은 셔츠 | 별빛마을 좀비 몹(1.86m) |
+| n | `n.webp` | 4,516 | 광대 분장(흰 얼굴 · 빨간 머리띠) | 팔레트 등록만 |
+| o | `o.webp` | 6,204 | 초록 피부 오크 · 청록 셔츠 | 팔레트 등록만 |
+| r | `r.webp` | 3,634 | 검은 복면 닌자 | 팔레트 등록만 |
