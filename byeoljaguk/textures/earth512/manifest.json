@@ -1,0 +1,61 @@
+{
+  "generatedBy": "scripts/gen-earth-512-textures.py",
+  "size": 512,
+  "channels": "R=G=B neutral detail (0.5 = unchanged) · luminance doubles as height(bump)",
+  "quality": 93,
+  "kinds": {
+    "grass": {
+      "file": "grass.webp",
+      "bytes": 56174,
+      "detailMean": 127.5,
+      "detailStd": 12.5,
+      "heightCorr": 0.749,
+      "seamEdgeX": 3.404,
+      "seamInnerX": 3.688,
+      "seamEdgeY": 3.638,
+      "seamInnerY": 3.687,
+      "seamRatioX": 0.923,
+      "seamRatioY": 0.987
+    },
+    "dirt": {
+      "file": "dirt.webp",
+      "bytes": 79436,
+      "detailMean": 127.5,
+      "detailStd": 15.3,
+      "heightCorr": 0.698,
+      "seamEdgeX": 5.75,
+      "seamInnerX": 6.33,
+      "seamEdgeY": 6.115,
+      "seamInnerY": 6.338,
+      "seamRatioX": 0.908,
+      "seamRatioY": 0.965
+    },
+    "stone": {
+      "file": "stone.webp",
+      "bytes": 66388,
+      "detailMean": 127.5,
+      "detailStd": 21.6,
+      "heightCorr": 0.899,
+      "seamEdgeX": 4.598,
+      "seamInnerX": 5.458,
+      "seamEdgeY": 6.42,
+      "seamInnerY": 5.527,
+      "seamRatioX": 0.843,
+      "seamRatioY": 1.162
+    },
+    "sand": {
+      "file": "sand.webp",
+      "bytes": 80598,
+      "detailMean": 127.5,
+      "detailStd": 17.5,
+      "heightCorr": 0.757,
+      "seamEdgeX": 6.549,
+      "seamInnerX": 6.607,
+      "seamEdgeY": 5.95,
+      "seamInnerY": 6.543,
+      "seamRatioX": 0.991,
+      "seamRatioY": 0.909
+    }
+  },
+  "totalBytes": 282596
+}
