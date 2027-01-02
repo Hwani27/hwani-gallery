@@ -1,0 +1,44 @@
+Peak 2 Peak Cabin (Peak 2 Peak 케이블카 캐빈) — original asset
+================================================================
+Title    : Peak 2 Peak Cabin
+Author   : Rail Island (Rail Island Factory)
+Source   : https://factory.railisland.com/model/proc-vehicle-peak-2-peak/
+License  : CC0 1.0 Universal (Public Domain Dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+           The model page states: "Free CC0 3D model of the Peak 2 Peak
+           Cabin, from Canada by Doppelmayr: 27 km/h. View it in 3D and
+           download it as GLB." License field: CC0. Author: Rail Island.
+Subject  : Doppelmayr 3S tricable gondola cabin of the Peak 2 Peak
+           Gondola, Whistler Blackcomb, British Columbia, Canada.
+           28 passengers, top speed 27 km/h.
+Model    : procedural model `proc-vehicle-peak-2-peak` (variant
+           "standard"), 3.25 x 2.84 x 5.945 m (W x D x H),
+           7,968 triangles, 23,904 vertices, 19 materials, no textures.
+           The site serves the model as a procedural builder script
+           (js/proc-vehicle-peak-2-peak.js, build(THREE, params)) and
+           generates the GLB download in the browser; this copy was
+           produced the same way (builder run with three.js, exported
+           with GLTFExporter binary GLB) on 2027-01-02.
+
+Optimised copy in this folder: peak-2-peak-cabin.glb
+----------------------------------------------------
+The original is CC0 1.0, so this modified / optimised copy stays in the
+public domain. Changes made for the mobile-web memory and frame budget:
+  - Vertex weld + dedup + prune (@gltf-transform), then Draco mesh
+    compression (KHR_draco_mesh_compression, edgebreaker, encode-speed 0).
+  - Measured: 588,716 B (raw GLB export) -> 49,756 B (Draco)
+              7,968 triangles (unchanged) · 19 materials (unchanged)
+              bounding box 3.25 x 2.84 x 5.945 m (unchanged)
+  - Node/material names preserved (body, belly, glass, seat, arm, ...).
+    Model origin: cabin floor underside at y = 0, cabin interior floor
+    at y = 0.24 m, carriage/sheaves up to y = 5.945 m; local +x is the
+    direction of travel.
+  - In game (scene/surfacePeak2Peak.ts) the cabin is recolored at load
+    time to the game's cozy palette (paper #fffaf0, leaf #4f9a45,
+    pale sky #cfe9f7, warm line #ead8b8) and the glass material is made
+    translucent so the character and pet are visible inside. The GLB
+    file itself keeps the original colors.
+
+This notice is kept with the model for CC0 provenance. CC0 requires no
+attribution; the author is credited here and in the game's CREDITS.md
+as a courtesy.

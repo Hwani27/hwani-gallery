@@ -1,0 +1,25 @@
+{
+    "background_color": "#05070d",
+    "description": "집 꾸미고 동물원·오락실·드라이브, 로켓 타고 달·화성까지! 내 맘대로 즐기는 3D 힐링 우주 마을",
+    "display": "standalone",
+    "icons": [
+        {
+            "purpose": "any",
+            "sizes": "192x192",
+            "src": "./icon-192.png",
+            "type": "image/png"
+        },
+        {
+            "purpose": "any",
+            "sizes": "256x256",
+            "src": "./icon-256.png",
+            "type": "image/png"
+        }
+    ],
+    "lang": "ko",
+    "name": "별자국",
+    "scope": "./",
+    "short_name": "별자국",
+    "start_url": "./",
+    "theme_color": "#05070d"
+}
